@@ -22,6 +22,16 @@ const UA = { android: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.
     else { ok('iPhone: WhatsApp Business abre whatsapp-business://', /^whatsapp-business:\/\/send\?phone=5492984000000&text=/.test(res.bizUrl), res.bizUrl); ok('iPhone: WhatsApp común abre whatsapp://', /^whatsapp:\/\/send\?phone=5492984000000&text=/.test(res.waUrl), res.waUrl); }
     ok(k + ': Ajustes permite elegir WhatsApp Business', res.cfg); await ctx.close();
   }
+  /* PC: «misma pestaña» (no abre pestañas y al volver deja todo como estaba) */
+  { const pg = await b.newPage({ viewport: { width: 1280, height: 800 } }), errs = []; pg.on('pageerror', e => errs.push(e.message)); const popups = []; pg.context().on('page', p => { if (p !== pg) popups.push(p); });
+    await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+    await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
+    await pg.evaluate(() => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); localStorage.setItem('odontovoz.waPc', 'same'); const A = window.App; A.S.tab = 'pacientes'; A.S.modal = { type: 'waCfg' }; A.renderModal(); });
+    await pg.evaluate(() => { try { window.App.waOpen('https://wa.me/5492984000000?text=hola'); } catch (e) { /* la navegación se corta */ } }).catch(() => {}); await pg.waitForTimeout(700);
+    ok('PC «misma pestaña»: no abre pestañas nuevas', popups.length === 0, popups.length);
+    await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(3200);
+    const st = await pg.evaluate(() => ({ tab: window.App.S.tab, modal: window.App.S.modal && window.App.S.modal.type }));
+    ok('al volver deja la pantalla y la ventana como estaban', st.tab === 'pacientes' && st.modal === 'waCfg', JSON.stringify(st)); await pg.close(); }
   await b.close();
   let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });
   console.log(mal ? '\nFALLÓ' : '\ntodo bien (' + R.length + ' controles)'); process.exit(mal ? 1 : 0);

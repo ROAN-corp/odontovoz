@@ -8210,10 +8210,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.63.1';
+  A.VERSION = '1.63.2';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.122.0';
+  A.VBUILD = '1.123.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -17374,24 +17374,40 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   }
   /* WhatsApp Web corta el vínculo con quien lo abre: una página no puede reusar su pestaña. Con la app de WhatsApp de la compu, todo va a una sola ventana */
   function askApp() {
-    if ($('#waPick')) return; document.body.insertAdjacentHTML('beforeend', '<div id="waPick" role="dialog" aria-modal="true" aria-labelledby="waPickT"><div class="wp-box"><h3 id="waPickT">¿Se te abren muchas pestañas de WhatsApp?</h3>' +
+    if ($('#waPick')) return; document.body.insertAdjacentHTML('beforeend', '<div id="waPick" role="dialog" aria-modal="true" aria-labelledby="waPickT"><div class="wp-box"><h3 id="waPickT">¿Cómo querés abrir WhatsApp?</h3>' +
       '<p class="wp-h" style="margin:0 0 8px">WhatsApp Web no deja que OdontoVoz reuse su pestaña: abre una por cada paciente. Con la <b>app de WhatsApp para la computadora</b> todos los mensajes van a una sola ventana.</p>' +
       '<button class="wp-opt" data-wp="app"><b>Usar la app de WhatsApp de la compu</b><small>Una sola ventana · si no la tenés, descargala abajo</small></button>' +
-      '<button class="wp-opt" data-wp="web"><b>Seguir con WhatsApp Web</b><small>Una pestaña por mensaje</small></button>' +
+      '<button class="wp-opt" data-wp="same"><b>Usar siempre la misma pestaña</b><small>WhatsApp Web se abre acá y volvés con la flecha ‹ Atrás</small></button>' +
+      '<button class="wp-opt" data-wp="web"><b>Seguir con WhatsApp Web</b><small>Una pestaña nueva por mensaje</small></button>' +
       '<label class="wp-rem"><input type="checkbox" id="wpAskNo"> No volver a preguntar</label>' +
       '<p class="wp-h"><a href="https://www.whatsapp.com/download" target="_blank" rel="noopener">Descargar WhatsApp para Windows o Mac</a>. Se cambia después en Ajustes › WhatsApp para recordatorios.</p></div></div>');
     const box = $('#waPick'); box.addEventListener('click', e => {
       const b = e.target.closest('[data-wp]'); if (!b && e.target !== box) return; const k = b ? b.getAttribute('data-wp') : 'web';
-      if (($('#wpAskNo') || {}).checked) LS.set('odontovoz.waPcAsk', 'no');
+      if (($('#wpAskNo') || {}).checked || k === 'web') LS.set('odontovoz.waPcAsk', 'no');
       if (k === 'app') { LS.set(PCKEY, 'app'); A.toast('Listo: los próximos WhatsApp se abren en la app de la computadora.'); }
+      if (k === 'same') { LS.set(PCKEY, 'same'); A.toast('Listo: WhatsApp Web se abre en esta misma pestaña. Para volver a OdontoVoz usá la flecha ‹ Atrás del navegador.'); }
       box.remove();
     });
   }
+  /* 1.63.2: «misma pestaña»: WhatsApp Web reemplaza a OdontoVoz en la pestaña y se vuelve con la flecha ‹ Atrás; así nunca se acumulan pestañas. Se guarda dónde estabas para volver al mismo lugar */
+  const BACK = 'odontovoz.waBack';
+  function sameGo(w) {
+    const url = 'https://web.whatsapp.com/send?' + (w.phone ? 'phone=' + w.phone + '&' : '') + 'text=' + encodeURIComponent(w.text); A._waLast = url;
+    try { if (A.saveNow) A.saveNow(); } catch (e) { /* nada */ }
+    try { let m = null; try { m = JSON.parse(JSON.stringify(A.S.modal || null)); } catch (e) { m = null; } sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), tab: A.S.tab, modal: m })); } catch (e) { /* nada */ }
+    location.href = url;
+  }
+  try {
+    const b = JSON.parse(sessionStorage.getItem(BACK) || 'null');
+    if (b && Date.now() - b.at < 30 * 60000) { sessionStorage.removeItem(BACK); setTimeout(() => { try { if (b.tab) A.S.tab = b.tab; if (b.modal) A.S.modal = b.modal; A.refresh(); A.renderModal(); } catch (e) { /* nada */ } }, 1600); }
+    window.addEventListener('pageshow', e => { if (e.persisted) { try { sessionStorage.removeItem(BACK); } catch (x) { /* nada */ } } });
+  } catch (e) { /* nada */ }
   function webGo(w) {
     if (pcPref() === 'app') { deskGo(w); return; }
+    if (pcPref() === 'same') { sameGo(w); return; }
     const url = 'https://web.whatsapp.com/send?' + (w.phone ? 'phone=' + w.phone + '&' : '') + 'text=' + encodeURIComponent(w.text);
     A._waLast = url;
-    if (++nWeb === 2 && !tipped && LS.get('odontovoz.waPcAsk', '') !== 'no') { tipped = true; setTimeout(askApp, 500); }
+    if (++nWeb === 1 && !tipped && LS.get('odontovoz.waPcAsk', '') !== 'no') { tipped = true; setTimeout(askApp, 700); }
     try { if (waWin && !waWin.closed) { waWin.location.href = url; try { waWin.focus(); } catch (e) { /* nada */ } return; } } catch (e) { /* nada */ }
     waWin = open0.call(window, url, WIN);
   }
@@ -17420,12 +17436,13 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   };
   A.modalFns.waCfg = () => {
     if (desktop) {
-      const q = pcPref(), o2 = [['web', 'WhatsApp Web (navegador)'], ['app', 'App de WhatsApp de la computadora']];
+      const q = pcPref(), o2 = [['web', 'WhatsApp Web (una pestaña por mensaje)'], ['same', 'WhatsApp Web en esta misma pestaña'], ['app', 'App de WhatsApp de la computadora']];
       return A.modalShell('WhatsApp para recordatorios',
         '<p class="hint">Elegí dónde se abren los recordatorios, presupuestos y avisos en esta computadora.</p>' +
         '<div class="seg wp-seg" role="group" aria-label="WhatsApp">' + o2.map(x => '<button data-act="waPcSet" data-v="' + x[0] + '" aria-pressed="' + (q === x[0]) + '">' + esc(x[1]) + '</button>').join('') + '</div>' +
         '<p class="hint"><b>App de la computadora:</b> todos los mensajes van a la misma ventana, sin abrir pestañas. Sirve también para cuentas de WhatsApp Business. Si no la tenés, bajala gratis de <b>whatsapp.com/download</b> (o de Microsoft Store), abrila y escaneá el código QR con el celular, como en WhatsApp Web. La primera vez el navegador pregunta «¿Abrir WhatsApp?»: tildá «Permitir siempre» y aceptá.</p>' +
-        '<p class="hint"><b>WhatsApp Web:</b> WhatsApp no deja que otra página reuse su pestaña, así que puede abrirse una pestaña nueva por cada mensaje.</p>',
+        '<p class="hint"><b>En esta misma pestaña:</b> WhatsApp Web reemplaza a OdontoVoz en la pestaña y volvés con la flecha ‹ Atrás del navegador (OdontoVoz te deja donde estabas). Nunca se acumulan pestañas.</p>' +
+        '<p class="hint"><b>WhatsApp Web (pestañas):</b> WhatsApp no deja que otra página reuse su pestaña, así que se abre una nueva por cada mensaje.</p>',
         '<button class="btn primary" data-act="closeModal">Listo</button>');
     }
     const p = pref(), o = [['ask', 'Preguntar cada vez'], ['wa', 'WhatsApp'], ['biz', 'WhatsApp Business']];
@@ -18628,6 +18645,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.63.2', b: '1.123.0', d: '2026-11-30', items: [
+      { t: 'WhatsApp en la computadora: nueva opción «Usar siempre la misma pestaña». WhatsApp Web se abre en la misma pestaña (sin acumular pestañas nuevas), y con la flecha ‹ Atrás del navegador volvés a OdontoVoz exactamente donde estabas. La primera vez que mandás un WhatsApp te deja elegir entre la misma pestaña, la app de WhatsApp de la compu o una pestaña por mensaje; se cambia después en Ajustes › WhatsApp para recordatorios.' }
+    ] },
     { v: '1.63.1', b: '1.122.0', d: '2026-11-30', items: [
       { t: 'WhatsApp Business en el iPhone: al confirmar un turno o mandar un recordatorio, ahora podés elegir con cuál WhatsApp se abre (común o Business), igual que en Android. Se cambia en Ajustes › WhatsApp para recordatorios. Si WhatsApp Business no se abre, se usa el común.' }
     ] },

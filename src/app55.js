@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.63.2', b: '1.123.0', d: '2026-11-30', items: [
+      { t: 'WhatsApp en la computadora: nueva opción «Usar siempre la misma pestaña». WhatsApp Web se abre en la misma pestaña (sin acumular pestañas nuevas), y con la flecha ‹ Atrás del navegador volvés a OdontoVoz exactamente donde estabas. La primera vez que mandás un WhatsApp te deja elegir entre la misma pestaña, la app de WhatsApp de la compu o una pestaña por mensaje; se cambia después en Ajustes › WhatsApp para recordatorios.' }
+    ] },
     { v: '1.63.1', b: '1.122.0', d: '2026-11-30', items: [
       { t: 'WhatsApp Business en el iPhone: al confirmar un turno o mandar un recordatorio, ahora podés elegir con cuál WhatsApp se abre (común o Business), igual que en Android. Se cambia en Ajustes › WhatsApp para recordatorios. Si WhatsApp Business no se abre, se usa el común.' }
     ] },
