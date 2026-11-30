@@ -8210,10 +8210,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.62.0';
+  A.VERSION = '1.62.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.119.0';
+  A.VBUILD = '1.120.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18616,6 +18616,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.62.1', b: '1.120.0', d: '2026-11-30', items: [
+      { t: 'Agenda: para cambiar la duración de un turno ahora hay que agarrar el puntito del centro del borde de abajo. Ya no se mueve sin querer al deslizar el dedo por la agenda.' }
+    ] },
     { v: '1.62.0', b: '1.119.0', d: '2026-11-30', items: [
       { t: 'Turnero online: el paciente puede entrar de nuevo al enlace y tocar «Consultar si quedó agendado»: con su DNI y los últimos 4 números de su celular ve sus próximos turnos y si están confirmados.' },
       { t: 'WhatsApp en la computadora: cuando mandás recordatorios seguidos, te ofrece usar la app de WhatsApp de la compu para que todo vaya a una sola ventana (WhatsApp Web no deja reusar su pestaña).' }
@@ -28801,7 +28804,7 @@ const OVMenu = (function () {
     '.pd-av{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800}' +
     '#bub.pd-away{opacity:0!important;pointer-events:none!important;transition:none}body.pd-on,body.pd-on *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}' +
     '.pd-hint{position:absolute;z-index:16;pointer-events:none;background:color-mix(in srgb,var(--accent) 26%,var(--surface));border:2px solid var(--accent);border-radius:8px;padding:2px 7px;font-size:12px;color:var(--ink);overflow:hidden;white-space:nowrap}.pd-hint.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 18%,var(--surface))}' +
-    '.blk .rz{position:absolute;left:0;right:0;bottom:0;height:13px;cursor:ns-resize;touch-action:none;z-index:4}.blk .rz::after{content:"";position:absolute;left:50%;bottom:2px;width:26px;height:4px;margin-left:-13px;border-radius:4px;background:var(--ink-2);opacity:.28;transition:opacity .15s}.blk:hover .rz::after,.blk.rz-live .rz::after{opacity:.85}' +
+    '.blk .rz{position:absolute;left:50%;width:52px;margin-left:-26px;bottom:0;height:20px;cursor:ns-resize;touch-action:none;z-index:4}.blk .rz::after{content:"";position:absolute;left:50%;bottom:3px;width:26px;height:5px;margin-left:-13px;border-radius:4px;background:var(--ink-2);opacity:.28;transition:opacity .15s}.blk:hover .rz::after,.blk.rz-live .rz::after{opacity:.85}' +
     '@media (hover:none){.blk .rz::after{opacity:.45}}body.rz-on,body.rz-on *{cursor:ns-resize!important;user-select:none;-webkit-user-select:none}#rzTip{position:fixed;left:0;top:0;z-index:400;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:8px;padding:4px 10px;font-size:.82rem;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3)}';
   css.textContent += '#pdGhost{rotate:-3deg;scale:1;transition:rotate .18s,scale .18s,border-color .15s;animation:pdLift .3s cubic-bezier(.2,1.5,.4,1)}#pdGhost.ok{rotate:0deg;scale:1.05}#pdGhost.bad{border-color:var(--red)}#pdGhost.pd-back{transition:opacity .2s;opacity:0}' +
     '@keyframes pdLift{0%{opacity:0;scale:.6;rotate:-10deg}100%{opacity:.95;scale:1;rotate:-3deg}}.pd-av{animation:pdPop .35s cubic-bezier(.2,1.6,.4,1)}@keyframes pdPop{0%{transform:scale(.4)}100%{transform:scale(1)}}' +

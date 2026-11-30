@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.62.1', b: '1.120.0', d: '2026-11-30', items: [
+      { t: 'Agenda: para cambiar la duración de un turno ahora hay que agarrar el puntito del centro del borde de abajo. Ya no se mueve sin querer al deslizar el dedo por la agenda.' }
+    ] },
     { v: '1.62.0', b: '1.119.0', d: '2026-11-30', items: [
       { t: 'Turnero online: el paciente puede entrar de nuevo al enlace y tocar «Consultar si quedó agendado»: con su DNI y los últimos 4 números de su celular ve sus próximos turnos y si están confirmados.' },
       { t: 'WhatsApp en la computadora: cuando mandás recordatorios seguidos, te ofrece usar la app de WhatsApp de la compu para que todo vaya a una sola ventana (WhatsApp Web no deja reusar su pestaña).' }
