@@ -100,6 +100,7 @@ footer a { color: inherit; }
     return d;
   }
   let D = null;
+  const M = { dni: '', tel: '', res: null, err: '', busy: false };
   const C = { code: '', dni: '', tel: '', reason: '', res: null, err: '', busy: false, done: false };
   function cxHTML() {
     let h = '<button class="back" data-a="cxBack">‹ Volver</button><h2>Cancelar un turno</h2>';
@@ -126,7 +127,28 @@ footer a { color: inherit; }
     }
     return h;
   }
-  const F = { step: 1, type: null, other: '', pro: 'any', date: null, slot: null, first: '', last: '', dni: '', phone: '', email: '', cov: '', note: '', ok: false, err: '', busy: false, done: null, cx: false };
+  const ST = { pendiente: ['Reservado', 'El consultorio te lo va a confirmar por WhatsApp.'], confirmado: ['Confirmado', 'Te esperamos.'], pedido: ['Pedido recibido', 'El consultorio lo va a confirmar por WhatsApp.'] };
+  function mineHTML() {
+    let h = '<button class="back" data-a="mnBack">‹ Volver</button><h2>Consultar mi turno</h2>';
+    const r = M.res;
+    if (!r) {
+      return h + '<p class="note">Escribí tu <b>DNI</b> y los <b>últimos 4 números de tu celular</b> (el que dejaste al pedir el turno) para ver si tenés un turno.</p>' +
+        '<label class="f" for="mnDni">DNI</label><input class="i" id="mnDni" inputmode="numeric" autocomplete="off" value="' + esc(M.dni) + '">' +
+        '<label class="f" for="mnTel">Últimos 4 números de tu celular</label><input class="i" id="mnTel" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(M.tel) + '">' +
+        (M.err ? '<div class="err" role="alert">' + esc(M.err) + '</div>' : '') + '<button class="btn main" data-a="mnFind"' + (M.busy ? ' disabled' : '') + '>' + (M.busy ? 'Buscando…' : 'Ver mis turnos') + '</button>';
+    }
+    const L = r.appts || [];
+    if (!L.length) {
+      h += '<div class="box"><b>No encontramos turnos próximos con esos datos.</b><p style="margin:4px 0 0">Si lo pediste hace un instante, esperá unos minutos y volvé a consultar. Si ya pasó un rato, escribile al consultorio.</p>' +
+        (r.wa ? '<a class="btn line" style="width:100%;margin-top:8px" href="https://wa.me/' + esc(r.wa) + '?text=' + encodeURIComponent('Hola! Quiero saber si tengo un turno agendado. DNI ' + M.dni + '.') + '" target="_blank" rel="noopener">Escribir al consultorio por WhatsApp</a>' : (r.phone ? '<p class="note">Teléfono: <b>' + esc(r.phone) + '</b></p>' : '')) + '</div>';
+    } else {
+      h += '<p class="note">Estos son tus próximos turnos:</p>' + L.map(x => { const st = ST[x.st] || ST.pendiente, tl = ((D.types || []).filter(t => t.k === x.what)[0] || {}).label || (x.what && !/^[a-z_0-9]+$/.test(x.what) ? x.what : '');
+        return '<div class="box sum"><b>' + esc(longDay(x.date)) + ' · ' + mm(x.start) + ' h</b>' + (tl ? '<span>' + esc(tl) + '</span>' : '') + (x.pro ? '<span>con ' + esc(x.pro) + '</span>' : '') + '<span><b>' + esc(st[0]) + '</b> · ' + esc(st[1]) + '</span></div>'; }).join('') +
+        '<p class="note">¿No vas a poder venir? <a href="#" data-a="cx">Cancelalo acá</a> con el código que te dimos al pedirlo.</p>';
+    }
+    return h + '<button class="btn main" data-a="mnBack" style="margin-top:12px">Listo</button>';
+  }
+  const F = { step: 1, type: null, other: '', pro: 'any', date: null, slot: null, first: '', last: '', dni: '', phone: '', email: '', cov: '', note: '', ok: false, err: '', busy: false, done: null, cx: false, mine: false };
   const steps = n => '<div class="steps" aria-hidden="true">' + [1, 2, 3, 4].map(i => '<span class="' + (i <= n ? 'on' : '') + '"></span>').join('') + '</div>';
   const slotsFor = () => { const s = (D.slots || {})[F.type] || {}, out = {}; Object.keys(s).sort().forEach(k => { const l = s[k].filter(x => F.pro === 'any' || x[0] === F.pro); if (l.length) out[k] = l; }); return out; };
   const typeLabel = () => (F.type === 'otro' && F.other ? F.other : ((D.types.filter(t => t.k === F.type)[0] || {}).label || ''));
@@ -134,20 +156,21 @@ footer a { color: inherit; }
 
   function render() {
     let h = '';
+    if (F.mine) { app.innerHTML = mineHTML(); return; }
     if (F.cx) { app.innerHTML = cxHTML(); return; }
     if (F.done) {
       h = '<div class="ok-ic" aria-hidden="true">✓</div><h2 class="center">¡Listo, pediste tu turno!</h2><div class="code">' + esc(F.done.code) + '</div><p class="center note">Guardá este código.</p>' +
         '<div class="box sum"><b>' + esc(longDay(F.date)) + ' · ' + mm(F.slot[1]) + ' h</b><span>' + esc(typeLabel()) + (D.pros.length > 1 ? ' con ' + esc(proName(F.slot[0])) : '') + '</span><span>' + esc(F.first + ' ' + F.last) + '</span></div>' +
         '<div class="box"><b>¿Y ahora?</b><p style="margin:4px 0 0">El consultorio te va a escribir por WhatsApp para <b>confirmar</b> el turno' + (D.sena ? ' y coordinar la seña de <b>' + money(D.sena) + '</b>' : '') + '. Hasta entonces el turno queda reservado como pendiente.</p></div>' +
         (D.wa ? '<a class="btn line" style="width:100%" href="https://wa.me/' + esc(D.wa) + '?text=' + encodeURIComponent('Hola! Pedí un turno online para el ' + longDay(F.date) + ' a las ' + mm(F.slot[1]) + '. Código ' + F.done.code + '. ' + F.first + ' ' + F.last + '.') + '" target="_blank" rel="noopener">Escribirle al consultorio</a>' : '') +
-        '<button class="back" data-a="again" style="display:block;margin:14px auto 0">Pedir otro turno</button><p class="note center" style="margin:4px 0 0">¿No vas a poder venir? Con ese código podés <a href="#" data-a="cx">cancelar el turno</a>.</p>';
+        '<button class="back" data-a="again" style="display:block;margin:14px auto 0">Pedir otro turno</button><p class="note center" style="margin:4px 0 0">¿Querés comprobar que quedó agendado? Volvé a este enlace y tocá <a href="#" data-a="mn">Consultar mi turno</a> con tu DNI. ¿No vas a poder venir? Con el código podés <a href="#" data-a="cx">cancelar el turno</a>.</p>';
     } else if (F.step === 1) {
       const isOther = k => k === 'otro';
       h = steps(1) + '<h2>¿Por qué querés venir?</h2><div class="opts">' + D.types.map(t => { const n = Object.keys((D.slots || {})[t.k] || {}).length; return '<button class="opt" data-a="type" data-k="' + esc(t.k) + '"' + (n ? '' : ' disabled') + ' aria-pressed="' + (F.type === t.k) + '"><span>' + esc(t.label) + '</span><small>' + (n ? (isOther(t.k) ? 'lo escribís vos' : n + ' día' + (n > 1 ? 's' : '') + ' con lugar') : 'sin lugar') + (t.dur ? ' · ' + (t.dur >= 60 && t.dur % 60 === 0 ? t.dur / 60 + ' h' : t.dur + ' min') : '') + (t.price ? ' · ' + money(t.price) : '') + '</small></button>'; }).join('') + '</div>' + (F.type === 'otro' && D.otherHint ? '<p class="note">' + esc(D.otherHint) + '</p>' : '');
       if (F.type === 'otro') h += '<label class="f" for="fOther">Contanos el motivo</label><input class="i" id="fOther" maxlength="120" value="' + esc(F.other) + '" placeholder="Ej.: se me rompió un diente, control de una corona…">' + (F.err ? '<div class="err" role="alert">' + esc(F.err) + '</div>' : '') + '<button class="btn main" data-a="otherGo">Seguir</button>';
       if (D.pros.length > 1) h += '<h2>¿Con quién?</h2><div class="opts"><button class="opt" data-a="pro" data-id="any" aria-pressed="' + (F.pro === 'any') + '"><span>Me da igual: el primer horario libre</span></button>' + D.pros.map(p => '<button class="opt" data-a="pro" data-id="' + esc(p.id) + '" aria-pressed="' + (F.pro === p.id) + '"><span>' + esc(p.name) + '</span><small>' + esc(p.spec) + '</small></button>').join('') + '</div>';
       if (D.msg) h += '<p class="note">' + esc(D.msg) + '</p>';
-      h += '<p class="note center" style="margin-top:22px">¿Ya tenés un turno y no podés ir? <a href="#" data-a="cx">Cancelalo acá</a>.</p>';
+      h += '<p class="note center" style="margin-top:22px">¿Ya pediste turno? <a href="#" data-a="mn">Consultá si quedó agendado</a> · <a href="#" data-a="cx">Cancelalo acá</a>.</p>';
     } else if (F.step === 2) {
       const s = slotsFor(), days = Object.keys(s);
       h = steps(2) + '<button class="back" data-a="to" data-s="1">‹ Cambiar motivo</button><h2>Elegí el día</h2><p class="note">Debajo de cada día figura cuántos turnos quedan libres.</p>';
@@ -187,9 +210,23 @@ footer a { color: inherit; }
   }
   app.addEventListener('click', async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.getAttribute('data-a');
+    if (a === 'mn' || a === 'mnBack' || a === 'mnFind') {
+      e.preventDefault(); const g = id => ($('#' + id) || {}).value || '';
+      if (a === 'mn') { Object.assign(M, { res: null, err: '' }); F.mine = true; F.cx = false; window.scrollTo(0, 0); }
+      else if (a === 'mnBack') { F.mine = false; M.res = null; window.scrollTo(0, 0); }
+      else {
+        M.dni = g('mnDni').replace(/\D/g, ''); M.tel = g('mnTel').replace(/\D/g, '').slice(-4); M.err = '';
+        if (M.dni.length < 6 || M.tel.length < 4) { M.err = 'Escribí tu DNI y los últimos 4 números de tu celular.'; render(); return; }
+        M.busy = true; render();
+        try { const r = await rpc('ov_booking_mine', { p_slug: slug, p_dni: M.dni, p_tel: M.tel }); if (r && r.ok) M.res = r; else M.err = (r && r.msg) || 'No se pudo consultar.'; }
+        catch (er) { M.err = 'No hay conexión. Revisá internet y probá de nuevo.'; }
+        M.busy = false;
+      }
+      render(); return;
+    }
     if (a === 'cx' || a === 'cxBack' || a === 'cxAgain' || a === 'cxFind' || a === 'cxGo') {
       e.preventDefault(); const g = id => ($('#' + id) || {}).value || '';
-      if (a === 'cx') { Object.assign(C, { res: null, err: '', done: false, reason: '' }); F.cx = true; window.scrollTo(0, 0); }
+      if (a === 'cx') { Object.assign(C, { res: null, err: '', done: false, reason: '' }); F.cx = true; F.mine = false; window.scrollTo(0, 0); }
       else if (a === 'cxBack') { F.cx = false; window.scrollTo(0, 0); }
       else if (a === 'cxAgain') { F.cx = false; Object.assign(C, { res: null, done: false, err: '', code: '', dni: '', tel: '', reason: '' }); Object.assign(F, { step: 1, type: null, date: null, slot: null, done: null, err: '' }); await load(); return; }
       else if (a === 'cxFind') {

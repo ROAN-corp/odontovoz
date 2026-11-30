@@ -30,4 +30,5 @@ vincular-usuario
 perfil-profesional
 ia-uso
 turnero-cancelar
+turnero-mis-turnos
 salud

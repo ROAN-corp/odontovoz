@@ -19,6 +19,7 @@ const D = { clinic: 'Consultorio Prueba', addr: 'Calle 1', phone: '299 000', wa:
       if (body.p_dni !== '12345678' || body.p_tel !== '1234') return J({ ok: false, msg: 'No encontramos un turno con ese código y ese DNI.' });
       return J(modo === 'tarde' ? { ok: true, canceled: false, can_cancel: false, past: false, window: 24, left_hours: 5, appt, wa: D.wa } : { ok: true, canceled: false, can_cancel: true, window: 24, left_hours: 70, appt, wa: D.wa });
     }
+    if (fn === 'ov_booking_mine') { if (body.p_dni !== '12345678' || body.p_tel !== '1234') return J({ ok: true, appts: [], wa: D.wa }); return J({ ok: true, appts: [{ date: iso(3), start: 600, pro: 'Dra. Ejemplo', what: 'control', st: 'confirmado' }, { date: iso(9), start: 660, pro: 'Dra. Ejemplo', what: 'Limpieza', st: 'pendiente' }], wa: D.wa }); }
     if (fn === 'ov_booking_cancel') return J({ ok: true, canceled: true, can_cancel: false, appt });
     return J(null);
   });
@@ -26,6 +27,15 @@ const D = { clinic: 'Consultorio Prueba', addr: 'Calle 1', phone: '299 000', wa:
   await pg.goto('file://' + path.join(ROOT, 'sitio', 'turnos.html') + '?c=abc123xyz'); await pg.waitForTimeout(800);
   ok('la página de turnos muestra el enlace para cancelar', /Cancelalo acá/.test(await txt()));
   t0 = await txt(); ok('muestra cuánto dura y el precio de cada práctica', /Control/.test(t0) && /1 h/.test(t0) && /\$38\.000/.test(t0), t0.slice(0, 300));
+  ok('la página ofrece consultar el turno', /Consultá si quedó agendado/.test(t0));
+  await pg.click('[data-a="mn"]'); await pg.waitForTimeout(100);
+  await pg.fill('#mnDni', '12'); await pg.fill('#mnTel', '1234'); await pg.click('[data-a="mnFind"]'); await pg.waitForTimeout(150);
+  ok('mis turnos pide DNI completo', /Escribí tu DNI y los últimos 4/.test(await txt()));
+  await pg.fill('#mnDni', '99999999'); await pg.click('[data-a="mnFind"]'); await pg.waitForTimeout(300);
+  ok('mis turnos: sin coincidencia no muestra turnos y ofrece WhatsApp', /No encontramos turnos próximos/.test(await txt()) && /Escribir al consultorio por WhatsApp/.test(await txt()));
+  await pg.click('[data-a="mnBack"]'); await pg.click('[data-a="mn"]'); await pg.fill('#mnDni', '12.345.678'); await pg.fill('#mnTel', '1234'); await pg.click('[data-a="mnFind"]'); await pg.waitForTimeout(300);
+  t0 = await txt(); ok('mis turnos: muestra los turnos con día, hora, profesional y estado', /10:00 h/.test(t0) && /11:00 h/.test(t0) && /Confirmado/.test(t0) && /Reservado/.test(t0) && /Dra\. Ejemplo/.test(t0), t0.slice(0, 400));
+  await pg.click('[data-a="mnBack"]'); await pg.waitForTimeout(100);
   await pg.click('[data-a="cx"]'); await pg.waitForTimeout(100);
   await pg.fill('#cxCode', 'ov-ab12'); await pg.fill('#cxDni', '999'); await pg.fill('#cxTel', '12'); await pg.click('[data-a="cxFind"]'); await pg.waitForTimeout(200);
   ok('pide código y DNI completos', /últimos 4 números de tu celular/.test(await txt()));

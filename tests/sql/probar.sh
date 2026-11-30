@@ -62,4 +62,13 @@ Q() { P -At -c "select $1"; }
 for i in 1 2 3 4 5 6 7 8 9 10; do P -c "insert into public.ov_booking_req (owner, code, status, data) values ('$U', 'OV-Z$i', 'cancelado', jsonb_build_object('date', to_char(now() + interval '9 days', 'YYYY-MM-DD'), 'start', 600, 'dni', '1', 'cancel', jsonb_build_object('at', now())))" >/dev/null 2>&1; done
 P -c "insert into public.ov_booking_req (owner, code, status, data) values ('$U', 'OV-CCCC', 'cargado', jsonb_build_object('date', to_char(now() + interval '6 days', 'YYYY-MM-DD'), 'start', 600, 'pro', 'p1', 'type', 'control', 'first', 'Cleo', 'dni', '55555555', 'phone', '2995550000'))" >/dev/null 2>&1
 [ "$(Q "(public.ov_booking_cancel('abc123xyz', 'OV-CCCC', '55555555', '0000')->>'ok')")" = "false" ]; ok $? "tope de seguridad: con 10 cancelaciones en el día no deja cancelar más online"
+# mis turnos desde el turnero (turnero-mis-turnos.sql)
+P -c "delete from public.ov_booking_appt; delete from public.ov_booking_fail where owner = '$U'" >/dev/null 2>&1
+P -c "insert into public.ov_booking_appt (owner, dni, tel4, day, start, pro, what, st) values ('$U', '30111222', '5678', (now() at time zone 'America/Argentina/Buenos_Aires')::date + 3, 600, 'Dra. Ejemplo', 'Control', 'confirmado'), ('$U', '30111222', '5678', (now() at time zone 'America/Argentina/Buenos_Aires')::date - 3, 600, 'Dra. Ejemplo', 'Viejo', 'pendiente'), ('$U', '40999888', '1111', (now() at time zone 'America/Argentina/Buenos_Aires')::date + 4, 700, 'Dra. Ejemplo', 'Otro paciente', 'pendiente')" >/dev/null 2>&1
+[ "$(Q "jsonb_array_length(public.ov_booking_mine('abc123xyz', '30.111.222', '5678')->'appts')")" = "1" ]; ok $? "el paciente ve solo sus turnos que vienen (no los pasados ni los de otros)"
+[ "$(Q "(public.ov_booking_mine('abc123xyz', '30111222', '5678')->'appts'->0->>'st')")" = "confirmado" ]; ok $? "se ve si el turno está confirmado"
+[ "$(Q "jsonb_array_length(public.ov_booking_mine('abc123xyz', '30111222', '0000')->'appts')")" = "0" ]; ok $? "con otro final de celular no ve nada"
+[ "$(Q "(public.ov_booking_mine('abc123xyz', '123', '5678')->>'ok')")" = "false" ]; ok $? "pide DNI completo y 4 números del celular"
+P -c "insert into public.ov_booking_req (owner, code, status, data) values ('$U', 'OV-MINE', 'nuevo', jsonb_build_object('date', to_char(now() + interval '5 days', 'YYYY-MM-DD'), 'start', 900, 'pro', 'p1', 'type', 'control', 'dni', '22333444', 'phone', '2990001234'))" >/dev/null 2>&1
+[ "$(Q "(public.ov_booking_mine('abc123xyz', '22333444', '1234')->'appts'->0->>'st')")" = "pedido" ]; ok $? "un pedido recién hecho (que la app no cargó) también se ve"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

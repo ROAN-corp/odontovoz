@@ -56,11 +56,26 @@
     location.href = url;
     setTimeout(() => { window.removeEventListener('blur', onBlur); if (!left && document.hasFocus()) A.toast('Si no se abrió WhatsApp, instalá la app de WhatsApp para la computadora (o volvé a WhatsApp Web en Ajustes › WhatsApp para recordatorios).'); }, 2500);
   }
+  /* WhatsApp Web corta el vínculo con quien lo abre: una página no puede reusar su pestaña. Con la app de WhatsApp de la compu, todo va a una sola ventana */
+  function askApp() {
+    if ($('#waPick')) return; document.body.insertAdjacentHTML('beforeend', '<div id="waPick" role="dialog" aria-modal="true" aria-labelledby="waPickT"><div class="wp-box"><h3 id="waPickT">¿Se te abren muchas pestañas de WhatsApp?</h3>' +
+      '<p class="wp-h" style="margin:0 0 8px">WhatsApp Web no deja que OdontoVoz reuse su pestaña: abre una por cada paciente. Con la <b>app de WhatsApp para la computadora</b> todos los mensajes van a una sola ventana.</p>' +
+      '<button class="wp-opt" data-wp="app"><b>Usar la app de WhatsApp de la compu</b><small>Una sola ventana · si no la tenés, descargala abajo</small></button>' +
+      '<button class="wp-opt" data-wp="web"><b>Seguir con WhatsApp Web</b><small>Una pestaña por mensaje</small></button>' +
+      '<label class="wp-rem"><input type="checkbox" id="wpAskNo"> No volver a preguntar</label>' +
+      '<p class="wp-h"><a href="https://www.whatsapp.com/download" target="_blank" rel="noopener">Descargar WhatsApp para Windows o Mac</a>. Se cambia después en Ajustes › WhatsApp para recordatorios.</p></div></div>');
+    const box = $('#waPick'); box.addEventListener('click', e => {
+      const b = e.target.closest('[data-wp]'); if (!b && e.target !== box) return; const k = b ? b.getAttribute('data-wp') : 'web';
+      if (($('#wpAskNo') || {}).checked) LS.set('odontovoz.waPcAsk', 'no');
+      if (k === 'app') { LS.set(PCKEY, 'app'); A.toast('Listo: los próximos WhatsApp se abren en la app de la computadora.'); }
+      box.remove();
+    });
+  }
   function webGo(w) {
     if (pcPref() === 'app') { deskGo(w); return; }
     const url = 'https://web.whatsapp.com/send?' + (w.phone ? 'phone=' + w.phone + '&' : '') + 'text=' + encodeURIComponent(w.text);
     A._waLast = url;
-    if (++nWeb === 2 && !tipped) { tipped = true; setTimeout(() => A.toast('¿Se abre una pestaña por cada mensaje? Usá la app de WhatsApp de la computadora: Ajustes › WhatsApp para recordatorios.'), 600); }
+    if (++nWeb === 2 && !tipped && LS.get('odontovoz.waPcAsk', '') !== 'no') { tipped = true; setTimeout(askApp, 500); }
     try { if (waWin && !waWin.closed) { waWin.location.href = url; try { waWin.focus(); } catch (e) { /* nada */ } return; } } catch (e) { /* nada */ }
     waWin = open0.call(window, url, WIN);
   }

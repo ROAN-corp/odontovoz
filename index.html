@@ -8210,10 +8210,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.61.1';
+  A.VERSION = '1.62.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.118.0';
+  A.VBUILD = '1.119.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -17361,11 +17361,26 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     location.href = url;
     setTimeout(() => { window.removeEventListener('blur', onBlur); if (!left && document.hasFocus()) A.toast('Si no se abrió WhatsApp, instalá la app de WhatsApp para la computadora (o volvé a WhatsApp Web en Ajustes › WhatsApp para recordatorios).'); }, 2500);
   }
+  /* WhatsApp Web corta el vínculo con quien lo abre: una página no puede reusar su pestaña. Con la app de WhatsApp de la compu, todo va a una sola ventana */
+  function askApp() {
+    if ($('#waPick')) return; document.body.insertAdjacentHTML('beforeend', '<div id="waPick" role="dialog" aria-modal="true" aria-labelledby="waPickT"><div class="wp-box"><h3 id="waPickT">¿Se te abren muchas pestañas de WhatsApp?</h3>' +
+      '<p class="wp-h" style="margin:0 0 8px">WhatsApp Web no deja que OdontoVoz reuse su pestaña: abre una por cada paciente. Con la <b>app de WhatsApp para la computadora</b> todos los mensajes van a una sola ventana.</p>' +
+      '<button class="wp-opt" data-wp="app"><b>Usar la app de WhatsApp de la compu</b><small>Una sola ventana · si no la tenés, descargala abajo</small></button>' +
+      '<button class="wp-opt" data-wp="web"><b>Seguir con WhatsApp Web</b><small>Una pestaña por mensaje</small></button>' +
+      '<label class="wp-rem"><input type="checkbox" id="wpAskNo"> No volver a preguntar</label>' +
+      '<p class="wp-h"><a href="https://www.whatsapp.com/download" target="_blank" rel="noopener">Descargar WhatsApp para Windows o Mac</a>. Se cambia después en Ajustes › WhatsApp para recordatorios.</p></div></div>');
+    const box = $('#waPick'); box.addEventListener('click', e => {
+      const b = e.target.closest('[data-wp]'); if (!b && e.target !== box) return; const k = b ? b.getAttribute('data-wp') : 'web';
+      if (($('#wpAskNo') || {}).checked) LS.set('odontovoz.waPcAsk', 'no');
+      if (k === 'app') { LS.set(PCKEY, 'app'); A.toast('Listo: los próximos WhatsApp se abren en la app de la computadora.'); }
+      box.remove();
+    });
+  }
   function webGo(w) {
     if (pcPref() === 'app') { deskGo(w); return; }
     const url = 'https://web.whatsapp.com/send?' + (w.phone ? 'phone=' + w.phone + '&' : '') + 'text=' + encodeURIComponent(w.text);
     A._waLast = url;
-    if (++nWeb === 2 && !tipped) { tipped = true; setTimeout(() => A.toast('¿Se abre una pestaña por cada mensaje? Usá la app de WhatsApp de la computadora: Ajustes › WhatsApp para recordatorios.'), 600); }
+    if (++nWeb === 2 && !tipped && LS.get('odontovoz.waPcAsk', '') !== 'no') { tipped = true; setTimeout(askApp, 500); }
     try { if (waWin && !waWin.closed) { waWin.location.href = url; try { waWin.focus(); } catch (e) { /* nada */ } return; } } catch (e) { /* nada */ }
     waWin = open0.call(window, url, WIN);
   }
@@ -18601,6 +18616,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.62.0', b: '1.119.0', d: '2026-11-30', items: [
+      { t: 'Turnero online: el paciente puede entrar de nuevo al enlace y tocar «Consultar si quedó agendado»: con su DNI y los últimos 4 números de su celular ve sus próximos turnos y si están confirmados.' },
+      { t: 'WhatsApp en la computadora: cuando mandás recordatorios seguidos, te ofrece usar la app de WhatsApp de la compu para que todo vaya a una sola ventana (WhatsApp Web no deja reusar su pestaña).' }
+    ] },
     { v: '1.61.1', b: '1.118.0', d: '2026-11-28', items: [
       { t: 'Corregido: al tocar «Turnero online» en Ajustes, Ajustes volvía a abrirse encima y había que cerrarlo a mano. Ahora el turnero se abre directo. Además, en esa pantalla hay un botón «Configurar prácticas, seña y horarios».' }
     ] },
@@ -31425,6 +31444,44 @@ const OVMenu = (function () {
   const css = document.createElement('style'); css.id = 'ovApp145';
   css.textContent = '.tm-sum{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.tm-row{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--surface)}.tm-row.tm-off{opacity:.7;background:var(--surface-2)}.tm-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.tm-sw{font-weight:700}.tm-pr{display:flex;gap:6px}.tm-pr input{flex:1;min-width:0}';
   document.head.appendChild(css);
+})();
+/* ===== 1.62: «Mis turnos» en el turnero online: la app manda la lista de turnos que vienen (DNI, últimos 4 del celular, día, hora, profesional, práctica y si está confirmado) para que el paciente la consulte con su DNI ===== */
+(function () {
+  'use strict';
+  const A = window.App, CL = A.cloud;
+  if (!CL || !CL.api || !A.tnPublish) return;
+  const O = () => A.CFG.online || {};
+  const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
+  const OK_ST = { pendiente: 1, confirmado: 1, llego: 1, 'en-atencion': 1 };
+  /* lista de turnos que vienen, de pacientes que tienen DNI y celular (sin nombres ni datos clínicos) */
+  A.tnApptList = () => {
+    const out = [], t0 = A.today(), t1 = A.add(t0, 90);
+    Object.keys(A.S.days || {}).forEach(d => {
+      if (d < t0 || d > t1) return;
+      (A.S.days[d] || []).forEach(a => {
+        if (!a || a.type === 'block' || !OK_ST[a.status]) return;
+        const p = A.PAT(a.pid); if (!p) return; const dni = String(p.dni || '').replace(/\D/g, ''), tel = String(p.phone || '').replace(/\D/g, '');
+        if (dni.length < 6 || tel.length < 4) return;
+        const pro = A.PRO(a.pro) || {};
+        out.push({ dni, tel: tel.slice(-4), date: a.date || d, start: a.start, pro: pro.name || '', what: String(a.what || '').slice(0, 80), st: a.status === 'pendiente' ? 'pendiente' : 'confirmado' });
+      });
+    });
+    return out.slice(0, 1000);
+  };
+  let last = null, busy = false, t = null;
+  A.tnSyncAppts = async force => {
+    if (busy || !real() || O().on === false || O().link === false || navigator.onLine === false) return false;
+    const list = A.tnApptList(), js = JSON.stringify(list);
+    if (!force && js === last) return true;
+    busy = true;
+    try { await CL.api('/rest/v1/rpc/ov_booking_sync_appts', { method: 'POST', body: { p_list: list } }); last = js; return true; }
+    catch (e) { return false; } finally { busy = false; }
+  };
+  const sv = A.saveNow;
+  if (sv) A.saveNow = function () { const r = sv.apply(this, arguments); clearTimeout(t); t = setTimeout(() => { A.tnSyncAppts(); }, 6000); return r; };
+  setInterval(() => { A.tnSyncAppts(); }, 10 * 60000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) A.tnSyncAppts(); });
+  setTimeout(() => { A.tnSyncAppts(true); }, 9000);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {
