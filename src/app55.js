@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.63.0', b: '1.121.0', d: '2026-11-30', items: [
+      { t: 'En la página odontovoz.com.ar ahora hay un botón «Ingresar» (arriba y en el menú) que lleva directo a la pantalla para entrar a la app con tu usuario.' }
+    ] },
     { v: '1.62.1', b: '1.120.0', d: '2026-11-30', items: [
       { t: 'Agenda: para cambiar la duración de un turno ahora hay que agarrar el puntito del centro del borde de abajo. Ya no se mueve sin querer al deslizar el dedo por la agenda.' }
     ] },

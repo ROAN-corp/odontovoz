@@ -1177,6 +1177,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## 1.54.0 (compilación 1.109.0)
 `app137` (+ ganchos en `app65` y `app25`): alquiler de módulos y consultorios. `mod.n` = cantidad de módulos (`dlSet` con `modN`; `app25` multiplica el valor fijo); `p.rent = {from, to, wa}` (días del mes en que se paga y WhatsApp del profesional) lo edita el dueño/administración en el bloque `A.rentHTML` del acuerdo. `A.rentInfo(pid)` calcula qué alquila y el monto. Los pagos viven en el registro propio `rp:<id>` (`A.rentPay`): quien alquila marca «avisó que pagó» (`st:'avisado'`) y el centro «cobrado». Avisos (`notify`/`popup`, cada 60 s desde `afterRefresh`): se abre el período, último día (ventana `rentDue` una vez por día) y vencido; «Pagar» para el profesional y «Cobrar» para dueño, socios y administración. Mensajes `rentCobrar`/`rentPagar` en el registro de `app135` (editables); `rentWa` permite editar el texto antes de abrir WhatsApp. SQL: `supabase/perfil-profesional.sql` ahora también cubre las claves `rp:`.
 
+## 1.63.0 (compilación 1.121.0)
+Web (`sitio/`): botón «Ingresar» (`/app/?entrar=1`) junto a «Probar gratis» arriba de todas las páginas, «Ingresar con mi usuario» al principio del menú lateral y «Ya tengo usuario: ingresar» en el inicio (`shell.css`: `.topin`, `.side-in`). App: `app147` abre directo la pantalla de ingreso (`A.acts.loginOpen`) cuando se abre con `?entrar=1` y no hay sesión, y limpia el enlace. Prueba: `tests/ui/entrar.js`. Ojo: al probar el sitio hay que servirlo por http (`python3 -m http.server --directory sitio`), los enlaces son absolutos (`/css/…`).
+
 ## 1.62.1 (compilación 1.120.0)
 Agenda (`app116`): el asa `.rz` para estirar un turno pasó de ocupar todo el borde de abajo a ser un área centrada de 52×20 px (el puntito de 26×5 px va adentro). Así deslizar el dedo para ver más agenda ya no cambia la duración sin querer. Prueba en `humo.js`.
 

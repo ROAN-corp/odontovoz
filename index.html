@@ -8210,10 +8210,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.62.1';
+  A.VERSION = '1.63.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.120.0';
+  A.VBUILD = '1.121.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18616,6 +18616,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.63.0', b: '1.121.0', d: '2026-11-30', items: [
+      { t: 'En la página odontovoz.com.ar ahora hay un botón «Ingresar» (arriba y en el menú) que lleva directo a la pantalla para entrar a la app con tu usuario.' }
+    ] },
     { v: '1.62.1', b: '1.120.0', d: '2026-11-30', items: [
       { t: 'Agenda: para cambiar la duración de un turno ahora hay que agarrar el puntito del centro del borde de abajo. Ya no se mueve sin querer al deslizar el dedo por la agenda.' }
     ] },
@@ -31485,6 +31488,24 @@ const OVMenu = (function () {
   setInterval(() => { A.tnSyncAppts(); }, 10 * 60000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) A.tnSyncAppts(); });
   setTimeout(() => { A.tnSyncAppts(true); }, 9000);
+})();
+/* ===== 1.63: «Ingresar» desde la web (odontovoz.com.ar): el enlace /app/?entrar=1 abre directo la pantalla para entrar con usuario; si ya hay sesión, entra a la app normal ===== */
+(function () {
+  'use strict';
+  const A = window.App, CL = A.cloud;
+  if (!A.acts || !A.acts.loginOpen) return;
+  let want = false;
+  try { const q = new URLSearchParams(location.search); want = q.has('entrar') || location.hash === '#entrar'; } catch (e) { want = false; }
+  if (!want) return;
+  /* se limpia el enlace para que al recargar no vuelva a abrir el ingreso */
+  try { const q = new URLSearchParams(location.search); q.delete('entrar'); const qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (location.hash === '#entrar' ? '' : location.hash)); } catch (e) { /* nada */ }
+  const go = () => {
+    if (CL && CL.session) return;                       /* ya entró: se queda en la app */
+    document.querySelectorAll('#intro,.intro').forEach(x => { x.hidden = true; });
+    try { A.acts.loginOpen(); } catch (e) { /* nada */ }
+  };
+  /* se espera un instante a que la app recupere la sesión guardada, y se vuelve a mirar */
+  setTimeout(go, 1500);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {
