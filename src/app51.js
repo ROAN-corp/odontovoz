@@ -5,6 +5,7 @@
   const KEY = 'odontovoz.waApp';
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* nada */ } } };
   const android = /Android/i.test(navigator.userAgent || '');
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (/Macintosh/i.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
   const PKG = { wa: 'com.whatsapp', biz: 'com.whatsapp.w4b' };
   const pref = () => LS.get(KEY, 'ask'); /* ask | wa | biz */
 
@@ -18,7 +19,17 @@
     return { phone: m[1] || '', text: q.get('text') || '' };
   }
   const intentUrl = (w, pkg, back) => 'intent://send/?' + (w.phone ? 'phone=' + w.phone + '&' : '') + 'text=' + encodeURIComponent(w.text) + '#Intent;scheme=whatsapp;package=' + pkg + ';S.browser_fallback_url=' + encodeURIComponent(back) + ';end';
+  /* iPhone: cada WhatsApp tiene su propio esquema. Si el que se eligió no se abre (no está instalado), se cae al WhatsApp común */
+  const SCHEME = { wa: 'whatsapp://send?', biz: 'whatsapp-business://send?' };
+  function iosGo(u, w, which) {
+    const url = SCHEME[which] + (w.phone ? 'phone=' + w.phone + '&' : '') + 'text=' + encodeURIComponent(w.text); A._waLast = url;
+    let left = false; const on = () => { left = true; };
+    document.addEventListener('visibilitychange', on, { once: true }); window.addEventListener('pagehide', on, { once: true }); window.addEventListener('blur', on, { once: true });
+    location.href = url;
+    setTimeout(() => { document.removeEventListener('visibilitychange', on); window.removeEventListener('pagehide', on); window.removeEventListener('blur', on); if (!left && !document.hidden) { A.toast(which === 'biz' ? 'No se pudo abrir WhatsApp Business: ¿lo tenés instalado? Se abre el WhatsApp común.' : 'No se pudo abrir WhatsApp.'); open0.call(window, u, '_blank', 'noopener'); } }, 1800);
+  }
   function go(u, w, which) {
+    if (ios && which && SCHEME[which]) { iosGo(u, w, which); return; }
     if (!which || !PKG[which]) { open0.call(window, u, '_blank', 'noopener'); return; }
     A._waLast = intentUrl(w, PKG[which], u); location.href = A._waLast;
   }
@@ -82,7 +93,7 @@
   function route(u) {
     const w = parse(u); if (!w) return false;
     if (desktop) { webGo(w); return true; }
-    if (!android) return false;
+    if (!android && !ios) return false;
     const p = pref();
     if (p === 'ask') pick(u, w); else go(u, w, p);
     return true;
@@ -116,7 +127,8 @@
     return A.modalShell('WhatsApp para recordatorios',
       '<p class="hint">Elegí con qué WhatsApp se abren los recordatorios, presupuestos y avisos que mandás desde la app. Vale para este equipo.</p>' +
       '<div class="seg wp-seg" role="group" aria-label="WhatsApp">' + o.map(x => '<button data-act="waSet" data-v="' + x[0] + '" aria-pressed="' + (p === x[0]) + '">' + esc(x[1]) + '</button>').join('') + '</div>' +
-      (android ? '' : '<p class="hint">En la computadora y en el iPhone se abre el WhatsApp que tengas como principal; la elección sirve en celulares Android.</p>') +
+      (android || ios ? '' : '<p class="hint">En la computadora se abre WhatsApp Web o la app de la computadora (se elige en esta misma pantalla).</p>') +
+      (ios ? '<p class="hint">En el iPhone, si elegís WhatsApp Business y no lo tenés instalado, se abre el WhatsApp común.</p>' : '') +
       '<p class="hint">En la app instalada (APK) hace falta la versión 1.38.2 o más nueva para abrir WhatsApp Business.</p>',
       '<button class="btn primary" data-act="closeModal">Listo</button>');
   };

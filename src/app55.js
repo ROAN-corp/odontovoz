@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.63.1', b: '1.122.0', d: '2026-11-30', items: [
+      { t: 'WhatsApp Business en el iPhone: al confirmar un turno o mandar un recordatorio, ahora podés elegir con cuál WhatsApp se abre (común o Business), igual que en Android. Se cambia en Ajustes › WhatsApp para recordatorios. Si WhatsApp Business no se abre, se usa el común.' }
+    ] },
     { v: '1.63.0', b: '1.121.0', d: '2026-11-30', items: [
       { t: 'En la página odontovoz.com.ar ahora hay un botón «Ingresar» (arriba y en el menú) que lleva directo a la pantalla para entrar a la app con tu usuario.' }
     ] },
