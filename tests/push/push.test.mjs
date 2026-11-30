@@ -35,6 +35,10 @@ m = P.events({ owner: 'o', k: 'stock', old_v: null, new_v: { main: [it('i1', 0, 
 ok(m.length === 0, 'insumo nunca contado ni comprado no avisa');
 m = P.events({ owner: 'o', k: 'booking', new_v: { first: 'Sol', last: 'Ríos', date: add(today, 2), start: 570, pro: 'a' } }, N);
 ok(m.length === 1 && m[0].title === 'Turno pedido online: Sol Ríos' && /09:30 · Angel/.test(m[0].body), 'turno pedido online');
+m = P.events({ owner: 'o', k: 'admin', new_v: { to: 'u-admin', t: 'Cuenta nueva en OdontoVoz', b: 'x@y.com · prueba hasta 07/12', tag: 'acct:1' } }, N);
+ok(m.length === 1 && m[0].kind === 'admin' && m[0].title === 'Cuenta nueva en OdontoVoz' && m[0].data.act === 'adminOpen', 'aviso para administradores');
+const toksAdm = [{ member: 'u-admin', owner: 'o', device: 'd1', token: 't1', role: 'dueno' }, { member: 'u-otro', owner: 'o', device: 'd2', token: 't2', role: 'dueno' }];
+ok(P.recipients(m[0], toksAdm, { owner: 'o', k: 'admin', new_v: { to: 'u-admin' } }).map(t => t.token).join() === 't1', 'el aviso para administradores le llega solo a ese administrador (no a otros usuarios del lugar)');
 m = P.events({ owner: 'o', k: 'booking', new_v: { first: 'Sol', last: 'Ríos', date: add(today, 2), start: 570, pro: 'a', cancelled: true } }, N);
 ok(m.length === 1 && m[0].title === 'Canceló un turno: Sol Ríos' && /09:30/.test(m[0].body), 'aviso cuando un paciente cancela online');
 

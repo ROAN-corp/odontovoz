@@ -1,0 +1,26 @@
+name: Avisos para los administradores
+
+# Todos los días le pide al servidor que avise (a los administradores de OdontoVoz, en su teléfono o computadora) qué pruebas y suscripciones
+# están por vencer. Cada aviso sale una sola vez por cuenta y por fecha; volver a correrlo no repite nada.
+# No usa ninguna clave secreta: solo la clave pública que ya está en la app (la función solo avisa, no devuelve datos).
+on:
+  schedule:
+    - cron: '47 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar vencimientos
+        run: |
+          URL=$(grep -o "supabaseUrl: '[^']*'" index.html | head -1 | cut -d"'" -f2)
+          KEY=$(grep -o "supabaseAnonKey: '[^']*'" index.html | head -1 | cut -d"'" -f2)
+          R=$(curl -sS -m 30 -X POST "$URL/rest/v1/rpc/ov_admin_sweep" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}' || true)
+          echo "$R"
+          echo "$R" | grep -q '"ok"' || { echo "::error::El servidor no respondió (¿falta correr supabase/avisos-admin.sql?)"; exit 1; }

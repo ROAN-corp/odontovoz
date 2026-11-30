@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.64.0', b: '1.124.0', d: '2026-11-30', items: [
+      { t: 'Mejoras internas del servicio: avisos para el equipo de OdontoVoz y ajustes de estabilidad.' }
+    ] },
     { v: '1.63.2', b: '1.123.0', d: '2026-11-30', items: [
       { t: 'WhatsApp en la computadora: nueva opción «Usar siempre la misma pestaña». WhatsApp Web se abre en la misma pestaña (sin acumular pestañas nuevas), y con la flecha ‹ Atrás del navegador volvés a OdontoVoz exactamente donde estabas. La primera vez que mandás un WhatsApp te deja elegir entre la misma pestaña, la app de WhatsApp de la compu o una pestaña por mensaje; se cambia después en Ajustes › WhatsApp para recordatorios.' }
     ] },

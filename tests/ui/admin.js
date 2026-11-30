@@ -10,7 +10,7 @@ const cuentas = [
 const uso = [{ owner: 'o1', days: 0, last_day: null, counts: {} }, { owner: 'o2', days: 12, last_day: iso(-1), counts: { turno: 80, cobro: 30, voz: 5 } }];
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(CHROME ? { executablePath: CHROME } : {}) }), ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), pg = await ctx.newPage(), errs = [], calls = [];
-  pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept('10').catch(() => {}));
+  pg.on('pageerror', e => errs.push(e.message)); let opened = null; await pg.addInitScript(() => { window.open = (u) => { window.__opened = u; return null; }; }); pg.on('dialog', d => d.accept('10').catch(() => {}));
   await pg.addInitScript(() => { sessionStorage.setItem('ovadm', JSON.stringify({ access_token: 't', refresh_token: 'r', email: 'admin@ejemplo.com', id: 'adm' })); });
   await pg.route('**/*', async r => {
     const u = r.request().url(), m = r.request().method(); if (u.startsWith('file:')) return r.continue();
@@ -20,6 +20,8 @@ const uso = [{ owner: 'o1', days: 0, last_day: null, counts: {} }, { owner: 'o2'
     if (u.includes('/ov_admins')) return J([{ user_id: 'adm' }]);
     if (u.includes('/rpc/ov_admin_accounts')) return J(cuentas);
     if (u.includes('/rpc/ov_admin_usage')) return J(uso);
+    if (u.includes('/rpc/ov_admin_phones')) return J([{ owner: 'o1', phone: '298 4513279' }]);
+    if (u.includes('/rpc/ov_admin_test_notify')) return J(1);
     if (u.includes('/rpc/ov_admin_ai_add')) return J(520);
     if (u.includes('/ov_ai_ledger')) return J([{ at: iso(0) + 'T10:00:00Z', delta: 500, saldo: 520, motivo: 'Paquete 500 hojas (USD 49)', by_email: 'admin@ejemplo.com' }]);
     if (u.includes('/ov_audit')) return J([{ at: iso(0) + 'T10:00:00Z', by_email: 'admin@ejemplo.com', change: { trial_until: [iso(3), iso(45)] } }]);
@@ -35,6 +37,11 @@ const uso = [{ owner: 'o1', days: 0, last_day: null, counts: {} }, { owner: 'o2'
   ok('alerta: sin uso hace 10 días', /Sin uso hace 10 días o más \(1\)/.test(t));
   ok('alerta: pocas hojas con IA', /Pocas hojas con IA \(1\)/.test(t));
   ok('muestra días de uso y saldo de hojas', /12 días de uso en 30/.test(t) && /IA: 20 hojas/.test(t));
+  ok('alerta: cuentas nuevas de los últimos 7 días', /Cuentas nuevas \(últimos 7 días\) \(1\)/.test(t));
+  await pg.click('[data-wa="o1"]'); await pg.waitForTimeout(150);
+  const wm = await pg.inputValue('#wM'), wn = await pg.inputValue('#wN'); ok('WhatsApp: abre con el teléfono del consultorio y un mensaje de vencimiento armado', wn === '298 4513279' && /Tu prueba vence el .* \(en 3 días\)/.test(wm), wn + ' | ' + wm.slice(0, 80));
+  await pg.click('#wO'); const op = await pg.evaluate(() => window.__opened); ok('WhatsApp: el número se arma con el código de país (549…) y el mensaje', /^https:\/\/wa\.me\/5492984513279\?text=/.test(op || '') && /Hola/.test(decodeURIComponent(op || '')), op);
+  await pg.click('#tn'); await pg.waitForTimeout(200); ok('Probar aviso llama al servidor', calls.some(c => /ov_admin_test_notify/.test(c)));
   await pg.click('[data-x="ed"][data-id="o1"]'); await pg.waitForTimeout(200);
   await pg.click('[data-tr="45"]'); const tr = await pg.inputValue('#eTr'); ok('atajo: 45 días de prueba desde hoy', tr === iso(45), tr);
   await pg.click('[data-pa="30"]'); const pa = await pg.inputValue('#ePa'), pl = await pg.inputValue('#ePl'); ok('atajo: +1 mes pagado pasa el plan a Profesional', pa === iso(30) && pl === 'basico', pa + ' ' + pl);

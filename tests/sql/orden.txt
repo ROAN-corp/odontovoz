@@ -31,4 +31,5 @@ perfil-profesional
 ia-uso
 turnero-cancelar
 turnero-mis-turnos
+avisos-admin
 salud

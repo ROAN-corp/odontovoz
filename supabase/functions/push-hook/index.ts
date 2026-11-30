@@ -13,7 +13,7 @@ const env = (k: string) => (globalThis as any).Deno?.env.get(k) || '';
 /* ======================= lógica (sin red: se prueba en tests/push) ======================= */
 export type Tok = { member: string; owner: string; device: string; token: string; role?: string | null; pro?: string | null; sede?: string | null; filter_pro?: string | null };
 export type Ev = { owner: string; k: string; device?: string | null; by_uid?: string | null; old_v?: any; new_v?: any };
-export type Msg = { kind: 'llego' | 'cancel' | 'nota' | 'stock' | 'online' | 'cobrar'; title: string; body: string; pro?: string | null; sede?: string | null; data: Record<string, string>; tag: string };
+export type Msg = { kind: 'llego' | 'cancel' | 'nota' | 'stock' | 'online' | 'cobrar' | 'admin'; title: string; body: string; pro?: string | null; sede?: string | null; data: Record<string, string>; tag: string };
 export type Names = { pat: (id: string) => string; pro: (id: string) => string; sede: (id: string) => string };
 
 export const todayAR = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(now);
@@ -56,6 +56,9 @@ export function events(ev: Ev, N: Names, today = todayAR()): Msg[] {
         body: now.slice(0, 4).map((i: any) => String(i.name || '').split(' (')[0] + ' (' + (+i.qty || 0) + ')').join(', ') + (now.length > 4 ? '…' : ''),
         sede: sd === 'main' ? null : sd, data: { act: 'stkOpen' }, tag: 'stk:' + sd + ':' + today });
     });
+  } else if (ev.k === 'admin') {
+    const b = ev.new_v || {};
+    out.push({ kind: 'admin', title: String(b.t || 'Aviso de OdontoVoz').slice(0, 120), body: String(b.b || '').slice(0, 240), data: { act: 'adminOpen' }, tag: String(b.tag || 'admin') });
   } else if (ev.k === 'booking') {
     const b = ev.new_v || {}, nm = [b.first, b.last].filter(Boolean).join(' ') || 'Paciente';
     if (b.cancelled) { out.push({ kind: 'online', title: 'Canceló un turno: ' + nm, body: dm(b.date) + ' ' + hhmm(+b.start || 0) + (b.pro && N.pro(b.pro) ? ' · ' + N.pro(b.pro) : ''), pro: b.pro, data: { act: 'onlInbox' }, tag: 'onlc:' + (b.date || '') + ':' + (b.start || '') + ':' + nm }); return out; }
@@ -67,6 +70,7 @@ export function events(ev: Ev, N: Names, today = todayAR()): Msg[] {
 /* a quién le llega cada aviso */
 export function recipients(m: Msg, toks: Tok[], ev: Ev): Tok[] {
   return toks.filter(t => {
+    if (m.kind === 'admin') return String(t.member) === String((ev.new_v || {}).to); /* los avisos para administradores van solo a esa persona, nunca a otros usuarios del lugar */
     if (ev.device && t.device === ev.device) return false;                 /* nunca al equipo que hizo el cambio */
     if (t.sede && m.sede && t.sede !== m.sede) return false;              /* otro consultorio (Empresa) */
     const role = t.role || 'dueno';

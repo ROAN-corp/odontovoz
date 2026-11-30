@@ -71,4 +71,15 @@ P -c "insert into public.ov_booking_appt (owner, dni, tel4, day, start, pro, wha
 [ "$(Q "(public.ov_booking_mine('abc123xyz', '123', '5678')->>'ok')")" = "false" ]; ok $? "pide DNI completo y 4 números del celular"
 P -c "insert into public.ov_booking_req (owner, code, status, data) values ('$U', 'OV-MINE', 'nuevo', jsonb_build_object('date', to_char(now() + interval '5 days', 'YYYY-MM-DD'), 'start', 900, 'pro', 'p1', 'type', 'control', 'dni', '22333444', 'phone', '2990001234'))" >/dev/null 2>&1
 [ "$(Q "(public.ov_booking_mine('abc123xyz', '22333444', '1234')->'appts'->0->>'st')")" = "pedido" ]; ok $? "un pedido recién hecho (que la app no cargó) también se ve"
+# avisos para los administradores (avisos-admin.sql)
+A2=22222222-2222-2222-2222-222222222222
+P -c "insert into public.ov_admins (user_id) values ('$U') on conflict do nothing; insert into public.ov_push_tokens (member, owner, device, token) values ('$U', '$U', 'dev1', 'tok1') on conflict do nothing; delete from public.ov_push_q; delete from public.ov_admin_notified; delete from public.ov_accounts where owner = '$A2'; delete from auth.users where id = '$A2'" >/dev/null 2>&1
+P -c "insert into auth.users (id, email) values ('$A2', 'nuevo@x.com')" >/dev/null 2>&1
+P -c "insert into public.ov_accounts (owner, email) values ('$A2', 'nuevo@x.com') on conflict do nothing" >/dev/null 2>&1
+[ "$(Q "count(*) from public.ov_push_q where k = 'admin' and new_v->>'t' = 'Cuenta nueva en OdontoVoz' and new_v->>'to' = '$U'")" = "1" ]; ok $? "una cuenta nueva le avisa a los administradores (y a nadie más)"
+P -c "update public.ov_accounts set status = 'activa', plan = 'basico', trial_until = (now() at time zone 'America/Argentina/Buenos_Aires')::date - 10, paid_until = (now() at time zone 'America/Argentina/Buenos_Aires')::date + 3 where owner = '$U'; update public.ov_accounts set status = 'suspendida' where owner = '$A2'; delete from public.ov_push_q" >/dev/null 2>&1
+Q "public.ov_admin_sweep()" >/dev/null 2>&1
+[ "$(Q "count(*) from public.ov_push_q where k = 'admin' and new_v->>'t' like '%vence en 3 días'")" = "1" ]; ok $? "a los 3 días del vencimiento avisa"
+Q "public.ov_admin_sweep()" >/dev/null 2>&1
+[ "$(Q "count(*) from public.ov_push_q where k = 'admin' and new_v->>'t' like '%vence en 3 días'")" = "1" ]; ok $? "el mismo aviso no se repite aunque se vuelva a revisar"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi
