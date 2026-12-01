@@ -11,14 +11,15 @@ const srv = {
   rpc(fn, b) {
     b = b || {};
     if (fn === 'ov_sala_dev_info') return { ok: true, kind: /^T/.test(b.p_token) ? 'totem' : 'tv', cfg: { t: 'Consultorio Aurora', v: true, ads: ['Cepillate después de comer'] } };
-    if (fn === 'ov_sala_find') { const d = String(b.p_dni || '').replace(/\D/g, ''); return { ok: true, items: Object.keys(this.items).filter(k => this.items[k].dni === d).map(k => Object.assign({ k }, this.items[k])) }; }
+    if (fn === 'ov_sala_find') { const d = String(b.p_dni || '').replace(/\D/g, ''); return { ok: true, acc: this.acc && this.acc[d], items: Object.keys(this.items).filter(k => this.items[k].dni === d).map(k => Object.assign({ k }, this.items[k])) }; }
+    if (fn === 'ov_sala_accept') { this.acc = this.acc || {}; this.acc[String(b.p_dni)] = b.p_ver; this.accNew = (this.accNew || []).concat([{ dni: String(b.p_dni), v: b.p_ver, at: new Date().toISOString() }]); return { ok: true }; }
     if (fn === 'ov_sala_arrive') { const i = this.items[b.p_k]; if (!i || i.dni !== String(b.p_dni)) return { ok: false, msg: 'No encontramos ese turno.' }; i.st = 'llego'; i.arr = '10:05'; this.seqArr = (this.seqArr || 0) + 1; i.order = this.seqArr; this.pending.push({ k: b.p_k, arr: '10:05' }); return { ok: true, arr: '10:05' }; }
     if (fn === 'ov_sala_tv') {
       const wait = Object.keys(this.items).map(k => this.items[k]).filter(i => i.st === 'llego').sort((a, c) => a.order - c.order).map(i => ({ first: i.first, ini: i.ini, pro: i.pro, room: i.room || 'Consultorio 5', start: i.start, arr: i.arr }));
       const calls = Object.keys(this.items).map(k => this.items[k]).filter(i => i.st === 'en-atencion' && i.called).sort((a, c) => c.called - a.called).map(i => ({ first: i.first, ini: i.ini, room: i.room, pro: i.pro, at: i.called }));
       return { ok: true, wait, calls, seq: calls.length ? calls[0].at : 0, cfg: { t: 'Consultorio Aurora', v: true, ads: ['Cepillate después de comer'] } };
     }
-    if (fn === 'ov_sala_sync') { this.lastList = b.p_list; this.lastCfg = b.p_cfg; const a = this.pending; this.pending = []; return { ok: true, arrived: a }; }
+    if (fn === 'ov_sala_sync') { this.lastList = b.p_list; this.lastCfg = b.p_cfg; const a = this.pending; this.pending = []; const n = this.accNew || []; this.accNew = []; return { ok: true, arrived: a, acc: n }; }
     if (fn === 'ov_sala_call') { this.calls.push([b.p_k, b.p_room]); return true; }
     if (fn === 'ov_sala_dev_list') return this.devs;
     if (fn === 'ov_sala_dev_new') { const t = (b.p_kind === 'totem' ? 'T' : 'V') + 'tok' + (this.devs.length + 1); this.devs.push({ token: t, kind: b.p_kind, name: b.p_name, seen: null }); return t; }
@@ -45,6 +46,12 @@ const srv = {
   ok('tótem: con un documento sin turno avisa y no muestra datos de nadie', /No encontramos un turno para hoy/.test(t) && !/María|Juan/.test(t));
   await tt.click('[data-x="home"]'); await tipear('30111222'); await tt.click('.pad .go'); await tt.waitForTimeout(400); t = await txt(tt);
   await shot(tt, 'totem-2');
+  ok('tótem: la primera vez muestra los términos (pantalla de sala, datos, derechos) y deja no aceptar', /Pantalla de la sala de espera/.test(t) && /Tus derechos/.test(t) && /Leí y acepto/.test(t) && /No acepto/.test(t) && !/Historia clínica compartida/.test(t), t.slice(0, 200));
+  await tt.click('[data-no]'); await tt.waitForTimeout(300); t = await txt(tt);
+  ok('tótem: si no acepta, igual lo atienden (avisa a su odontólogo) y no se anota la aceptación', /te atendemos igual/.test(t) && !(srv.acc && srv.acc['30111222']));
+  await tt.click('body'); await tt.waitForTimeout(9500); await tipear('30111222'); await tt.click('.pad .go'); await tt.waitForTimeout(400);
+  await tt.click('[data-ok]'); await tt.waitForTimeout(400); t = await txt(tt);
+  ok('tótem: al aceptar queda registrada la versión y recién ahí muestra su turno', srv.acc && srv.acc['30111222'] === '1');
   ok('tótem: reconoce al paciente y muestra su turno', /Hola, María/.test(t) && /15:30 hs/.test(t) && /Dra\. Pérez/.test(t) && /Confirmar que llegué/.test(t));
   ok('tótem: no muestra DNI, teléfono ni apellido completo', !/30\.?111\.?222/.test(t.replace(/Tu DNI/g, '')) && !/Pérez González/.test(t));
   await tt.click('[data-arr]'); await tt.waitForTimeout(400); t = await txt(tt);
@@ -84,6 +91,7 @@ const srv = {
   ok('app: manda al servidor solo DNI, nombre de pila e inicial, hora y estado (sin teléfono ni correo)', out.list && out.list.dni === '30111222' && out.list.first === 'María' && out.list.ini === 'P.' && !('phone' in out.list) && !('email' in out.list) && !('name' in out.list), JSON.stringify(out.list));
   srv.pending.push({ k: 't1', arr: '10:05' });
   const r1 = await pg.evaluate(async () => { const A = window.App; await A.salaSync(true); A.salaWatch(); await new Promise(r => setTimeout(r, 900)); const a = A.apptById('t1'); return { st: a.status, arr: a.arr, said: window.__said.slice(), pill: (document.getElementById('salaPill') || {}).textContent || '', last: A.salaLastSay }; });
+  ok('app: la aceptación de los términos queda en la ficha del paciente con su versión', await pg.evaluate(() => { const A = window.App, p = A.PATS[1]; const pd = A.pd(p.id); return !!(pd.salaOk && pd.salaOk.v === '1' && pd.salaOk.at); }));
   ok('app: la llegada del tótem pasa el turno a «Llegó» con su hora', r1.st === 'llego' && r1.arr === '10:05', JSON.stringify(r1));
   ok('app: avisa por voz quién llegó, a qué hora era el turno y que está en sala de espera', r1.said.some(s => /Llegó María Pérez/.test(s) && /15:30/.test(s) && /10:05/.test(s) && /sala de espera/.test(s)), JSON.stringify(r1.said));
   ok('app: aparece el aviso flotante «en la sala de espera»', /1 en la sala de espera/.test(r1.pill), r1.pill);

@@ -33,6 +33,10 @@ button { font: inherit; cursor: pointer; }
 .card { background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.3); border-radius: 18px; padding: 2vmin 3vmin; margin: 1vmin 0; font-size: clamp(18px, 3.4vmin, 34px); }
 .card small { display: block; color: #d9f1ec; font-size: .7em; }
 .tt .ok { font-size: clamp(60px, 14vmin, 140px); color: var(--sun); line-height: 1; margin-bottom: .1em; }
+.tm { justify-content: center; }
+.terms { max-width: min(92vw, 860px); text-align: left; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.3); border-radius: 18px; padding: 2.2vmin 3vmin; margin-bottom: 2vmin; }
+.terms p { margin: .5em 0; font-size: clamp(15px, 2.6vmin, 26px); line-height: 1.35; }
+.two { display: flex; gap: 2vmin; flex-wrap: wrap; justify-content: center; }
 .bar { height: 6px; background: var(--sun); width: 100%; transform-origin: left; animation: shrink 9s linear forwards; position: fixed; left: 0; bottom: 0; }
 @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
@@ -98,6 +102,19 @@ button { font: inherit; cursor: pointer; }
         '<div class="pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button data-d="' + n + '">' + n + '</button>').join('') + '<button class="del" data-x="del">Borrar</button><button data-d="0">0</button><button class="go" data-x="go">Aceptar</button></div></div>';
     }
     function showBox() { const b = document.getElementById('dniBox'); if (!b) return; b.textContent = dni ? fmt(dni) : 'Tu DNI'; b.className = 'dni' + (dni ? '' : ' ph'); arm(60); }
+    const TERMS_V = '1';
+    const cfgHc = !!(info.cfg && info.cfg.hc);
+    function terms(items) {
+      const first = items[0].first || '';
+      app.innerHTML = '<div class="screen tt tm"><h1>Hola' + (first ? ', <b>' + esc(first) + '</b>' : '') + '</h1><div class="sub">Antes de seguir, leé estos términos con calma</div>' +
+        '<div class="terms"><p><b>Pantalla de la sala de espera.</b> Cuando avisás que llegaste, tu nombre de pila y la inicial de tu apellido aparecen en el televisor, junto al consultorio al que tenés que pasar, para poder llamarte. No se muestra ningún dato de salud.</p>' +
+        '<p><b>Tus datos.</b> Usamos tu documento y tu turno solo para registrar tu llegada y avisarle a tu odontólogo.</p>' +
+        (cfgHc ? '<p><b>Historia clínica compartida.</b> Los odontólogos del centro que te atiendan pueden ver lo que se hizo antes en tu tratamiento, para cuidarte mejor. Nada de lo anotado se borra ni se modifica.</p>' : '') +
+        '<p><b>Tus derechos.</b> Podés pedir ver, corregir o dar de baja tus datos (Ley 25.326). Si no querés aceptar, <u>te atendemos igual</u>: avisale a tu odontólogo.</p></div>' +
+        '<div class="two"><button class="big" data-ok="1">Leí y acepto</button><button class="big alt" data-no="1">No acepto</button></div></div>';
+      pend = items; arm(120);
+    }
+    let pend = null;
     async function go() {
       if (dni.length < 6) { home('El documento tiene al menos 6 números.'); return; }
       app.innerHTML = '<div class="screen tt"><div class="msg">Buscando tu turno…</div></div>';
@@ -105,6 +122,10 @@ button { font: inherit; cursor: pointer; }
       if (!r.ok) { dni = ''; home(r.msg); arm(12); return; }
       const items = r.items || [];
       if (!items.length) { const d = dni; dni = ''; app.innerHTML = '<div class="screen tt"><div class="ok">?</div><h1>No encontramos un turno para hoy</h1><div class="sub">Revisá que el documento esté bien escrito o avisá en recepción.</div><button class="big" data-x="home">Volver a probar</button></div>'; arm(15); void d; return; }
+      if (String(r.acc || '') !== TERMS_V) { terms(items); return; }
+      showItems(items);
+    }
+    function showItems(items) {
       const first = items[0].first || '';
       app.innerHTML = '<div class="screen tt"><h1>Hola' + (first ? ', <b>' + esc(first) + '</b>' : '') + '</h1><div class="sub">' + (items.length > 1 ? 'Elegí tu turno' : 'Este es tu turno de hoy') + '</div>' +
         items.map(i => {
@@ -115,12 +136,18 @@ button { font: inherit; cursor: pointer; }
         }).join('') + '<button class="big alt" data-x="home">No soy yo</button></div>';
       arm(40);
     }
+
     async function arrive(k) {
       let r; try { r = await rpc('ov_sala_arrive', { p_token: T, p_dni: dni, p_k: k }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en recepción.' }; }
       if (!r.ok) { dni = ''; home(r.msg); arm(12); return; }
       dni = ''; clearTimeout(idle);
       app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>¡Listo!</h1><div class="sub">Avisamos que llegaste. Tomá asiento: te llamamos por la pantalla.</div><div class="bar"></div></div>';
       idle = setTimeout(reset, 9000);
+    }
+    async function acceptTerms() {
+      let r; try { r = await rpc('ov_sala_accept', { p_token: T, p_dni: dni, p_ver: TERMS_V }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en el centro.' }; }
+      if (!r.ok) { dni = ''; pend = null; home(r.msg); arm(12); return; }
+      const it = pend; pend = null; showItems(it);
     }
     app.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -129,6 +156,8 @@ button { font: inherit; cursor: pointer; }
       else if (b.dataset.x === 'go') go();
       else if (b.dataset.x === 'home') reset();
       else if (b.dataset.arr) arrive(b.dataset.arr);
+      else if (b.dataset.ok) acceptTerms();
+      else if (b.dataset.no) { dni = ''; pend = null; app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>Está bien</h1><div class="sub">No pasa nada: te atendemos igual. Avisale a tu odontólogo que llegaste.</div><div class="bar"></div></div>'; clearTimeout(idle); idle = setTimeout(reset, 9000); }
     };
     document.addEventListener('keydown', e => {
       if (!document.getElementById('dniBox')) return;

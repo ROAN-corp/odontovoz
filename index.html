@@ -18673,7 +18673,8 @@ const OVMenu = (function () {
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
     { v: '1.68.0', b: '1.131.0', d: '2026-12-02', items: [
-      { t: 'Nuevo servicio SalaVoz (se contrata aparte): tótem de llegada con DNI, televisor de sala de espera que llama al paciente al consultorio, aviso por voz al profesional y ficha de atención para imprimir.' }
+      { t: 'Nuevo servicio SalaVoz (se contrata aparte): tótem de llegada con DNI, televisor de sala de espera que llama al paciente al consultorio, aviso por voz al profesional y ficha de atención para imprimir.' },
+      { t: 'Historia clínica: cada evolución de un día anterior queda sellada (huella con fecha). Si alguien la modifica después, la lista la marca como modificada.' }
     ] },
     { v: '1.67.1', b: '1.130.0', d: '2026-12-02', items: [
       { t: 'La app ya no se achica ni se agranda al pellizcar la pantalla ni con doble toque. En el visor de fotos y radiografías el zoom con los dedos sigue funcionando.' }
@@ -31894,7 +31895,7 @@ const OVMenu = (function () {
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, hc: !!c.hcShared }; };
 
   /* ---------- quién está esperando (para este usuario) ---------- */
   const mineOnly = () => { const me = A.myProId && A.myProId(); return me || null; };
@@ -31952,6 +31953,8 @@ const OVMenu = (function () {
       const r = await CL.api('/rest/v1/rpc/ov_sala_sync', { method: 'POST', body: { p_list: list, p_cfg: cfg } });
       if (r && r.off) { off = true; updPill(); return false; }
       last = js;
+      /* el paciente aceptó los términos en el tótem: queda en su ficha, con fecha y versión */
+      ((r && r.acc) || []).forEach(x => { const p = A.PATS.filter(q => digits(q.dni) === x.dni)[0]; if (!p) return; const pd = A.pd(p.id); pd.salaOk = { v: x.v, at: x.at }; A.touchPd(p.id); });
       const L = (r && r.arrived) || []; let ch = false;
       L.forEach(x => {
         const a = A.apptById(x.k); if (!a || a.date !== A.today() || (a.status !== 'pendiente' && a.status !== 'confirmado')) return;
@@ -32128,6 +32131,47 @@ const OVMenu = (function () {
     '.sl-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface-2)}' +
     '.sl-in{border-left:4px solid var(--ok)}.sl-who{display:flex;flex-direction:column;min-width:0}.sl-who span{font-size:12.5px;color:var(--ink-2)}' +
     '.sl-b{display:flex;gap:6px;flex-wrap:wrap}.sl-det{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.sl-det summary{cursor:pointer;font-weight:600}.sl-cfg{display:flex;flex-direction:column;gap:10px;margin-top:10px}';
+  document.head.appendChild(css);
+})();
+/* ===== 1.69: sello de integridad de la historia clínica: cada evolución de un día anterior se sella (huella SHA-256 con fecha); si después alguien la modifica, se marca «modificada» ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, esc = A.esc;
+  const enc = s => new TextEncoder().encode(s);
+  const hex = b => Array.prototype.map.call(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+  const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc(s)));
+  /* lo que queda sellado de cada nota (no incluye la anulación: anular no altera lo escrito) */
+  const core = n => [n.id, n.date, n.who || '', n.auto ? 'a' : 'm', n.text || ''].join('\u001f');
+  const sealable = n => n && n.id && n.date && n.date < A.today() && !n.seal;
+  /* sella las notas de días anteriores de un paciente (las de hoy se pueden completar hasta que termine el día) */
+  A.hcSeal = async pid => {
+    if (!window.crypto || !crypto.subtle) return 0; const pd = A.S.pd && A.S.pd[pid]; if (!pd || !pd.notes) return 0; let n = 0;
+    for (const x of pd.notes) { if (!sealable(x)) continue; const t = new Date().toISOString(); x.seal = { t, h: await sha(core(x) + '\u001f' + t) }; n++; }
+    if (n) A.touchPd(pid); return n;
+  };
+  /* revisa que ninguna nota sellada haya cambiado: devuelve { total, ok, bad: [ids] } */
+  A.hcVerify = async pid => {
+    const pd = A.S.pd && A.S.pd[pid], out = { total: 0, ok: 0, bad: [] }; if (!pd || !pd.notes || !window.crypto || !crypto.subtle) return out;
+    for (const x of pd.notes) { if (!x.seal) continue; out.total++; const h = await sha(core(x) + '\u001f' + x.seal.t); if (h === x.seal.h) out.ok++; else out.bad.push(x.id); }
+    return out;
+  };
+  let busy = false, lastPid = '', res = null;
+  async function paint() {
+    const pid = S.fichaPid; if (!pid || busy || !S.pd || !S.pd[pid]) return; busy = true;
+    try {
+      await A.hcSeal(pid); const v = await A.hcVerify(pid); res = v; lastPid = pid;
+      const pd = A.S.pd[pid];
+      document.querySelectorAll('#view-ficha .ev-n').forEach(li => {
+        const b = li.querySelector('[data-id]'); const n = b && pd.notes.filter(x => x.id === b.getAttribute('data-id'))[0]; if (!n || !n.seal || li.querySelector('.ev-seal')) return;
+        const bad = v.bad.indexOf(n.id) >= 0, meta = li.querySelector('.meta'); if (!meta) return;
+        meta.insertAdjacentHTML('beforeend', '<span class="ev-seal' + (bad ? ' bad' : '') + '" title="' + (bad ? 'Esta nota cambió después de sellarse el ' : 'Sellada el ') + esc(n.seal.t.slice(0, 16).replace('T', ' ')) + ' · huella ' + esc(n.seal.h.slice(0, 12)) + '">' + (bad ? '⚠ modificada' : '🔒 sellada') + '</span>');
+      });
+    } catch (e) { /* nada */ } finally { busy = false; }
+  }
+  const arPrev = A.afterRefresh; A.afterRefresh = function () { const r = arPrev ? arPrev.apply(this, arguments) : undefined; setTimeout(paint, 60); return r; };
+  A.hcSealState = () => res;
+  const css = document.createElement('style'); css.id = 'ovApp157';
+  css.textContent = '.ev-seal{font-size:11.5px;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:6px;white-space:nowrap}.ev-seal.bad{color:var(--red);border-color:var(--red);font-weight:700}';
   document.head.appendChild(css);
 })();
 /* ===== arranque, navegación y eventos ===== */

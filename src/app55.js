@@ -7,7 +7,8 @@
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
     { v: '1.68.0', b: '1.131.0', d: '2026-12-02', items: [
-      { t: 'Nuevo servicio SalaVoz (se contrata aparte): tótem de llegada con DNI, televisor de sala de espera que llama al paciente al consultorio, aviso por voz al profesional y ficha de atención para imprimir.' }
+      { t: 'Nuevo servicio SalaVoz (se contrata aparte): tótem de llegada con DNI, televisor de sala de espera que llama al paciente al consultorio, aviso por voz al profesional y ficha de atención para imprimir.' },
+      { t: 'Historia clínica: cada evolución de un día anterior queda sellada (huella con fecha). Si alguien la modifica después, la lista la marca como modificada.' }
     ] },
     { v: '1.67.1', b: '1.130.0', d: '2026-12-02', items: [
       { t: 'La app ya no se achica ni se agranda al pellizcar la pantalla ni con doble toque. En el visor de fotos y radiografías el zoom con los dedos sigue funcionando.' }

@@ -36,7 +36,7 @@
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, hc: !!c.hcShared }; };
 
   /* ---------- quién está esperando (para este usuario) ---------- */
   const mineOnly = () => { const me = A.myProId && A.myProId(); return me || null; };
@@ -94,6 +94,8 @@
       const r = await CL.api('/rest/v1/rpc/ov_sala_sync', { method: 'POST', body: { p_list: list, p_cfg: cfg } });
       if (r && r.off) { off = true; updPill(); return false; }
       last = js;
+      /* el paciente aceptó los términos en el tótem: queda en su ficha, con fecha y versión */
+      ((r && r.acc) || []).forEach(x => { const p = A.PATS.filter(q => digits(q.dni) === x.dni)[0]; if (!p) return; const pd = A.pd(p.id); pd.salaOk = { v: x.v, at: x.at }; A.touchPd(p.id); });
       const L = (r && r.arrived) || []; let ch = false;
       L.forEach(x => {
         const a = A.apptById(x.k); if (!a || a.date !== A.today() || (a.status !== 'pendiente' && a.status !== 'confirmado')) return;

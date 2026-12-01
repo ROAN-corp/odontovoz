@@ -129,4 +129,15 @@ P -c "set test.uid = '$U'; select public.ov_sala_dev_del('$TV')" >/dev/null 2>&1
 [ "$(Q "(public.ov_sala_tv('$TV')->>'ok')")" = "false" ]; ok $? "un equipo borrado deja de funcionar"
 P -c "set test.uid = '$U'; select public.ov_admin_sala('$U', false)" >/dev/null 2>&1
 [ "$(Q "(public.ov_sala_find('$TT', '30111222')->>'ok')")" = "false" ]; ok $? "al quitar el servicio, el tótem deja de funcionar"
+P -c "update public.ov_accounts set sala = true where owner = '$U'" >/dev/null 2>&1
+TT2="$(P -At -c "set test.uid = '$U'; select public.ov_sala_dev_new('totem', 'Entrada 2')" | tail -1)"
+P -c "set test.uid = '$U'; select public.ov_sala_sync('[{\"k\":\"b1\",\"dni\":\"27333444\",\"first\":\"Rosa\",\"ini\":\"L.\",\"start\":600,\"pro\":\"Dr. X\",\"st\":\"pendiente\"}]'::jsonb)" >/dev/null 2>&1
+[ "$(Q "(public.ov_sala_find('$TT2', '27333444')->>'acc') is null")" = "t" ]; ok $? "un paciente que nunca aceptó los términos figura sin aceptar"
+[ "$(Q "(public.ov_sala_accept('$TT2', '27333444', '1')->>'ok')")" = "true" ]; ok $? "el paciente acepta los términos en el tótem"
+[ "$(Q "(public.ov_sala_find('$TT2', '27333444')->>'acc')")" = "1" ]; ok $? "queda guardada la versión que aceptó"
+[ "$(Q "(public.ov_sala_accept('$TT2', '20000000', '1')->>'ok')")" = "false" ]; ok $? "no se puede aceptar a nombre de un DNI sin turno"
+R="$(P -At -c "set test.uid = '$U'; select public.ov_sala_sync('[{\"k\":\"b1\",\"dni\":\"27333444\",\"first\":\"Rosa\",\"ini\":\"L.\",\"start\":600,\"pro\":\"Dr. X\",\"st\":\"pendiente\"}]'::jsonb)" | tail -1)"
+echo "$R" | grep -q '"dni": "27333444"'; ok $? "la app recibe la aceptación para dejarla en la ficha del paciente"
+R="$(P -At -c "set test.uid = '$U'; select public.ov_sala_sync('[{\"k\":\"b1\",\"dni\":\"27333444\",\"first\":\"Rosa\",\"ini\":\"L.\",\"start\":600,\"pro\":\"Dr. X\",\"st\":\"pendiente\"}]'::jsonb)" | tail -1)"
+echo "$R" | grep -q '"acc": \[\]'; ok $? "la aceptación se informa una sola vez"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

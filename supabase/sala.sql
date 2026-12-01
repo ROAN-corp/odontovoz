@@ -40,6 +40,18 @@ create table if not exists public.ov_sala_item (
 );
 
 create table if not exists public.ov_sala_cfg (owner uuid primary key, cfg jsonb not null default '{}'::jsonb, upd timestamptz not null default now());
+-- el paciente acepta los términos en el tótem (pantalla en sala de espera, datos y, si corresponde, historia compartida)
+create table if not exists public.ov_sala_ok (
+  owner uuid not null,
+  dni text not null,
+  version text not null,
+  at timestamptz not null default now(),
+  reported boolean not null default false,
+  primary key (owner, dni)
+);
+alter table public.ov_sala_ok enable row level security;
+revoke all on public.ov_sala_ok from anon, authenticated;
+
 create table if not exists public.ov_sala_fail (token text not null, at timestamptz not null default now());
 create index if not exists ov_sala_fail_t on public.ov_sala_fail (token, at);
 
@@ -109,7 +121,7 @@ grant execute on function public.ov_sala_dev_del(text) to authenticated;
 -- ---------- la app: manda los turnos de hoy y recibe las llegadas del tótem ----------
 create or replace function public.ov_sala_sync(p_list jsonb, p_cfg jsonb default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare o uuid := public.ov_owner(); x jsonb; e public.ov_sala_item; kk text; stn text; keep text[] := '{}'; arrived jsonb;
+declare o uuid := public.ov_owner(); x jsonb; e public.ov_sala_item; kk text; stn text; keep text[] := '{}'; arrived jsonb; accs jsonb;
 begin
   if o is null or not public.ov_sala_on(o) then return jsonb_build_object('ok', false, 'off', true); end if;
   if p_cfg is not null and jsonb_typeof(p_cfg) = 'object' and length(p_cfg::text) < 6000 then
@@ -147,7 +159,9 @@ begin
   delete from public.ov_sala_fail where at < now() - interval '1 day';
   with t as (update public.ov_sala_item set applied = true where owner = o and applied = false and st = 'llego' returning k, arr)
     select coalesce(jsonb_agg(jsonb_build_object('k', t.k, 'arr', t.arr)), '[]'::jsonb) into arrived from t;
-  return jsonb_build_object('ok', true, 'arrived', arrived);
+  with a as (update public.ov_sala_ok set reported = true where owner = o and not reported returning dni, version, at)
+    select coalesce(jsonb_agg(jsonb_build_object('dni', a.dni, 'v', a.version, 'at', a.at)), '[]'::jsonb) into accs from a;
+  return jsonb_build_object('ok', true, 'arrived', arrived, 'acc', accs);
 end $$;
 revoke all on function public.ov_sala_sync(jsonb, jsonb) from public, anon;
 grant execute on function public.ov_sala_sync(jsonb, jsonb) to authenticated;
@@ -191,10 +205,29 @@ begin
     from public.ov_sala_item i where i.owner = d.owner and i.dni = v and i.st in ('pendiente', 'confirmado', 'llego', 'en-atencion');
   if jsonb_array_length(L) = 0 then insert into public.ov_sala_fail (token) values (d.token); end if;
   update public.ov_sala_dev set seen_at = now() where token = d.token;
-  return jsonb_build_object('ok', true, 'items', L);
+  return jsonb_build_object('ok', true, 'items', L, 'acc', (select o.version from public.ov_sala_ok o where o.owner = d.owner and o.dni = v));
 end $$;
 revoke all on function public.ov_sala_find(text, text) from public;
 grant execute on function public.ov_sala_find(text, text) to anon, authenticated;
+
+-- el paciente acepta los términos (queda la fecha y la versión del texto que aceptó)
+create or replace function public.ov_sala_accept(p_token text, p_dni text, p_ver text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d public.ov_sala_dev; v text := regexp_replace(coalesce(p_dni, ''), '\D', '', 'g');
+begin
+  select * into d from public.ov_sala_dev where token = coalesce(p_token, '') and kind = 'totem';
+  if not found or not public.ov_sala_on(d.owner) then return jsonb_build_object('ok', false, 'msg', 'Este equipo no está habilitado.'); end if;
+  if length(v) < 6 or length(coalesce(p_ver, '')) not between 1 and 12 then return jsonb_build_object('ok', false); end if;
+  if not exists (select 1 from public.ov_sala_item i where i.owner = d.owner and i.dni = v) then
+    insert into public.ov_sala_fail (token) values (d.token);
+    return jsonb_build_object('ok', false, 'msg', 'No encontramos ese turno. Avisá en el centro.');
+  end if;
+  insert into public.ov_sala_ok (owner, dni, version, at, reported) values (d.owner, v, p_ver, now(), false)
+    on conflict (owner, dni) do update set version = excluded.version, at = now(), reported = false;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.ov_sala_accept(text, text, text) from public;
+grant execute on function public.ov_sala_accept(text, text, text) to anon, authenticated;
 
 create or replace function public.ov_sala_arrive(p_token text, p_dni text, p_k text) returns jsonb
 language plpgsql security definer set search_path = public as $$
