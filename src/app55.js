@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.67.0', b: '1.129.0', d: '2026-12-02', items: [
+      { t: 'Turno nuevo: ahora el motivo puede ser «Prótesis», «Ortodoncia» (además de «Control de ortodoncia») u «Otro motivo», que te deja escribir el motivo que quieras (por ejemplo, «prueba de prótesis»).' }
+    ] },
     { v: '1.66.1', b: '1.128.0', d: '2026-12-02', items: [
       { t: 'Agenda: ya no vuelve al día de hoy cuando volvés de mandar un recordatorio por WhatsApp. Podés mandar los recordatorios de mañana, uno tras otro, sin perder el día. Tampoco te lleva a Inicio en ese caso.' }
     ] },
