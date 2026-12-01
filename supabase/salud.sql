@@ -43,6 +43,7 @@ begin
     public.ov_fn_has('ov_admin_sweep', 'ov_admin_notified'), public.ov_fn_has('ov_admin_notify', 'ov_push_q'),  -- avisos para los administradores (avisos-admin.sql)
     public.ov_fn_has('ov_admin_accounts', 'ai_sheets'), public.ov_fn_has('ov_ai_take', 'ai_sheets'), public.ov_fn_has('ov_usage_add', 'ov_usage'),  -- saldo de hojas con IA y uso (ia-uso.sql)
     public.ov_fn_has('ov_sala_sync', 'ov_sala_item'), public.ov_fn_has('ov_sala_find', 'ov_sala_fail'), public.ov_fn_has('ov_sala_tv', 'ov_sala_item'), public.ov_fn_has('ov_admin_sala', 'ov_audit'),  -- SalaVoz (sala.sql)
+    public.ov_fn_has('ov_center_me', 'ov_center_link'), public.ov_fn_has('ov_center_join', 'ov_center_on'), public.ov_fn_has('ov_center_set', 'ov_center_link'), public.ov_fn_has('ov_admin_centro', 'ov_audit'),  -- centro odontológico (centro.sql)
     public.ov_fn_has('ov_push_register', null), public.ov_fn_has('ov_wpush_register', null), public.ov_fn_has('ov_wpush_unregister', null),
     public.ov_fn_has('ov_link_start', null), public.ov_fn_has('ov_link_accept', null), public.ov_fn_has('ov_new_account', null)
   ] loop if x is not null then f := array_append(f, x); end if; end loop;

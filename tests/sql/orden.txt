@@ -34,4 +34,5 @@ turnero-mis-turnos
 avisos-admin
 contacto-anuncios
 sala
+centro
 salud

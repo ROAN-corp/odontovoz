@@ -140,4 +140,25 @@ R="$(P -At -c "set test.uid = '$U'; select public.ov_sala_sync('[{\"k\":\"b1\",\
 echo "$R" | grep -q '"dni": "27333444"'; ok $? "la app recibe la aceptación para dejarla en la ficha del paciente"
 R="$(P -At -c "set test.uid = '$U'; select public.ov_sala_sync('[{\"k\":\"b1\",\"dni\":\"27333444\",\"first\":\"Rosa\",\"ini\":\"L.\",\"start\":600,\"pro\":\"Dr. X\",\"st\":\"pendiente\"}]'::jsonb)" | tail -1)"
 echo "$R" | grep -q '"acc": \[\]'; ok $? "la aceptación se informa una sola vez"
+# centro odontológico: odontólogos con cuenta propia vinculados al centro (centro.sql)
+D3=33333333-3333-3333-3333-333333333333
+P -c "insert into auth.users (id, email) values ('$D3', 'odo3@x.com') on conflict do nothing; insert into public.ov_accounts (owner, email) values ('$D3', 'odo3@x.com') on conflict do nothing; delete from public.ov_center_link; delete from public.ov_center; update public.ov_accounts set centro = false" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_join('XXXXXXXX', 'Dra. A', '5')->>'ok'" | tail -1)" = "false" ]; ok $? "con un código que no existe no se puede unir"
+CODE="$(P -At -c "set test.uid = '$U'; select public.ov_admin_centro('$U', true, 'Centro de prueba')" | tail -1)"
+[ "${#CODE}" = "8" ]; ok $? "un administrador habilita el centro y se crea un código de 8 letras"
+P -c "set test.uid = '$A2'; select public.ov_admin_centro('$A2', true)" >/dev/null 2>&1
+[ "$(Q "centro from public.ov_accounts where owner = '$A2'")" = "f" ]; ok $? "quien no es administrador no puede habilitar un centro"
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_join('$CODE', 'Dra. A', '5')->>'ok'" | tail -1)" = "true" ]; ok $? "un odontólogo se une con el código (queda pendiente)"
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'status'" | tail -1)" = "pendiente" ]; ok $? "el odontólogo ve su vínculo pendiente"
+[ "$(P -At -c "set test.uid = '$U'; select public.ov_center_me()->'center'->'links'->0->>'room'" | tail -1)" = "5" ]; ok $? "el centro ve la solicitud con el consultorio"
+P -c "set test.uid = '$A2'; select public.ov_center_set('$A2', 'activo', '9')" >/dev/null 2>&1
+[ "$(Q "status from public.ov_center_link where member = '$A2'")" = "pendiente" ]; ok $? "un odontólogo no puede aprobarse a sí mismo"
+P -c "set test.uid = '$U'; select public.ov_center_set('$A2', 'activo', '5')" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'status'" | tail -1)" = "activo" ]; ok $? "el dueño del centro aprueba al odontólogo"
+[ "$(P -At -c "set test.uid = '$D3'; select (public.ov_center_me()->'center')::text" | tail -1)" = "null" ]; ok $? "un tercero no ve nada del centro"
+[ "$(P -At -c "set test.uid = '$D3'; select public.ov_center_join('$CODE', 'Dr. C', '7')->>'ok'" | tail -1)" = "true" ]; ok $? "otro odontólogo se une"
+P -c "set test.uid = '$A2'; select public.ov_center_leave()" >/dev/null 2>&1
+[ "$(Q "status from public.ov_center_link where member = '$A2'")" = "baja" ]; ok $? "el odontólogo se puede ir del centro"
+P -c "set test.uid = '$U'; select public.ov_admin_centro('$U', false)" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$D3'; select public.ov_center_join('$CODE', 'Dr. C', '7')->>'ok'" | tail -1)" = "false" ]; ok $? "si se quita el modo centro, el código deja de servir"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

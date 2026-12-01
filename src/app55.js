@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.69.0', b: '1.132.0', d: '2026-12-02', items: [
+      { t: 'Centros odontológicos: cada odontólogo mantiene su propia cuenta (agenda, caja y stock solo suyos) y se une al centro con un código. Disponible para los centros que habilitamos.' }
+    ] },
     { v: '1.68.0', b: '1.131.0', d: '2026-12-02', items: [
       { t: 'Nuevo servicio SalaVoz (se contrata aparte): tótem de llegada con DNI, televisor de sala de espera que llama al paciente al consultorio, aviso por voz al profesional y ficha de atención para imprimir.' },
       { t: 'Historia clínica: cada evolución de un día anterior queda sellada (huella con fecha). Si alguien la modifica después, la lista la marca como modificada.' }
