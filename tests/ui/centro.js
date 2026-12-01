@@ -5,7 +5,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME ||
 const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
 const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.calls.push(fn + ' ' + JSON.stringify(b || {})); if (fn === 'ov_center_me') return this.me; if (fn === 'ov_center_join') { if (String(b.p_code).toUpperCase() !== 'C7K2M9QX') return { ok: false, msg: 'Ese código no existe o el centro no está habilitado.' }; this.me = { center: null, link: { center: 'c1', name: 'Centro de prueba', room: b.p_room, status: 'pendiente' } }; return { ok: true }; } if (fn === 'ov_center_leave') { this.me = { center: null, link: null }; return null; } if (fn === 'ov_center_set') return true;
     if (fn === 'ov_center_invite') return b.p_list.map((x, i) => ({ name: x.name, room: x.room, token: 'TOK' + (i + 1) + 'ABCDEFG' }));
-    if (fn === 'ov_cpat_search') return [{ dni: '30111222', first: 'María', last: 'Pérez', phone: '2995551234', cov: 'Particular', age: 40, cons: false }];
+    if (fn === 'ov_cpat_search') return /zeta/i.test(b.p_q) ? [{ dni: '27111999', first: 'Zeta', last: 'Gómez', phone: '2995550001', cov: 'OSDE', age: 55, cons: false }] : [{ dni: '30111222', first: 'María', last: 'Pérez', phone: '2995551234', cov: 'Particular', age: 40, cons: false }];
     if (fn === 'ov_cpat_put') return (b.p_list || []).length;
     if (fn === 'ov_chc_add') return (b.p_list || []).length;
     if (fn === 'ov_chc_list') return { ok: true, cons: !!this.cons, entries: [{ id: 'e1', date: '2026-11-20', kind: 'nota', text: 'Obturación pieza 36', name: 'Dr. Ruiz', mat: 'MP 9', room: '7', mine: false }] };
@@ -59,6 +59,15 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   ok('avisa que el paciente todavía no aceptó compartir su historia', /todavía no aceptó compartir/.test(s));
   await pg.click('[data-act="ctrCons"]'); await pg.waitForTimeout(500);
   ok('se puede registrar que el paciente aceptó', srv.calls.some(c => /ov_cpat_consent/.test(c) && /30111222/.test(c)));
+  /* sin pasos de más: el centro aparece dentro del buscador de siempre */
+  await pg.evaluate(() => { const A = window.App; A.S.modal = null; A.renderModal(); A.S.tab = 'inicio'; A.refresh(); });
+  await pg.fill('#topQ', 'zeta'); await pg.waitForTimeout(900); s = await t();
+  ok('en el buscador de arriba aparece «Del centro» con el paciente que todavía no tengo', /del centro/i.test(s) && /Zeta Gómez/.test(s) && /DNI 27111999/.test(s), s.slice(0, 200));
+  await pg.click('[data-act="ctrBringTop"]'); await pg.waitForTimeout(600);
+  const r9 = await pg.evaluate(() => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '27111999')[0]; return p ? { ctr: !!A.pd(p.id).ctr, ficha: A.S.fichaPid === p.id, tab: A.S.tab } : null; });
+  ok('con un toque se crea su ficha en mi cuenta y se abre (sin pasar por ninguna ventana)', r9 && r9.ctr && r9.ficha, JSON.stringify(r9));
+  await pg.fill('#topQ', 'zeta'); await pg.waitForTimeout(900); s = await t();
+  ok('si ya lo tengo, no se ofrece de nuevo como «del centro»', !/del centro · un toque/i.test(s));
   /* publicar lo propio */
   const r8 = await pg.evaluate(async () => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '30111222')[0], pd = A.pd(p.id); pd.notes = pd.notes || []; pd.notes.push({ id: 'mi-nota', date: A.add(A.today(), -1), text: 'Control y limpieza', pro: p.pro, who: 'Yo' }, { id: 'auto-hoy', date: A.today(), text: 'Se realizó algo', auto: true, pro: p.pro }); const ok1 = await A.ctrPublish(true); return { ok1, pub: !!pd.notes.filter(n => n.id === 'mi-nota')[0].ctrPub, hoyAuto: !!pd.notes.filter(n => n.id === 'auto-hoy')[0].ctrPub }; });
   ok('publica mis notas al centro (las automáticas de hoy esperan a mañana)', r8.ok1 && r8.pub && !r8.hoyAuto && srv.calls.some(c => /ov_chc_add/.test(c) && /Control y limpieza/.test(c)), JSON.stringify(r8));

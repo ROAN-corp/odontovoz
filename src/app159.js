@@ -54,13 +54,38 @@
     clearTimeout(qT); const q = el.value.trim();
     qT = setTimeout(async () => { if (q.length < 2) { found = []; } else { try { found = (await api('ov_cpat_search', { p_q: q })) || []; } catch (e) { found = []; } } const h = $('#ctrRes'); if (h) h.innerHTML = resHTML(); }, 300);
   };
-  A.acts.ctrBring = el => {
-    const p = found[+el.getAttribute('data-i')]; if (!p) return; const dni = digits(p.dni);
-    let loc = A.PATS.filter(x => digits(x.dni) === dni)[0];
-    if (!loc) { loc = A.addPatient({ first: p.first || 'Paciente', last: p.last || '', age: p.age || 30, cov: p.cov || 'Particular', dni, phone: p.phone || '', email: p.email || '', pro: (A.myProId && A.myProId()) || undefined }); A.toast('Paciente traído a tu consultorio.'); }
-    else A.toast('Ya lo tenías: abro su ficha.');
+  /* trae al paciente: si ya está en mi cuenta lo abre; si no, crea su ficha (en MI cuenta) con los datos generales */
+  const bring = p => {
+    const dni = digits(p.dni); let loc = A.PATS.filter(x => digits(x.dni) === dni)[0], nuevo = false;
+    if (!loc) { loc = A.addPatient({ first: p.first || 'Paciente', last: p.last || '', age: p.age || 30, cov: p.cov || 'Particular', dni, phone: p.phone || '', email: p.email || '', pro: (A.myProId && A.myProId()) || undefined }); nuevo = true; }
     const pd = A.pd(loc.id); if (!pd.ctr) { pd.ctr = 1; A.touchPd(loc.id); }
-    S.modal = null; A.renderModal(); A.openFicha(loc.id);
+    return { loc, nuevo };
+  };
+  A.acts.ctrBring = el => {
+    const p = found[+el.getAttribute('data-i')]; if (!p) return; const r = bring(p);
+    A.toast(r.nuevo ? 'Paciente traído a tu consultorio.' : 'Ya lo tenías: abro su ficha.'); S.modal = null; A.renderModal(); A.openFicha(r.loc.id);
+  };
+
+  /* ---------- el centro dentro de las búsquedas de siempre: sin pasos de más ---------- */
+  let near = [], nT = null;
+  const localHas = dni => A.PATS.some(x => digits(x.dni) === dni);
+  function centerRows(host, inp, q, act) {
+    clearTimeout(nT); if (!active() || q.length < 2) return;
+    nT = setTimeout(async () => {
+      let L; try { L = (await api('ov_cpat_search', { p_q: q })) || []; } catch (e) { return; }
+      L = L.filter(p => !localHas(digits(p.dni))); const h = $(host), i = $(inp); if (!h || !L.length || !i || i.value.trim() !== q) return;
+      near = L; const old = h.querySelector('.ctr-top'); if (old) old.remove();
+      h.insertAdjacentHTML('beforeend', '<div class="ctr-top"><div class="ctr-top-h">Del centro · un toque y queda en tu consultorio</div>' + L.map((p, k) => '<button type="button" class="ctr-top-b" data-act="' + act + '" data-i="' + k + '"><b>' + esc(((p.first || '') + ' ' + (p.last || '')).trim() || 'Paciente') + '</b><span>DNI ' + esc(p.dni) + (p.cov ? ' · ' + esc(p.cov) : '') + '</span></button>').join('') + '</div>');
+    }, 350);
+  }
+  const topPrev = A.ins.topSearch; if (topPrev) A.ins.topSearch = function (el) { const r = topPrev.apply(this, arguments); try { centerRows('#topRes', '#topQ', String(el.value || '').trim(), 'ctrBringTop'); } catch (e) { /* nada */ } return r; };
+  const naPrev = A.ins.naSearch; if (naPrev) A.ins.naSearch = function (el) { const r = naPrev.apply(this, arguments); try { centerRows('#naRes', '#naQ', String(el.value || '').trim(), 'ctrBringNa'); } catch (e) { /* nada */ } return r; };
+  A.acts.ctrBringTop = el => {
+    const p = near[+el.getAttribute('data-i')]; if (!p) return; const r = bring(p), h = $('#topRes'), i = $('#topQ'); if (h) h.innerHTML = ''; if (i) i.value = '';
+    A.toast(r.nuevo ? 'Paciente traído a tu consultorio.' : 'Ya lo tenías.'); A.openFicha(r.loc.id);
+  };
+  A.acts.ctrBringNa = el => {                                   /* en «Turno nuevo»: lo trae y lo elige para el turno */
+    const p = near[+el.getAttribute('data-i')]; if (!p) return; const r = bring(p); A.acts.naPick({ getAttribute: k => (k === 'data-pid' ? r.loc.id : '') });
   };
 
   /* ---------- la historia del centro, en la ficha del paciente ---------- */
@@ -97,6 +122,6 @@
   const css = document.createElement('style'); css.id = 'ovApp159';
   css.textContent = '.ctr-hc-card{margin:0 0 12px}.ctr-hc summary{cursor:pointer;display:flex;gap:8px;align-items:center}.ctr-pill{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--ink-2)}' +
     '.ctr-warn{background:var(--surface-2);border-left:4px solid var(--warn);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}.ctr-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}' +
-    '.ctr-ul li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface-2)}.ctr-ul .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}.ctr-an{opacity:.65}';
+    '.ctr-ul li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface-2)}.ctr-ul .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}.ctr-an{opacity:.65}.ctr-top{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.ctr-top-h{font-size:12px;font-weight:700;color:var(--accent);padding:2px 10px;text-transform:uppercase;letter-spacing:.04em}.ctr-top-b{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;padding:8px 10px;cursor:pointer;border-radius:8px}.ctr-top-b:hover{background:var(--surface-2)}.ctr-top-b span{font-size:12.5px;color:var(--ink-2)}';
   document.head.appendChild(css);
 })();
