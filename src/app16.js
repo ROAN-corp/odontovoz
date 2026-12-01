@@ -272,26 +272,27 @@
   /* =====================================================================
      FOTOS EN GRANDE: visor a pantalla completa con zoom (pellizcar, rueda o doble toque) y pasar de foto
      ===================================================================== */
-  const LB = { list: [], i: 0, z: 1, x: 0, y: 0 };
+  const LB = { list: [], i: 0, z: 1, x: 0, y: 0, ask: null };
   const lbEl = () => $('#ovLbx');
   function lbOpen(pid, id) {
     const all = ((A.pd(pid).images) || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
     LB.pid = pid; LB.list = all; LB.i = Math.max(0, all.findIndex(x => x.id === id)); lbShow();
   }
   function lbShow() {
-    const im = LB.list[LB.i]; if (!im) return; LB.z = 1; LB.x = 0; LB.y = 0;
+    const im = LB.list[LB.i]; if (!im) return; LB.z = 1; LB.x = 0; LB.y = 0; if (LB.ask !== im.id) LB.ask = null;
     let el = lbEl(); if (!el) { el = document.createElement('div'); el.id = 'ovLbx'; el.className = 'lbx'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Imagen en grande'); document.body.appendChild(el); bindLb(el); }
     const kn = (A.IMG_KINDS && A.IMG_KINDS[im.kind]) || '';
     el.innerHTML = '<div class="lbx-top"><span><b>' + esc(kn) + '</b> · ' + A.fmtDMY(im.date) + (im.tooth ? ' · pieza ' + im.tooth : '') + (im.note ? ' · ' + esc(im.note) : '') + ' <small>' + (LB.i + 1) + ' de ' + LB.list.length + '</small></span>' +
-      '<span class="lbx-b"><button data-act="lbxZoom" data-d="-1" aria-label="Alejar">−</button><button data-act="lbxZoom" data-d="1" aria-label="Acercar">+</button><button data-act="lbxInfo">Detalles</button><button data-act="lbxClose" aria-label="Cerrar">✕</button></span></div>' +
+      '<span class="lbx-b"><button data-act="lbxZoom" data-d="-1" aria-label="Alejar">−</button><button data-act="lbxZoom" data-d="1" aria-label="Acercar">+</button><button data-act="lbxFit" aria-label="Ajustar a la pantalla">Ajustar</button><button data-act="lbxInfo">Detalles</button>' + (LB.ask === im.id ? '<span class="lbx-ask">¿Eliminar?</span><button class="lbx-yes" data-act="lbxDelGo">Sí, eliminar</button><button data-act="lbxDelNo">No</button>' : '<button class="lbx-del" data-act="lbxDel">Eliminar</button>') + '<button data-act="lbxClose" aria-label="Cerrar">✕</button></span></div>' +
       '<div class="lbx-stage"><img id="lbxImg" alt="' + esc(kn) + '" src="' + esc(im.thumb) + '" draggable="false"></div>' +
       (LB.list.length > 1 ? '<button class="lbx-nav l" data-act="lbxGo" data-d="-1" aria-label="Anterior">‹</button><button class="lbx-nav r" data-act="lbxGo" data-d="1" aria-label="Siguiente">›</button>' : '') +
-      '<div class="lbx-hint">Pellizcá o usá la rueda para acercar · doble toque para volver</div>';
+      '<div class="lbx-hint">Pellizcá o usá la rueda para acercar · arrastrá para mover · doble toque para acercar o volver</div>';
     document.body.classList.add('lbx-open'); el.hidden = false;
     A.media.get(im.id).then(d => { const i = $('#lbxImg'); if (d && i && LB.list[LB.i] === im) i.src = d; });
   }
-  const lbApply = () => { const i = $('#lbxImg'); if (i) i.style.transform = 'translate(' + LB.x + 'px,' + LB.y + 'px) scale(' + LB.z + ')'; };
-  const lbZoom = (z, cx, cy) => { const nz = Math.max(1, Math.min(6, z)); if (nz === 1) { LB.x = 0; LB.y = 0; } LB.z = nz; lbApply(); };
+  const lbClamp = () => { const i = $('#lbxImg'), st = $('.lbx-stage'); if (!i || !st) return; const mx = Math.max(0, (i.offsetWidth * LB.z - st.clientWidth) / 2 + 40), my = Math.max(0, (i.offsetHeight * LB.z - st.clientHeight) / 2 + 40); LB.x = Math.max(-mx, Math.min(mx, LB.x)); LB.y = Math.max(-my, Math.min(my, LB.y)); };
+  const lbApply = () => { const i = $('#lbxImg'); if (i) { lbClamp(); i.style.transform = 'translate(' + LB.x + 'px,' + LB.y + 'px) scale(' + LB.z + ')'; } };
+  const lbZoom = (z, cx, cy) => { const nz = Math.max(1, Math.min(8, z)); if (nz === 1) { LB.x = 0; LB.y = 0; } LB.z = nz; lbApply(); };
   function lbClose() { const el = lbEl(); if (el) { el.hidden = true; el.innerHTML = ''; } document.body.classList.remove('lbx-open'); }
   function bindLb(el) {
     const pts = new Map(); let start = null;
@@ -315,6 +316,19 @@
   A.acts.lbxGo = el => lbGo(+el.getAttribute('data-d'));
   A.acts.lbxZoom = el => lbZoom(LB.z * (+el.getAttribute('data-d') > 0 ? 1.5 : 1 / 1.5));
   A.acts.lbxClose = () => lbClose();
+  A.acts.lbxFit = () => lbZoom(1);
+  /* eliminar desde el visor (con confirmación y «Deshacer») */
+  A.acts.lbxDel = () => { const im = LB.list[LB.i]; if (!im) return; LB.ask = im.id; lbShow(); };
+  A.acts.lbxDelNo = () => { LB.ask = null; lbShow(); };
+  A.acts.lbxDelGo = async () => {
+    const im = LB.list[LB.i]; if (!im) return; const pid = LB.pid, pd = A.pd(pid), pos = (pd.images || []).findIndex(x => x.id === im.id);
+    const data = await A.media.get(im.id); const item = pd.images[pos]; if (pos < 0) { lbShow(); return; }
+    pd.images = pd.images.filter(x => x.id !== im.id); if (A.media.del) A.media.del(im.id); A.touchPd(pid);
+    LB.list = LB.list.filter(x => x.id !== im.id); LB.ask = null;
+    if (!LB.list.length) lbClose(); else { LB.i = Math.min(LB.i, LB.list.length - 1); lbShow(); }
+    A.refresh();
+    A.toast('Imagen eliminada.', async () => { const q = A.pd(pid); if (data) await A.media.put(im.id, data); if (item && !q.images.some(x => x.id === item.id)) q.images.splice(Math.min(pos, q.images.length), 0, item); A.touchPd(pid); A.refresh(); });
+  };
   A.acts.lbxInfo = () => { const im = LB.list[LB.i]; lbClose(); if (im) { S.modal = { type: 'img', pid: LB.pid, id: im.id }; A.renderModal(); } };
   document.addEventListener('keydown', e => { const el = lbEl(); if (!el || el.hidden) return; if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); lbClose(); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); lbGo(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); lbGo(-1); } }, true);
   /* tocar una foto de la galería la abre en grande; en el detalle, tocar la imagen también */
@@ -413,10 +427,10 @@
     '.tp-bud{display:flex;flex-direction:column;gap:8px}.tp-b{border:1px solid var(--line);border-radius:10px;padding:10px}.tp-bt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tp-bm{margin-left:auto;font-family:var(--f-mono);font-weight:700}.tp-bs{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin:4px 0}' +
     '@media (max-width:640px){.tp-pr{width:84px}.tp-acts{margin-left:auto}}' +
     /* visor de fotos */
-    'body.lbx-open{overflow:hidden}.lbx{position:fixed;inset:0;z-index:9999;background:rgba(8,12,14,.96);color:#fff;display:flex;flex-direction:column;touch-action:none}.lbx[hidden]{display:none}' +
+    'body.lbx-open{overflow:hidden}.lbx{position:fixed;inset:0;z-index:9999;background:#0a0f11;color:#fff;display:flex;flex-direction:column;touch-action:none}.lbx[hidden]{display:none}' +
     '.lbx-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;font-size:14px;flex-wrap:wrap}.lbx-top small{opacity:.7;margin-left:6px}.lbx-b{display:flex;gap:6px}.lbx-b button,.lbx-nav{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:99px;min-width:42px;height:42px;padding:0 14px;font:inherit;font-size:16px;cursor:pointer}' +
-    '.lbx-stage{flex:1;display:grid;place-items:center;overflow:hidden;cursor:grab}.lbx-stage img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;transition:transform .05s linear;user-select:none;-webkit-user-drag:none}' +
-    '.lbx-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:28px;width:48px;height:64px;border-radius:12px}.lbx-nav.l{left:10px}.lbx-nav.r{right:10px}.lbx-hint{text-align:center;font-size:12px;opacity:.6;padding:6px}' +
+    '.lbx-stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;overflow:hidden;cursor:grab}.lbx-stage img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform-origin:center;transition:transform .05s linear;user-select:none;-webkit-user-drag:none}' +
+    '.lbx-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:28px;width:48px;height:64px;border-radius:12px}.lbx-nav.l{left:10px}.lbx-nav.r{right:10px}.lbx-hint{text-align:center;font-size:12px;opacity:.6;padding:6px}.lbx-del{background:rgba(220,60,60,.55)!important}.lbx-yes{background:#c62828!important}.lbx-ask{align-self:center;font-weight:700}@media (max-width:560px){.lbx-b{flex-wrap:wrap;justify-content:flex-end;gap:5px}.lbx-top{padding:8px}.lbx-b button{min-width:38px;height:38px;padding:0 10px;font-size:14px}}' +
     /* llegada */
     '.arr{display:inline-block;font:700 11px var(--f-mono,monospace);background:#dbeafe;color:#1e3a8a;border-radius:6px;padding:1px 6px;margin-right:4px}.arr.late{background:#fde2e1;color:#8a1c14}.arr.early{background:#dcfce7;color:#14532d}.arr.in{background:#ede9fe;color:#4c1d95}' +
     /* tira de días */

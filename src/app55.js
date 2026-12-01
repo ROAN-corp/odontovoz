@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.65.0', b: '1.125.0', d: '2026-12-01', items: [
+      { t: 'Radiografías y fotos: ahora se ven enteras (antes las miniaturas y el visor las cortaban), y se pueden acercar con los dedos o con + y −, mover y volver a «Ajustar».' },
+      { t: 'Ahora podés eliminar una radiografía o foto directo desde el visor (botón «Eliminar», pide confirmar y tiene «Deshacer»). Con las flechas pasás a la siguiente.' },
+      { t: 'Las imágenes nuevas se guardan más livianas (menos espacio en la nube) sin perder lectura. Los documentos escaneados no se tocan.' }
+    ] },
     { v: '1.64.0', b: '1.124.0', d: '2026-11-30', items: [
       { t: 'Mejoras internas del servicio: avisos para el equipo de OdontoVoz y ajustes de estabilidad.' }
     ] },

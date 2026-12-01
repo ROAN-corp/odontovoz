@@ -42,6 +42,7 @@ jobs:
           node tests/ui/pdfs.js
           node tests/ui/entrar.js
           node tests/ui/whatsapp.js
+          node tests/ui/imagenes.js
 
   # Los SQL de Supabase: se aplican todos en orden en una base común, se vuelve a correr cada uno solo y no tiene que cambiar nada
   # (así volver a correr un archivo viejo no pisa lo nuevo). Ver docs/SQL.md.

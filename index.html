@@ -447,7 +447,7 @@ ul.plain { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .fh .avatar { width: 54px; height: 54px; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .gal-item { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 0; overflow: hidden; text-align: left; cursor: pointer; color: var(--ink); font: inherit; display: flex; flex-direction: column; }
-.gal-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #111; display: block; } .gal-item .gk { font-size: 12.5px; font-weight: 700; padding: 6px 8px 0; } .gal-item .gd { font-size: 11.5px; color: var(--ink-2); padding: 0 8px 7px; }
+.gal-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #0b1214; display: block; } .gal-item .gk { font-size: 12.5px; font-weight: 700; padding: 6px 8px 0; } .gal-item .gd { font-size: 11.5px; color: var(--ink-2); padding: 0 8px 7px; }
 .gal-item:hover { border-color: var(--accent); }
 .img-view { background: #0b1214; border-radius: 12px; padding: 8px; margin-bottom: 10px; text-align: center; } .img-view img { max-width: 100%; max-height: 60vh; border-radius: 8px; } .img-view .small-note { color: #9bb2b8; }
 .rx-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 8px 0; display: grid; gap: 8px; background: var(--surface-2); }
@@ -8210,10 +8210,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.64.0';
+  A.VERSION = '1.65.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.124.0';
+  A.VBUILD = '1.125.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -10345,26 +10345,27 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   /* =====================================================================
      FOTOS EN GRANDE: visor a pantalla completa con zoom (pellizcar, rueda o doble toque) y pasar de foto
      ===================================================================== */
-  const LB = { list: [], i: 0, z: 1, x: 0, y: 0 };
+  const LB = { list: [], i: 0, z: 1, x: 0, y: 0, ask: null };
   const lbEl = () => $('#ovLbx');
   function lbOpen(pid, id) {
     const all = ((A.pd(pid).images) || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
     LB.pid = pid; LB.list = all; LB.i = Math.max(0, all.findIndex(x => x.id === id)); lbShow();
   }
   function lbShow() {
-    const im = LB.list[LB.i]; if (!im) return; LB.z = 1; LB.x = 0; LB.y = 0;
+    const im = LB.list[LB.i]; if (!im) return; LB.z = 1; LB.x = 0; LB.y = 0; if (LB.ask !== im.id) LB.ask = null;
     let el = lbEl(); if (!el) { el = document.createElement('div'); el.id = 'ovLbx'; el.className = 'lbx'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Imagen en grande'); document.body.appendChild(el); bindLb(el); }
     const kn = (A.IMG_KINDS && A.IMG_KINDS[im.kind]) || '';
     el.innerHTML = '<div class="lbx-top"><span><b>' + esc(kn) + '</b> · ' + A.fmtDMY(im.date) + (im.tooth ? ' · pieza ' + im.tooth : '') + (im.note ? ' · ' + esc(im.note) : '') + ' <small>' + (LB.i + 1) + ' de ' + LB.list.length + '</small></span>' +
-      '<span class="lbx-b"><button data-act="lbxZoom" data-d="-1" aria-label="Alejar">−</button><button data-act="lbxZoom" data-d="1" aria-label="Acercar">+</button><button data-act="lbxInfo">Detalles</button><button data-act="lbxClose" aria-label="Cerrar">✕</button></span></div>' +
+      '<span class="lbx-b"><button data-act="lbxZoom" data-d="-1" aria-label="Alejar">−</button><button data-act="lbxZoom" data-d="1" aria-label="Acercar">+</button><button data-act="lbxFit" aria-label="Ajustar a la pantalla">Ajustar</button><button data-act="lbxInfo">Detalles</button>' + (LB.ask === im.id ? '<span class="lbx-ask">¿Eliminar?</span><button class="lbx-yes" data-act="lbxDelGo">Sí, eliminar</button><button data-act="lbxDelNo">No</button>' : '<button class="lbx-del" data-act="lbxDel">Eliminar</button>') + '<button data-act="lbxClose" aria-label="Cerrar">✕</button></span></div>' +
       '<div class="lbx-stage"><img id="lbxImg" alt="' + esc(kn) + '" src="' + esc(im.thumb) + '" draggable="false"></div>' +
       (LB.list.length > 1 ? '<button class="lbx-nav l" data-act="lbxGo" data-d="-1" aria-label="Anterior">‹</button><button class="lbx-nav r" data-act="lbxGo" data-d="1" aria-label="Siguiente">›</button>' : '') +
-      '<div class="lbx-hint">Pellizcá o usá la rueda para acercar · doble toque para volver</div>';
+      '<div class="lbx-hint">Pellizcá o usá la rueda para acercar · arrastrá para mover · doble toque para acercar o volver</div>';
     document.body.classList.add('lbx-open'); el.hidden = false;
     A.media.get(im.id).then(d => { const i = $('#lbxImg'); if (d && i && LB.list[LB.i] === im) i.src = d; });
   }
-  const lbApply = () => { const i = $('#lbxImg'); if (i) i.style.transform = 'translate(' + LB.x + 'px,' + LB.y + 'px) scale(' + LB.z + ')'; };
-  const lbZoom = (z, cx, cy) => { const nz = Math.max(1, Math.min(6, z)); if (nz === 1) { LB.x = 0; LB.y = 0; } LB.z = nz; lbApply(); };
+  const lbClamp = () => { const i = $('#lbxImg'), st = $('.lbx-stage'); if (!i || !st) return; const mx = Math.max(0, (i.offsetWidth * LB.z - st.clientWidth) / 2 + 40), my = Math.max(0, (i.offsetHeight * LB.z - st.clientHeight) / 2 + 40); LB.x = Math.max(-mx, Math.min(mx, LB.x)); LB.y = Math.max(-my, Math.min(my, LB.y)); };
+  const lbApply = () => { const i = $('#lbxImg'); if (i) { lbClamp(); i.style.transform = 'translate(' + LB.x + 'px,' + LB.y + 'px) scale(' + LB.z + ')'; } };
+  const lbZoom = (z, cx, cy) => { const nz = Math.max(1, Math.min(8, z)); if (nz === 1) { LB.x = 0; LB.y = 0; } LB.z = nz; lbApply(); };
   function lbClose() { const el = lbEl(); if (el) { el.hidden = true; el.innerHTML = ''; } document.body.classList.remove('lbx-open'); }
   function bindLb(el) {
     const pts = new Map(); let start = null;
@@ -10388,6 +10389,19 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.acts.lbxGo = el => lbGo(+el.getAttribute('data-d'));
   A.acts.lbxZoom = el => lbZoom(LB.z * (+el.getAttribute('data-d') > 0 ? 1.5 : 1 / 1.5));
   A.acts.lbxClose = () => lbClose();
+  A.acts.lbxFit = () => lbZoom(1);
+  /* eliminar desde el visor (con confirmación y «Deshacer») */
+  A.acts.lbxDel = () => { const im = LB.list[LB.i]; if (!im) return; LB.ask = im.id; lbShow(); };
+  A.acts.lbxDelNo = () => { LB.ask = null; lbShow(); };
+  A.acts.lbxDelGo = async () => {
+    const im = LB.list[LB.i]; if (!im) return; const pid = LB.pid, pd = A.pd(pid), pos = (pd.images || []).findIndex(x => x.id === im.id);
+    const data = await A.media.get(im.id); const item = pd.images[pos]; if (pos < 0) { lbShow(); return; }
+    pd.images = pd.images.filter(x => x.id !== im.id); if (A.media.del) A.media.del(im.id); A.touchPd(pid);
+    LB.list = LB.list.filter(x => x.id !== im.id); LB.ask = null;
+    if (!LB.list.length) lbClose(); else { LB.i = Math.min(LB.i, LB.list.length - 1); lbShow(); }
+    A.refresh();
+    A.toast('Imagen eliminada.', async () => { const q = A.pd(pid); if (data) await A.media.put(im.id, data); if (item && !q.images.some(x => x.id === item.id)) q.images.splice(Math.min(pos, q.images.length), 0, item); A.touchPd(pid); A.refresh(); });
+  };
   A.acts.lbxInfo = () => { const im = LB.list[LB.i]; lbClose(); if (im) { S.modal = { type: 'img', pid: LB.pid, id: im.id }; A.renderModal(); } };
   document.addEventListener('keydown', e => { const el = lbEl(); if (!el || el.hidden) return; if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); lbClose(); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); lbGo(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); lbGo(-1); } }, true);
   /* tocar una foto de la galería la abre en grande; en el detalle, tocar la imagen también */
@@ -10486,10 +10500,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     '.tp-bud{display:flex;flex-direction:column;gap:8px}.tp-b{border:1px solid var(--line);border-radius:10px;padding:10px}.tp-bt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tp-bm{margin-left:auto;font-family:var(--f-mono);font-weight:700}.tp-bs{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin:4px 0}' +
     '@media (max-width:640px){.tp-pr{width:84px}.tp-acts{margin-left:auto}}' +
     /* visor de fotos */
-    'body.lbx-open{overflow:hidden}.lbx{position:fixed;inset:0;z-index:9999;background:rgba(8,12,14,.96);color:#fff;display:flex;flex-direction:column;touch-action:none}.lbx[hidden]{display:none}' +
+    'body.lbx-open{overflow:hidden}.lbx{position:fixed;inset:0;z-index:9999;background:#0a0f11;color:#fff;display:flex;flex-direction:column;touch-action:none}.lbx[hidden]{display:none}' +
     '.lbx-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;font-size:14px;flex-wrap:wrap}.lbx-top small{opacity:.7;margin-left:6px}.lbx-b{display:flex;gap:6px}.lbx-b button,.lbx-nav{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:99px;min-width:42px;height:42px;padding:0 14px;font:inherit;font-size:16px;cursor:pointer}' +
-    '.lbx-stage{flex:1;display:grid;place-items:center;overflow:hidden;cursor:grab}.lbx-stage img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;transition:transform .05s linear;user-select:none;-webkit-user-drag:none}' +
-    '.lbx-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:28px;width:48px;height:64px;border-radius:12px}.lbx-nav.l{left:10px}.lbx-nav.r{right:10px}.lbx-hint{text-align:center;font-size:12px;opacity:.6;padding:6px}' +
+    '.lbx-stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;overflow:hidden;cursor:grab}.lbx-stage img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform-origin:center;transition:transform .05s linear;user-select:none;-webkit-user-drag:none}' +
+    '.lbx-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:28px;width:48px;height:64px;border-radius:12px}.lbx-nav.l{left:10px}.lbx-nav.r{right:10px}.lbx-hint{text-align:center;font-size:12px;opacity:.6;padding:6px}.lbx-del{background:rgba(220,60,60,.55)!important}.lbx-yes{background:#c62828!important}.lbx-ask{align-self:center;font-weight:700}@media (max-width:560px){.lbx-b{flex-wrap:wrap;justify-content:flex-end;gap:5px}.lbx-top{padding:8px}.lbx-b button{min-width:38px;height:38px;padding:0 10px;font-size:14px}}' +
     /* llegada */
     '.arr{display:inline-block;font:700 11px var(--f-mono,monospace);background:#dbeafe;color:#1e3a8a;border-radius:6px;padding:1px 6px;margin-right:4px}.arr.late{background:#fde2e1;color:#8a1c14}.arr.early{background:#dcfce7;color:#14532d}.arr.in{background:#ede9fe;color:#4c1d95}' +
     /* tira de días */
@@ -18645,6 +18659,11 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.65.0', b: '1.125.0', d: '2026-12-01', items: [
+      { t: 'Radiografías y fotos: ahora se ven enteras (antes las miniaturas y el visor las cortaban), y se pueden acercar con los dedos o con + y −, mover y volver a «Ajustar».' },
+      { t: 'Ahora podés eliminar una radiografía o foto directo desde el visor (botón «Eliminar», pide confirmar y tiene «Deshacer»). Con las flechas pasás a la siguiente.' },
+      { t: 'Las imágenes nuevas se guardan más livianas (menos espacio en la nube) sin perder lectura. Los documentos escaneados no se tocan.' }
+    ] },
     { v: '1.64.0', b: '1.124.0', d: '2026-11-30', items: [
       { t: 'Mejoras internas del servicio: avisos para el equipo de OdontoVoz y ajustes de estabilidad.' }
     ] },
@@ -29007,9 +29026,9 @@ const OVMenu = (function () {
     '.ox-prog{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:12px 0 8px}.ox-prog i{display:block;height:100%;border-radius:99px;background:var(--accent)}.ox-kpis{display:flex;gap:14px;flex-wrap:wrap;color:var(--ink-2);font-size:.88rem}.ox-kpis b{color:var(--ink)}' +
     '.ox-chips{display:flex;flex-wrap:wrap;gap:6px}.ox-chips button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}.ox-chips button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}' +
     '.ox-ph{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ox-ph select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 10px;font:inherit}.ox-up{cursor:pointer}' +
-    '.ox-ths{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ox-th{position:relative;display:inline-block}.ox-th>button:first-child{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:0;overflow:hidden;cursor:pointer;display:block;width:84px}.ox-th img{display:block;width:84px;height:84px;object-fit:cover}.ox-th em{display:block;font-style:normal;font-size:.66rem;color:var(--ink-2);padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.ox-ths{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ox-th{position:relative;display:inline-block}.ox-th>button:first-child{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:0;overflow:hidden;cursor:pointer;display:block;width:84px}.ox-th img{display:block;width:84px;height:84px;object-fit:contain;background:#0b1214}.ox-th em{display:block;font-style:normal;font-size:.66rem;color:var(--ink-2);padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.ox-x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--red);cursor:pointer;line-height:1;padding:0}' +
-    '.ox-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.ox-cmp figure{margin:0}.ox-cmp button{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:0;overflow:hidden;width:100%;cursor:pointer}.ox-cmp img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.ox-cmp figcaption{font-size:.84rem;color:var(--ink-2);padding:6px 2px}' +
+    '.ox-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.ox-cmp figure{margin:0}.ox-cmp button{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:0;overflow:hidden;width:100%;cursor:pointer}.ox-cmp img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#0b1214}.ox-cmp figcaption{font-size:.84rem;color:var(--ink-2);padding:6px 2px}' +
     '.ox-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}.ox-list>li{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 12px;background:var(--surface)}.ox-ch{display:flex;gap:10px;align-items:center}.ox-ch span{color:var(--ink-2);font-size:.85rem;flex:1}.ox-del{border:0;background:none;cursor:pointer;font-size:1rem;opacity:.6}.ox-tags{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.ox-tags span{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 9px;font-size:.76rem}.ox-det{font-size:.88rem}.ox-nt{font-size:.88rem;color:var(--ink-2);margin-top:3px}' +
     '.timeline .ox-ths{margin-top:6px}@media (max-width:560px){.ox-cmp{grid-template-columns:1fr}}';
   document.body.appendChild(css);
@@ -31551,6 +31570,35 @@ const OVMenu = (function () {
   const A = window.App;
   if (!A || !A.acts) return;
   A.acts.adminOpen = () => { try { window.open('https://odontovoz.com.ar/admin.html', '_blank', 'noopener'); } catch (e) { /* nada */ } };
+})();
+/* ===== 1.65: imágenes más livianas (radiografías y fotos se guardan con un poco menos de peso, sin perder lectura) y miniaturas más nítidas ===== */
+(function () {
+  'use strict';
+  const A = window.App;
+  if (!A || !A.imgAdd) return;
+  /* ajustes: foto común 1280 px / calidad 0,72; radiografía 1600 px / 0,74 (se ven los detalles finos); miniatura 280 px / 0,65 */
+  const Q = { foto: [1280, 0.72], rx: [1600, 0.74], thumb: [280, 0.65] };
+  A.IMG_Q = Q;
+  const KEEP = /^(consent|hcpapel)$/;                       /* documentos escaneados: no se tocan, tienen que leerse bien */
+  const load = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('imagen')); im.src = src; });
+  async function shrink(src, max, q) {
+    const im = await load(src), w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', q);
+  }
+  A.imgShrink = shrink;
+  const prev = A.imgAdd;
+  A.imgAdd = async function (pid, meta, full, thumb) {
+    meta = meta || {};
+    if (!KEEP.test(meta.kind || '') && typeof full === 'string' && /^data:image\//.test(full)) {
+      try {
+        const rx = /^rx/.test(meta.kind || '') || meta.kind === 'estudio', cfg = rx ? Q.rx : Q.foto;
+        const small = await shrink(full, cfg[0], cfg[1]); if (small.length < full.length) full = small;     /* solo si de verdad pesa menos */
+        thumb = await shrink(full, Q.thumb[0], Q.thumb[1]);
+      } catch (e) { /* si algo falla, se guarda como venía */ }
+    }
+    return prev.call(this, pid, meta, full, thumb);
+  };
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {
