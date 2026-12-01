@@ -1177,6 +1177,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## 1.54.0 (compilación 1.109.0)
 `app137` (+ ganchos en `app65` y `app25`): alquiler de módulos y consultorios. `mod.n` = cantidad de módulos (`dlSet` con `modN`; `app25` multiplica el valor fijo); `p.rent = {from, to, wa}` (días del mes en que se paga y WhatsApp del profesional) lo edita el dueño/administración en el bloque `A.rentHTML` del acuerdo. `A.rentInfo(pid)` calcula qué alquila y el monto. Los pagos viven en el registro propio `rp:<id>` (`A.rentPay`): quien alquila marca «avisó que pagó» (`st:'avisado'`) y el centro «cobrado». Avisos (`notify`/`popup`, cada 60 s desde `afterRefresh`): se abre el período, último día (ventana `rentDue` una vez por día) y vencido; «Pagar» para el profesional y «Cobrar» para dueño, socios y administración. Mensajes `rentCobrar`/`rentPagar` en el registro de `app135` (editables); `rentWa` permite editar el texto antes de abrir WhatsApp. SQL: `supabase/perfil-profesional.sql` ahora también cubre las claves `rp:`.
 
+## 1.67.1 (compilación 1.130.0)
+`app155` + meta viewport (`maximum-scale=1, user-scalable=no`): sin zoom de pantalla en la app. `html,body{touch-action:pan-x pan-y}` (Android/Chrome), `gesturestart/change/end` frenados salvo dentro de `#ovLbx` (iPhone). El visor de fotos (`.lbx`, `touch-action:none`) mantiene su zoom propio. No se frena el doble toque por JS: perdería toques rápidos (por ejemplo −/+ del stock). Prueba en `humo.js`.
+
 ## 1.67.0 (compilación 1.129.0)
 `app154`: motivos del turno nuevo `protesis` («Prótesis»), `ortodoncia_i` («Ortodoncia») y `otro_ag` («Otro motivo (escribir)», con campo `#naWO` que reemplaza el texto del motivo al guardar) en `A.TYPES`; el turnero online solo ofrece los que se tilden en «Editar prácticas». Prueba en `humo.js` (va al principio: otras pruebas dejan un puesto de profesional y `app61` bloquea turnos ajenos).
 

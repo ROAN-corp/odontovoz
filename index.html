@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>OdontoVoz</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b6b6f">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Gestión odontológica: agenda, historias clínicas, odontograma por voz, caja y turnero online.">
@@ -8220,10 +8220,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.67.0';
+  A.VERSION = '1.67.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.129.0';
+  A.VBUILD = '1.130.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18672,6 +18672,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.67.1', b: '1.130.0', d: '2026-12-02', items: [
+      { t: 'La app ya no se achica ni se agranda al pellizcar la pantalla ni con doble toque. En el visor de fotos y radiografías el zoom con los dedos sigue funcionando.' }
+    ] },
     { v: '1.67.0', b: '1.129.0', d: '2026-12-02', items: [
       { t: 'Turno nuevo: ahora el motivo puede ser «Prótesis», «Ortodoncia» (además de «Control de ortodoncia») u «Otro motivo», que te deja escribir el motivo que quieras (por ejemplo, «prueba de prótesis»).' }
     ] },
@@ -31835,6 +31838,20 @@ const OVMenu = (function () {
     if (s && s.value === OTRO) { const t = (($('#naWO') || {}).value || '').trim(); opt = s.options[s.selectedIndex]; opt.value = opt.text = t || 'Otro'; }
     try { return saveP.call(this, el, ev); } finally { if (opt && S.modal && S.modal.type === 'newAppt') { opt.value = opt.text = OTRO; } }
   };
+})();
+/* ===== 1.67: la app no se achica ni se agranda al pellizcar ni con doble toque (sí en el visor de fotos y radiografías, que tiene su propio zoom) ===== */
+(function () {
+  'use strict';
+  const A = window.App;
+  const m = document.querySelector('meta[name="viewport"]');
+  if (m && !/user-scalable=no/.test(m.content)) m.content = 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
+  const css = document.createElement('style'); css.id = 'ovApp155';
+  /* pan-x pan-y: se puede desplazar, pero no hacer zoom con los dedos; el visor de fotos usa touch-action:none y maneja su propio zoom */
+  css.textContent = 'html,body{touch-action:pan-x pan-y}';
+  document.head.appendChild(css);
+  /* iPhone/iPad: el pellizco llega como «gesture»; se frena salvo dentro del visor de imágenes */
+  const stop = e => { const t = e.target; if (t && t.closest && t.closest('#ovLbx')) return; if (e.cancelable) e.preventDefault(); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(k => document.addEventListener(k, stop, { passive: false }));
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

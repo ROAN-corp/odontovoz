@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.67.1', b: '1.130.0', d: '2026-12-02', items: [
+      { t: 'La app ya no se achica ni se agranda al pellizcar la pantalla ni con doble toque. En el visor de fotos y radiografías el zoom con los dedos sigue funcionando.' }
+    ] },
     { v: '1.67.0', b: '1.129.0', d: '2026-12-02', items: [
       { t: 'Turno nuevo: ahora el motivo puede ser «Prótesis», «Ortodoncia» (además de «Control de ortodoncia») u «Otro motivo», que te deja escribir el motivo que quieras (por ejemplo, «prueba de prótesis»).' }
     ] },
