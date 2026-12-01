@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedir turno · Centro odontológico</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/icono.png">
+<style>
+:root { --paper: #f2f6f5; --white: #fff; --ink: #0f2a2b; --ink2: #4a6264; --line: #d3e0de; --teal: #0b6b6f; --deep: #08484b; --lite: #1a8a8d; --mint: #bfe8df; --red: #b3261e; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 19px/1.45 Inter, 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+header { background: linear-gradient(180deg, var(--lite), var(--deep)); color: #fff; padding: 22px 16px 20px; }
+header .in { max-width: 680px; margin: 0 auto; }
+header h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+header p { margin: 4px 0 0; color: var(--mint); font-size: 17px; }
+main { max-width: 680px; margin: 0 auto; padding: 18px 16px 60px; }
+h2 { font-size: 24px; margin: 6px 0 14px; color: var(--deep); }
+.big { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--white); border-radius: 16px; padding: 16px 18px; margin: 0 0 10px; font: inherit; color: var(--ink); cursor: pointer; min-height: 58px; box-shadow: 0 1px 0 rgba(8,72,75,.05); }
+.big:hover, .big:focus-visible { border-color: var(--teal); outline: 2px solid rgba(11,107,111,.2); }
+.big b { display: block; font-size: 20px; color: var(--deep); }
+.big small { color: var(--ink2); font-size: 16px; }
+.main { background: linear-gradient(180deg, var(--lite), var(--deep)); color: #fff; border: 0; }
+.main b, .main small { color: #fff; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 12px 18px; font: inherit; font-weight: 700; color: var(--deep); cursor: pointer; min-height: 48px; }
+.chip small { font-weight: 500; color: var(--ink2); }
+.chip:hover { border-color: var(--teal); }
+.back { background: none; border: 0; color: var(--teal); font: inherit; font-weight: 700; padding: 8px 0; cursor: pointer; margin-bottom: 8px; }
+label { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 17px; }
+input, select { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; background: var(--white); color: var(--ink); }
+input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn { display: block; width: 100%; border: 0; border-radius: 14px; padding: 16px; font: inherit; font-weight: 800; color: #fff; background: linear-gradient(180deg, var(--lite), var(--deep)); cursor: pointer; margin-top: 16px; font-size: 20px; }
+.btn[disabled] { opacity: .6; }
+.err { color: var(--red); font-weight: 700; margin-top: 10px; min-height: 1.2em; }
+.note { color: var(--ink2); font-size: 15.5px; margin-top: 12px; }
+.ok { text-align: center; padding: 24px 10px; }
+.ok .tick { font-size: 64px; color: var(--teal); }
+.ok .code { display: inline-block; font-size: 30px; font-weight: 800; letter-spacing: .12em; background: var(--white); border: 2px dashed var(--teal); border-radius: 14px; padding: 8px 18px; margin: 10px 0; color: var(--deep); }
+.chk { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: 16px; }
+.chk input { width: 24px; height: 24px; margin-top: 2px; }
+</style>
+</head>
+<body>
+<header><div class="in"><h1 id="ttl">Pedí tu turno</h1><p>Elegí cómo querés atenderte. Es rápido.</p></div></header>
+<main id="app"><p>Cargando…</p></main>
+<script>
+(function () {
+  'use strict';
+  const SB = { url: 'https://hcppfvioiaaejayzzhpa.supabase.co', key: 'sb_publishable_N-Qc-l7kJc4A7rvX68ko7Q_CiTI2HtU' };
+  const CODE = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const app = document.getElementById('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  async function rpc(fn, body) {
+    const r = await fetch(SB.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('http ' + r.status); return r.json();
+  }
+  const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const dayTxt = d => { const [y, m, dd] = d.split('-').map(Number), w = new Date(y, m - 1, dd).getDay(); return DOW[w] + ' ' + dd + '/' + String(m).padStart(2, '0'); };
+  let G = null;                                   /* datos del centro */
+  const F = { mode: '', h: null, k: '', day: '', slot: null, days: null, mine: null };   /* lo que va eligiendo el paciente */
+  const mot = k => ((G.motives || []).filter(m => m.k === k)[0] || {}).label || k;
+  const dent = h => (G.dentists || []).filter(d => d.h === h)[0] || {};
+  const back = (to, txt) => '<button class="back" data-go="' + to + '">‹ ' + (txt || 'Volver') + '</button>';
+
+  function home() {
+    F.mode = ''; F.h = null; F.k = ''; F.day = ''; F.slot = null; F.days = null; F.mine = null; F.form = null;
+    app.innerHTML = '<h2>¿Ya te atendiste en el centro?</h2>' +
+      '<button class="big main" data-go="newMot"><b>Soy paciente nuevo</b><small>Elegí el motivo y te mostramos los días y horarios libres</small></button>' +
+      '<button class="big" data-go="oldDni"><b>Ya me atendí en el centro</b><small>Pedí turno con el odontólogo que ya te conoce</small></button>' +
+      '<p class="note">Si preferís, llamá o escribí al centro. Tus datos se usan solo para darte el turno.</p>';
+  }
+  /* --- paciente nuevo: motivo → día → hora → odontólogo → datos --- */
+  function newMot() {
+    F.mode = 'new'; F.h = null;
+    app.innerHTML = back('home') + '<h2>¿Para qué querés el turno?</h2>' + ((G.motives || []).length ? G.motives.map(m => '<button class="big" data-k="' + esc(m.k) + '"><b>' + esc(m.label) + '</b></button>').join('') : '<p>Por ahora no hay horarios disponibles online. Comunicate con el centro.</p>');
+  }
+  async function pickDay() {
+    app.innerHTML = back(F.mode === 'new' ? 'newMot' : 'oldMot') + '<h2>' + esc(mot(F.k)) + '</h2><p>Buscando días con lugar…</p>';
+    let r; try { r = await rpc('ov_cbook_slots', { p_code: CODE, p_k: F.k, p_h: F.h }); } catch (e) { r = null; }
+    if (!r || !r.ok) { app.innerHTML = back('home') + '<p class="err">No se pudieron traer los horarios. Probá de nuevo.</p>'; return; }
+    F.days = r.days || {}; const ds = Object.keys(F.days).sort();
+    app.innerHTML = back(F.mode === 'new' ? 'newMot' : 'oldMot') + '<h2>Elegí el día</h2><p>' + esc(mot(F.k)) + '</p>' +
+      (ds.length ? '<div class="row">' + ds.slice(0, 24).map(d => { const n = new Set(F.days[d].map(s => s.t)).size; return '<button class="chip" data-day="' + d + '">' + esc(dayTxt(d)) + ' <small>· ' + n + ' horario' + (n > 1 ? 's' : '') + '</small></button>'; }).join('') + '</div>' : '<p>No hay horarios libres para este motivo en los próximos días. Probá con otro o comunicate con el centro.</p>');
+  }
+  function pickHour() {
+    const L = F.days[F.day] || [], ts = Array.from(new Set(L.map(s => s.t))).sort((a, b) => a - b);
+    app.innerHTML = back('day') + '<h2>' + esc(dayTxt(F.day)) + '</h2><p>Elegí el horario</p><div class="row">' + ts.map(t => '<button class="chip" data-t="' + t + '">' + mm(t) + '</button>').join('') + '</div>';
+  }
+  function pickDent(t) {
+    const L = (F.days[F.day] || []).filter(s => s.t === t);
+    if (F.h) { F.slot = L[0]; return form(); }
+    app.innerHTML = back('hour') + '<h2>' + esc(dayTxt(F.day)) + ' · ' + mm(t) + '</h2><p>Elegí el odontólogo</p>' +
+      L.map((s, i) => { const d = dent(s.h); return '<button class="big" data-s="' + i + '"><b>' + esc(d.name || 'Odontólogo') + '</b><small>' + esc([d.spec, d.room ? 'Consultorio ' + d.room : ''].filter(Boolean).join(' · ')) + '</small></button>'; }).join('');
+    F.cur = L;
+  }
+  /* --- ya atendido: DNI y celular → mis odontólogos → motivo → día → hora → datos --- */
+  function oldDni(err) {
+    F.mode = 'old';
+    app.innerHTML = back('home') + '<h2>Ya me atendí en el centro</h2><label for="oD">Tu DNI</label><input id="oD" inputmode="numeric" autocomplete="off" maxlength="12"><label for="oT">Los últimos 4 números de tu celular</label><input id="oT" inputmode="numeric" maxlength="4" autocomplete="off">' +
+      '<div class="err" id="oE">' + esc(err || '') + '</div><button class="btn" id="oGo">Buscar mis odontólogos</button><p class="note">Los usamos solo para reconocerte. Si no te encontramos, podés pedir turno como paciente nuevo.</p>';
+  }
+  async function oldFind() {
+    const dni = document.getElementById('oD').value, t = document.getElementById('oT').value; const b = document.getElementById('oGo'); b.disabled = true;
+    let r; try { r = await rpc('ov_cbook_mine', { p_code: CODE, p_dni: dni, p_tel: t }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Probá de nuevo.' }; }
+    if (!r.ok) { oldDni(r.msg); document.getElementById('oD').value = dni; return; }
+    F.mine = { dni, first: r.first || '', dentists: r.dentists || [] };
+    if (!F.mine.dentists.length) { oldDni('Todavía no tenemos odontólogos asociados a tu historia. Pedí turno como paciente nuevo.'); return; }
+    showMine();
+  }
+  function showMine() {
+    app.innerHTML = back('oldDni') + '<h2>Hola' + (F.mine.first ? ', ' + esc(F.mine.first) : '') + '</h2><p>¿Con qué odontólogo querés el turno?</p>' +
+      F.mine.dentists.map((d, i) => '<button class="big" data-md="' + i + '"><b>' + esc(d.name || 'Odontólogo') + '</b><small>' + (d.room ? 'Consultorio ' + esc(d.room) : '') + '</small></button>').join('');
+  }
+  function oldMot() {
+    const d = dent(F.h), ks = d.motives || [];
+    app.innerHTML = back('oldList') + '<h2>' + esc(d.name || 'Odontólogo') + '</h2><p>¿Qué turno necesitás?</p>' + (ks.length ? ks.map(k => '<button class="big" data-k="' + esc(k) + '"><b>' + esc(mot(k)) + '</b></button>').join('') : '<p>Este odontólogo no tiene horarios online por ahora.</p>');
+  }
+  /* --- datos y confirmación --- */
+  function form(err) {
+    const s = F.slot, d = dent(s.h), m = F.mine || {}, v = F.form || {};
+    app.innerHTML = back('hour') + '<h2>Tus datos</h2><div class="big" style="cursor:default"><b>' + esc(mot(F.k)) + '</b><small>' + esc(dayTxt(F.day)) + ' · ' + mm(s.t) + ' · ' + esc(d.name || '') + (d.room ? ' · Consultorio ' + esc(d.room) : '') + '</small></div>' +
+      '<div class="two"><div><label for="fF">Nombre</label><input id="fF" value="' + esc(v.first || m.first || '') + '" autocomplete="given-name"></div><div><label for="fL">Apellido</label><input id="fL" value="' + esc(v.last || '') + '" autocomplete="family-name"></div></div>' +
+      '<label for="fD">DNI</label><input id="fD" inputmode="numeric" value="' + esc(v.dni || m.dni || '') + '" maxlength="12"><label for="fP">Celular</label><input id="fP" inputmode="tel" value="' + esc(v.phone || '') + '" placeholder="Ej.: 299 555 1234" autocomplete="tel">' +
+      '<label for="fE">Correo (opcional)</label><input id="fE" type="email" value="' + esc(v.email || '') + '"><label for="fC">Obra social (opcional)</label><input id="fC" value="' + esc(v.cov || '') + '">' +
+      '<label class="chk" style="margin-top:14px"><input type="checkbox" id="fA"> Acepto que el centro use mis datos para darme este turno y avisarme (Ley 25.326).</label>' +
+      '<div class="err" id="fErr">' + esc(err || '') + '</div><button class="btn" id="fGo">Confirmar el turno</button>';
+  }
+  async function send() {
+    const g = id => document.getElementById(id).value.trim(), s = F.slot;
+    F.form = { first: g('fF'), last: g('fL'), dni: g('fD'), phone: g('fP'), email: g('fE'), cov: g('fC') };
+    if (!document.getElementById('fA').checked) { form('Para pedir el turno tenés que aceptar el uso de tus datos.'); return; }
+    const b = document.getElementById('fGo'); b.disabled = true; b.textContent = 'Enviando…';
+    let r; try { r = await rpc('ov_cbook_request', { p_code: CODE, p_h: s.h, p_req: Object.assign({ type: F.k, date: F.day, start: s.t, dur: s.d, pro: s.pro }, F.form, { note: 'Turno pedido desde el turnero del centro' + (F.mode === 'old' ? ' (paciente ya atendido)' : '') }) }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Probá de nuevo.' }; }
+    if (!r.ok) { if (r.taken) { F.slot = null; app.innerHTML = '<p class="err">Ese horario se acaba de ocupar. Elegí otro.</p>'; setTimeout(() => pickDay(), 1200); return; } form(r.msg || 'No se pudo pedir el turno.'); return; }
+    const d = dent(s.h); F.form = null;
+    app.innerHTML = '<div class="ok"><div class="tick">✓</div><h2>¡Listo! Pediste tu turno</h2><p>' + esc(mot(F.k)) + '<br><b>' + esc(dayTxt(F.day)) + ' · ' + mm(s.t) + '</b><br>' + esc(d.name || '') + (d.room ? ' · Consultorio ' + esc(d.room) : '') + '</p><div class="code">' + esc(r.code || '') + '</div><p class="note">Guardá este código. El odontólogo confirma tu turno y te avisa. Vení unos minutos antes y avisá que llegaste en la pantalla de la entrada.</p><button class="big" data-go="home" style="text-align:center"><b>Pedir otro turno</b></button></div>';
+  }
+  /* --- clicks --- */
+  app.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'oGo') return oldFind(); if (b.id === 'fGo') return send();
+    const go = b.getAttribute('data-go');
+    if (go) { ({ home, newMot, oldDni, oldMot, day: pickDay, hour: pickHour, oldList: () => { F.h = null; showMine(); } }[go] || home)(); return; }
+    if (b.hasAttribute('data-k')) { F.k = b.getAttribute('data-k'); return pickDay(); }
+    if (b.hasAttribute('data-day')) { F.day = b.getAttribute('data-day'); return pickHour(); }
+    if (b.hasAttribute('data-t')) return pickDent(+b.getAttribute('data-t'));
+    if (b.hasAttribute('data-s')) { F.slot = F.cur[+b.getAttribute('data-s')]; return form(); }
+    if (b.hasAttribute('data-md')) { F.h = F.mine.dentists[+b.getAttribute('data-md')].h; return oldMot(); }
+  });
+  if (!CODE) { app.innerHTML = '<p>Falta el código del centro. Abrí el link que te dio el centro.</p>'; return; }
+  rpc('ov_cbook_get', { p_code: CODE }).then(g => {
+    if (!g || !g.ok) { app.innerHTML = '<p>' + esc((g && g.msg) || 'Este turnero no está disponible.') + '</p>'; return; }
+    G = g; document.getElementById('ttl').textContent = g.name || 'Pedí tu turno'; document.title = (g.name ? g.name + ' · ' : '') + 'Pedir turno'; home();
+  }).catch(() => { app.innerHTML = '<p>No hay conexión. Revisá internet y recargá la página.</p>'; });
+})();
+</script>
+</body>
+</html>

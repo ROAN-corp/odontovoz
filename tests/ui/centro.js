@@ -3,7 +3,15 @@
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p));
 const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
-const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.calls.push(fn + ' ' + JSON.stringify(b || {})); if (fn === 'ov_center_me') return this.me; if (fn === 'ov_center_join') { if (String(b.p_code).toUpperCase() !== 'C7K2M9QX') return { ok: false, msg: 'Ese código no existe o el centro no está habilitado.' }; this.me = { center: null, link: { center: 'c1', name: 'Centro de prueba', room: b.p_room, status: 'pendiente' } }; return { ok: true }; } if (fn === 'ov_center_leave') { this.me = { center: null, link: null }; return null; } if (fn === 'ov_center_set') return true; return null; } };
+const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.calls.push(fn + ' ' + JSON.stringify(b || {})); if (fn === 'ov_center_me') return this.me; if (fn === 'ov_center_join') { if (String(b.p_code).toUpperCase() !== 'C7K2M9QX') return { ok: false, msg: 'Ese código no existe o el centro no está habilitado.' }; this.me = { center: null, link: { center: 'c1', name: 'Centro de prueba', room: b.p_room, status: 'pendiente' } }; return { ok: true }; } if (fn === 'ov_center_leave') { this.me = { center: null, link: null }; return null; } if (fn === 'ov_center_set') return true;
+    if (fn === 'ov_center_invite') return b.p_list.map((x, i) => ({ name: x.name, room: x.room, token: 'TOK' + (i + 1) + 'ABCDEFG' }));
+    if (fn === 'ov_cpat_search') return [{ dni: '30111222', first: 'María', last: 'Pérez', phone: '2995551234', cov: 'Particular', age: 40, cons: false }];
+    if (fn === 'ov_cpat_put') return (b.p_list || []).length;
+    if (fn === 'ov_chc_add') return (b.p_list || []).length;
+    if (fn === 'ov_chc_list') return { ok: true, cons: !!this.cons, entries: [{ id: 'e1', date: '2026-11-20', kind: 'nota', text: 'Obturación pieza 36', name: 'Dr. Ruiz', mat: 'MP 9', room: '7', mine: false }] };
+    if (fn === 'ov_cpat_consent') { this.cons = true; return true; }
+    if (fn === 'ov_chc_access_log') return [{ at: '2026-12-01T10:00:00Z', who: 'Dr. Ruiz' }];
+    return null; } };
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(CHROME ? { executablePath: CHROME } : {}) }), errs = [];
   const pg = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage(); pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept().catch(() => {}));
@@ -32,6 +40,31 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   ok('el centro aprueba a un odontólogo con su consultorio', srv.calls.some(c => /ov_center_set/.test(c) && /"p_member":"m1"/.test(c) && /"p_status":"activo"/.test(c) && /"p_room":"6"/.test(c)));
   await pg.click('[data-act="ctrSet"][data-m="m2"][data-st="baja"]'); await pg.waitForTimeout(300);
   ok('el centro puede quitar a un odontólogo', srv.calls.some(c => /ov_center_set/.test(c) && /"p_member":"m2"/.test(c) && /"p_status":"baja"/.test(c)));
+  /* invitaciones para toda una lista */
+  await pg.fill('#ctrInv', 'Dra. Pérez, 5\nDr. Ruiz, 7'); await pg.click('[data-act="ctrInvite"]'); await pg.waitForTimeout(400); s = await t();
+  ok('el centro crea invitaciones personales para varios odontólogos de una vez', (await pg.$$('[data-act="ctrCopy"]')).length >= 4 && /Copiar todas para WhatsApp/.test(s) && /Copiar el link del turnero del centro/.test(s), s.slice(0, 120));
+  ok('manda la lista con nombre y consultorio de cada uno', srv.calls.some(c => /ov_center_invite/.test(c) && /Dra\. Pérez/.test(c) && /"room":"7"/.test(c)));
+  /* un odontólogo vinculado: pacientes del centro, historia compartida y SalaVoz del centro */
+  srv.me = { center: null, link: { center: 'c1', name: 'Centro de prueba', room: '5', status: 'activo', sala: true } };
+  const r6 = await pg.evaluate(async () => { const A = window.App; A.cloud.lic = {}; await A.centroLoad(); return { sala: A.salaOn(), room: A.salaRoom('pr1'), act: A.centroActive() }; });
+  ok('un odontólogo vinculado usa la SalaVoz del centro, con su consultorio fijo', r6.sala === true && r6.room === 'Consultorio 5' && r6.act === true, JSON.stringify(r6));
+  await pg.evaluate(() => window.App.acts.ctrOpen()); await pg.waitForTimeout(500);
+  await pg.fill('#ctrQ', 'pér'); await pg.waitForTimeout(700); s = await t();
+  ok('busca pacientes del centro por nombre o DNI', /María Pérez/.test(s) && /Traer a mi consultorio/.test(s) && /DNI 30111222/.test(s));
+  await pg.click('[data-act="ctrBring"]'); await pg.waitForTimeout(600);
+  const r7 = await pg.evaluate(() => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '30111222')[0]; return p ? { first: p.first, last: p.last, ctr: !!A.pd(p.id).ctr, ficha: A.S.fichaPid === p.id, pid: p.id } : null; });
+  ok('«Traer a mi consultorio» crea su ficha en MI cuenta y la abre', r7 && r7.first === 'María' && r7.last === 'Pérez' && r7.ctr && r7.ficha, JSON.stringify(r7));
+  await pg.waitForTimeout(900); s = await t();
+  ok('en la ficha aparece «Historia del centro» con lo que hizo otro odontólogo, con su autor', /Historia del centro/.test(s) && /Obturación pieza 36/.test(s) && /Dr\. Ruiz/.test(s) && /MP 9/.test(s) && /inalterable/.test(s));
+  ok('avisa que el paciente todavía no aceptó compartir su historia', /todavía no aceptó compartir/.test(s));
+  await pg.click('[data-act="ctrCons"]'); await pg.waitForTimeout(500);
+  ok('se puede registrar que el paciente aceptó', srv.calls.some(c => /ov_cpat_consent/.test(c) && /30111222/.test(c)));
+  /* publicar lo propio */
+  const r8 = await pg.evaluate(async () => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '30111222')[0], pd = A.pd(p.id); pd.notes = pd.notes || []; pd.notes.push({ id: 'mi-nota', date: A.add(A.today(), -1), text: 'Control y limpieza', pro: p.pro, who: 'Yo' }, { id: 'auto-hoy', date: A.today(), text: 'Se realizó algo', auto: true, pro: p.pro }); const ok1 = await A.ctrPublish(true); return { ok1, pub: !!pd.notes.filter(n => n.id === 'mi-nota')[0].ctrPub, hoyAuto: !!pd.notes.filter(n => n.id === 'auto-hoy')[0].ctrPub }; });
+  ok('publica mis notas al centro (las automáticas de hoy esperan a mañana)', r8.ok1 && r8.pub && !r8.hoyAuto && srv.calls.some(c => /ov_chc_add/.test(c) && /Control y limpieza/.test(c)), JSON.stringify(r8));
+  ok('publica solo datos generales del paciente', srv.calls.some(c => /ov_cpat_put/.test(c) && /"dni":"30111222"/.test(c) && !/ledger|cobro|stock/.test(c)));
+  const n0 = srv.calls.filter(c => /ov_chc_add/.test(c)).length; await pg.evaluate(() => window.App.ctrPublish()); await pg.waitForTimeout(200);
+  ok('lo ya publicado no se vuelve a mandar', srv.calls.filter(c => /ov_chc_add/.test(c)).length === n0);
   await b.close();
   let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });
   if (errs.length) console.log('errores de JavaScript:', errs.slice(0, 5));

@@ -10,6 +10,8 @@
 -- =====================================================================
 
 alter table public.ov_accounts add column if not exists sala boolean not null default false;
+-- en un centro, cada turno sabe de qué odontólogo (cuenta) es: solo esa cuenta recibe su llegada
+-- (la columna se agrega más abajo, después de crear la tabla)
 
 create table if not exists public.ov_sala_dev (
   token text primary key,
@@ -39,6 +41,8 @@ create table if not exists public.ov_sala_item (
   primary key (owner, k)
 );
 
+alter table public.ov_sala_item add column if not exists member uuid;
+
 create table if not exists public.ov_sala_cfg (owner uuid primary key, cfg jsonb not null default '{}'::jsonb, upd timestamptz not null default now());
 -- el paciente acepta los términos en el tótem (pantalla en sala de espera, datos y, si corresponde, historia compartida)
 create table if not exists public.ov_sala_ok (
@@ -67,6 +71,17 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select a.sala and a.status <> 'suspendida' from public.ov_accounts a where a.owner = o), false)
 $$;
 revoke all on function public.ov_sala_on(uuid) from public, anon, authenticated;
+
+-- a qué sala va lo que manda una cuenta: la de su centro (si está vinculada, aprobada y el centro tiene SalaVoz) o la suya
+create or replace function public.ov_sala_target(o uuid) returns uuid
+language plpgsql stable security definer set search_path = public as $$
+declare c uuid;
+begin
+  if to_regclass('public.ov_center_link') is null then return o; end if;
+  select l.center into c from public.ov_center_link l where l.member = o and l.status = 'activo' and public.ov_sala_on(l.center) limit 1;
+  return coalesce(c, o);
+end $$;
+revoke all on function public.ov_sala_target(uuid) from public, anon, authenticated;
 
 -- ---------- administradores: habilitar o quitar el servicio a una cuenta ----------
 create or replace function public.ov_admin_sala(p_owner uuid, p_on boolean) returns boolean
@@ -121,22 +136,25 @@ grant execute on function public.ov_sala_dev_del(text) to authenticated;
 -- ---------- la app: manda los turnos de hoy y recibe las llegadas del tótem ----------
 create or replace function public.ov_sala_sync(p_list jsonb, p_cfg jsonb default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare o uuid := public.ov_owner(); x jsonb; e public.ov_sala_item; kk text; stn text; keep text[] := '{}'; arrived jsonb; accs jsonb;
+declare o uuid := public.ov_owner(); so uuid; m uuid; pre text := ''; x jsonb; e public.ov_sala_item; kk text; stn text; keep text[] := '{}'; arrived jsonb; accs jsonb;
 begin
-  if o is null or not public.ov_sala_on(o) then return jsonb_build_object('ok', false, 'off', true); end if;
-  if p_cfg is not null and jsonb_typeof(p_cfg) = 'object' and length(p_cfg::text) < 6000 then
+  if o is null then return jsonb_build_object('ok', false, 'off', true); end if;
+  so := public.ov_sala_target(o);
+  if not public.ov_sala_on(so) then return jsonb_build_object('ok', false, 'off', true); end if;
+  if so <> o then m := o; pre := left(o::text, 8) || '~'; end if;            -- modo centro: mis turnos van a la sala del centro
+  if so = o and p_cfg is not null and jsonb_typeof(p_cfg) = 'object' and length(p_cfg::text) < 6000 then
     insert into public.ov_sala_cfg (owner, cfg) values (o, p_cfg) on conflict (owner) do update set cfg = excluded.cfg, upd = now();
   end if;
   if p_list is not null and jsonb_typeof(p_list) = 'array' then
     for x in select v from jsonb_array_elements(p_list) v limit 400 loop
-      kk := left(coalesce(x->>'k', ''), 60); continue when kk = '';
+      kk := left(coalesce(x->>'k', ''), 50); continue when kk = ''; kk := pre || kk;
       stn := case when x->>'st' in ('pendiente', 'confirmado', 'llego', 'en-atencion', 'atendido', 'ausente') then x->>'st' else 'pendiente' end;
       keep := array_append(keep, kk);
-      select * into e from public.ov_sala_item where owner = o and k = kk;
+      select * into e from public.ov_sala_item where owner = so and k = kk;
       if not found then
-        insert into public.ov_sala_item (owner, k, dni, first, ini, start, pro, st, arr, arr_at, room, applied)
-        values (o, kk, regexp_replace(coalesce(x->>'dni', ''), '\D', '', 'g'), left(x->>'first', 30), left(x->>'ini', 30), nullif(x->>'start', '')::int, left(x->>'pro', 40), stn, left(x->>'arr', 5),
-                case when stn in ('llego', 'en-atencion') then now() end, left(x->>'room', 30), true);
+        insert into public.ov_sala_item (owner, k, dni, first, ini, start, pro, st, arr, arr_at, room, applied, member)
+        values (so, kk, regexp_replace(coalesce(x->>'dni', ''), '\D', '', 'g'), left(x->>'first', 30), left(x->>'ini', 30), nullif(x->>'start', '')::int, left(x->>'pro', 40), stn, left(x->>'arr', 5),
+                case when stn in ('llego', 'en-atencion') then now() end, left(x->>'room', 30), true, m);
       else
         if e.applied = false and e.st = 'llego' and stn in ('pendiente', 'confirmado') then
           stn := 'llego';                                   -- llegada del tótem que la app todavía no aplicó
@@ -150,17 +168,23 @@ begin
           arr_at = case when stn in ('pendiente', 'confirmado') then null when arr_at is null then now() else arr_at end,
           called = case when stn = 'en-atencion' then called else null end,
           room = coalesce(nullif(left(x->>'room', 30), ''), room),
+          member = m,
           upd = now()
-         where owner = o and k = kk;
+         where owner = so and k = kk;
       end if;
     end loop;
-    delete from public.ov_sala_item where owner = o and not (k = any (keep));
+    delete from public.ov_sala_item where owner = so and member is not distinct from m and not (k = any (keep));
   end if;
   delete from public.ov_sala_fail where at < now() - interval '1 day';
-  with t as (update public.ov_sala_item set applied = true where owner = o and applied = false and st = 'llego' returning k, arr)
-    select coalesce(jsonb_agg(jsonb_build_object('k', t.k, 'arr', t.arr)), '[]'::jsonb) into arrived from t;
-  with a as (update public.ov_sala_ok set reported = true where owner = o and not reported returning dni, version, at)
-    select coalesce(jsonb_agg(jsonb_build_object('dni', a.dni, 'v', a.version, 'at', a.at)), '[]'::jsonb) into accs from a;
+  with t as (update public.ov_sala_item set applied = true where owner = so and member is not distinct from m and applied = false and st = 'llego' returning k, arr)
+    select coalesce(jsonb_agg(jsonb_build_object('k', case when m is null then t.k else substr(t.k, length(pre) + 1) end, 'arr', t.arr)), '[]'::jsonb) into arrived from t;
+  if m is null then
+    with a as (update public.ov_sala_ok set reported = true where owner = so and not reported returning dni, version, at)
+      select coalesce(jsonb_agg(jsonb_build_object('dni', a.dni, 'v', a.version, 'at', a.at)), '[]'::jsonb) into accs from a;
+  else      -- en un centro cada odontólogo recibe las aceptaciones de SUS pacientes (sin marcarlas: las pueden necesitar varios)
+    select coalesce(jsonb_agg(jsonb_build_object('dni', k.dni, 'v', k.version, 'at', k.at)), '[]'::jsonb) into accs
+      from public.ov_sala_ok k where k.owner = so and k.at > now() - interval '3 days' and exists (select 1 from public.ov_sala_item i where i.owner = so and i.member = m and i.dni = k.dni);
+  end if;
   return jsonb_build_object('ok', true, 'arrived', arrived, 'acc', accs);
 end $$;
 revoke all on function public.ov_sala_sync(jsonb, jsonb) from public, anon;
@@ -169,10 +193,13 @@ grant execute on function public.ov_sala_sync(jsonb, jsonb) to authenticated;
 -- el profesional aprieta «Pasar paciente»: el televisor lo llama al consultorio
 create or replace function public.ov_sala_call(p_k text, p_room text) returns boolean
 language plpgsql security definer set search_path = public as $$
-declare o uuid := public.ov_owner(); n int;
+declare o uuid := public.ov_owner(); so uuid; n int; kk text := p_k;
 begin
-  if o is null or not public.ov_sala_on(o) then return false; end if;
-  update public.ov_sala_item set st = 'en-atencion', called = now(), room = left(coalesce(nullif(trim(p_room), ''), room), 30), applied = true, upd = now() where owner = o and k = p_k;
+  if o is null then return false; end if;
+  so := public.ov_sala_target(o);
+  if not public.ov_sala_on(so) then return false; end if;
+  if so <> o then kk := left(o::text, 8) || '~' || p_k; end if;
+  update public.ov_sala_item set st = 'en-atencion', called = now(), room = left(coalesce(nullif(trim(p_room), ''), room), 30), applied = true, upd = now() where owner = so and k = kk;
   get diagnostics n = row_count; return n > 0;
 end $$;
 revoke all on function public.ov_sala_call(text, text) from public, anon;
@@ -224,6 +251,9 @@ begin
   end if;
   insert into public.ov_sala_ok (owner, dni, version, at, reported) values (d.owner, v, p_ver, now(), false)
     on conflict (owner, dni) do update set version = excluded.version, at = now(), reported = false;
+  if coalesce((select (c.cfg->>'hc')::boolean from public.ov_sala_cfg c where c.owner = d.owner), false) and to_regclass('public.ov_center_pat') is not null then
+    execute 'insert into public.ov_center_pat (center, dni, data, cons_at, cons_v) values ($1, $2, ''{}''::jsonb, now(), $3) on conflict (center, dni) do update set cons_at = now(), cons_v = $3' using d.owner, v, p_ver;
+  end if;
   return jsonb_build_object('ok', true);
 end $$;
 revoke all on function public.ov_sala_accept(text, text, text) from public;

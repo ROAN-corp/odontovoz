@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.70.0', b: '1.133.0', d: '2026-12-02', items: [
+      { t: 'Centros odontológicos: pacientes del centro, historia clínica compartida e inalterable (con el consentimiento del paciente), SalaVoz del centro y turnero online del centro, con invitaciones para todos los odontólogos. Para los centros que habilitamos.' }
+    ] },
     { v: '1.69.0', b: '1.132.0', d: '2026-12-02', items: [
       { t: 'Centros odontológicos: cada odontólogo mantiene su propia cuenta (agenda, caja y stock solo suyos) y se une al centro con un código. Disponible para los centros que habilitamos.' }
     ] },

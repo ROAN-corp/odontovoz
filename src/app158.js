@@ -1,9 +1,9 @@
-/* ===== 1.69: Centro odontológico (vínculo de cuentas): un centro habilitado por ROAN tiene un código; cada odontólogo, con su cuenta propia, se une con ese código y el centro lo aprueba. Nada de lo existente cambia ===== */
+/* ===== 1.69: Centro odontológico (vínculo de cuentas): un centro habilitado por ROAN tiene un código; cada odontólogo, con su cuenta propia, se une con ese código (o con su invitación personal) y el centro lo aprueba. Nada de lo existente cambia ===== */
 (function () {
   'use strict';
   const A = window.App, S = A.S, MF = A.modalFns, CL = A.cloud, esc = A.esc, $ = q => document.querySelector(q);
   if (!CL || !CL.api) return;
-  const PUBLIC = 'https://odontovoz.com.ar/app/';
+  const PUBLIC = 'https://odontovoz.com.ar/';
   const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* nada */ } } };
   const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
   const lic = () => CL.lic || null;
@@ -11,53 +11,65 @@
   /* ¿esta cuenta es un centro (lo habilita ROAN desde el panel)? */
   A.centroOn = () => !!(real() && lic() && lic().centro === true);
   const linked = () => ls.get('odontovoz.centroLink', '') === '1';
-  const shown = () => real() && isOwner() && (A.centroOn() || linked());
-  let info = null, msg = '', pre = '', draft = {};
+  const shown = () => real() && isOwner() && (A.centroOn() || linked() || !!(info && (info.center || info.link)));
+  let info = null, msg = '', pre = '', tok = '', draft = {}, invs = null;
+  A.centroInfo = () => info;
+  A.centroLink = () => (info && info.link && info.link.status === 'activo' ? info.link : null);
+  A.centroActive = () => !!(info && (info.center || (info.link && info.link.status === 'activo')));
+  A.ctrExtra = A.ctrExtra || [];                       /* otros módulos suman secciones a la ventana del centro */
   const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
+  const myName = () => { try { const p = A.PRO && A.myProId && A.PRO(A.myProId()); return (p && p.name) || ''; } catch (e) { return ''; } };
   async function load() {
-    if (!shown()) { info = null; menu(); return null; }
+    if (!(real() && isOwner())) { info = null; menu(); return null; }      /* una sola consulta al abrir: así el vínculo se ve también desde otro equipo */
     try { info = await api('ov_center_me'); if (info && info.link) ls.set('odontovoz.centroLink', '1'); else if (!A.centroOn()) ls.set('odontovoz.centroLink', ''); }
-    catch (e) { msg = 'No se pudo traer la información del centro.'; }
+    catch (e) { info = null; if (S.modal && S.modal.type === 'ctr') msg = 'No se pudo traer la información del centro.'; }
     menu(); if (S.modal && S.modal.type === 'ctr') A.renderModal(); return info;
   }
   A.centroLoad = load;
 
   /* ---------- ventana ---------- */
   const stTxt = s => (s === 'activo' ? 'Aprobado' : s === 'pendiente' ? 'Esperando aprobación' : s);
+  const linkOf = (code, t) => PUBLIC + 'app/?centro=' + encodeURIComponent(code) + (t ? '&i=' + encodeURIComponent(t) : '');
   MF.ctr = () => {
     let b = '';
     const c = info && info.center, lk = info && info.link;
     if (c) {
-      const url = PUBLIC + '?centro=' + encodeURIComponent(c.code);
+      const url = linkOf(c.code);
       b = '<p class="m-lead">Este es tu centro. Los odontólogos se unen con su propia cuenta: ellos manejan su agenda, su caja y su stock; vos ves quién está vinculado.</p>' +
         '<div class="ctr-code"><span>Código del centro</span><b>' + esc(c.code) + '</b></div>' +
-        '<div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(url) + '">Copiar el link para invitar</button></div>' +
-        '<p class="small-note">Mandales ese link o el código. Cada odontólogo entra con su cuenta, pone su número de consultorio y vos lo aprobás acá.</p>' +
+        '<div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(url) + '">Copiar el link para invitar</button><button class="btn small" data-act="ctrCopy" data-t="' + esc(PUBLIC + 'centro.html?c=' + c.code) + '">Copiar el link del turnero del centro</button></div>' +
+        '<p class="small-note">El link del turnero es el que ven los pacientes para pedir turno con cualquier odontólogo del centro (nuevo o ya atendido).</p>' +
         '<h3 class="sl-h">Odontólogos del centro</h3>' +
         ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + '</span></div><div class="sl-b"><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' +
           '<button class="btn small primary" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="activo">' + (l.status === 'activo' ? 'Guardar' : 'Aprobar') + '</button><button class="btn small danger" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="baja">Quitar</button></div></li>').join('') + '</ul>'
-          : '<p class="small-note">Todavía no se unió nadie. Mandales el link para invitar.</p>');
+          : '<p class="small-note">Todavía no se unió nadie.</p>') +
+        '<h3 class="sl-h">Invitar a todos de una vez</h3>' +
+        '<div class="field"><label for="ctrInv">Una línea por odontólogo: nombre y consultorio</label><textarea id="ctrInv" rows="4" placeholder="Dra. Pérez, 5&#10;Dr. Ruiz, 7">' + esc(draft.inv || '') + '</textarea></div>' +
+        '<div class="row-btns"><button class="btn small primary" data-act="ctrInvite">Crear invitaciones</button>' + (invs && invs.length ? '<button class="btn small" data-act="ctrCopyAll">Copiar todas para WhatsApp</button>' : '') + '</div>' +
+        (invs && invs.length ? '<ul class="sl-ul">' + invs.map(i => '<li class="sl-row"><div class="sl-who"><b>' + esc(i.name) + '</b><span>Consultorio ' + esc(i.room || '—') + '</span></div><div class="sl-b"><button class="btn small" data-act="ctrCopy" data-t="' + esc(linkOf(c.code, i.token)) + '">Copiar link personal</button></div></li>').join('') + '</ul><p class="small-note">Cada link es personal: quien lo abre, entra con su cuenta y queda aprobado con ese nombre y consultorio.</p>' : '');
     } else if (lk) {
       b = '<p class="m-lead">Estás vinculado a <b>' + esc(lk.name || 'un centro odontológico') + '</b>.</p>' +
         '<div class="ctr-code"><span>Tu consultorio</span><b>' + esc(lk.room || '—') + '</b></div>' +
-        '<p class="small-note">Estado: <b>' + esc(stTxt(lk.status)) + '</b>. Tu agenda, tu caja, tu stock y tus historias siguen siendo solo tuyos.</p>' +
+        '<p class="small-note">Estado: <b>' + esc(stTxt(lk.status)) + '</b>. Tu agenda, tu caja, tu stock y tus notas privadas siguen siendo solo tuyos.</p>' +
         '<div class="row-btns"><button class="btn small danger" data-act="ctrLeave">Salir del centro</button></div>';
     } else {
       b = '<p class="m-lead">Unite al centro donde atendés con el código que te dio el centro.</p>' +
         '<div class="field"><label for="ctrCode">Código del centro</label><input id="ctrCode" value="' + esc(draft.code || pre) + '" maxlength="12" autocapitalize="characters" placeholder="Ej.: C7K2M9QX"></div>' +
-        '<div class="field"><label for="ctrName">Tu nombre (como te ve el centro)</label><input id="ctrName" value="' + esc(draft.name || (A.myProName && A.myProName()) || A.CLINIC || '') + '" maxlength="60"></div>' +
+        '<div class="field"><label for="ctrName">Tu nombre (como te ve el centro)</label><input id="ctrName" value="' + esc(draft.name || myName() || '') + '" maxlength="60"></div>' +
         '<div class="field"><label for="ctrRoom">Tu número de consultorio</label><input id="ctrRoom" value="' + esc(draft.room || '') + '" maxlength="30" placeholder="Ej.: 5"></div>' +
-        '<div class="row-btns"><button class="btn primary" data-act="ctrJoin">Enviar solicitud</button></div>';
+        (tok ? '<p class="small-note">Tenés una invitación personal del centro: si dejás nombre y consultorio vacíos, se usan los que el centro puso.</p>' : '') +
+        '<div class="row-btns"><button class="btn primary" data-act="ctrJoin">' + (tok ? 'Unirme al centro' : 'Enviar solicitud') + '</button></div>';
     }
-    return A.modalShell('Centro odontológico', b + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : ''), '<button class="btn primary" data-act="closeModal">Listo</button>');
+    if (c || (lk && lk.status === 'activo')) b += A.ctrExtra.map(f => { try { return f(); } catch (e) { return ''; } }).join('');
+    return A.modalShell('Centro odontológico', b + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : ''), '<button class="btn primary" data-act="closeModal">Listo</button>', true);
   };
   A.acts.ctrOpen = async () => { msg = ''; if (!real()) { A.toast('Entrá con tu cuenta para unirte a un centro.'); return; } S.modal = { type: 'ctr' }; A.renderModal(); await load(); };
   A.acts.ctrJoin = async () => {
     const code = (($('#ctrCode') || {}).value || '').trim(), name = (($('#ctrName') || {}).value || '').trim(), room = (($('#ctrRoom') || {}).value || '').trim();
     draft = { code, name, room };
     if (!code) { msg = 'Escribí el código del centro.'; A.renderModal(); return; }
-    if (!room) { msg = 'Escribí tu número de consultorio.'; A.renderModal(); return; }
-    try { const r = await api('ov_center_join', { p_code: code, p_name: name, p_room: room }); if (r && r.ok) { ls.set('odontovoz.centroLink', '1'); msg = ''; pre = ''; draft = {}; A.toast('Solicitud enviada. El centro tiene que aprobarla.'); } else msg = (r && r.msg) || 'No se pudo enviar.'; }
+    if (!room && !tok) { msg = 'Escribí tu número de consultorio.'; A.renderModal(); return; }
+    try { const r = await api('ov_center_join', { p_code: code, p_name: name, p_room: room, p_token: tok || null }); if (r && r.ok) { ls.set('odontovoz.centroLink', '1'); msg = ''; pre = ''; tok = ''; draft = {}; A.toast(r.status === 'activo' ? 'Listo: ya sos parte del centro.' : 'Solicitud enviada. El centro tiene que aprobarla.'); } else msg = (r && r.msg) || 'No se pudo enviar.'; }
     catch (e) { msg = 'No se pudo enviar. Revisá la conexión.'; }
     await load(); A.renderModal();
   };
@@ -66,6 +78,17 @@
     if (st === 'baja' && !window.confirm('¿Quitar a este odontólogo del centro?')) return;
     try { await api('ov_center_set', { p_member: m, p_status: st, p_room: room || null }); msg = ''; } catch (e) { msg = 'No se pudo guardar.'; }
     await load(); A.renderModal();
+  };
+  A.acts.ctrInvite = async () => {
+    const txt = (($('#ctrInv') || {}).value || ''); draft.inv = txt;
+    const list = txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const p = l.split(/[,;\t]/); return { name: (p[0] || '').trim(), room: (p.slice(1).join(' ') || '').trim() }; }).filter(x => x.name.length >= 2);
+    if (!list.length) { msg = 'Escribí al menos un odontólogo (una línea por cada uno).'; A.renderModal(); return; }
+    try { invs = await api('ov_center_invite', { p_list: list }); msg = ''; draft.inv = ''; A.toast('Invitaciones creadas.'); } catch (e) { msg = 'No se pudieron crear las invitaciones.'; }
+    A.renderModal();
+  };
+  A.acts.ctrCopyAll = () => {
+    const c = info && info.center; if (!c || !invs) return; const t = invs.map(i => i.name + (i.room ? ' (consultorio ' + i.room + ')' : '') + ': ' + linkOf(c.code, i.token)).join('\n');
+    try { navigator.clipboard.writeText(t).then(() => A.toast('Copiado: pegalo en WhatsApp.'), () => A.toast('No se pudo copiar.')); } catch (e) { A.toast('No se pudo copiar.'); }
   };
   A.acts.ctrLeave = async () => {
     if (!window.confirm('¿Salir del centro? Tu cuenta y tus datos siguen siendo tuyos.')) return;
@@ -83,13 +106,14 @@
     nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drCentro" data-act="ctrOpen">' + ICO + '<span class="t">Centro odontológico</span></button>');
   }
   const arPrev = A.afterRefresh; A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); } catch (e) { /* nada */ } };
-  setTimeout(load, 4000);
+  setTimeout(load, 4000); setInterval(() => { if (shown() && !document.hidden) load(); }, 5 * 60000);
 
-  /* el link de invitación del centro: /app/?centro=CODIGO abre «Unirme» con el código puesto */
+  /* el link de invitación: /app/?centro=CODIGO (y &i=INVITACION personal) abre «Unirme» con todo puesto */
   try {
     const q = new URLSearchParams(location.search), code = q.get('centro');
     if (code) {
-      pre = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); q.delete('centro'); const qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+      pre = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); tok = String(q.get('i') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      q.delete('centro'); q.delete('i'); const qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
       let tries = 0; const t = setInterval(() => { tries++; if (real()) { clearInterval(t); if (!A.centroOn()) A.acts.ctrOpen(); } else if (tries > 40) clearInterval(t); }, 1500);
     }
   } catch (e) { /* nada */ }

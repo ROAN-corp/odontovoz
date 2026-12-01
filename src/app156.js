@@ -8,7 +8,9 @@
   const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
   const lic = () => CL.lic || null;
   /* ¿está habilitado el servicio en esta cuenta? (lo decide ROAN desde el panel de administración) */
-  A.salaOn = () => !!(real() && lic() && lic().sala === true && !off);
+  /* en un centro, el odontólogo vinculado usa la SalaVoz del centro aunque su propia cuenta no la tenga */
+  const viaCentro = () => { const l = A.centroLink && A.centroLink(); return !!(l && l.sala === true); };
+  A.salaOn = () => !!(real() && !off && ((lic() && lic().sala === true) || viaCentro()));
   let off = false;
   const CF = () => A.CFG.sala || (A.CFG.sala = {});
   const save = () => { (A.saveNow || A.save)(); };
@@ -20,7 +22,11 @@
   const pros = () => (A.PROS || []).filter(p => p && p.active !== false);
 
   /* ---------- consultorio de cada profesional (lo que dice el televisor: «Consultorio 6») ---------- */
-  A.salaRoom = proId => { const r = (CF().rooms || {})[proId]; if (r) return r; const i = pros().findIndex(p => p.id === proId); return 'Consultorio ' + (i < 0 ? 1 : i + 1); };
+  A.salaRoom = proId => {
+    const r = (CF().rooms || {})[proId]; if (r) return r;
+    const l = A.centroLink && A.centroLink(); if (l && l.room) return /^\d+[a-zA-Z]?$/.test(String(l.room).trim()) ? 'Consultorio ' + String(l.room).trim() : String(l.room).trim();   /* consultorio fijo que le asignó el centro */
+    const i = pros().findIndex(p => p.id === proId); return 'Consultorio ' + (i < 0 ? 1 : i + 1);
+  };
   const priv = () => CF().priv || 'ini';
   const firstOf = p => String(p.first || p.name || '').trim().split(/\s+/)[0] || '';
   const lastOf = p => { const l = String(p.last || '').trim(); if (priv() === 'first' || !l) return ''; return priv() === 'full' ? l : l[0].toUpperCase() + '.'; };
@@ -95,7 +101,7 @@
       if (r && r.off) { off = true; updPill(); return false; }
       last = js;
       /* el paciente aceptó los términos en el tótem: queda en su ficha, con fecha y versión */
-      ((r && r.acc) || []).forEach(x => { const p = A.PATS.filter(q => digits(q.dni) === x.dni)[0]; if (!p) return; const pd = A.pd(p.id); pd.salaOk = { v: x.v, at: x.at }; A.touchPd(p.id); });
+      ((r && r.acc) || []).forEach(x => { const p = A.PATS.filter(q => digits(q.dni) === x.dni)[0]; if (!p) return; const pd = A.pd(p.id); if (pd.salaOk && pd.salaOk.at === x.at) return; pd.salaOk = { v: x.v, at: x.at }; A.touchPd(p.id); });
       const L = (r && r.arrived) || []; let ch = false;
       L.forEach(x => {
         const a = A.apptById(x.k); if (!a || a.date !== A.today() || (a.status !== 'pendiente' && a.status !== 'confirmado')) return;
@@ -222,6 +228,7 @@
     return '<div class="sl-cfg">' + ps.map(p => '<div class="field"><label for="slR' + esc(p.id) + '">Consultorio de ' + esc(p.name) + ' (así lo dice el televisor)</label><input id="slR' + esc(p.id) + '" data-chg="salaCfg" data-k="room" data-pro="' + esc(p.id) + '" value="' + esc(A.salaRoom(p.id)) + '" maxlength="30"></div>').join('') +
       '<div class="field"><label for="slPriv">Cómo se muestran los pacientes en el televisor</label><select id="slPriv" data-chg="salaCfg" data-k="priv"><option value="ini"' + (priv() === 'ini' ? ' selected' : '') + '>Nombre e inicial del apellido (María P.) · recomendado</option><option value="first"' + (priv() === 'first' ? ' selected' : '') + '>Solo el nombre (María)</option><option value="full"' + (priv() === 'full' ? ' selected' : '') + '>Nombre y apellido completos</option></select></div>' +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="tvVoice"' + (c.tvVoice !== false ? ' checked' : '') + '> El televisor dice en voz alta a quién llama</label>' +
+      (A.centroOn && A.centroOn() ? '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="hcShared"' + (c.hcShared ? ' checked' : '') + '> Centro con historia clínica compartida: el tótem también pide el consentimiento para compartirla entre los odontólogos</label>' : '') +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="autoPrint"' + (c.autoPrint ? ' checked' : '') + '> Imprimir la ficha de atención apenas el paciente marca que llegó (en este equipo)</label>' +
       '<label class="chk"><input type="checkbox" id="slVoz" data-chg="salaVoz"' + (voiceOn() ? ' checked' : '') + '> Avisarme por voz cuando llega un paciente (en este equipo)</label>' +
       '<div class="field"><label for="slAds">Mensajes para el televisor (uno por línea, rotan abajo)</label><textarea id="slAds" rows="3" data-chg="salaCfg" data-k="ads" placeholder="Ej.: Cepillate después de cada comida&#10;Consultá por blanqueamiento">' + esc(c.ads || '') + '</textarea></div></div>';

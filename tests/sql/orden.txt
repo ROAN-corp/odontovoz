@@ -35,4 +35,5 @@ avisos-admin
 contacto-anuncios
 sala
 centro
+centro2
 salud

@@ -161,4 +161,63 @@ P -c "set test.uid = '$A2'; select public.ov_center_leave()" >/dev/null 2>&1
 [ "$(Q "status from public.ov_center_link where member = '$A2'")" = "baja" ]; ok $? "el odontólogo se puede ir del centro"
 P -c "set test.uid = '$U'; select public.ov_admin_centro('$U', false)" >/dev/null 2>&1
 [ "$(P -At -c "set test.uid = '$D3'; select public.ov_center_join('$CODE', 'Dr. C', '7')->>'ok'" | tail -1)" = "false" ]; ok $? "si se quita el modo centro, el código deja de servir"
+# centro: invitaciones, SalaVoz del centro, pacientes, historia compartida inalterable, turnero del centro (centro.sql, centro2.sql, sala.sql)
+P -c "update public.ov_accounts set status = 'activa', sala = true, centro = true where owner = '$U'; update public.ov_accounts set status = 'activa', trial_until = (now() at time zone 'America/Argentina/Buenos_Aires')::date + 30 where owner in ('$A2', '$D3'); delete from public.ov_center_link; delete from public.ov_center_inv; delete from public.ov_sala_item; delete from public.ov_sala_dev" >/dev/null 2>&1
+P -c "set test.uid = '$U'; select public.ov_admin_centro('$U', true, 'Centro de prueba')" >/dev/null 2>&1
+CODE="$(Q "code from public.ov_center where owner = '$U'")"
+INV="$(P -At -c "set test.uid = '$U'; select public.ov_center_invite('[{\"name\":\"Dra. Pérez\",\"room\":\"5\"},{\"name\":\"Dr. Ruiz\",\"room\":\"7\"}]'::jsonb)" | tail -1)"
+T1="$(echo "$INV" | python3 -c "import sys,json; print(json.load(sys.stdin)[0]['token'])")"; T2="$(echo "$INV" | python3 -c "import sys,json; print(json.load(sys.stdin)[1]['token'])")"
+[ "${#T1}" = "10" ]; ok $? "el centro crea invitaciones personales para una lista de odontólogos"
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_join('$CODE', '', '', '$T1')->>'status'" | tail -1)" = "activo" ]; ok $? "con la invitación personal el odontólogo queda aprobado directamente"
+P -c "set test.uid = '$D3'; select public.ov_center_join('$CODE', 'Dr. Otro', '9', '$T1')" >/dev/null 2>&1
+[ "$(Q "status from public.ov_center_link where member = '$D3'")" = "pendiente" ]; ok $? "una invitación ya usada no sirve para aprobarse"
+P -c "set test.uid = '$D3'; select public.ov_center_join('$CODE', '', '', '$T2')" >/dev/null 2>&1
+[ "$(Q "status from public.ov_center_link where member = '$D3'")" = "activo" ]; ok $? "la segunda invitación aprueba al segundo odontólogo"
+[ "$(Q "room from public.ov_center_link where member = '$A2'")" = "5" ] && [ "$(Q "name from public.ov_center_link where member = '$A2'")" = "Dra. Pérez" ]; ok $? "la invitación trae el nombre y el consultorio"
+# SalaVoz del centro
+TTC="$(P -At -c "set test.uid = '$U'; select public.ov_sala_dev_new('totem', 'Entrada')" | tail -1)"; TVC="$(P -At -c "set test.uid = '$U'; select public.ov_sala_dev_new('tv', 'Sala')" | tail -1)"
+P -c "set test.uid = '$A2'; select public.ov_sala_sync('[{\"k\":\"a1\",\"dni\":\"30111222\",\"first\":\"María\",\"ini\":\"P.\",\"start\":930,\"pro\":\"Dra. Pérez\",\"st\":\"pendiente\",\"room\":\"Consultorio 5\"}]'::jsonb)" >/dev/null 2>&1
+P -c "set test.uid = '$D3'; select public.ov_sala_sync('[{\"k\":\"a1\",\"dni\":\"28999888\",\"first\":\"Juan\",\"ini\":\"G.\",\"start\":960,\"pro\":\"Dr. Ruiz\",\"st\":\"pendiente\",\"room\":\"Consultorio 7\"}]'::jsonb)" >/dev/null 2>&1
+[ "$(Q "count(*) from public.ov_sala_item where owner = '$U'")" = "2" ]; ok $? "los turnos de dos odontólogos con el mismo código de turno no se pisan en la sala del centro"
+[ "$(Q "jsonb_array_length(public.ov_sala_find('$TTC', '30111222')->'items')")" = "1" ]; ok $? "el tótem del centro encuentra el turno de cualquiera de los odontólogos"
+Q "public.ov_sala_arrive('$TTC', '30111222', (public.ov_sala_find('$TTC', '30111222')->'items'->0->>'k'))" >/dev/null 2>&1
+R="$(P -At -c "set test.uid = '$D3'; select public.ov_sala_sync('[]'::jsonb)" | tail -1)"; echo "$R" | grep -q '"arrived": \[\]'; ok $? "la llegada de un paciente de otro odontólogo no le llega al que no es"
+R="$(P -At -c "set test.uid = '$A2'; select public.ov_sala_sync('[{\"k\":\"a1\",\"dni\":\"30111222\",\"first\":\"María\",\"ini\":\"P.\",\"start\":930,\"pro\":\"Dra. Pérez\",\"st\":\"pendiente\",\"room\":\"Consultorio 5\"}]'::jsonb)" | tail -1)"; echo "$R" | grep -q '"k": "a1"'; ok $? "la llegada le llega al odontólogo del turno, con su código original"
+P -c "set test.uid = '$A2'; select public.ov_sala_call('a1', 'Consultorio 5')" >/dev/null 2>&1
+[ "$(Q "(public.ov_sala_tv('$TVC')->'calls'->0->>'room')")" = "Consultorio 5" ]; ok $? "el odontólogo llama a su paciente y el televisor del centro dice su consultorio"
+# pacientes del centro
+P -c "set test.uid = '$A2'; select public.ov_cpat_put('[{\"dni\":\"30.111.222\",\"first\":\"María\",\"last\":\"Pérez\",\"phone\":\"299 555-1234\",\"cov\":\"Particular\",\"age\":40}]'::jsonb)" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$D3'; select public.ov_cpat_search('30111')->0->>'last'" | tail -1)" = "Pérez" ]; ok $? "otro odontólogo del centro encuentra al paciente por DNI"
+[ "$(P -At -c "set test.uid = '$D3'; select public.ov_cpat_search('maría pér')->0->>'dni'" | tail -1)" = "30111222" ]; ok $? "y por nombre"
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_cpat_search('30111')->0 ? 'agenda'" | tail -1)" = "f" ]; ok $? "el directorio solo tiene datos generales (sin agenda, caja ni notas)"
+D4=44444444-4444-4444-4444-444444444444
+P -c "insert into auth.users (id, email) values ('$D4', 'ajeno@x.com') on conflict do nothing; insert into public.ov_accounts (owner, email) values ('$D4', 'ajeno@x.com') on conflict do nothing" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$D4'; select public.ov_cpat_search('30111')" | tail -1)" = "[]" ]; ok $? "quien no es del centro no ve los pacientes"
+# historia clínica compartida
+P -c "set test.uid = '$A2'; select public.ov_chc_add('30111222', '[{\"id\":\"n1\",\"date\":\"2026-11-20\",\"kind\":\"nota\",\"text\":\"Obturación pieza 36\",\"name\":\"Dra. Pérez\",\"mat\":\"MP 123\",\"room\":\"5\"}]'::jsonb)" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$D3'; select jsonb_array_length(public.ov_chc_list('30111222')->'entries')" | tail -1)" = "0" ]; ok $? "sin el consentimiento del paciente, otro odontólogo no ve lo que hizo el primero"
+[ "$(P -At -c "set test.uid = '$A2'; select jsonb_array_length(public.ov_chc_list('30111222')->'entries')" | tail -1)" = "1" ]; ok $? "cada odontólogo siempre ve lo suyo"
+P -c "set test.uid = '$A2'; select public.ov_cpat_consent('30111222', 'decl')" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$D3'; select public.ov_chc_list('30111222')->'entries'->0->>'name'" | tail -1)" = "Dra. Pérez" ]; ok $? "con el consentimiento, el otro odontólogo ve lo que se hizo antes, con su autor"
+[ "$(P -At -c "set test.uid = '$D3'; select public.ov_chc_list('30111222')->'entries'->0->>'mine'" | tail -1)" = "false" ]; ok $? "y la marca como de otro"
+P -c "update public.ov_center_hc set text = 'cambiado' where id = 'n1'" >/dev/null 2>&1; [ "$(Q "text from public.ov_center_hc where id = 'n1'")" = "Obturación pieza 36" ]; ok $? "la historia compartida no se puede modificar ni siquiera desde la base"
+P -c "delete from public.ov_center_hc where id = 'n1'" >/dev/null 2>&1; [ "$(Q "count(*) from public.ov_center_hc where id = 'n1'")" = "1" ]; ok $? "ni borrar"
+P -c "set test.uid = '$D3'; select public.ov_chc_add('30111222', '[{\"id\":\"n1\",\"date\":\"2026-11-21\",\"text\":\"Quiero pisar la nota\"}]'::jsonb)" >/dev/null 2>&1
+[ "$(Q "text from public.ov_center_hc where id = 'n1'")" = "Obturación pieza 36" ]; ok $? "publicar con el mismo código no pisa un asiento existente"
+[ "$(P -At -c "set test.uid = '$U'; select jsonb_array_length(public.ov_chc_access_log('30111222'))" | tail -1)" != "0" ]; ok $? "queda registrado quién consultó la historia y el dueño del centro lo ve"
+[ "$(P -At -c "set test.uid = '$D4'; select public.ov_chc_list('30111222')->>'ok'" | tail -1)" = "false" ]; ok $? "quien no es del centro no puede consultar historias"
+# turnero del centro
+DIA="$(Q "to_char((now() at time zone 'America/Argentina/Buenos_Aires') + interval '3 days', 'YYYY-MM-DD')")"
+P -c "delete from public.ov_booking where owner = '$A2'; insert into public.ov_booking (owner, slug, enabled, data) values ('$A2', 'dra0perez01', true, jsonb_build_object('types', '[{\"k\":\"control\",\"label\":\"Control\",\"dur\":30},{\"k\":\"endo\",\"label\":\"Endodoncia\",\"dur\":60}]'::jsonb, 'pros', '[{\"id\":\"p1\",\"name\":\"Dra. Pérez\",\"spec\":\"General\"}]'::jsonb, 'slots', jsonb_build_object('control', jsonb_build_object('$DIA', '[[\"p1\",600,30],[\"p1\",630,30]]'::jsonb))))" >/dev/null 2>&1
+[ "$(Q "(public.ov_cbook_get('$CODE')->'dentists'->0->>'name')")" = "Dra. Pérez" ]; ok $? "la página del centro lista a los odontólogos con turnero activo"
+[ "$(Q "jsonb_array_length(public.ov_cbook_get('$CODE')->'motives')")" = "1" ]; ok $? "los motivos son los que alguien tiene con horarios libres"
+H="$(Q "(public.ov_cbook_get('$CODE')->'dentists'->0->>'h')")"
+[ "$(Q "jsonb_array_length(public.ov_cbook_slots('$CODE', 'control')->'days'->'$DIA')")" = "2" ]; ok $? "se ven los horarios libres de ese motivo en el día"
+[ "$(Q "public.ov_cbook_slots('$CODE', 'control', 'otroh')->'days' = '{}'::jsonb")" = "t" ]; ok $? "se puede filtrar por odontólogo"
+[ "$(Q "(public.ov_cbook_request('$CODE', '$H', jsonb_build_object('type','control','date','$DIA','start',600,'dur',30,'pro','p1','first','Rosa','last','Lopez','dni','27333444','phone','2995551234'))->>'ok')")" = "true" ]; ok $? "el paciente pide turno con ese odontólogo"
+[ "$(Q "count(*) from public.ov_booking_req where owner = '$A2' and data->>'dni' = '27333444'")" = "1" ]; ok $? "el pedido cae en la agenda de ese odontólogo (su propio turnero)"
+[ "$(Q "(public.ov_cbook_request('$CODE', '$H', jsonb_build_object('type','control','date','$DIA','start',600,'dur',30,'pro','p1','first','Ana','last','Gomez','dni','20111000','phone','2995550000'))->>'ok')")" = "false" ]; ok $? "un horario ya tomado no se puede pedir de nuevo"
+[ "$(Q "count(*) from public.ov_center_pat where center = '$U' and dni = '27333444'")" = "1" ]; ok $? "el paciente nuevo queda en el directorio del centro"
+[ "$(Q "(public.ov_cbook_mine('$CODE', '30111222', '9999')->>'ok')")" = "false" ]; ok $? "«ya me atendí» con celular equivocado no da nada"
+[ "$(Q "(public.ov_cbook_mine('$CODE', '30111222', '299 555-1234')->'dentists'->0->>'name')")" = "Dra. Pérez" ]; ok $? "«ya me atendí» con DNI y celular muestra los odontólogos que lo atendieron"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

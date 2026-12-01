@@ -30,9 +30,20 @@ create table if not exists public.ov_center_link (
 );
 create index if not exists ov_center_link_member on public.ov_center_link (member);
 
+create table if not exists public.ov_center_inv (
+  token text primary key,
+  center uuid not null,
+  name text,
+  room text,
+  used_by uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists ov_center_inv_center on public.ov_center_inv (center);
+
+alter table public.ov_center_inv enable row level security;
 alter table public.ov_center enable row level security;
 alter table public.ov_center_link enable row level security;
-revoke all on public.ov_center, public.ov_center_link from anon, authenticated;
+revoke all on public.ov_center, public.ov_center_link, public.ov_center_inv from anon, authenticated;
 
 -- un administrador de ROAN habilita (o quita) el modo centro; al habilitar se crea el código
 create or replace function public.ov_admin_centro(p_owner uuid, p_on boolean, p_name text default null) returns text
@@ -79,22 +90,24 @@ begin
   if public.ov_center_on(me) then
     select * into c from public.ov_center where owner = me;
     if found then
-      ce := jsonb_build_object('code', c.code, 'name', c.name, 'links', coalesce((
+      ce := jsonb_build_object('code', c.code, 'name', c.name, 'sala', public.ov_sala_on(me), 'links', coalesce((
         select jsonb_agg(jsonb_build_object('member', l.member, 'name', l.name, 'room', l.room, 'status', l.status, 'email', (select u.email from auth.users u where u.id = l.member)) order by l.created_at)
           from public.ov_center_link l where l.center = me and l.status <> 'baja'), '[]'::jsonb));
     end if;
   end if;
-  select jsonb_build_object('center', l.center, 'name', (select x.name from public.ov_center x where x.owner = l.center), 'room', l.room, 'status', l.status) into lk
+  select jsonb_build_object('center', l.center, 'name', (select x.name from public.ov_center x where x.owner = l.center), 'room', l.room, 'status', l.status, 'sala', public.ov_sala_on(l.center)) into lk
     from public.ov_center_link l where l.member = me and l.status <> 'baja' limit 1;
   return jsonb_build_object('center', ce, 'link', lk);
 end $$;
 revoke all on function public.ov_center_me() from public, anon;
 grant execute on function public.ov_center_me() to authenticated;
 
--- el odontólogo pide unirse con el código del centro (queda pendiente hasta que el centro lo apruebe)
-create or replace function public.ov_center_join(p_code text, p_name text, p_room text) returns jsonb
+-- el odontólogo pide unirse con el código del centro (queda pendiente hasta que el centro lo apruebe);
+-- si trae una invitación del centro (link personal), queda aprobado directamente
+drop function if exists public.ov_center_join(text, text, text);
+create or replace function public.ov_center_join(p_code text, p_name text, p_room text, p_token text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me uuid := auth.uid(); c public.ov_center; n int;
+declare me uuid := auth.uid(); c public.ov_center; n int; iv public.ov_center_inv; st text := 'pendiente'; nm text := p_name; rm text := p_room;
 begin
   if me is null then return jsonb_build_object('ok', false, 'msg', 'Entrá con tu cuenta.'); end if;
   select * into c from public.ov_center where code = upper(trim(coalesce(p_code, '')));
@@ -103,14 +116,36 @@ begin
   if exists (select 1 from public.ov_center_link l where l.member = me and l.status in ('pendiente', 'activo') and l.center <> c.owner) then
     return jsonb_build_object('ok', false, 'msg', 'Ya estás vinculado a otro centro. Salí de ese primero.');
   end if;
+  if coalesce(p_token, '') <> '' then
+    select * into iv from public.ov_center_inv where token = trim(p_token) and center = c.owner and used_by is null;
+    if found then st := 'activo'; nm := coalesce(nullif(trim(coalesce(p_name, '')), ''), iv.name); rm := coalesce(nullif(trim(coalesce(p_room, '')), ''), iv.room); update public.ov_center_inv set used_by = me where token = iv.token; end if;
+  end if;
   select count(*) into n from public.ov_center_link where center = c.owner and status <> 'baja';
   if n >= 80 then return jsonb_build_object('ok', false, 'msg', 'El centro llegó al máximo de odontólogos.'); end if;
-  insert into public.ov_center_link (center, member, name, room, status) values (c.owner, me, left(nullif(trim(coalesce(p_name, '')), ''), 60), left(nullif(trim(coalesce(p_room, '')), ''), 30), 'pendiente')
-    on conflict (center, member) do update set name = excluded.name, room = excluded.room, status = case when public.ov_center_link.status = 'activo' then 'activo' else 'pendiente' end, upd = now();
-  return jsonb_build_object('ok', true, 'center', c.name);
+  insert into public.ov_center_link (center, member, name, room, status) values (c.owner, me, left(nullif(trim(coalesce(nm, '')), ''), 60), left(nullif(trim(coalesce(rm, '')), ''), 30), st)
+    on conflict (center, member) do update set name = excluded.name, room = excluded.room, status = case when public.ov_center_link.status = 'activo' or excluded.status = 'activo' then 'activo' else 'pendiente' end, upd = now();
+  return jsonb_build_object('ok', true, 'center', c.name, 'status', st);
 end $$;
-revoke all on function public.ov_center_join(text, text, text) from public, anon;
-grant execute on function public.ov_center_join(text, text, text) to authenticated;
+revoke all on function public.ov_center_join(text, text, text, text) from public, anon;
+grant execute on function public.ov_center_join(text, text, text, text) to authenticated;
+
+-- el centro crea invitaciones personales para toda una lista de odontólogos: [{"name":"Dra. Pérez","room":"5"}, …]
+create or replace function public.ov_center_invite(p_list jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); x jsonb; t text; out jsonb := '[]'::jsonb; n int := 0;
+begin
+  if me is null or not public.ov_center_on(me) then raise exception 'Solo para centros habilitados'; end if;
+  if p_list is null or jsonb_typeof(p_list) <> 'array' then return out; end if;
+  for x in select v from jsonb_array_elements(p_list) v limit 80 loop
+    continue when length(trim(coalesce(x->>'name', ''))) < 2;
+    t := upper(substr(md5(random()::text || clock_timestamp()::text || n::text), 1, 10));
+    insert into public.ov_center_inv (token, center, name, room) values (t, me, left(trim(x->>'name'), 60), left(nullif(trim(coalesce(x->>'room', '')), ''), 30));
+    out := out || jsonb_build_object('name', left(trim(x->>'name'), 60), 'room', left(coalesce(x->>'room', ''), 30), 'token', t); n := n + 1;
+  end loop;
+  return out;
+end $$;
+revoke all on function public.ov_center_invite(jsonb) from public, anon;
+grant execute on function public.ov_center_invite(jsonb) to authenticated;
 
 -- el dueño del centro aprueba, cambia el consultorio o quita a un odontólogo
 create or replace function public.ov_center_set(p_member uuid, p_status text, p_room text default null) returns boolean
