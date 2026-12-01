@@ -34,7 +34,7 @@
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && A.awayMin() > 0 && Date.now() - hiddenAt >= awayMs()) backHome();
+    if (hiddenAt && A.awayMin() > 0 && Date.now() - hiddenAt >= awayMs() && !(A.waRecent && A.waRecent())) backHome();
     hiddenAt = 0;
   });
   /* en el APK, además, el evento propio de Android al volver a la app */
@@ -42,7 +42,7 @@
     const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
     if (App && App.addListener) App.addListener('appStateChange', st => {
       if (!st.isActive) { hiddenAt = hiddenAt || Date.now(); return; }
-      if (hiddenAt && A.awayMin() > 0 && Date.now() - hiddenAt >= awayMs()) backHome();
+      if (hiddenAt && A.awayMin() > 0 && Date.now() - hiddenAt >= awayMs() && !(A.waRecent && A.waRecent())) backHome();
       hiddenAt = 0;
     });
   } catch (e) { /* sin plugin: alcanza con visibilitychange */ }

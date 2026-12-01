@@ -63,7 +63,8 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
     if (S.tab !== 'agenda' || S.modal) return;
-    if (Date.now() - hiddenAt > 60 * 1000 && S.date !== A.today()) { S.date = A.today(); S._dsCenter = true; A.refresh(); }
+    /* vuelve a hoy solo si estuvo un buen rato afuera y no fue para mandar WhatsApp (recordatorios del día de mañana, por ejemplo) */
+    if (Date.now() - hiddenAt > 10 * 60 * 1000 && !(A.waRecent && A.waRecent()) && S.date !== A.today()) { S.date = A.today(); S._dsCenter = true; A.refresh(); }
     else { requestAnimationFrame(() => { center(false); updToday(); }); }
   });
   window.addEventListener('resize', () => { if (S.tab === 'agenda') { clearTimeout(window._dsRz); window._dsRz = setTimeout(() => { center(false); updToday(); }, 150); } });

@@ -89,12 +89,12 @@
   function sameGo(w) {
     const url = 'https://web.whatsapp.com/send?' + (w.phone ? 'phone=' + w.phone + '&' : '') + 'text=' + encodeURIComponent(w.text); A._waLast = url;
     try { if (A.saveNow) A.saveNow(); } catch (e) { /* nada */ }
-    try { let m = null; try { m = JSON.parse(JSON.stringify(A.S.modal || null)); } catch (e) { m = null; } sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), tab: A.S.tab, modal: m })); } catch (e) { /* nada */ }
+    try { let m = null; try { m = JSON.parse(JSON.stringify(A.S.modal || null)); } catch (e) { m = null; } const gw = document.getElementById('gridWrap'); sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), tab: A.S.tab, modal: m, date: A.S.date, view: A.S.view, proSel: A.S.proSel || null, fichaPid: A.S.fichaPid || null, fichaTab: A.S.fichaTab || null, sy: gw ? gw.scrollTop : 0 })); } catch (e) { /* nada */ }
     location.href = url;
   }
   try {
     const b = JSON.parse(sessionStorage.getItem(BACK) || 'null');
-    if (b && Date.now() - b.at < 30 * 60000) { sessionStorage.removeItem(BACK); setTimeout(() => { try { if (b.tab) A.S.tab = b.tab; if (b.modal) A.S.modal = b.modal; A.refresh(); A.renderModal(); } catch (e) { /* nada */ } }, 1600); }
+    if (b && Date.now() - b.at < 30 * 60000) { sessionStorage.removeItem(BACK); setTimeout(() => { try { if (b.tab) A.S.tab = b.tab; if (b.date) A.S.date = b.date; if (b.view) A.S.view = b.view; if (b.proSel) A.S.proSel = b.proSel; if (b.fichaPid) A.S.fichaPid = b.fichaPid; if (b.fichaTab) A.S.fichaTab = b.fichaTab; if (b.modal) A.S.modal = b.modal; A.refresh(); A.renderModal(); if (b.sy) setTimeout(() => { const gw = document.getElementById('gridWrap'); if (gw) gw.scrollTop = b.sy; }, 200); } catch (e) { /* nada */ } }, 1600); }
     window.addEventListener('pageshow', e => { if (e.persisted) { try { sessionStorage.removeItem(BACK); } catch (x) { /* nada */ } } });
   } catch (e) { /* nada */ }
   function webGo(w) {
@@ -106,8 +106,10 @@
     try { if (waWin && !waWin.closed) { waWin.location.href = url; try { waWin.focus(); } catch (e) { /* nada */ } return; } } catch (e) { /* nada */ }
     waWin = open0.call(window, url, WIN);
   }
+  /* 1.67: se anota cuándo se mandó el último WhatsApp: al volver a la app no se cambia el día de la agenda ni se vuelve a Inicio */
+  A.waRecent = () => !!A._waAt && Date.now() - A._waAt < 30 * 60000;
   function route(u) {
-    const w = parse(u); if (!w) return false;
+    const w = parse(u); if (!w) return false; A._waAt = Date.now();
     if (desktop) { webGo(w); return true; }
     if (!android && !ios) return false;
     const p = pref();

@@ -8220,10 +8220,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.66.0';
+  A.VERSION = '1.66.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.127.0';
+  A.VBUILD = '1.128.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -11715,7 +11715,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && A.awayMin() > 0 && Date.now() - hiddenAt >= awayMs()) backHome();
+    if (hiddenAt && A.awayMin() > 0 && Date.now() - hiddenAt >= awayMs() && !(A.waRecent && A.waRecent())) backHome();
     hiddenAt = 0;
   });
   /* en el APK, además, el evento propio de Android al volver a la app */
@@ -11723,7 +11723,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
     if (App && App.addListener) App.addListener('appStateChange', st => {
       if (!st.isActive) { hiddenAt = hiddenAt || Date.now(); return; }
-      if (hiddenAt && A.awayMin() > 0 && Date.now() - hiddenAt >= awayMs()) backHome();
+      if (hiddenAt && A.awayMin() > 0 && Date.now() - hiddenAt >= awayMs() && !(A.waRecent && A.waRecent())) backHome();
       hiddenAt = 0;
     });
   } catch (e) { /* sin plugin: alcanza con visibilitychange */ }
@@ -16857,7 +16857,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
     if (S.tab !== 'agenda' || S.modal) return;
-    if (Date.now() - hiddenAt > 60 * 1000 && S.date !== A.today()) { S.date = A.today(); S._dsCenter = true; A.refresh(); }
+    /* vuelve a hoy solo si estuvo un buen rato afuera y no fue para mandar WhatsApp (recordatorios del día de mañana, por ejemplo) */
+    if (Date.now() - hiddenAt > 10 * 60 * 1000 && !(A.waRecent && A.waRecent()) && S.date !== A.today()) { S.date = A.today(); S._dsCenter = true; A.refresh(); }
     else { requestAnimationFrame(() => { center(false); updToday(); }); }
   });
   window.addEventListener('resize', () => { if (S.tab === 'agenda') { clearTimeout(window._dsRz); window._dsRz = setTimeout(() => { center(false); updToday(); }, 150); } });
@@ -17418,12 +17419,12 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   function sameGo(w) {
     const url = 'https://web.whatsapp.com/send?' + (w.phone ? 'phone=' + w.phone + '&' : '') + 'text=' + encodeURIComponent(w.text); A._waLast = url;
     try { if (A.saveNow) A.saveNow(); } catch (e) { /* nada */ }
-    try { let m = null; try { m = JSON.parse(JSON.stringify(A.S.modal || null)); } catch (e) { m = null; } sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), tab: A.S.tab, modal: m })); } catch (e) { /* nada */ }
+    try { let m = null; try { m = JSON.parse(JSON.stringify(A.S.modal || null)); } catch (e) { m = null; } const gw = document.getElementById('gridWrap'); sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), tab: A.S.tab, modal: m, date: A.S.date, view: A.S.view, proSel: A.S.proSel || null, fichaPid: A.S.fichaPid || null, fichaTab: A.S.fichaTab || null, sy: gw ? gw.scrollTop : 0 })); } catch (e) { /* nada */ }
     location.href = url;
   }
   try {
     const b = JSON.parse(sessionStorage.getItem(BACK) || 'null');
-    if (b && Date.now() - b.at < 30 * 60000) { sessionStorage.removeItem(BACK); setTimeout(() => { try { if (b.tab) A.S.tab = b.tab; if (b.modal) A.S.modal = b.modal; A.refresh(); A.renderModal(); } catch (e) { /* nada */ } }, 1600); }
+    if (b && Date.now() - b.at < 30 * 60000) { sessionStorage.removeItem(BACK); setTimeout(() => { try { if (b.tab) A.S.tab = b.tab; if (b.date) A.S.date = b.date; if (b.view) A.S.view = b.view; if (b.proSel) A.S.proSel = b.proSel; if (b.fichaPid) A.S.fichaPid = b.fichaPid; if (b.fichaTab) A.S.fichaTab = b.fichaTab; if (b.modal) A.S.modal = b.modal; A.refresh(); A.renderModal(); if (b.sy) setTimeout(() => { const gw = document.getElementById('gridWrap'); if (gw) gw.scrollTop = b.sy; }, 200); } catch (e) { /* nada */ } }, 1600); }
     window.addEventListener('pageshow', e => { if (e.persisted) { try { sessionStorage.removeItem(BACK); } catch (x) { /* nada */ } } });
   } catch (e) { /* nada */ }
   function webGo(w) {
@@ -17435,8 +17436,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     try { if (waWin && !waWin.closed) { waWin.location.href = url; try { waWin.focus(); } catch (e) { /* nada */ } return; } } catch (e) { /* nada */ }
     waWin = open0.call(window, url, WIN);
   }
+  /* 1.67: se anota cuándo se mandó el último WhatsApp: al volver a la app no se cambia el día de la agenda ni se vuelve a Inicio */
+  A.waRecent = () => !!A._waAt && Date.now() - A._waAt < 30 * 60000;
   function route(u) {
-    const w = parse(u); if (!w) return false;
+    const w = parse(u); if (!w) return false; A._waAt = Date.now();
     if (desktop) { webGo(w); return true; }
     if (!android && !ios) return false;
     const p = pref();
@@ -18669,6 +18672,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.66.1', b: '1.128.0', d: '2026-12-02', items: [
+      { t: 'Agenda: ya no vuelve al día de hoy cuando volvés de mandar un recordatorio por WhatsApp. Podés mandar los recordatorios de mañana, uno tras otro, sin perder el día. Tampoco te lleva a Inicio en ese caso.' }
+    ] },
     { v: '1.66.0', b: '1.127.0', d: '2026-12-01', items: [
       { t: 'Agenda: ahora se ve el motivo de la consulta también en los turnos de 30 minutos (y los de 15, al lado del nombre).' },
       { t: 'Reprogramar un turno: podés pasarlo a otro profesional (y, si querés, cambiar también el profesional de cabecera del paciente).' },
