@@ -70,7 +70,7 @@
     if (st === 401 || /jwt/i.test(m)) return 'La sesión venció. Volvé a ingresar.';
     return m || ('Error del servidor (' + st + ').');
   }
-  const asSession = d => ({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + ((d.expires_in || 3600) - 60) * 1000, user: { id: d.user && d.user.id, email: d.user && d.user.email } });
+  const asSession = d => ({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + ((d.expires_in || 3600) - 60) * 1000, user: { id: d.user && d.user.id, email: d.user && d.user.email, phone: (d.user && d.user.user_metadata && d.user.user_metadata.phone) || '' } });
   /* renovar la sesión: una sola renovación a la vez (en esta pestaña y entre pestañas), y si otra ya la renovó se usa esa */
   let refreshing = null;
   const adopt = () => { const st = readStored(); if (st && st.user && CL.session && st.user.id === CL.session.user.id && st.refresh_token !== CL.session.refresh_token && (st.expires_at || 0) >= (CL.session.expires_at || 0)) CL.session = st; };
@@ -414,6 +414,7 @@
     let h = '<form class="login-card" data-sub="' + (np ? 'loginNewPass' : rec ? 'loginRec' : up ? 'loginUp' : 'loginIn') + '" novalidate>' + LOGO + '<h1>' + (np ? 'Nueva contraseña' : rec ? 'Recuperar contraseña' : up ? 'Crear cuenta' : 'Ingresar') + '</h1>';
     if (!rec && !np) h += '<div class="seg" role="group"><button type="button" data-act="loginTab" data-t="in" aria-pressed="' + !up + '">Ingresar</button><button type="button" data-act="loginTab" data-t="up" aria-pressed="' + up + '">Crear cuenta</button></div>';
     if (!np) h += '<div class="field"><label for="lgMail">Correo electrónico</label><input id="lgMail" type="email" autocomplete="email" inputmode="email" required value="' + esc(CL._mail || '') + '"></div>';
+    if (up) h += '<div class="field"><label for="lgPhone">Celular de contacto</label><input id="lgPhone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="Con código de área, ej.: 298 4513279" value="' + esc(CL._phone || '') + '"><div class="hint" style="margin:2px 0 0">Lo usamos solo para avisarte cuando tu prueba o suscripción esté por vencer y para ayudarte.</div></div>';
     if (!rec) h += '<div class="field"><label for="lgPass">' + (np ? 'Nueva contraseña' : 'Contraseña') + '</label><input id="lgPass" type="password" autocomplete="' + (up || np ? 'new-password' : 'current-password') + '" minlength="8" required></div>';
     if (up || np) h += '<div class="field"><label for="lgPass2">Repetí la contraseña</label><input id="lgPass2" type="password" autocomplete="new-password" minlength="8" required></div><div class="hint" style="margin:0">Mínimo 8 caracteres, con letras y números.</div>';
     if (up) h += '<label class="chk"><input type="checkbox" id="lgOk1"> Leí y acepto los <a href="https://odontovoz.com.ar/terminos.html" target="_blank" rel="noopener">términos y condiciones</a> (incluido el contrato de encargado de datos) y la <a href="#" data-act="privacyOpen">política de privacidad</a>.</label>' +
@@ -487,10 +488,12 @@
   A.subs.loginUp = () => {
     const m = $('#lgMail').value.trim(), p = $('#lgPass').value, p2 = $('#lgPass2').value; CL._mail = m;
     if (!okMail(m)) return lgErr('Revisá el correo.'); if (!okPass(p)) return lgErr('La contraseña necesita al menos 8 caracteres, con letras y números.');
+    const ph = (($('#lgPhone') || {}).value || '').replace(/\D/g, ''); CL._phone = ($('#lgPhone') || {}).value || '';
+    if (ph.length < 8 || ph.length > 15) { markBad(['lgPhone']); return lgErr('Escribí un celular de contacto con código de área (solo números, por ejemplo 2984513279).'); }
     if (p !== p2) return lgErr('Las contraseñas no coinciden.'); if (!$('#lgOk1').checked || !$('#lgOk2').checked) return lgErr('Para crear la cuenta tenés que aceptar las dos casillas.');
     CL._onErr = null;
     busy('Creando…', async () => {
-      const r = await CL.signUp(m, p, { consent_privacy: PRIV_VER, consent_terms: PRIV_VER, consent_at: new Date().toISOString(), health_professional: true }); LS.set('odontovoz.termsSigned', PRIV_VER);
+      const r = await CL.signUp(m, p, { consent_privacy: PRIV_VER, consent_terms: PRIV_VER, consent_at: new Date().toISOString(), health_professional: true, phone: ph }); LS.set('odontovoz.termsSigned', PRIV_VER);
       if (r.in) afterLogin(); else CL.showSent(m);
     });
   };

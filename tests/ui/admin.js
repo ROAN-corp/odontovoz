@@ -20,6 +20,9 @@ const uso = [{ owner: 'o1', days: 0, last_day: null, counts: {} }, { owner: 'o2'
     if (u.includes('/ov_admins')) return J([{ user_id: 'adm' }]);
     if (u.includes('/rpc/ov_admin_accounts')) return J(cuentas);
     if (u.includes('/rpc/ov_admin_usage')) return J(uso);
+    if (u.includes('/rpc/ov_admin_announce_list')) return J([{ id: 'a1', text: 'Actualizamos a las 13 hs', level: 'importante', created_at: iso(0) + 'T10:00:00Z', until: iso(0) + 'T23:00:00Z', by_email: 'admin@ejemplo.com', active: true }]);
+    if (u.includes('/rpc/ov_admin_announce_stop')) return J(null);
+    if (u.includes('/rpc/ov_admin_announce')) return J('a2');
     if (u.includes('/rpc/ov_admin_phones')) return J([{ owner: 'o1', phone: '298 4513279' }]);
     if (u.includes('/rpc/ov_admin_test_notify')) return J(1);
     if (u.includes('/rpc/ov_admin_ai_add')) return J(520);
@@ -38,6 +41,11 @@ const uso = [{ owner: 'o1', days: 0, last_day: null, counts: {} }, { owner: 'o2'
   ok('alerta: pocas hojas con IA', /Pocas hojas con IA \(1\)/.test(t));
   ok('muestra días de uso y saldo de hojas', /12 días de uso en 30/.test(t) && /IA: 20 hojas/.test(t));
   ok('alerta: cuentas nuevas de los últimos 7 días', /Cuentas nuevas \(últimos 7 días\) \(1\)/.test(t));
+  ok('anuncios: se ve el que está activo', /Anuncios a los usuarios/.test(t) && /Actualizamos a las 13 hs/.test(t) && /importante/.test(t));
+  await pg.click('[data-an="upd"]'); await pg.click('#anSend'); await pg.waitForTimeout(100); ok('anuncios: no deja enviar con la hora sin completar', /Completá la hora/.test(await txt()));
+  await pg.fill('#anT', 'Actualizamos a las 15:30 hs. No se pierde nada.'); await pg.selectOption('#anH', '12'); await pg.selectOption('#anL', 'importante'); await pg.click('#anSend'); await pg.waitForTimeout(300);
+  ok('anuncios: se envía con duración y nivel', calls.some(c => /ov_admin_announce / .test(c) && /"p_hours":12/.test(c) && /"p_level":"importante"/.test(c) && /15:30/.test(c)));
+  await pg.click('[data-anx="a1"]'); await pg.waitForTimeout(200); ok('anuncios: se puede retirar', calls.some(c => /ov_admin_announce_stop/.test(c) && /a1/.test(c)));
   await pg.click('[data-wa="o1"]'); await pg.waitForTimeout(150);
   const wm = await pg.inputValue('#wM'), wn = await pg.inputValue('#wN'); ok('WhatsApp: abre con el teléfono del consultorio y un mensaje de vencimiento armado', wn === '298 4513279' && /Tu prueba vence el .* \(en 3 días\)/.test(wm), wn + ' | ' + wm.slice(0, 80));
   await pg.click('#wO'); const op = await pg.evaluate(() => window.__opened); ok('WhatsApp: el número se arma con el código de país (549…) y el mensaje', /^https:\/\/wa\.me\/5492984513279\?text=/.test(op || '') && /Hola/.test(decodeURIComponent(op || '')), op);

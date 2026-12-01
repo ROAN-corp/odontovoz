@@ -82,4 +82,16 @@ Q "public.ov_admin_sweep()" >/dev/null 2>&1
 [ "$(Q "count(*) from public.ov_push_q where k = 'admin' and new_v->>'t' like '%vence en 3 días'")" = "1" ]; ok $? "a los 3 días del vencimiento avisa"
 Q "public.ov_admin_sweep()" >/dev/null 2>&1
 [ "$(Q "count(*) from public.ov_push_q where k = 'admin' and new_v->>'t' like '%vence en 3 días'")" = "1" ]; ok $? "el mismo aviso no se repite aunque se vuelva a revisar"
+# celular de contacto y anuncios (contacto-anuncios.sql)
+P -c "set test.uid = '$U'; select public.ov_set_contact('299 456-1234')" >/dev/null 2>&1
+[ "$(Q "contact_phone from public.ov_accounts where owner = '$U'")" = "2994561234" ]; ok $? "el celular de contacto se guarda solo con números"
+P -c "set test.uid = '$U'; select public.ov_set_contact('123')" >/dev/null 2>&1; [ "$(Q "contact_phone from public.ov_accounts where owner = '$U'")" = "2994561234" ]; ok $? "un celular no válido no se guarda"
+[ "$(P -At -c "set test.uid = '$U'; select phone from public.ov_admin_phones() where owner = '$U'" | tail -1)" = "2994561234" ]; ok $? "el panel de administradores ve el celular de contacto"
+P -c "delete from public.ov_announce" >/dev/null 2>&1
+P -c "set test.uid = '$U'; select public.ov_admin_announce('Actualizamos a las 13 hs', 2, 'importante')" >/dev/null 2>&1
+[ "$(Q "jsonb_array_length(public.ov_announce_get())")" = "1" ]; ok $? "un administrador publica un anuncio y la app lo ve"
+P -c "set test.uid = '$A2'; select public.ov_admin_announce('Intento de alguien que no es administrador', 2)" >/dev/null 2>&1
+[ "$(Q "count(*) from public.ov_announce")" = "1" ]; ok $? "quien no es administrador no puede publicar anuncios"
+P -c "set test.uid = '$U'; select public.ov_admin_announce_stop((select id from public.ov_announce limit 1))" >/dev/null 2>&1
+[ "$(Q "jsonb_array_length(public.ov_announce_get())")" = "0" ]; ok $? "retirar el anuncio lo saca de la app"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

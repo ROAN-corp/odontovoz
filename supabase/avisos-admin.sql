@@ -109,9 +109,12 @@ revoke all on function public.ov_admin_test_notify() from public, anon;
 grant execute on function public.ov_admin_test_notify() to authenticated;
 
 -- teléfono del consultorio de cada cuenta (el que cargaron en Datos del centro), para escribirles por WhatsApp desde el panel
+/* ov_admin_phones solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_admin_phones') then execute $fn$
 create or replace function public.ov_admin_phones() returns table (owner uuid, phone text)
 language sql stable security definer set search_path = public as $$
   select r.owner, nullif(trim(r.v->>'phone'), '') from public.ov_records r where r.k = 'cfg' and public.ov_is_admin();
 $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_admin_phones() from public, anon;
 grant execute on function public.ov_admin_phones() to authenticated;

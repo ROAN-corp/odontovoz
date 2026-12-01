@@ -2979,7 +2979,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     const stb = A.stBtnHTML ? A.stBtnHTML(a) : '', sena = A.senaBadge ? A.senaBadge(a) : '';
     const ttl = esc(pat.name + ' · ' + A.mm(a.start) + '–' + A.mm(a.start + a.dur) + ' · ' + a.what + ' · ' + (A.STATUS_LABEL[a.status] || ''));
     /* turno de 15 minutos: una sola línea con estado, nombre y hora */
-    if (a.dur <= 15) return '<div class="' + cls + '" style="' + style + '" data-act="openAppt" data-id="' + a.id + '" data-appt="' + a.id + '" role="button" tabindex="0" title="' + ttl + '"><div class="n">' + stb + (A.locDot ? A.locDot(a) : '') + '<span class="nm">' + esc(pat.name) + '</span>' + (pd ? '<span class="al">⚠</span>' : '') + (A.blkCov ? A.blkCov(a, pat) : '') + '<span class="tm">' + A.mm(a.start) + '</span>' + grip + '</div></div>';
+    if (a.dur <= 15) return '<div class="' + cls + '" style="' + style + '" data-act="openAppt" data-id="' + a.id + '" data-appt="' + a.id + '" role="button" tabindex="0" title="' + ttl + '"><div class="n">' + stb + (A.locDot ? A.locDot(a) : '') + '<span class="nm">' + esc(pat.name) + '</span>' + (a.what ? '<span class="mot">· ' + esc(a.what) + '</span>' : '') + (pd ? '<span class="al">⚠</span>' : '') + (A.blkCov ? A.blkCov(a, pat) : '') + '<span class="tm">' + A.mm(a.start) + '</span>' + grip + '</div></div>';
     return '<div class="' + cls + (sena ? ' has-sena' : '') + '" style="' + style + '" data-act="openAppt" data-id="' + a.id + '" data-appt="' + a.id + '" role="button" tabindex="0" title="' + ttl + '"><div class="t"><span>' + t + (a.sobre ? ' <span class="sb">SOBRETURNO</span>' : '') + '</span>' + (A.waBtnHTML ? A.waBtnHTML(a) : '') + grip + '</div>' +
       '<div class="n">' + stb + '<span class="nm">' + esc(pat.name) + '</span>' + (pd ? ' ⚠' : '') + (A.blkCov ? A.blkCov(a, pat) : '') + '</div><div class="k">' + (A.locTag ? A.locTag(a) : '') + sena + esc(a.what) + (A.blkMot ? A.blkMot(a, pat) : '') + (a.online ? ' <span class="onl">online</span>' : '') + '</div></div>';
   }
@@ -3606,7 +3606,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       '<div class="field"><label for="pf_pro">Profesional de cabecera</label><select id="pf_pro" data-chg="profField" data-k="pro">' + A.PROS.map(x => '<option value="' + x.id + '"' + (x.id === p.pro ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div></div>' +
       '<div class="small-note">Los cambios se guardan al salir de cada campo.</div></section>';
     if (pro) {
-      h += '<section class="card"><h2>Evolución clínica <span class="count">' + pd.notes.length + ' notas</span></h2><div class="field"><label for="noteTxt" class="sr">Nueva nota</label><textarea id="noteTxt" placeholder="Qué se hizo, indicaciones, próxima sesión…"></textarea></div><div class="row-btns" style="margin:8px 0 12px"><button class="btn small" data-act="dictate" data-target="#noteTxt">' + A.MIC + ' Dictar</button><button class="btn primary small" data-act="addNote">Agregar a la historia</button></div>' +
+      h += '<section class="card"><h2>Evolución clínica <span class="count">' + pd.notes.length + ' notas</span></h2><div class="field"><label for="noteTxt" class="sr">Nueva nota</label><textarea id="noteTxt" placeholder="Qué se hizo, indicaciones, próxima sesión…"></textarea></div><div class="row-btns" style="margin:8px 0 12px"><button class="btn small" data-act="dictate" data-target="#noteTxt">' + A.MIC + ' Dictar</button><button class="btn primary small" data-act="addNote">Agregar a la historia</button><button class="btn small" data-act="hxOpen" title="Pasar prestaciones viejas de una historia de papel">📜 Cargar historia anterior</button></div>' +
         (pd.notes.length ? '<ul class="timeline">' + pd.notes.slice(0, 40).map(n => '<li' + (n.auto ? ' class="done"' : '') + '><div class="meta"><span>' + A.fmtDMY(n.date) + '</span><span>' + esc(A.PRO(n.pro).short) + '</span>' + (n.auto ? '<span>automática</span>' : '') + '</div>' + esc(n.text) + '</li>').join('') + '</ul>' : '<div class="empty">Todavía no hay notas.</div>') +
         '<div class="small-note">Las notas automáticas salen del odontograma y del plan cuando algo pasa a «realizado». Una nota firmada o cerrada no se edita: se agrega otra que la corrige (Ley 26.529, art. 13).</div></section>';
     }
@@ -6398,19 +6398,26 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.acts.stResched = () => { const a = A.apptById(S.modal.id); S.modal = { type: 'resched', id: a.id, date: a.date === A.today() ? A.add(a.date, 7) : a.date, pro: a.pro }; A.renderModal(); };
   MF.resched = m => {
     const a = A.apptById(m.id); if (!a) return '';
-    const p = A.PRO(m.pro), slots = A.freeSlots ? A.freeSlots(p, m.date).filter(t => !(m.date === a.date && t === a.start)) : [];
+    const p = A.PRO(m.pro), slots = A.freeSlots ? A.freeSlots(p, m.date).filter(t => !(m.date === a.date && t === a.start && m.pro === a.pro)) : [];
     const days = []; for (let i = 0, k = A.today(); i < 21 && days.length < 12; i++, k = A.add(k, 1)) if (A.hoursFor(p, k).length) days.push(k);
-    let b = '<div class="hint">Turno actual: ' + esc(A.fmtShort(a.date)) + ' ' + A.mm(a.start) + ' · ' + esc(A.PAT(a.pid).name) + '</div>';
+    let b = '<div class="hint">Turno actual: ' + esc(A.fmtShort(a.date)) + ' ' + A.mm(a.start) + ' · ' + esc(A.PAT(a.pid).name) + ' · con ' + esc((A.PRO(a.pro) || {}).name || '') + '</div>';
+    /* se puede pasar el turno a otro profesional (1.66) */
+    const pros = (A.PROS || []).filter(x => x && x.active !== false);
+    if (pros.length > 1) b += '<div class="field"><label for="rsPro">Con el profesional</label><select id="rsPro" data-chg="rsPro">' + pros.map(x => '<option value="' + esc(x.id) + '"' + (x.id === m.pro ? ' selected' : '') + '>' + esc(x.name) + (x.id === a.pro ? ' (el actual)' : '') + '</option>').join('') + '</select></div>' +
+      (m.pro !== a.pro ? '<label class="chk"><input type="checkbox" data-chg="rsHab"' + (m.hab ? ' checked' : '') + '> Pasar también al paciente a este profesional (profesional de cabecera)</label>' : '');
     b += '<div class="rs-days">' + days.map(k => '<button class="wk' + (k === m.date ? ' on' : '') + '" data-act="rsDay" data-date="' + k + '" aria-pressed="' + (k === m.date) + '"><small>' + A.DOW[A.dow(k)].slice(0, 3) + '</small><b>' + A.parse(k).getDate() + '</b></button>').join('') + '</div>';
     b += '<div class="field"><label for="rsDate">Otro día</label><input type="date" id="rsDate" data-chg="rsDate" value="' + m.date + '"></div>';
     b += slots.length ? '<div class="slots">' + slots.map(t => '<button class="slot" data-act="rsPick" data-t="' + t + '">' + A.mm(t) + '</button>').join('') + '</div>' : '<div class="empty" style="padding:8px 0">No quedan horarios libres ese día.</div>';
     return A.modalShell('Reprogramar turno', b, '<button class="btn" data-act="closeModal">Cancelar</button>');
   };
   A.acts.rsDay = el => { S.modal.date = el.getAttribute('data-date'); A.renderModal(); };
+  A.chg.rsPro = el => { S.modal.pro = el.value; A.renderModal(); };
+  A.chg.rsHab = el => { S.modal.hab = !!el.checked; };
   A.chg.rsDate = el => { if (el.value) { S.modal.date = el.value; A.renderModal(); } };
   A.acts.rsPick = el => {
-    const m = S.modal, a = A.apptById(m.id), t = parseInt(el.getAttribute('data-t'), 10); S.modal = null; A.renderModal();
-    A.tryMove(a.id, { date: m.date, start: t });
+    const m = S.modal, a = A.apptById(m.id), t = parseInt(el.getAttribute('data-t'), 10), pro0 = a.pro; S.modal = null; A.renderModal();
+    A.tryMove(a.id, { date: m.date, start: t, pro: m.pro || a.pro });
+    if (m.hab && m.pro && m.pro !== pro0 && A.setProfile) { A.setProfile(a.pid, { pro: m.pro }); }
     const b = A.apptById(a.id); if (b && b.date === m.date && b.start === t) { b.rep = (b.rep || 0) + 1; if (b.status === 'ausente' || b.status === 'cancelado') b.status = 'pendiente'; b.rem = 'porenviar'; A.S.dirtyDays[b.date] = 1; A.save(); }
     if (S.tab === 'agenda') { S.date = m.date; } A.refresh();
   };
@@ -6792,7 +6799,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (st === 401 || /jwt/i.test(m)) return 'La sesión venció. Volvé a ingresar.';
     return m || ('Error del servidor (' + st + ').');
   }
-  const asSession = d => ({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + ((d.expires_in || 3600) - 60) * 1000, user: { id: d.user && d.user.id, email: d.user && d.user.email } });
+  const asSession = d => ({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + ((d.expires_in || 3600) - 60) * 1000, user: { id: d.user && d.user.id, email: d.user && d.user.email, phone: (d.user && d.user.user_metadata && d.user.user_metadata.phone) || '' } });
   /* renovar la sesión: una sola renovación a la vez (en esta pestaña y entre pestañas), y si otra ya la renovó se usa esa */
   let refreshing = null;
   const adopt = () => { const st = readStored(); if (st && st.user && CL.session && st.user.id === CL.session.user.id && st.refresh_token !== CL.session.refresh_token && (st.expires_at || 0) >= (CL.session.expires_at || 0)) CL.session = st; };
@@ -7136,6 +7143,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     let h = '<form class="login-card" data-sub="' + (np ? 'loginNewPass' : rec ? 'loginRec' : up ? 'loginUp' : 'loginIn') + '" novalidate>' + LOGO + '<h1>' + (np ? 'Nueva contraseña' : rec ? 'Recuperar contraseña' : up ? 'Crear cuenta' : 'Ingresar') + '</h1>';
     if (!rec && !np) h += '<div class="seg" role="group"><button type="button" data-act="loginTab" data-t="in" aria-pressed="' + !up + '">Ingresar</button><button type="button" data-act="loginTab" data-t="up" aria-pressed="' + up + '">Crear cuenta</button></div>';
     if (!np) h += '<div class="field"><label for="lgMail">Correo electrónico</label><input id="lgMail" type="email" autocomplete="email" inputmode="email" required value="' + esc(CL._mail || '') + '"></div>';
+    if (up) h += '<div class="field"><label for="lgPhone">Celular de contacto</label><input id="lgPhone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="Con código de área, ej.: 298 4513279" value="' + esc(CL._phone || '') + '"><div class="hint" style="margin:2px 0 0">Lo usamos solo para avisarte cuando tu prueba o suscripción esté por vencer y para ayudarte.</div></div>';
     if (!rec) h += '<div class="field"><label for="lgPass">' + (np ? 'Nueva contraseña' : 'Contraseña') + '</label><input id="lgPass" type="password" autocomplete="' + (up || np ? 'new-password' : 'current-password') + '" minlength="8" required></div>';
     if (up || np) h += '<div class="field"><label for="lgPass2">Repetí la contraseña</label><input id="lgPass2" type="password" autocomplete="new-password" minlength="8" required></div><div class="hint" style="margin:0">Mínimo 8 caracteres, con letras y números.</div>';
     if (up) h += '<label class="chk"><input type="checkbox" id="lgOk1"> Leí y acepto los <a href="https://odontovoz.com.ar/terminos.html" target="_blank" rel="noopener">términos y condiciones</a> (incluido el contrato de encargado de datos) y la <a href="#" data-act="privacyOpen">política de privacidad</a>.</label>' +
@@ -7209,10 +7217,12 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.subs.loginUp = () => {
     const m = $('#lgMail').value.trim(), p = $('#lgPass').value, p2 = $('#lgPass2').value; CL._mail = m;
     if (!okMail(m)) return lgErr('Revisá el correo.'); if (!okPass(p)) return lgErr('La contraseña necesita al menos 8 caracteres, con letras y números.');
+    const ph = (($('#lgPhone') || {}).value || '').replace(/\D/g, ''); CL._phone = ($('#lgPhone') || {}).value || '';
+    if (ph.length < 8 || ph.length > 15) { markBad(['lgPhone']); return lgErr('Escribí un celular de contacto con código de área (solo números, por ejemplo 2984513279).'); }
     if (p !== p2) return lgErr('Las contraseñas no coinciden.'); if (!$('#lgOk1').checked || !$('#lgOk2').checked) return lgErr('Para crear la cuenta tenés que aceptar las dos casillas.');
     CL._onErr = null;
     busy('Creando…', async () => {
-      const r = await CL.signUp(m, p, { consent_privacy: PRIV_VER, consent_terms: PRIV_VER, consent_at: new Date().toISOString(), health_professional: true }); LS.set('odontovoz.termsSigned', PRIV_VER);
+      const r = await CL.signUp(m, p, { consent_privacy: PRIV_VER, consent_terms: PRIV_VER, consent_at: new Date().toISOString(), health_professional: true, phone: ph }); LS.set('odontovoz.termsSigned', PRIV_VER);
       if (r.in) afterLogin(); else CL.showSent(m);
     });
   };
@@ -8210,10 +8220,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.65.1';
+  A.VERSION = '1.66.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.126.0';
+  A.VBUILD = '1.127.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -8619,7 +8629,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     /* agenda: turnos cortos y superpuestos legibles */
     '.blk.sz-xs{padding:0 6px;display:flex;align-items:center}.blk.sz-xs .n{flex:1;min-width:0;display:flex;align-items:center;gap:3px;font-size:12.5px}.blk.sz-xs .stb{width:20px;height:20px;font-size:11px;margin-right:2px;vertical-align:0}' +
     '.blk.sz-xs .tm{font-family:var(--f-mono);font-size:10.5px;color:var(--ink-2);margin-left:auto;padding-left:4px;flex:0 0 auto}.blk.sz-xs .grip{flex:0 0 auto}.blk.sz-xs .al{flex:0 0 auto}' +
-    '.blk.sz-s{padding:2px 7px}.blk.sz-s .k{display:none}.blk.sz-s .t{font-size:10.5px}' +
+    '.blk.sz-s{padding:1px 7px 0}.blk.sz-s .t{line-height:1.05}.blk.sz-s .stb{width:20px;height:20px;font-size:11px}.blk.sz-s .n{line-height:1.1}.blk.sz-xs .bcov{display:none}.blk.sz-s .t{font-size:10.5px}.blk.sz-s .k{display:block;font-size:10.5px;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}.blk .mot{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);font-weight:500;font-size:.92em}.blk.sz-xs .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.blk.narrow{display:flex;flex-direction:column;padding-left:5px;padding-right:4px}.blk.narrow .n{order:-1}.blk.narrow .t .wab{display:none}.blk.narrow .t .sb{font-size:9px}.blk.narrow.sz-xs{flex-direction:row}.blk.narrow .stb{width:18px;height:18px;font-size:10px;margin-right:3px}.blk.narrow .n{font-size:12px}.blk.narrow.sz-xs .tm,.blk.narrow.sz-xs .al{display:none}.blk.narrow .grip{padding:0}' +
     '</style>');
 })();
@@ -18659,6 +18669,13 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.66.0', b: '1.127.0', d: '2026-12-01', items: [
+      { t: 'Agenda: ahora se ve el motivo de la consulta también en los turnos de 30 minutos (y los de 15, al lado del nombre).' },
+      { t: 'Reprogramar un turno: podés pasarlo a otro profesional (y, si querés, cambiar también el profesional de cabecera del paciente).' },
+      { t: 'Evolución clínica: botón «Cargar historia anterior» para pasar prestaciones viejas de una historia de papel con su fecha real. No generan cobros ni cuentan en el mes actual. Podés escribir la fecha al principio de cada línea (15/03/2024 obturación 16).' },
+      { t: 'Al crear la cuenta se pide un celular de contacto (para avisarte de vencimientos). Si tu cuenta es anterior, la app te lo pide una vez.' },
+      { t: 'Aviso de ROAN: de vez en cuando vas a ver una ventanita chica con anuncios, por ejemplo cuando vamos a actualizar la app.' }
+    ] },
     { v: '1.65.1', b: '1.126.0', d: '2026-12-01', items: [
       { t: 'Las radiografías y fotos que ya estaban subidas se reducen solas, de a poco y en segundo plano, para no saturar tu espacio en la nube. No hace falta hacer nada.' }
     ] },
@@ -31649,6 +31666,140 @@ const OVMenu = (function () {
   };
   setInterval(() => { A.imgAutoTick(); }, 45000);
   setTimeout(() => { A.imgAutoTick(); }, 25000);
+})();
+/* ===== 1.66: Evolución clínica › «Cargar historia anterior»: pasar prestaciones viejas (de una historia de papel) con su fecha real, sin cobros y sin que cuenten en este mes ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, MF = A.modalFns, esc = A.esc, $ = q => document.querySelector(q);
+  if (!A.pracParse || !A.applyAction) return;
+  const pad = n => String(n).padStart(2, '0');
+  /* una línea puede empezar con su propia fecha: 15/03/2024 obturación 16 oclusal */
+  const dateOf = line => {
+    const m = /^\s*(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\s*[:\-–·]?\s*(.*)$/.exec(line); if (!m) return { d: null, t: line.trim() };
+    let y = +m[3]; if (y < 100) y += y > 50 ? 1900 : 2000; const d = y + '-' + pad(+m[2]) + '-' + pad(+m[1]); return { d: /^\d{4}-\d{2}-\d{2}$/.test(d) && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31 ? d : null, t: m[4].trim(), bad: !(+m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) };
+  };
+  A.hxPlan = (txt, pid, defDate) => {
+    const out = [];
+    String(txt || '').split(/\n+/).forEach(raw => {
+      const line = raw.trim(); if (!line) return; const dd = dateOf(line), date = dd.d || defDate;
+      let items = []; try { items = dd.t ? (A.pracParse(dd.t, pid) || []) : []; } catch (e) { items = []; }
+      out.push({ raw: line, text: dd.t || line, date, bad: !!dd.bad || !date, items });
+    });
+    return out;
+  };
+  /* guarda todo: cada prestación con su fecha, marcada «hist» (sin cargo, sin «Para cobrar») */
+  A.hxApply = (pid, plan, pro) => {
+    const pd = A.pd(pid); let n = 0, notes = 0;
+    plan.forEach(L => {
+      const d = L.date; if (!d) return;
+      (L.items || []).forEach(it => {
+        if (it.kind === 'odon' && it.a) A.applyAction(pd, it.a, { date: d, pro, onDone: t => { t.hist = 1; t.price = 0; n++; } });
+        else { pd.tx.push({ id: A.uid(), cond: null, tooth: null, faces: '', label: it.label || L.text, price: 0, status: 'hecho', planDate: null, doneDate: d, pro, bid: null, hist: 1 }); n++; }
+      });
+      pd.notes.push({ id: A.uid(), date: d, pro, text: L.text, hist: true }); notes++;
+    });
+    pd.notes.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    A.touchPd(pid); return { n, notes };
+  };
+
+  A.acts.hxOpen = () => { const pid = S.fichaPid; if (!pid) return; S.modal = { type: 'hx', pid, date: '', pro: (A.PAT(pid) || {}).pro, txt: '' }; A.renderModal(); };
+  MF.hx = m => {
+    const pros = (A.PROS || []).filter(x => x && x.active !== false);
+    const body = '<p class="m-lead">Pasá prestaciones viejas de una historia de papel con su <b>fecha real</b>. Quedan en la evolución y en el odontograma como realizadas, <b>sin generar cobros</b> ni contar en este mes.</p>' +
+      '<div class="row2"><div class="field"><label for="hxDate">Fecha (para las líneas que no traen la suya)</label><input type="date" id="hxDate" data-in="hxField" data-k="date" max="' + A.today() + '" value="' + esc(m.date) + '"></div>' +
+      (pros.length > 1 ? '<div class="field"><label for="hxPro">Profesional que las hizo</label><select id="hxPro" data-chg="hxField" data-k="pro">' + pros.map(x => '<option value="' + esc(x.id) + '"' + (x.id === m.pro ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div>' : '') + '</div>' +
+      '<div class="field"><label for="hxTxt">Prestaciones (una por línea; podés escribirlas o dictarlas)</label><textarea id="hxTxt" rows="7" data-in="hxField" data-k="txt" placeholder="Ej.:&#10;15/03/2024 obturación composite 16 oclusal&#10;02/06/2024 extracción 38&#10;limpieza y control">' + esc(m.txt) + '</textarea></div>' +
+      '<div class="row-btns" style="margin:0 0 8px"><button class="btn small" data-act="dictate" data-target="#hxTxt">' + (A.MIC || '') + ' Dictar</button></div>' +
+      '<div id="hxPrev" class="small-note">' + prevHTML(m) + '</div><div id="hxMsg" class="m-msg"></div>';
+    return A.modalShell('Cargar historia anterior', body, '<button class="btn" data-act="closeModal">Cancelar</button><button class="btn primary" data-act="hxGo">Cargar a la historia</button>');
+  };
+  function prevHTML(m) {
+    const plan = A.hxPlan(m.txt, m.pid, m.date); if (!plan.length) return 'Escribí las prestaciones y acá ves cómo se van a cargar.';
+    return '<ul class="hx-l">' + plan.map(L => '<li' + (L.bad ? ' class="hx-bad"' : '') + '><b>' + (L.date ? esc(A.fmtDMY(L.date)) : 'falta la fecha') + '</b> · ' + esc(L.text) + ' <span class="muted">' + (L.items.length ? '→ ' + esc(L.items.map(x => x.label).join(', ')) : '→ queda como nota en la evolución') + '</span></li>').join('') + '</ul>';
+  }
+  const upd = () => { const m = S.modal; if (!m || m.type !== 'hx') return; const e = $('#hxPrev'); if (e) e.innerHTML = prevHTML(m); };
+  A.ins.hxField = el => { const m = S.modal; if (!m || m.type !== 'hx') return; m[el.getAttribute('data-k')] = el.value; upd(); };
+  A.chg.hxField = el => { const m = S.modal; if (!m || m.type !== 'hx') return; m[el.getAttribute('data-k')] = el.value; upd(); };
+  A.acts.hxGo = () => {
+    const m = S.modal; if (!m || m.type !== 'hx') return; const msg = $('#hxMsg'), t = A.today();
+    const plan = A.hxPlan(m.txt, m.pid, m.date); if (!plan.length) { msg.textContent = 'Escribí al menos una prestación.'; return; }
+    const sinFecha = plan.filter(L => !L.date); if (sinFecha.length) { msg.textContent = 'Falta la fecha de: «' + sinFecha[0].text + '». Elegí una fecha arriba o escribila al principio de la línea (15/03/2024).'; return; }
+    const fut = plan.filter(L => L.date > t); if (fut.length) { msg.textContent = 'Hay una fecha futura (' + A.fmtDMY(fut[0].date) + '). Acá se cargan prestaciones ya realizadas.'; return; }
+    const r = A.hxApply(m.pid, plan, m.pro || (A.PAT(m.pid) || {}).pro); S.modal = null; A.renderModal(); A.refresh();
+    A.toast('Se cargaron ' + r.notes + ' línea' + (r.notes === 1 ? '' : 's') + ' (' + r.n + ' prestación' + (r.n === 1 ? '' : 'es') + ') con su fecha real. No generan cobros ni cuentan en este mes.');
+  };
+  const css = document.createElement('style'); css.id = 'ovApp151';
+  css.textContent = '.hx-l{margin:4px 0 0;padding-left:18px;font-size:.88rem}.hx-l li{margin:2px 0}.hx-l .hx-bad{color:var(--red)}';
+  document.head.appendChild(css);
+})();
+/* ===== 1.66: celular de contacto de la cuenta: se pide al crearla; si falta (cuentas anteriores), la app lo pide una vez y lo guarda para que los administradores puedan avisar de vencimientos ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, MF = A.modalFns, esc = A.esc, CL = A.cloud, $ = q => document.querySelector(q);
+  if (!CL || !CL.api) return;
+  const KEY = 'odontovoz.contactSkip';
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* nada */ } } };
+  const digits = v => String(v || '').replace(/\D/g, '');
+  const owner = () => !!(CL.session && CL.session.user && (!CL.ownerId || CL.ownerId === CL.session.user.id) && !CL.member);
+  let saving = false, asked = false;
+  A.contactSave = async phone => {
+    const d = digits(phone); if (d.length < 8 || d.length > 15) throw new Error('Escribí un celular válido, con código de área.');
+    await CL.api('/rest/v1/rpc/ov_set_contact', { method: 'POST', body: { p_phone: d } }); if (CL.lic) CL.lic.contact_phone = d; return d;
+  };
+  async function check() {
+    if (saving || A.DEMO || !CL.session || !CL.lic || !owner() || CL.lic.contact_phone || navigator.onLine === false) return;
+    /* si lo escribió al crear la cuenta, se guarda solo */
+    const m = digits(CL.session.user.phone); if (m.length >= 8) { saving = true; try { await A.contactSave(m); } catch (e) { /* se reintenta */ } finally { saving = false; } if (CL.lic.contact_phone) return; }
+    if (asked || (S.modal && S.modal.type !== 'contactAsk')) return;
+    const skip = +(ls.get(KEY) || 0); if (skip && Date.now() - skip < 3 * 86400000) return;
+    asked = true; S.modal = { type: 'contactAsk' }; A.renderModal();
+  }
+  MF.contactAsk = () => A.modalShell('Dejanos un celular de contacto',
+    '<p class="m-lead">Lo usamos solo para avisarte cuando tu prueba o suscripción esté por vencer, y para ayudarte si necesitás algo. No lo compartimos con nadie.</p>' +
+    '<div class="field"><label for="ctPhone">Celular (con código de área)</label><input id="ctPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej.: 298 4513279"></div><div id="ctMsg" class="m-msg"></div>',
+    '<button class="btn" data-act="contactLater">Más tarde</button><button class="btn primary" data-act="contactGo">Guardar</button>');
+  A.acts.contactLater = () => { ls.set(KEY, String(Date.now())); S.modal = null; A.renderModal(); };
+  A.acts.contactGo = async () => {
+    const msg = $('#ctMsg'), v = ($('#ctPhone') || {}).value || '';
+    try { await A.contactSave(v); S.modal = null; A.renderModal(); A.toast('Gracias. Guardamos tu celular de contacto.'); }
+    catch (e) { if (msg) msg.textContent = /could not find|schema cache/i.test(String(e.message)) ? 'Todavía no está habilitado en el servidor. Probá más tarde.' : (e.message || 'No se pudo guardar.'); }
+  };
+  A.contactCheck = check;
+  setInterval(check, 20000); setTimeout(check, 8000);
+})();
+/* ===== 1.66: anuncios de ROAN a quienes tienen la app abierta: una ventanita chica («a las 13 hs vamos a actualizar la app…») ===== */
+(function () {
+  'use strict';
+  const A = window.App, CL = A.cloud, esc = A.esc;
+  const KEY = 'odontovoz.annSeen';
+  const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* nada */ } } };
+  const seen = () => { try { return JSON.parse(ls.get(KEY, '[]')) || []; } catch (e) { return []; } };
+  const conf = () => { try { return CL && CL.conf && CL.conf(); } catch (e) { return null; } };
+  const hhmm = iso => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  function show(a) {
+    const old = document.getElementById('ovAnn'); if (old) { if (old.getAttribute('data-id') === a.id) return; old.remove(); }
+    const el = document.createElement('div'); el.id = 'ovAnn'; el.setAttribute('data-id', a.id); el.setAttribute('role', 'status'); el.className = 'ann' + (a.level === 'importante' ? ' imp' : '');
+    el.innerHTML = '<div class="ann-h"><b>' + (a.level === 'importante' ? '⚠ Aviso importante' : '📣 Aviso de OdontoVoz') + '</b><small>' + esc(hhmm(a.at)) + '</small></div><p>' + esc(a.text) + '</p><button class="btn small primary" data-act="annOk">Entendido</button>';
+    document.body.appendChild(el);
+  }
+  A.acts.annOk = () => { const el = document.getElementById('ovAnn'); if (!el) return; const l = seen(); l.push(el.getAttribute('data-id')); ls.set(KEY, JSON.stringify(l.slice(-30))); el.remove(); };
+  /* trae los anuncios vigentes (sin datos de nadie; sirve aunque no haya sesión) */
+  A.annCheck = async () => {
+    const c = conf(); if (!c || navigator.onLine === false) return null;
+    try {
+      const r = await fetch(c.url + '/rest/v1/rpc/ov_announce_get', { method: 'POST', headers: { apikey: c.key, 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) return null;
+      const L = await r.json(); if (!Array.isArray(L)) return null; const s = seen(), n = L.filter(x => x && s.indexOf(x.id) < 0);
+      /* los importantes primero; se muestra de a uno */
+      n.sort((a, b) => (b.level === 'importante') - (a.level === 'importante')); if (n.length) show(n[0]); else { const old = document.getElementById('ovAnn'); if (old && !L.some(x => x.id === old.getAttribute('data-id'))) old.remove(); }
+      return L;
+    } catch (e) { return null; }
+  };
+  const tick = () => { if (!document.hidden) A.annCheck(); };
+  setInterval(tick, 3 * 60000); setTimeout(tick, 7000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) A.annCheck(); });
+  const css = document.createElement('style'); css.id = 'ovApp153';
+  css.textContent = '.ann{position:fixed;right:14px;bottom:14px;z-index:9000;max-width:min(340px,calc(100vw - 28px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px -12px rgba(0,0,0,.45)}.ann.imp{border-left-color:var(--warn)}.ann-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:.82rem}.ann-h small{color:var(--ink-2)}.ann p{margin:4px 0 8px;font-size:.92rem;line-height:1.35;white-space:pre-line}@media (max-width:560px){.ann{left:10px;right:10px;bottom:74px;max-width:none}}';
+  document.head.appendChild(css);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

@@ -6,6 +6,13 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.66.0', b: '1.127.0', d: '2026-12-01', items: [
+      { t: 'Agenda: ahora se ve el motivo de la consulta también en los turnos de 30 minutos (y los de 15, al lado del nombre).' },
+      { t: 'Reprogramar un turno: podés pasarlo a otro profesional (y, si querés, cambiar también el profesional de cabecera del paciente).' },
+      { t: 'Evolución clínica: botón «Cargar historia anterior» para pasar prestaciones viejas de una historia de papel con su fecha real. No generan cobros ni cuentan en el mes actual. Podés escribir la fecha al principio de cada línea (15/03/2024 obturación 16).' },
+      { t: 'Al crear la cuenta se pide un celular de contacto (para avisarte de vencimientos). Si tu cuenta es anterior, la app te lo pide una vez.' },
+      { t: 'Aviso de ROAN: de vez en cuando vas a ver una ventanita chica con anuncios, por ejemplo cuando vamos a actualizar la app.' }
+    ] },
     { v: '1.65.1', b: '1.126.0', d: '2026-12-01', items: [
       { t: 'Las radiografías y fotos que ya estaban subidas se reducen solas, de a poco y en segundo plano, para no saturar tu espacio en la nube. No hace falta hacer nada.' }
     ] },

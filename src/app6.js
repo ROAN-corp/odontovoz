@@ -46,19 +46,26 @@
   A.acts.stResched = () => { const a = A.apptById(S.modal.id); S.modal = { type: 'resched', id: a.id, date: a.date === A.today() ? A.add(a.date, 7) : a.date, pro: a.pro }; A.renderModal(); };
   MF.resched = m => {
     const a = A.apptById(m.id); if (!a) return '';
-    const p = A.PRO(m.pro), slots = A.freeSlots ? A.freeSlots(p, m.date).filter(t => !(m.date === a.date && t === a.start)) : [];
+    const p = A.PRO(m.pro), slots = A.freeSlots ? A.freeSlots(p, m.date).filter(t => !(m.date === a.date && t === a.start && m.pro === a.pro)) : [];
     const days = []; for (let i = 0, k = A.today(); i < 21 && days.length < 12; i++, k = A.add(k, 1)) if (A.hoursFor(p, k).length) days.push(k);
-    let b = '<div class="hint">Turno actual: ' + esc(A.fmtShort(a.date)) + ' ' + A.mm(a.start) + ' · ' + esc(A.PAT(a.pid).name) + '</div>';
+    let b = '<div class="hint">Turno actual: ' + esc(A.fmtShort(a.date)) + ' ' + A.mm(a.start) + ' · ' + esc(A.PAT(a.pid).name) + ' · con ' + esc((A.PRO(a.pro) || {}).name || '') + '</div>';
+    /* se puede pasar el turno a otro profesional (1.66) */
+    const pros = (A.PROS || []).filter(x => x && x.active !== false);
+    if (pros.length > 1) b += '<div class="field"><label for="rsPro">Con el profesional</label><select id="rsPro" data-chg="rsPro">' + pros.map(x => '<option value="' + esc(x.id) + '"' + (x.id === m.pro ? ' selected' : '') + '>' + esc(x.name) + (x.id === a.pro ? ' (el actual)' : '') + '</option>').join('') + '</select></div>' +
+      (m.pro !== a.pro ? '<label class="chk"><input type="checkbox" data-chg="rsHab"' + (m.hab ? ' checked' : '') + '> Pasar también al paciente a este profesional (profesional de cabecera)</label>' : '');
     b += '<div class="rs-days">' + days.map(k => '<button class="wk' + (k === m.date ? ' on' : '') + '" data-act="rsDay" data-date="' + k + '" aria-pressed="' + (k === m.date) + '"><small>' + A.DOW[A.dow(k)].slice(0, 3) + '</small><b>' + A.parse(k).getDate() + '</b></button>').join('') + '</div>';
     b += '<div class="field"><label for="rsDate">Otro día</label><input type="date" id="rsDate" data-chg="rsDate" value="' + m.date + '"></div>';
     b += slots.length ? '<div class="slots">' + slots.map(t => '<button class="slot" data-act="rsPick" data-t="' + t + '">' + A.mm(t) + '</button>').join('') + '</div>' : '<div class="empty" style="padding:8px 0">No quedan horarios libres ese día.</div>';
     return A.modalShell('Reprogramar turno', b, '<button class="btn" data-act="closeModal">Cancelar</button>');
   };
   A.acts.rsDay = el => { S.modal.date = el.getAttribute('data-date'); A.renderModal(); };
+  A.chg.rsPro = el => { S.modal.pro = el.value; A.renderModal(); };
+  A.chg.rsHab = el => { S.modal.hab = !!el.checked; };
   A.chg.rsDate = el => { if (el.value) { S.modal.date = el.value; A.renderModal(); } };
   A.acts.rsPick = el => {
-    const m = S.modal, a = A.apptById(m.id), t = parseInt(el.getAttribute('data-t'), 10); S.modal = null; A.renderModal();
-    A.tryMove(a.id, { date: m.date, start: t });
+    const m = S.modal, a = A.apptById(m.id), t = parseInt(el.getAttribute('data-t'), 10), pro0 = a.pro; S.modal = null; A.renderModal();
+    A.tryMove(a.id, { date: m.date, start: t, pro: m.pro || a.pro });
+    if (m.hab && m.pro && m.pro !== pro0 && A.setProfile) { A.setProfile(a.pid, { pro: m.pro }); }
     const b = A.apptById(a.id); if (b && b.date === m.date && b.start === t) { b.rep = (b.rep || 0) + 1; if (b.status === 'ausente' || b.status === 'cancelado') b.status = 'pendiente'; b.rem = 'porenviar'; A.S.dirtyDays[b.date] = 1; A.save(); }
     if (S.tab === 'agenda') { S.date = m.date; } A.refresh();
   };

@@ -44,7 +44,7 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
   const PLANES = { prueba: 'Prueba', basico: 'Profesional', consultorio: 'Consultorio o Centro', empresa: 'Empresa', lite: 'Profesional LITE (ya no se ofrece)', centro: 'Centro (plan anterior, 8 prof.)', red: 'Empresa (nombre viejo)' };
   const $ = s => document.querySelector(s), app = $('#app');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let ses = null, rows = [], fb = null, rq = null, wa = null, use = {}, ph = {}, q = '', filt = 'todas';
+  let ses = null, rows = [], fb = null, rq = null, wa = null, use = {}, ph = {}, ann = [], q = '', filt = 'todas';
   const RQK = { baja: 'Baja de servicio', arrepentimiento: 'Arrepentimiento (10 días)', eliminar: 'Eliminar cuenta y datos' };
   try { ses = JSON.parse(sessionStorage.getItem('ovadm') || 'null'); } catch (e) { ses = null; }
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -88,6 +88,7 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
       try { rq = await http('/rest/v1/ov_requests?select=*&order=created_at.desc&limit=200') || []; } catch (e) { rq = null; }
       use = {}; try { (await http('/rest/v1/rpc/ov_admin_usage', { method: 'POST', body: { p_days: 30 } }) || []).forEach(x => { use[x.owner] = x; }); } catch (e) { use = null; }
       ph = {}; try { (await http('/rest/v1/rpc/ov_admin_phones', { method: 'POST', body: {} }) || []).forEach(x => { if (x.phone) ph[x.owner] = x.phone; }); } catch (e) { ph = {}; }
+      ann = []; try { ann = await http('/rest/v1/rpc/ov_admin_announce_list', { method: 'POST', body: {} }) || []; } catch (e) { ann = null; }
       wa = {}; try { (await http('/rest/v1/rpc/ov_wa_admin_list', { method: 'POST', body: {} }) || []).forEach(x => { wa[x.owner] = x; }); } catch (e) { wa = null; }
       render();
     } catch (e) { app.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; }
@@ -114,6 +115,18 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
     $('#wK').onclick = () => { try { navigator.clipboard.writeText($('#wM').value); } catch (e) { $('#wM').select(); } };
     $('#wO').onclick = () => { const n = waNum($('#wN').value); window.open('https://wa.me/' + n + '?text=' + encodeURIComponent($('#wM').value), '_blank', 'noopener'); d.remove(); };
   }
+  /* ---- anuncios para los usuarios (ventanita en la app) ---- */
+  const TPL = { upd: 'Vamos a actualizar OdontoVoz a las __:__ hs. Dura un minuto: guardá lo que estés haciendo y, cuando aparezca el aviso de actualización, tocalo. No se pierde nada.', mant: 'Hoy a las __:__ hs hacemos un mantenimiento de unos minutos. Puede que la app tarde en sincronizar; no se pierde nada de lo cargado.' };
+  function annBlock() {
+    if (ann === null) return '<div class="card" style="margin-bottom:10px"><b>Anuncios a los usuarios</b><div class="muted">Falta correr supabase/contacto-anuncios.sql en Supabase.</div></div>';
+    const act = ann.filter(x => x.active);
+    return '<details class="card" style="margin-bottom:10px"' + (act.length ? ' open' : '') + '><summary style="cursor:pointer"><b>Anuncios a los usuarios</b> <span class="muted">(ventanita en la app de quienes la tienen abierta' + (act.length ? ' · ' + act.length + ' activo' + (act.length > 1 ? 's' : '') : '') + ')</span></summary>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><textarea id="anT" rows="3" maxlength="400" placeholder="Ej.: Vamos a actualizar OdontoVoz a las 13 hs. Dura un minuto; no se pierde nada."></textarea>' +
+      '<div class="acts" style="flex-wrap:wrap;align-items:center"><button class="small" type="button" data-an="upd">Plantilla: actualización</button><button class="small" type="button" data-an="mant">Plantilla: mantenimiento</button>' +
+      '<select id="anH"><option value="1">Visible 1 hora</option><option value="3" selected>Visible 3 horas</option><option value="12">Visible 12 horas</option><option value="24">Visible 24 horas</option><option value="72">Visible 3 días</option></select>' +
+      '<select id="anL"><option value="info">Aviso común</option><option value="importante">Importante</option></select><button class="primary" id="anSend" type="button">Enviar anuncio</button></div><div class="err" id="anE"></div>' +
+      (ann.length ? '<table><thead><tr><th>Fecha</th><th>Anuncio</th><th>Estado</th><th></th></tr></thead><tbody>' + ann.slice(0, 8).map(x => '<tr><td>' + dmy((x.created_at || '').slice(0, 10)) + ' ' + esc(String(x.created_at || '').slice(11, 16)) + '</td><td>' + esc(x.text) + (x.level === 'importante' ? ' <span class="chip warn">importante</span>' : '') + '</td><td>' + (x.active ? '<span class="chip ok">activo hasta ' + esc(String(x.until || '').slice(11, 16)) + '</span>' : '<span class="muted">terminado</span>') + '</td><td>' + (x.active ? '<button class="small" data-anx="' + x.id + '">Retirar</button>' : '') + '</td></tr>').join('') + '</tbody></table>' : '') + '</div></details>';
+  }
   function alerts() {
     if (!use) return '';
     const vivos = rows.filter(r => r.status !== 'suspendida'), A1 = [], A2 = [], A3 = [], A4 = rows.filter(r => (r.created_at || '').slice(0, 10) >= addDays(today(), -7));
@@ -128,7 +141,7 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
     const list = rows.filter(r => (filt === 'todas' || state(r) === filt) && (!q || (r.email || '').toLowerCase().indexOf(q) >= 0 || (r.notes || '').toLowerCase().indexOf(q) >= 0));
     const chip = s => '<span class="chip ' + ({ activa: 'ok', prueba: 'acc', vencida: 'warn', suspendida: 'bad' }[s]) + '">' + s + '</span>';
     app.innerHTML = '<div class="stats"><div class="stat"><b>' + c.todas + '</b><span>cuentas</span></div><div class="stat"><b>' + c.activa + '</b><span>pagando</span></div><div class="stat"><b>' + c.prueba + '</b><span>en prueba</span></div><div class="stat"><b>' + soon + '</b><span>vencen en 7 días</span></div><div class="stat"><b>' + (c.vencida + c.suspendida) + '</b><span>vencidas o suspendidas</span></div></div>' +
-      alerts() +
+      annBlock() + alerts() +
       '<div class="tools"><input id="qq" placeholder="Buscar por correo o nota" value="' + esc(q) + '"><select id="ff">' + ['todas', 'activa', 'prueba', 'vencida', 'suspendida'].map(f => '<option value="' + f + '"' + (f === filt ? ' selected' : '') + '>' + (f === 'todas' ? 'Todas' : f) + ' (' + c[f] + ')</option>').join('') + '</select><button class="small" id="rl">Actualizar</button><button class="small" id="tn" title="Manda un aviso de prueba a tu teléfono o computadora">Probar aviso</button></div>' +
       '<table><thead><tr><th>Cuenta</th><th>Plan</th><th>Estado</th><th>Vence</th><th>Uso</th><th>Acciones</th></tr></thead><tbody>' +
       (list.length ? list.map(r => '<tr><td><b>' + esc(r.email) + '</b><div class="muted">Alta ' + dmy((r.created_at || '').slice(0, 10)) + (r.notes ? ' · ' + esc(r.notes) : '') + '</div></td><td>' + esc(PLANES[r.plan] || r.plan) + (r.max_locs > 1 ? '<div class="muted">' + r.max_locs + ' consultorios</div>' : '') + (wa && wa[r.owner] ? '<div><span class="chip ' + (wa[r.owner].status === 'activo' ? 'ok' : 'acc') + '" title="Autogestión por WhatsApp">WA ' + esc(wa[r.owner].status) + (wa[r.owner].rem_plan ? ' · ' + esc((WAP[wa[r.owner].rem_plan] || {}).n || wa[r.owner].rem_plan) + ' ' + (wa[r.owner].rem_used || 0) + '/' + wa[r.owner].rem_quota : '') + '</span></div>' : '') + '</td><td>' + chip(state(r)) + '</td><td>' + dmy(until(r)) + '</td>' +
@@ -142,6 +155,9 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
     $('#qq').oninput = e => { q = e.target.value.toLowerCase(); const p = e.target.selectionStart; render(); const i = $('#qq'); i.focus(); i.setSelectionRange(p, p); };
     $('#ff').onchange = e => { filt = e.target.value; render(); };
     $('#rl').onclick = load;
+    app.querySelectorAll('[data-an]').forEach(b => { b.onclick = () => { $('#anT').value = TPL[b.getAttribute('data-an')]; $('#anT').focus(); }; });
+    if ($('#anSend')) $('#anSend').onclick = async () => { const t = $('#anT').value.trim(); if (t.length < 3) { $('#anE').textContent = 'Escribí el anuncio.'; return; } if (/__:__/.test(t)) { $('#anE').textContent = 'Completá la hora (donde dice __:__).'; return; } if (!confirm('¿Enviar este anuncio a todos los que tengan la app abierta?\n\n' + t)) return; try { await http('/rest/v1/rpc/ov_admin_announce', { method: 'POST', body: { p_text: t, p_hours: +$('#anH').value, p_level: $('#anL').value } }); await load(); } catch (e) { $('#anE').textContent = e.message; } };
+    app.querySelectorAll('[data-anx]').forEach(b => { b.onclick = async () => { try { await http('/rest/v1/rpc/ov_admin_announce_stop', { method: 'POST', body: { p_id: b.getAttribute('data-anx') } }); await load(); } catch (e) { alert(e.message); } }; });
     $('#tn').onclick = async () => { try { const n = await http('/rest/v1/rpc/ov_admin_test_notify', { method: 'POST', body: {} }); alert(n > 0 ? 'Listo: te mandamos un aviso de prueba a ' + n + ' lugar(es). Si no te llega, activá las notificaciones en tu cuenta de OdontoVoz (Ajustes › Avisos).' : 'No tenés notificaciones activadas en ningún equipo. Entrá a OdontoVoz con tu cuenta, abrí Ajustes › Avisos y activá los avisos con la app cerrada.'); } catch (e) { alert(/could not find|schema cache/i.test(e.message) ? 'Falta correr supabase/avisos-admin.sql en Supabase.' : e.message); } };
     app.querySelectorAll('[data-wa]').forEach(b => { b.onclick = () => { const r = rows.filter(z => z.owner === b.getAttribute('data-wa'))[0]; if (r) waDrawer(r); }; });
     app.querySelectorAll('[data-ed]').forEach(a => { a.onclick = e => { e.preventDefault(); act('ed', a.getAttribute('data-ed')); }; });

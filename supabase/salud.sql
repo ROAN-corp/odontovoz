@@ -39,6 +39,7 @@ begin
     public.ov_fn_has('ov_whoami', 'places'), public.ov_fn_has('ov_whoami', 'socio'),
     public.ov_fn_has('ov_booking_find', 'cancelHours'), public.ov_fn_has('ov_booking_cancel', 'cancelar'), public.ov_fn_has('ov_booking_claim_cancels', 'cancelar'),  -- cancelar turno desde el turnero (turnero-cancelar.sql)
     public.ov_fn_has('ov_booking_mine', 'ov_booking_appt'), public.ov_fn_has('ov_booking_sync_appts', 'ov_booking_appt'),  -- mis turnos desde el turnero (turnero-mis-turnos.sql)
+    public.ov_fn_has('ov_admin_phones', 'contact_phone'), public.ov_fn_has('ov_set_contact', 'contact_phone'), public.ov_fn_has('ov_announce_get', 'ov_announce'), public.ov_fn_has('ov_admin_announce', 'ov_announce'),  -- celular de contacto y anuncios (contacto-anuncios.sql)
     public.ov_fn_has('ov_admin_sweep', 'ov_admin_notified'), public.ov_fn_has('ov_admin_notify', 'ov_push_q'),  -- avisos para los administradores (avisos-admin.sql)
     public.ov_fn_has('ov_admin_accounts', 'ai_sheets'), public.ov_fn_has('ov_ai_take', 'ai_sheets'), public.ov_fn_has('ov_usage_add', 'ov_usage'),  -- saldo de hojas con IA y uso (ia-uso.sql)
     public.ov_fn_has('ov_push_register', null), public.ov_fn_has('ov_wpush_register', null), public.ov_fn_has('ov_wpush_unregister', null),
