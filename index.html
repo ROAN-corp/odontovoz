@@ -8210,10 +8210,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.65.0';
+  A.VERSION = '1.65.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.125.0';
+  A.VBUILD = '1.126.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18659,10 +18659,13 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.65.1', b: '1.126.0', d: '2026-12-01', items: [
+      { t: 'Las radiografías y fotos que ya estaban subidas se reducen solas, de a poco y en segundo plano, para no saturar tu espacio en la nube. No hace falta hacer nada.' }
+    ] },
     { v: '1.65.0', b: '1.125.0', d: '2026-12-01', items: [
       { t: 'Radiografías y fotos: ahora se ven enteras (antes las miniaturas y el visor las cortaban), y se pueden acercar con los dedos o con + y −, mover y volver a «Ajustar».' },
       { t: 'Ahora podés eliminar una radiografía o foto directo desde el visor (botón «Eliminar», pide confirmar y tiene «Deshacer»). Con las flechas pasás a la siguiente.' },
-      { t: 'Las imágenes nuevas se guardan más livianas (menos espacio en la nube) sin perder lectura. Los documentos escaneados no se tocan. Y en la pestaña Imágenes, el botón «Optimizar imágenes guardadas» reduce también las que ya estaban subidas.' }
+      { t: 'Las imágenes nuevas se guardan más livianas (menos espacio en la nube) sin perder lectura. Los documentos escaneados no se tocan.' }
     ] },
     { v: '1.64.0', b: '1.124.0', d: '2026-11-30', items: [
       { t: 'Mejoras internas del servicio: avisos para el equipo de OdontoVoz y ajustes de estabilidad.' }
@@ -31600,13 +31603,12 @@ const OVMenu = (function () {
     return prev.call(this, pid, meta, full, thumb);
   };
 })();
-/* ===== 1.65: «Optimizar imágenes guardadas»: reduce el peso de las radiografías y fotos que ya estaban subidas (mismo ajuste que las nuevas) para liberar espacio en la nube ===== */
+/* ===== 1.65: las radiografías y fotos que ya estaban subidas se reducen solas, de a poco y en segundo plano (mismo ajuste que las nuevas), para no saturar la nube; sin botones ni avisos ===== */
 (function () {
   'use strict';
-  const A = window.App, S = A.S, MF = A.modalFns, esc = A.esc, $ = q => document.querySelector(q);
-  if (!A.imgShrink || !A.media || !A.render || !A.render.imgTab) return;
+  const A = window.App, S = A.S;
+  if (!A.imgShrink || !A.media) return;
   const KEEP = /^(consent|hcpapel)$/;
-  const mb = n => (n / 1048576).toFixed(n >= 10485760 ? 0 : 1).replace('.', ',') + ' MB';
   /* las imágenes nuevas ya salen optimizadas: se marcan para no volver a tocarlas */
   const addPrev = A.imgAdd;
   A.imgAdd = async function () { const it = await addPrev.apply(this, arguments); if (it && typeof it === 'object') it.opt = 1; return it; };
@@ -31616,7 +31618,7 @@ const OVMenu = (function () {
   A.imgOptimize = async function (opts) {
     opts = opts || {}; if (busy) return null; busy = true; cancel = false;
     const Q = A.IMG_Q || { foto: [1280, 0.72], rx: [1600, 0.74] }, ids = opts.pid ? [opts.pid] : (A.PATS || []).map(p => p.id), st = { total: 0, done: 0, saved: 0, skipped: 0, failed: 0 };
-    const jobs = []; ids.forEach(pid => { (A.pd(pid).images || []).forEach(i => { if (i && !i.opt && !KEEP.test(i.kind || '')) jobs.push([pid, i]); }); }); st.total = jobs.length;
+    let jobs = []; ids.forEach(pid => { (A.pd(pid).images || []).forEach(i => { if (i && !i.opt && !KEEP.test(i.kind || '')) jobs.push([pid, i]); }); }); st.total = jobs.length; if (opts.max) { jobs = jobs.slice(0, opts.max); st.total = jobs.length; }
     try {
       for (const [pid, i] of jobs) {
         if (cancel) break;
@@ -31634,34 +31636,19 @@ const OVMenu = (function () {
     if (opts.onProgress) opts.onProgress(st, true); return st;
   };
 
-  /* tarjeta en la pestaña Imágenes */
-  const tabPrev = A.render.imgTab;
-  A.render.imgTab = function (pid) {
-    const h = tabPrev.apply(this, arguments); if (typeof h !== 'string') return h;
-    return h + '<section class="card io-card"><h3 style="margin:0">Espacio de las imágenes</h3><p class="hint" style="margin:4px 0 8px">Las radiografías y fotos nuevas ya se guardan más livianas. Con este botón se reducen también las que ya estaban subidas: se ven igual de bien y ocupan menos en tu cuenta.</p><button class="btn" data-act="imgOptOpen">Optimizar imágenes guardadas</button></section>';
+  /* segundo plano: cada tanto toma pocas imágenes sin optimizar (primero las del paciente abierto) y las reduce. Solo con la app a la vista, con internet y sin ahorro de datos */
+  let idle = false, tickAt = 0;
+  A.imgAutoTick = async function (force) {
+    if (busy || idle && !force) return null;
+    if (!force && (document.hidden || navigator.onLine === false || (A.cloud && A.cloud.readonly) || (navigator.connection && navigator.connection.saveData))) return null;
+    const first = S.fichaPid && A.pd(S.fichaPid) ? S.fichaPid : null;
+    let st = first ? await A.imgOptimize({ pid: first, max: 2 }) : null;
+    if (!st || st.total === 0) st = await A.imgOptimize({ max: 2 });
+    if (st && st.total === 0) { idle = true; setTimeout(() => { idle = false; }, 15 * 60000); }
+    return st;
   };
-  A.acts.imgOptOpen = () => { S.modal = { type: 'imgOpt', pid: S.fichaPid, state: 'ask' }; A.renderModal(); };
-  MF.imgOpt = m => {
-    const L = m.pid ? ((A.pd(m.pid).images || []).filter(i => !i.opt && !KEEP.test(i.kind || '')).length) : 0;
-    const body = m.state === 'run' ? '<p id="ioStat" class="m-lead">Optimizando…</p><div class="io-bar"><i id="ioBar" style="width:0%"></i></div><p class="hint">Dejá esta ventana abierta hasta que termine. Si la cerrás, se detiene y lo ya hecho queda guardado.</p>'
-      : m.state === 'end' ? '<p class="m-lead">' + esc(m.msg || '') + '</p>'
-      : '<p class="m-lead">Se reduce el peso de las radiografías y fotos ya subidas (hasta 1280 px las fotos y 1600 px las radiografías), igual que las nuevas. Los consentimientos y las historias de papel no se tocan.</p><p class="hint">Esto no se puede deshacer, pero la lectura de las imágenes se mantiene. Este paciente tiene <b>' + L + '</b> imagen' + (L === 1 ? '' : 'es') + ' para optimizar.</p>';
-    const foot = m.state === 'run' ? '<button class="btn" data-act="imgOptStop">Detener</button>' : m.state === 'end' ? '<button class="btn primary" data-act="closeModal">Listo</button>'
-      : '<button class="btn" data-act="closeModal">Cancelar</button><button class="btn" data-act="imgOptGo" data-s="all">Todos los pacientes</button><button class="btn primary" data-act="imgOptGo" data-s="one">Solo este paciente</button>';
-    return A.modalShell('Optimizar imágenes', body, foot);
-  };
-  A.acts.imgOptStop = () => { cancel = true; };
-  A.acts.imgOptGo = async el => {
-    const all = el.getAttribute('data-s') === 'all', pid = S.modal && S.modal.pid; S.modal = { type: 'imgOpt', pid, state: 'run' }; A.renderModal();
-    const st = await A.imgOptimize({ pid: all ? null : pid, onProgress: (s, fin) => { const t = $('#ioStat'), b = $('#ioBar'); if (t) t.textContent = 'Optimizando… ' + (s.done + s.skipped + s.failed) + ' de ' + s.total + ' · liberaste ' + mb(s.saved); if (b) b.style.width = (s.total ? Math.round(100 * (s.done + s.skipped + s.failed) / s.total) : 100) + '%'; } });
-    if (!st) { A.toast('Ya hay una optimización en curso.'); return; }
-    const msg = st.total === 0 ? 'No hay imágenes para optimizar: todas ya están livianas.' : (cancel ? 'Detenido. ' : 'Listo. ') + 'Se optimizaron ' + st.done + ' imagen' + (st.done === 1 ? '' : 'es') + ' y se liberaron ' + mb(st.saved) + '.' + (st.skipped ? ' ' + st.skipped + ' ya estaban livianas.' : '') + (st.failed ? ' ' + st.failed + ' no se pudieron procesar (quedan como estaban).' : '');
-    if (S.modal && S.modal.type === 'imgOpt') { S.modal = { type: 'imgOpt', pid, state: 'end', msg }; A.renderModal(); } else A.toast(msg);
-    A.refresh();
-  };
-  const css = document.createElement('style'); css.id = 'ovApp150';
-  css.textContent = '.io-bar{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:6px 0}.io-bar i{display:block;height:100%;background:var(--accent);transition:width .2s}.io-card{margin-top:12px}';
-  document.head.appendChild(css);
+  setInterval(() => { A.imgAutoTick(); }, 45000);
+  setTimeout(() => { A.imgAutoTick(); }, 25000);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {
