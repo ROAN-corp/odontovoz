@@ -25,6 +25,8 @@ const uso = [{ owner: 'o1', days: 0, last_day: null, counts: {} }, { owner: 'o2'
     if (u.includes('/rpc/ov_admin_announce')) return J('a2');
     if (u.includes('/rpc/ov_admin_phones')) return J([{ owner: 'o1', phone: '298 4513279' }]);
     if (u.includes('/rpc/ov_admin_test_notify')) return J(1);
+    if (u.includes('/rpc/ov_admin_sala')) return J(true);
+    if (u.includes('/rest/v1/ov_accounts?select=owner,sala')) return J([{ owner: 'o1', sala: false }]);
     if (u.includes('/rpc/ov_admin_ai_add')) return J(520);
     if (u.includes('/ov_ai_ledger')) return J([{ at: iso(0) + 'T10:00:00Z', delta: 500, saldo: 520, motivo: 'Paquete 500 hojas (USD 49)', by_email: 'admin@ejemplo.com' }]);
     if (u.includes('/ov_audit')) return J([{ at: iso(0) + 'T10:00:00Z', by_email: 'admin@ejemplo.com', change: { trial_until: [iso(3), iso(45)] } }]);
@@ -56,6 +58,8 @@ const uso = [{ owner: 'o1', days: 0, last_day: null, counts: {} }, { owner: 'o2'
   await pg.selectOption('#eAiP', { index: 0 }); await pg.click('#eAiOk'); await pg.waitForTimeout(300);
   ok('carga un paquete de 500 hojas', calls.some(c => /ov_admin_ai_add/.test(c) && /"p_n":500/.test(c) && /"p_owner":"o1"/.test(c)));
   ok('muestra el saldo nuevo', /ahora tiene 520 hojas/.test(await txt()));
+  await pg.click('#eSlOn'); await pg.waitForTimeout(250);
+  ok('SalaVoz: el administrador lo habilita a la cuenta', calls.some(c => /ov_admin_sala/.test(c) && /"p_on":true/.test(c) && /"p_owner":"o1"/.test(c)) && /habilitado/.test(await pg.textContent('#eSlT')));
   await pg.click('#eAiH'); await pg.waitForTimeout(200); ok('muestra movimientos de hojas', /Paquete 500 hojas/.test(await txt()));
   await pg.click('#eHist'); await pg.waitForTimeout(200); t = await txt(); ok('muestra el historial de cambios', /Prueba hasta/.test(t) && /admin@ejemplo\.com/.test(t));
   await pg.click('#eOk'); await pg.waitForTimeout(300);

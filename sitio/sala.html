@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>SalaVoz · OdontoVoz</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/icono.png">
+<style>
+:root { --deep: #08484b; --teal: #0b6b6f; --mint: #bfe8df; --sun: #f6c453; --ink: #0f2a2b; --paper: #f2f6f5; --white: #ffffff; --line: #d3e0de; --ink-2: #4a6264; --ok: #1f8a4c; --red: #b3261e; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: Inter, 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--deep); color: #fff; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button { font: inherit; cursor: pointer; }
+.hide { display: none !important; }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.msg { margin: auto; text-align: center; padding: 24px; font-size: clamp(20px, 3vw, 34px); line-height: 1.35; max-width: 900px; }
+
+/* ---------- tótem ---------- */
+.tt { background: radial-gradient(120% 140% at 12% 0%, #0f7a7e 0%, var(--teal) 30%, var(--deep) 80%); align-items: center; justify-content: center; padding: 3vmin; text-align: center; }
+.tt h1 { margin: 0 0 .4em; font-size: clamp(26px, 5.2vmin, 54px); letter-spacing: -.02em; }
+.tt h1 b { color: var(--sun); }
+.tt .sub { font-size: clamp(16px, 2.8vmin, 28px); color: #d9f1ec; margin-bottom: 2.5vmin; }
+.tt .dni { min-width: min(86vw, 560px); min-height: 1.5em; font-size: clamp(34px, 8vmin, 82px); font-weight: 800; letter-spacing: .06em; padding: .15em .4em; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); border-radius: 18px; margin-bottom: 2.4vmin; }
+.tt .dni.ph { color: rgba(255,255,255,.45); font-weight: 600; letter-spacing: 0; font-size: clamp(22px, 4.5vmin, 42px); padding-top: .35em; padding-bottom: .35em; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4vmin; width: min(86vw, 520px); }
+.pad button { height: clamp(58px, 11vmin, 104px); font-size: clamp(26px, 5.6vmin, 52px); font-weight: 700; border: 0; border-radius: 16px; background: var(--white); color: var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+.pad button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.pad .del { background: #e9d9d7; color: var(--red); font-size: clamp(20px, 4vmin, 38px); }
+.pad .go { background: var(--sun); color: var(--ink); font-size: clamp(18px, 3.6vmin, 34px); }
+.big { border: 0; border-radius: 18px; padding: .6em 1.2em; font-size: clamp(22px, 4.6vmin, 44px); font-weight: 800; background: var(--sun); color: var(--ink); box-shadow: 0 5px 0 rgba(0,0,0,.28); margin-top: 2vmin; }
+.big.alt { background: rgba(255,255,255,.16); color: #fff; box-shadow: none; font-size: clamp(16px, 3vmin, 28px); font-weight: 600; }
+.card { background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.3); border-radius: 18px; padding: 2vmin 3vmin; margin: 1vmin 0; font-size: clamp(18px, 3.4vmin, 34px); }
+.card small { display: block; color: #d9f1ec; font-size: .7em; }
+.tt .ok { font-size: clamp(60px, 14vmin, 140px); color: var(--sun); line-height: 1; margin-bottom: .1em; }
+.bar { height: 6px; background: var(--sun); width: 100%; transform-origin: left; animation: shrink 9s linear forwards; position: fixed; left: 0; bottom: 0; }
+@keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---------- televisor ---------- */
+.tv { background: var(--deep); padding: 2.4vmin 3vmin; gap: 2vmin; }
+.tvh { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
+.tvh .t { font-size: clamp(20px, 3.4vmin, 40px); font-weight: 800; }
+.tvh .t b { color: var(--sun); }
+.tvh .clk { font-size: clamp(22px, 4vmin, 48px); font-weight: 700; color: var(--mint); font-variant-numeric: tabular-nums; }
+.main { flex: 1; display: grid; grid-template-columns: 1.35fr 1fr; gap: 2.4vmin; min-height: 0; }
+.panel { background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14); border-radius: 22px; padding: 2.4vmin 3vmin; display: flex; flex-direction: column; min-height: 0; }
+.panel h2 { margin: 0 0 1.2vmin; font-size: clamp(16px, 2.6vmin, 30px); text-transform: uppercase; letter-spacing: .14em; color: var(--mint); }
+.call { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-radius: 16px; }
+.call .who { font-size: clamp(40px, 11vmin, 150px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.call .to { font-size: clamp(30px, 8vmin, 110px); font-weight: 800; color: var(--sun); margin-top: .15em; }
+.call .none { font-size: clamp(22px, 4.6vmin, 56px); color: rgba(255,255,255,.55); font-weight: 600; }
+.call.flash { animation: flash 1s ease-in-out 6; }
+@keyframes flash { 0%, 100% { background: transparent; } 50% { background: rgba(246,196,83,.28); } }
+.prev { margin-top: 1.4vmin; border-top: 1px solid rgba(255,255,255,.18); padding-top: 1.2vmin; font-size: clamp(14px, 2.6vmin, 30px); color: #d9f1ec; display: flex; flex-direction: column; gap: .5vmin; }
+.wl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.1vmin; overflow: hidden; }
+.wl li { display: flex; justify-content: space-between; gap: 1.4vmin; align-items: baseline; font-size: clamp(20px, 4.2vmin, 50px); font-weight: 700; padding: .5vmin 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.wl li small { font-size: .55em; color: var(--mint); font-weight: 600; white-space: nowrap; }
+.wl .more { color: var(--mint); font-size: clamp(14px, 2.4vmin, 28px); border: 0; }
+.ads { text-align: center; font-size: clamp(16px, 3vmin, 34px); color: var(--mint); min-height: 1.4em; }
+.snd { position: fixed; right: 14px; bottom: 14px; z-index: 5; border: 0; border-radius: 999px; padding: 10px 18px; background: var(--sun); color: var(--ink); font-weight: 800; }
+.off { position: fixed; left: 14px; bottom: 14px; z-index: 5; background: var(--red); color: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 700; }
+@media (max-width: 760px) { .main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  'use strict';
+  const SB = { url: 'https://hcppfvioiaaejayzzhpa.supabase.co', key: 'sb_publishable_N-Qc-l7kJc4A7rvX68ko7Q_CiTI2HtU' };
+  const T = new URLSearchParams(location.search).get('t') || '';
+  const app = document.getElementById('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  async function rpc(fn, body) {
+    const r = await fetch(SB.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('http ' + r.status); return r.json();
+  }
+  const msg = t => { app.innerHTML = '<div class="screen"><div class="msg">' + esc(t) + '</div></div>'; };
+  /* que no se pueda pellizcar, ni abrir menús, ni salir sin querer */
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => { /* nada */ }); } catch (e) { /* nada */ }
+  document.addEventListener('visibilitychange', () => { try { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => { /* nada */ }); } catch (e) { /* nada */ } });
+
+  /* =================== TÓTEM =================== */
+  function totem(info) {
+    const title = (info.cfg && info.cfg.t) || '';
+    let dni = '', idle = null;
+    const reset = () => { dni = ''; home(); };
+    const arm = s => { clearTimeout(idle); idle = setTimeout(reset, (s || 40) * 1000); };
+    const fmt = d => d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    function home(err) {
+      arm(60);
+      app.innerHTML = '<div class="screen tt"><h1>Bienvenido/a' + (title ? ' a <b>' + esc(title) + '</b>' : '') + '</h1>' +
+        '<div class="sub">' + (err ? esc(err) : 'Escribí tu número de documento para avisar que llegaste') + '</div>' +
+        '<div class="dni' + (dni ? '' : ' ph') + '" id="dniBox">' + (dni ? esc(fmt(dni)) : 'Tu DNI') + '</div>' +
+        '<div class="pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button data-d="' + n + '">' + n + '</button>').join('') + '<button class="del" data-x="del">Borrar</button><button data-d="0">0</button><button class="go" data-x="go">Aceptar</button></div></div>';
+    }
+    function showBox() { const b = document.getElementById('dniBox'); if (!b) return; b.textContent = dni ? fmt(dni) : 'Tu DNI'; b.className = 'dni' + (dni ? '' : ' ph'); arm(60); }
+    async function go() {
+      if (dni.length < 6) { home('El documento tiene al menos 6 números.'); return; }
+      app.innerHTML = '<div class="screen tt"><div class="msg">Buscando tu turno…</div></div>';
+      let r; try { r = await rpc('ov_sala_find', { p_token: T, p_dni: dni }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en recepción.' }; }
+      if (!r.ok) { dni = ''; home(r.msg); arm(12); return; }
+      const items = r.items || [];
+      if (!items.length) { const d = dni; dni = ''; app.innerHTML = '<div class="screen tt"><div class="ok">?</div><h1>No encontramos un turno para hoy</h1><div class="sub">Revisá que el documento esté bien escrito o avisá en recepción.</div><button class="big" data-x="home">Volver a probar</button></div>'; arm(15); void d; return; }
+      const first = items[0].first || '';
+      app.innerHTML = '<div class="screen tt"><h1>Hola' + (first ? ', <b>' + esc(first) + '</b>' : '') + '</h1><div class="sub">' + (items.length > 1 ? 'Elegí tu turno' : 'Este es tu turno de hoy') + '</div>' +
+        items.map(i => {
+          const lab = '<div class="card"><b>' + mm(i.start || 0) + ' hs</b> · ' + esc(i.pro || '') + '</div>';
+          if (i.st === 'llego') return lab + '<div class="sub">Ya avisamos que estás acá. Esperá a que te llamemos por la pantalla.</div>';
+          if (i.st === 'en-atencion') return lab + '<div class="sub">Ya te están atendiendo.</div>';
+          return lab + '<button class="big" data-arr="' + esc(i.k) + '">Confirmar que llegué</button>';
+        }).join('') + '<button class="big alt" data-x="home">No soy yo</button></div>';
+      arm(40);
+    }
+    async function arrive(k) {
+      let r; try { r = await rpc('ov_sala_arrive', { p_token: T, p_dni: dni, p_k: k }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en recepción.' }; }
+      if (!r.ok) { dni = ''; home(r.msg); arm(12); return; }
+      dni = ''; clearTimeout(idle);
+      app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>¡Listo!</h1><div class="sub">Avisamos que llegaste. Tomá asiento: te llamamos por la pantalla.</div><div class="bar"></div></div>';
+      idle = setTimeout(reset, 9000);
+    }
+    app.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.d != null) { if (dni.length < 9) dni += b.dataset.d; showBox(); }
+      else if (b.dataset.x === 'del') { dni = dni.slice(0, -1); showBox(); }
+      else if (b.dataset.x === 'go') go();
+      else if (b.dataset.x === 'home') reset();
+      else if (b.dataset.arr) arrive(b.dataset.arr);
+    };
+    document.addEventListener('keydown', e => {
+      if (!document.getElementById('dniBox')) return;
+      if (/^\d$/.test(e.key)) { if (dni.length < 9) dni += e.key; showBox(); }
+      else if (e.key === 'Backspace') { dni = dni.slice(0, -1); showBox(); }
+      else if (e.key === 'Enter') go();
+    });
+    home();
+  }
+
+  /* =================== TELEVISOR =================== */
+  function tv(info) {
+    let cfg = info.cfg || {}, lastSeq = -1, soundOk = false, adI = 0, offline = false, state = null;
+    app.innerHTML = '<div class="screen tv"><div class="tvh"><div class="t" id="ttl">Odonto<b>Voz</b></div><div class="clk" id="clk"></div></div>' +
+      '<div class="main"><div class="panel"><h2>Llamando</h2><div class="call" id="call"><div class="none">Esperá a que te llamemos</div></div><div class="prev" id="prev"></div></div>' +
+      '<div class="panel"><h2>En sala de espera</h2><ul class="wl" id="wl"></ul></div></div><div class="ads" id="ads"></div>' +
+      '<button class="snd" id="snd">🔈 Tocá para activar el sonido</button><div class="off hide" id="off">Sin conexión…</div></div>';
+    const $ = id => document.getElementById(id);
+    const unlock = () => { if (soundOk) return; soundOk = true; const b = $('snd'); if (b) b.remove(); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) { /* nada */ } };
+    document.addEventListener('click', unlock); document.addEventListener('keydown', unlock); document.addEventListener('touchstart', unlock);
+    function beep() { try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 784; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.35, c.currentTime + .04); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .9); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 1); setTimeout(() => { try { c.close(); } catch (e) { /* nada */ } }, 1500); } catch (e) { /* nada */ } }
+    function say(text) {
+      if (!soundOk) return; const ss = window.speechSynthesis; if (!ss || !text) return;
+      try { const u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; u.rate = .95; const es = (ss.getVoices() || []).filter(v => /^es/i.test(v.lang)); const p = es.filter(v => /AR|419|US|MX/i.test(v.lang))[0] || es[0]; if (p) u.voice = p; ss.speak(u); } catch (e) { /* nada */ }
+    }
+    const nm = c => ((c.first || '') + ' ' + (c.ini || '')).trim();
+    function announce(c) {
+      beep(); window.__lastCall = nm(c) + ' → ' + (c.room || '');
+      if (cfg.v !== false) { const t = nm(c) + ', pasá al ' + (c.room || 'consultorio') + '.'; setTimeout(() => say(t), 1100); setTimeout(() => say(t), 6500); }
+    }
+    function draw(st) {
+      const calls = st.calls || [], wait = st.wait || [], el = $('call');
+      if (calls.length) {
+        const c = calls[0]; el.innerHTML = '<div class="who">' + esc(nm(c)) + '</div><div class="to">→ ' + esc(c.room || 'Consultorio') + '</div>';
+        el.classList.toggle('flash', Date.now() - c.at < 20000);
+      } else { el.innerHTML = '<div class="none">Esperá a que te llamemos</div>'; el.classList.remove('flash'); }
+      $('prev').innerHTML = calls.slice(1, 4).map(c => '<div>' + esc(nm(c)) + ' → ' + esc(c.room || '') + '</div>').join('');
+      const max = 9;
+      $('wl').innerHTML = wait.slice(0, max).map(w => '<li><span>' + esc(nm(w)) + '</span><small>' + (w.arr ? esc(w.arr) + ' hs' : '') + '</small></li>').join('') + (wait.length > max ? '<li class="more">y ' + (wait.length - max) + ' más…</li>' : '');
+      if (!wait.length) $('wl').innerHTML = '<li class="more">No hay nadie esperando.</li>';
+    }
+    async function poll() {
+      try {
+        const st = await rpc('ov_sala_tv', { p_token: T });
+        if (!st.ok) { msg(st.msg || 'Este televisor no está habilitado.'); return; }
+        if (offline) { offline = false; $('off').classList.add('hide'); }
+        cfg = st.cfg || cfg; const t = $('ttl'); if (t) t.innerHTML = cfg.t ? esc(cfg.t) : 'Odonto<b>Voz</b>';
+        if (lastSeq >= 0 && st.seq > lastSeq && st.calls && st.calls.length) announce(st.calls[0]);
+        else if (lastSeq < 0 && st.calls && st.calls.length && Date.now() - st.calls[0].at < 15000) announce(st.calls[0]);
+        lastSeq = st.seq || 0; state = st; draw(st);
+      } catch (e) { if (!offline) { offline = true; $('off').classList.remove('hide'); } }
+      setTimeout(poll, 3000);
+    }
+    function tick() { const d = new Date(); const c = $('clk'); if (c) c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); const a = (cfg.ads || []); const ad = $('ads'); if (ad) ad.textContent = a.length ? a[adI++ % a.length] : ''; }
+    setInterval(tick, 8000); tick(); setInterval(() => { const c = $('clk'); if (c) { const d = new Date(); c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }, 20000);
+    window.__salaState = () => state;
+    poll();
+  }
+
+  if (!T) { msg('Falta el código del equipo. Abrí el link que te dio el consultorio desde OdontoVoz › SalaVoz.'); return; }
+  rpc('ov_sala_dev_info', { p_token: T }).then(info => {
+    if (!info || !info.ok) { msg((info && info.msg) || 'Este equipo no está habilitado.'); return; }
+    document.title = (info.cfg && info.cfg.t ? info.cfg.t + ' · ' : '') + 'SalaVoz';
+    if (info.kind === 'tv') tv(info); else totem(info);
+  }).catch(() => msg('No hay conexión. Revisá internet y recargá la página.'));
+})();
+</script>
+</body>
+</html>

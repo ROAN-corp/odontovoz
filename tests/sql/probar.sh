@@ -94,4 +94,39 @@ P -c "set test.uid = '$A2'; select public.ov_admin_announce('Intento de alguien 
 [ "$(Q "count(*) from public.ov_announce")" = "1" ]; ok $? "quien no es administrador no puede publicar anuncios"
 P -c "set test.uid = '$U'; select public.ov_admin_announce_stop((select id from public.ov_announce limit 1))" >/dev/null 2>&1
 [ "$(Q "jsonb_array_length(public.ov_announce_get())")" = "0" ]; ok $? "retirar el anuncio lo saca de la app"
+# SalaVoz: tótem, televisor y «pasar paciente» (sala.sql)
+P -c "update public.ov_accounts set sala = false where owner = '$U'" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$U'; select public.ov_sala_sync('[]'::jsonb)->>'off'" | tail -1)" = "true" ]; ok $? "sin habilitar, SalaVoz no anda"
+P -c "set test.uid = '$U'; select public.ov_admin_sala('$U', true)" >/dev/null 2>&1
+[ "$(Q "sala from public.ov_accounts where owner = '$U'")" = "t" ]; ok $? "un administrador habilita SalaVoz"
+P -c "set test.uid = '$A2'; select public.ov_admin_sala('$A2', true)" >/dev/null 2>&1
+[ "$(Q "sala from public.ov_accounts where owner = '$A2'")" = "f" ]; ok $? "quien no es administrador no puede habilitarlo"
+TT="$(P -At -c "set test.uid = '$U'; select public.ov_sala_dev_new('totem', 'Entrada')" | tail -1)"; TV="$(P -At -c "set test.uid = '$U'; select public.ov_sala_dev_new('tv', 'Sala')" | tail -1)"
+[ "${#TT}" -ge 30 ] && [ "${#TV}" -ge 30 ]; ok $? "el dueño crea un tótem y un televisor con su código"
+P -c "set test.uid = '$U'; select public.ov_sala_sync('[{\"k\":\"a1\",\"dni\":\"30111222\",\"first\":\"María\",\"ini\":\"P.\",\"start\":930,\"pro\":\"Dra. Pérez\",\"st\":\"pendiente\"},{\"k\":\"a2\",\"dni\":\"28999888\",\"first\":\"Juan\",\"ini\":\"G.\",\"start\":960,\"pro\":\"Dr. Ruiz\",\"st\":\"confirmado\"}]'::jsonb, '{\"title\":\"Consultorio\"}'::jsonb)" >/dev/null 2>&1
+[ "$(Q "jsonb_array_length(public.ov_sala_find('$TT', '30.111.222')->'items')")" = "1" ]; ok $? "el tótem encuentra solo los turnos de ese DNI"
+[ "$(Q "(public.ov_sala_find('$TT', '30111222')->'items'->0->>'first')")" = "María" ]; ok $? "el tótem muestra el nombre de pila"
+[ "$(Q "(public.ov_sala_find('$TV', '30111222')->>'ok')")" = "false" ]; ok $? "un televisor no puede usarse como tótem"
+[ "$(Q "(public.ov_sala_find('codigo-falso', '30111222')->>'ok')")" = "false" ]; ok $? "sin el código del equipo no se busca nada"
+[ "$(Q "(public.ov_sala_arrive('$TT', '30111222', 'a2')->>'ok')")" = "false" ]; ok $? "no se puede marcar la llegada de otro turno con un DNI ajeno"
+[ "$(Q "(public.ov_sala_arrive('$TT', '30111222', 'a1')->>'ok')")" = "true" ]; ok $? "el paciente marca que llegó"
+[ "$(Q "jsonb_array_length(public.ov_sala_tv('$TV')->'wait')")" = "1" ]; ok $? "el televisor muestra al paciente en la sala de espera"
+[ "$(Q "(public.ov_sala_tv('$TV')->'wait'->0->>'first')")" = "María" ]; ok $? "el televisor muestra el nombre de pila"
+[ "$(Q "(public.ov_sala_tv('$TV')->'wait'->0)::text like '%30111222%'")" = "f" ]; ok $? "el televisor no muestra el DNI"
+[ "$(Q "(public.ov_sala_tv('$TT')->>'ok')")" = "false" ]; ok $? "un tótem no puede usarse como televisor"
+R="$(P -At -c "set test.uid = '$U'; select public.ov_sala_sync('[{\"k\":\"a1\",\"dni\":\"30111222\",\"first\":\"María\",\"ini\":\"P.\",\"start\":930,\"pro\":\"Dra. Pérez\",\"st\":\"pendiente\"},{\"k\":\"a2\",\"dni\":\"28999888\",\"first\":\"Juan\",\"ini\":\"G.\",\"start\":960,\"pro\":\"Dr. Ruiz\",\"st\":\"confirmado\"}]'::jsonb)" | tail -1)"
+echo "$R" | grep -q '"k": "a1"'; ok $? "la app recibe la llegada del tótem para ponerla en la agenda"
+[ "$(Q "st from public.ov_sala_item where owner = '$U' and k = 'a1'")" = "llego" ]; ok $? "una sincronización con datos viejos no borra la llegada"
+R="$(P -At -c "set test.uid = '$U'; select public.ov_sala_sync('[{\"k\":\"a1\",\"dni\":\"30111222\",\"first\":\"María\",\"ini\":\"P.\",\"start\":930,\"pro\":\"Dra. Pérez\",\"st\":\"llego\",\"arr\":\"15:27\"}]'::jsonb)" | tail -1)"
+echo "$R" | grep -q '"arrived": \[\]'; ok $? "la llegada se entrega una sola vez"
+[ "$(Q "count(*) from public.ov_sala_item where owner = '$U'")" = "1" ]; ok $? "lo que ya no está en la agenda de hoy se borra"
+P -c "set test.uid = '$U'; select public.ov_sala_call('a1', 'Consultorio 6')" >/dev/null 2>&1
+[ "$(Q "(public.ov_sala_tv('$TV')->'calls'->0->>'room')")" = "Consultorio 6" ]; ok $? "«Pasar paciente» llama al paciente al consultorio en el televisor"
+[ "$(Q "jsonb_array_length(public.ov_sala_tv('$TV')->'wait')")" = "0" ]; ok $? "el paciente llamado sale de la lista de espera"
+for i in $(seq 1 26); do Q "public.ov_sala_find('$TT', '1999000$i')" >/dev/null 2>&1; done
+[ "$(Q "(public.ov_sala_find('$TT', '19990001')->>'ok')")" = "false" ]; ok $? "tope de seguridad: demasiadas búsquedas sin resultado frenan el tótem"
+P -c "set test.uid = '$U'; select public.ov_sala_dev_del('$TV')" >/dev/null 2>&1
+[ "$(Q "(public.ov_sala_tv('$TV')->>'ok')")" = "false" ]; ok $? "un equipo borrado deja de funcionar"
+P -c "set test.uid = '$U'; select public.ov_admin_sala('$U', false)" >/dev/null 2>&1
+[ "$(Q "(public.ov_sala_find('$TT', '30111222')->>'ok')")" = "false" ]; ok $? "al quitar el servicio, el tótem deja de funcionar"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

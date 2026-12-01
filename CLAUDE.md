@@ -1,6 +1,6 @@
 # OdontoVoz · nota de traspaso para Claude
 
-Leé esto antes de tocar nada. Versión actual: **1.67.1** (compilación 1.130.0), noviembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
+Leé esto antes de tocar nada. Versión actual: **1.68.0** (compilación 1.131.0), noviembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
 
 ## Quiénes y qué
 - Producto de **ROAN corp** (Rodrigo y su socio, odontólogos de la Patagonia). Contacto: somosroan@gmail.com. GitHub: organización **ROAN-corp**.
@@ -16,7 +16,7 @@ Leé esto antes de tocar nada. Versión actual: **1.67.1** (compilación 1.130.0
 
 ## Cómo está armado
 - La app es **un solo archivo**: `index.html` (`window.App`, alias `A`; estado `A.S`).
-- Los módulos nuevos van en `src/*.js` y se copian dentro de `index.html` con `node scripts/inline-src.js` (orden en ese script: ovcmd, app5 … app14, app15, app16, app17, app18, app19, app20, app21, app22, app23, app24, app25, app26, app27, app28, app29, app30, app31, app32, app33, app34, app35, app36, app37, app38, app39, app40, app41, app42, app43, app44, app45, app46, app47, app48, app49, app50, app51, app52, app53, app54, app55 … app155). **Editá siempre `src/` y después corré el script.** La primera línea de cada módulo empieza con `/* =====` y ninguna otra línea puede empezar así.
+- Los módulos nuevos van en `src/*.js` y se copian dentro de `index.html` con `node scripts/inline-src.js` (orden en ese script: ovcmd, app5 … app14, app15, app16, app17, app18, app19, app20, app21, app22, app23, app24, app25, app26, app27, app28, app29, app30, app31, app32, app33, app34, app35, app36, app37, app38, app39, app40, app41, app42, app43, app44, app45, app46, app47, app48, app49, app50, app51, app52, app53, app54, app55 … app156). **Editá siempre `src/` y después corré el script.** La primera línea de cada módulo empieza con `/* =====` y ninguna otra línea puede empezar así.
 - Acciones del HTML: `data-act` / `data-chg` / `data-in` / `data-sub` → `A.acts` / `A.chg` / `A.ins` / `A.subs`. Modales: `A.modalFns`, `A.modalShell`.
 - `A.refresh` se redefine en la sección «arranque»: los módulos **no** deben envolverlo; usen `A.afterRefresh`, `A.load` o funciones de render.
 - Voz: `src/ovcmd.js` (parser, `window.OVCmd`, testeado con `node tests/ovcmd.test.js`) + `A.cmd.exec(texto)` que devuelve `{ok, msg}`; los módulos lo envuelven (`const execPrev = A.cmd.exec; A.cmd.exec = …`). `src/app14.js` tiene el periodontograma y los comandos rioplatenses extra.
@@ -27,7 +27,7 @@ Leé esto antes de tocar nada. Versión actual: **1.67.1** (compilación 1.130.0
 
 ## Publicar una versión
 1. Subir la versión. **Desde el 16/11/2026 hay dos números:** el visible (`A.VERSION` en `src/app10.js`, `NAME` en `sw.js`, `package.json`, tag y nombre en `.github/workflows/apk.yml`; arrancó en 1.0) y la compilación interna que nunca baja (`A.VBUILD` en `src/app10.js` y `VERSION` de `sw.js`, `odontovoz-1.55.0` en la 1.0; subirla siempre). En Novedades (`app55`) cada versión nueva lleva `v` (visible) y `b` (compilación). Anotar los cambios en `LEEME.md`.
-2. Correr `node scripts/inline-src.js`, `node tests/ovcmd.test.js`, `node tests/ovcmd.charla.test.js` y **`node tests/ui/humo.js`**, `node tests/ui/xss.js` y `node tests/ui/dinero.js`, `node tests/ui/admin.js` (panel), `node tests/ui/turnero.js` (página de turnos), `node tests/ui/pdfs.js` (membrete en todos los PDF), `node tests/ui/entrar.js` (botón Ingresar de la web), `node tests/ui/whatsapp.js` (WhatsApp o Business), `node tests/ui/imagenes.js` (fotos y radiografías: peso, visor, borrar) (y antes de un lanzamiento grande `tests/ui/recorrido.js`, lento) (pantallas en celular y PC, botones sin acción, versiones, funciones principales; necesita `npm i --no-save playwright jspdf@2.5.1`; en GitHub corre solo: `.github/workflows/pruebas.yml`). Al sumar una función importante, sumale su prueba en `tests/ui/humo.js`.
+2. Correr `node scripts/inline-src.js`, `node tests/ovcmd.test.js`, `node tests/ovcmd.charla.test.js` y **`node tests/ui/humo.js`**, `node tests/ui/xss.js` y `node tests/ui/dinero.js`, `node tests/ui/admin.js` (panel), `node tests/ui/turnero.js` (página de turnos), `node tests/ui/pdfs.js` (membrete en todos los PDF), `node tests/ui/entrar.js` (botón Ingresar de la web), `node tests/ui/whatsapp.js` (WhatsApp o Business), `node tests/ui/imagenes.js` (fotos y radiografías: peso, visor, borrar), `node tests/ui/sala.js` (SalaVoz: tótem, televisor, pasar paciente, ficha) (y antes de un lanzamiento grande `tests/ui/recorrido.js`, lento) (pantallas en celular y PC, botones sin acción, versiones, funciones principales; necesita `npm i --no-save playwright jspdf@2.5.1`; en GitHub corre solo: `.github/workflows/pruebas.yml`). Al sumar una función importante, sumale su prueba en `tests/ui/humo.js`.
 3. Subir a `main`: el workflow `web.yml` publica la web y `apk.yml` compila y firma el APK (keystore en los secrets del repo; **nunca** subir el keystore).
 4. Verificar la web en vivo y que la última release sea la nueva.
 
@@ -47,6 +47,8 @@ Leé esto antes de tocar nada. Versión actual: **1.67.1** (compilación 1.130.0
 - Obras sociales: `app7` (editor y aranceles), `app67` (Federación de Río Negro, `sitio/aranceles/forn.json`), `app91`/`app92` (planes por obra social `o.pl`, plan del paciente `p.plan`, plan al cobrar).
 - Ventana de actualización: `app92` (`#updPop`). Novedades: `app55` (sumar arriba cada versión). Importes con centavos: `A.parseMoney`/`A.moneyIn` en `index.html`.
 - Permisos por puesto: `app66` (desde 1.34 «Recepción» se llama «Secretaría»: administra agenda/cobros/caja/cuentas; solo se le bloquea lo clínico y borrar pacientes; SQL `supabase/secretaria.sql`) (`A.isBoss`, `A.isCarga`); servidor `ov_keep_old` (recepción no modifica cargos guardados: las correcciones van como `ajuste`).
+
+- **SalaVoz** (1.68, servicio aparte que se cobra por contrato): lo habilitamos por cuenta desde el panel (`ov_accounts.sala`, `ov_admin_sala`). `src/app156.js`, `sitio/sala.html` (tótem y televisor con código de equipo), `supabase/sala.sql`. Detalle en `LEEME.md` 1.68.0.
 
 ## Ojo (errores que ya pasaron)
 - El `MF.pracOk` visible es el de `app74`. Las cadenas de envoltorios (`poGo`, `ppGo`, `pracParse`) se encadenan por orden de módulo.

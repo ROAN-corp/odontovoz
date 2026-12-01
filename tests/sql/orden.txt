@@ -33,4 +33,5 @@ turnero-cancelar
 turnero-mis-turnos
 avisos-admin
 contacto-anuncios
+sala
 salud
