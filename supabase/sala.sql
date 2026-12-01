@@ -137,7 +137,7 @@ begin
           arr = case when stn in ('pendiente', 'confirmado') then null else coalesce(nullif(left(x->>'arr', 5), ''), arr) end,
           arr_at = case when stn in ('pendiente', 'confirmado') then null when arr_at is null then now() else arr_at end,
           called = case when stn = 'en-atencion' then called else null end,
-          room = case when stn = 'en-atencion' then coalesce(nullif(left(x->>'room', 30), ''), room) else room end,
+          room = coalesce(nullif(left(x->>'room', 30), ''), room),
           upd = now()
          where owner = o and k = kk;
       end if;
@@ -223,7 +223,7 @@ begin
   select * into d from public.ov_sala_dev where token = coalesce(p_token, '') and kind = 'tv';
   if not found or not public.ov_sala_on(d.owner) then return jsonb_build_object('ok', false, 'msg', 'Este televisor no está habilitado.'); end if;
   update public.ov_sala_dev set seen_at = now() where token = d.token;
-  select coalesce(jsonb_agg(jsonb_build_object('first', i.first, 'ini', i.ini, 'pro', i.pro, 'start', i.start, 'arr', i.arr) order by i.arr_at nulls last, i.start), '[]'::jsonb) into W
+  select coalesce(jsonb_agg(jsonb_build_object('first', i.first, 'ini', i.ini, 'pro', i.pro, 'room', i.room, 'start', i.start, 'arr', i.arr) order by i.arr_at nulls last, i.start), '[]'::jsonb) into W
     from public.ov_sala_item i where i.owner = d.owner and i.st = 'llego';
   select coalesce(jsonb_agg(jsonb_build_object('first', i.first, 'ini', i.ini, 'room', i.room, 'pro', i.pro, 'at', (extract(epoch from i.called) * 1000)::bigint) order by i.called desc), '[]'::jsonb),
          coalesce(max((extract(epoch from i.called) * 1000)::bigint), 0) into C, seq

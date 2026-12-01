@@ -167,7 +167,7 @@ button { font: inherit; cursor: pointer; }
       } else { el.innerHTML = '<div class="none">Esperá a que te llamemos</div>'; el.classList.remove('flash'); }
       $('prev').innerHTML = calls.slice(1, 4).map(c => '<div>' + esc(nm(c)) + ' → ' + esc(c.room || '') + '</div>').join('');
       const max = 9;
-      $('wl').innerHTML = wait.slice(0, max).map(w => '<li><span>' + esc(nm(w)) + '</span><small>' + (w.arr ? esc(w.arr) + ' hs' : '') + '</small></li>').join('') + (wait.length > max ? '<li class="more">y ' + (wait.length - max) + ' más…</li>' : '');
+      $('wl').innerHTML = wait.slice(0, max).map(w => '<li><span>' + esc(nm(w)) + '</span><small>' + (w.room ? esc(w.room) + ' · ' : '') + (w.arr ? esc(w.arr) + ' hs' : '') + '</small></li>').join('') + (wait.length > max ? '<li class="more">y ' + (wait.length - max) + ' más…</li>' : '');
       if (!wait.length) $('wl').innerHTML = '<li class="more">No hay nadie esperando.</li>';
     }
     async function poll() {

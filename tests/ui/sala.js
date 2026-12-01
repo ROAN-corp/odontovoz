@@ -14,7 +14,7 @@ const srv = {
     if (fn === 'ov_sala_find') { const d = String(b.p_dni || '').replace(/\D/g, ''); return { ok: true, items: Object.keys(this.items).filter(k => this.items[k].dni === d).map(k => Object.assign({ k }, this.items[k])) }; }
     if (fn === 'ov_sala_arrive') { const i = this.items[b.p_k]; if (!i || i.dni !== String(b.p_dni)) return { ok: false, msg: 'No encontramos ese turno.' }; i.st = 'llego'; i.arr = '10:05'; this.seqArr = (this.seqArr || 0) + 1; i.order = this.seqArr; this.pending.push({ k: b.p_k, arr: '10:05' }); return { ok: true, arr: '10:05' }; }
     if (fn === 'ov_sala_tv') {
-      const wait = Object.keys(this.items).map(k => this.items[k]).filter(i => i.st === 'llego').sort((a, c) => a.order - c.order).map(i => ({ first: i.first, ini: i.ini, pro: i.pro, start: i.start, arr: i.arr }));
+      const wait = Object.keys(this.items).map(k => this.items[k]).filter(i => i.st === 'llego').sort((a, c) => a.order - c.order).map(i => ({ first: i.first, ini: i.ini, pro: i.pro, room: i.room || 'Consultorio 5', start: i.start, arr: i.arr }));
       const calls = Object.keys(this.items).map(k => this.items[k]).filter(i => i.st === 'en-atencion' && i.called).sort((a, c) => c.called - a.called).map(i => ({ first: i.first, ini: i.ini, room: i.room, pro: i.pro, at: i.called }));
       return { ok: true, wait, calls, seq: calls.length ? calls[0].at : 0, cfg: { t: 'Consultorio Aurora', v: true, ads: ['Cepillate después de comer'] } };
     }
@@ -54,7 +54,7 @@ const srv = {
   const tvp = await mkpage(1280, 720);
   await tvp.addInitScript(() => { window.__said = []; const real = window.speechSynthesis; window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, 'speechSynthesis', { value: { speak: u => window.__said.push(u.text), cancel() {}, getVoices: () => [] }, configurable: true }); void real; });
   await tvp.goto('file://' + path.join(ROOT, 'sitio', 'sala.html') + '?t=Vtok1'); await tvp.waitForTimeout(900); await tvp.click('#snd');
-  t = await txt(tvp); ok('televisor: muestra la sala de espera con nombre e inicial', /María P\./.test(t) && /10:05 hs/.test(t));
+  t = await txt(tvp); ok('televisor: muestra la sala de espera con nombre e inicial y el consultorio al que va', /María P\./.test(t) && /10:05 hs/.test(t) && /Consultorio 5/.test(t));
   ok('televisor: no muestra DNI ni profesional del paciente', !/30111222/.test(t));
   srv.items.t2.st = 'llego'; srv.items.t2.arr = '10:09'; srv.items.t2.order = 99; await tvp.waitForTimeout(3300);
   ok('televisor: los nombres con código raro no se ejecutan (se escribe como texto)', (await tvp.$$('#wl b')).length === 0 && /<b>Juan<\/b>/.test(await tvp.evaluate(() => document.querySelector('#wl').textContent)));
