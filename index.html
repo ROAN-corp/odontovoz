@@ -1285,6 +1285,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     var tokens = prepared ? prepared.split(' ') : [];
     var actions = [], issues = [];
     var lastTooth = opts.lastTooth || null;
+    /* continuidad: «caries oclusal del 24, del 25, del 26»: lo que sigue hereda la acción (y las caras) de la última dicha */
+    var sticky = opts.sticky || null;
     var seg = null;
 
     function fresh() { return { teeth: [], faces: [], cond: null, sano: false, clear: false, status: null, all: false, invalids: [], raw: [], unknown: [] }; }
@@ -1302,12 +1304,18 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       s.invalids.forEach(function (inv) {
         issues.push({ type: 'invalid-tooth', n: inv.n, suggestions: inv.suggestions, text: inv.text, spec: spec });
       });
+      var explicitTeeth = s.teeth.length > 0;
       if (!s.teeth.length && s.all) s.teeth = ALL.slice();
       if (!s.teeth.length && s.invalids.length) return;  // ya se avisó de la pieza inválida
       if (!s.teeth.length) {
         if (lastTooth) s.teeth = [lastTooth];
         else { issues.push({ type: 'no-tooth', text: spec.raw }); return; }
       }
+      if (!spec.cond && !spec.sano && !spec.clear && sticky && explicitTeeth) {
+        spec.cond = sticky.cond; spec.sano = sticky.sano; spec.clear = sticky.clear;
+        if (!spec.faces.length) spec.faces = sticky.faces.slice();
+        if (!spec.status) spec.status = sticky.status;
+      } else if (spec.cond || spec.sano || spec.clear) sticky = { cond: spec.cond, sano: spec.sano, clear: spec.clear, faces: spec.faces.slice(), status: spec.status };
       lastTooth = s.teeth[s.teeth.length - 1];
       var r = build(spec, s.teeth);
       if (r.action) actions.push(r.action); else issues.push(r.issue);
@@ -1381,7 +1389,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       seg.unknown.push(tok);
     }
     push();
-    return { actions: actions, issues: issues, prepared: prepared };
+    return { actions: actions, issues: issues, prepared: prepared, sticky: sticky };
   }
 
   var api = {
@@ -2807,7 +2815,9 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.odText = (text, src) => {
     text = String(text || '').trim(); if (!text) return;
     const od = S.od, last = od.sweep.on ? SWEEP[od.sweep.i] : od.lastTooth;
-    const res = P.parse(text, { lastTooth: last });
+    const st = od.sticky && od.sticky.pid === S.fichaPid && Date.now() - od.sticky.at < 40000 ? od.sticky.v : null;
+    const res = P.parse(text, { lastTooth: last, sticky: st });
+    od.sticky = res.sticky ? { v: res.sticky, at: Date.now(), pid: S.fichaPid } : null;
     return commit(res.actions, { phrase: text, src, issues: res.issues });
   };
   A.subs.sayForm = (form, e) => { const inp = $('#sayInput'), v = inp.value; inp.value = ''; setLive('Escrito: ' + v); A.odText(v, 'texto'); };
@@ -8221,10 +8231,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.72.0';
+  A.VERSION = '1.72.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.139.0';
+  A.VBUILD = '1.140.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18675,6 +18685,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.72.1', b: '1.140.0', d: '2026-12-03', items: [
+      { t: 'Odontograma por voz más fluido: dictá todo seguido. «Caries oclusal del 24, del 25, del 26» o «ausencia del 14, del 26, del 27…» marca todas las piezas con la misma acción (y las mismas caras); si hacés una pausa en el medio, también sigue con la anterior.' }
+    ] },
     { v: '1.72.0', b: '1.139.0', d: '2026-12-02', items: [
       { t: 'Menú › Presentaciones del mes: un botón grande por cada obra social con la que trabajaste en el mes. Ves las prácticas ya resumidas para cargarlas en su portal (Apigen, Frontini, OdontoQ…), con un toque copiás DNI, afiliado o código; las fichas de la Federación quedan «Próximamente» (con el link a la página de la Federación). Marcás Cargado / Presentado / Cobrado.' }
     ] },

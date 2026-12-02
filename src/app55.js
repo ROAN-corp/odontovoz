@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.72.1', b: '1.140.0', d: '2026-12-03', items: [
+      { t: 'Odontograma por voz más fluido: dictá todo seguido. «Caries oclusal del 24, del 25, del 26» o «ausencia del 14, del 26, del 27…» marca todas las piezas con la misma acción (y las mismas caras); si hacés una pausa en el medio, también sigue con la anterior.' }
+    ] },
     { v: '1.72.0', b: '1.139.0', d: '2026-12-02', items: [
       { t: 'Menú › Presentaciones del mes: un botón grande por cada obra social con la que trabajaste en el mes. Ves las prácticas ya resumidas para cargarlas en su portal (Apigen, Frontini, OdontoQ…), con un toque copiás DNI, afiliado o código; las fichas de la Federación quedan «Próximamente» (con el link a la página de la Federación). Marcás Cargado / Presentado / Cobrado.' }
     ] },
