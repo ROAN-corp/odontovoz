@@ -68,9 +68,10 @@
     } catch (e) { /* nada */ }
   };
   const mm = A.mm;
+  /* el aviso por voz al profesional: corto: quién está y cuántos esperan */
   const arrivalText = a => {
-    const p = A.PAT(a.pid), n = p ? p.name : 'un paciente', w = A.salaWaiting().length, me = mineOnly(), pn = proOf(a).name;
-    return 'Llegó ' + n + '. Turno de las ' + mm(a.start) + (a.arr ? ', llegó a las ' + a.arr : '') + (!me && pn ? ', con ' + pn : '') + '. Está en la sala de espera.' + (w > 1 ? ' Hay ' + w + ' pacientes esperando.' : '');
+    const p = A.PAT(a.pid), n = p ? p.name : 'Un paciente', w = Math.max(1, A.salaWaiting().length);
+    return 'El paciente ' + n + ' está en la sala de espera. ' + (w === 1 ? 'Hay 1 paciente esperando.' : 'Hay ' + w + ' pacientes esperando.');
   };
 
   /* mira la agenda de hoy: cuando alguien pasa a «Llegó» (por el tótem, por recepción o a mano) avisa a quien corresponde */

@@ -61,7 +61,11 @@ button { font: inherit; cursor: pointer; }
 .wl li small { font-size: .55em; color: var(--mint); font-weight: 600; white-space: nowrap; }
 .wl .more { color: var(--mint); font-size: clamp(14px, 2.4vmin, 28px); border: 0; }
 .ads { text-align: center; font-size: clamp(16px, 3vmin, 34px); color: var(--mint); min-height: 1.4em; }
-.snd { position: fixed; right: 14px; bottom: 14px; z-index: 5; border: 0; border-radius: 999px; padding: 10px 18px; background: var(--sun); color: var(--ink); font-weight: 800; }
+.tvb { display: flex; align-items: center; gap: 1.4vmin; }
+.vbtn { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1); color: #fff; border-radius: 999px; padding: .7vmin 1.8vmin; font-size: clamp(13px, 2vmin, 22px); font-weight: 700; }
+.vnote { position: fixed; left: 14px; right: 14px; bottom: 56px; text-align: center; background: rgba(0,0,0,.45); color: var(--mint); border-radius: 12px; padding: 8px 14px; font-size: clamp(13px, 2.2vmin, 22px); z-index: 4; }
+.snd { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 5; border: 0; border-radius: 999px; padding: 14px 26px; background: var(--sun); color: var(--ink); font-weight: 800; font-size: clamp(16px, 2.8vmin, 30px); animation: pulso 1.6s ease-in-out infinite; }
+@keyframes pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(246,196,83,.6); } 50% { box-shadow: 0 0 0 14px rgba(246,196,83,0); } }
 .off { position: fixed; left: 14px; bottom: 14px; z-index: 5; background: var(--red); color: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 700; }
 @media (max-width: 760px) { .main { grid-template-columns: 1fr; } }
 </style>
@@ -171,16 +175,30 @@ button { font: inherit; cursor: pointer; }
   /* =================== TELEVISOR =================== */
   function tv(info) {
     let cfg = info.cfg || {}, lastSeq = -1, soundOk = false, adI = 0, offline = false, state = null;
-    app.innerHTML = '<div class="screen tv"><div class="tvh"><div class="t" id="ttl">Odonto<b>Voz</b></div><div class="clk" id="clk"></div></div>' +
+    app.innerHTML = '<div class="screen tv"><div class="tvh"><div class="t" id="ttl">Odonto<b>Voz</b></div><div class="tvb"><button class="vbtn" id="vz" type="button"></button><button class="vbtn" id="vt" type="button">▶ Probar</button><div class="clk" id="clk"></div></div></div>' +
       '<div class="main"><div class="panel"><h2>Llamando</h2><div class="call" id="call"><div class="none">Esperá a que te llamemos</div></div><div class="prev" id="prev"></div></div>' +
       '<div class="panel"><h2>En sala de espera</h2><ul class="wl" id="wl"></ul></div></div><div class="ads" id="ads"></div>' +
-      '<button class="snd" id="snd">🔈 Tocá para activar el sonido</button><div class="off hide" id="off">Sin conexión…</div></div>';
+      '<button class="snd" id="snd">🔈 Tocá la pantalla o apretá OK para activar el sonido</button><div class="vnote hide" id="vnote"></div><div class="off hide" id="off">Sin conexión…</div></div>';
     const $ = id => document.getElementById(id);
-    const unlock = () => { if (soundOk) return; soundOk = true; const b = $('snd'); if (b) b.remove(); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) { /* nada */ } };
-    document.addEventListener('click', unlock); document.addEventListener('keydown', unlock); document.addEventListener('touchstart', unlock);
+    const VK = 'odontovoz.tvVoz';
+    const voiceOn = () => { try { return localStorage.getItem(VK) !== '0'; } catch (e) { return true; } };
+    const paintVz = () => { const b = $('vz'); if (b) b.textContent = voiceOn() ? '🗣 Voz: sí' : '🔇 Voz: no'; };
+    const esVoices = () => { try { return (window.speechSynthesis.getVoices() || []).filter(v => /^es/i.test(v.lang)); } catch (e) { return []; } };
+    const unlock = () => {
+      if (soundOk) return; soundOk = true; const b = $('snd'); if (b) b.remove();
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) { /* nada */ }
+      /* si el equipo no tiene voz en español, se avisa en pantalla (el timbre suena igual) */
+      setTimeout(() => { const n = $('vnote'); if (n && window.speechSynthesis && !esVoices().length) { n.textContent = 'Este equipo no tiene voz en español: suena el timbre, pero no dice el nombre.'; n.classList.remove('hide'); } }, 2500);
+    };
+    ['click', 'keydown', 'touchstart', 'pointerdown', 'mousedown'].forEach(ev => document.addEventListener(ev, unlock));
+    /* algunos equipos (mini PC en modo quiosco) dejan sonar sin tocar nada: se prueba solo */
+    try { const u0 = new SpeechSynthesisUtterance(' '); u0.volume = 0; u0.onstart = unlock; window.speechSynthesis.speak(u0); } catch (e) { /* nada */ }
+    paintVz();
+    $('vz').onclick = e => { e.stopPropagation(); try { localStorage.setItem(VK, voiceOn() ? '0' : '1'); } catch (x) { /* nada */ } paintVz(); };
+    $('vt').onclick = e => { e.stopPropagation(); unlock(); beep(); setTimeout(() => say('Prueba de voz. María P., pasá al Consultorio 1.', true), 900); };
     function beep() { try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 784; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.35, c.currentTime + .04); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .9); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 1); setTimeout(() => { try { c.close(); } catch (e) { /* nada */ } }, 1500); } catch (e) { /* nada */ } }
-    function say(text) {
-      if (!soundOk) return; const ss = window.speechSynthesis; if (!ss || !text) return;
+    function say(text, force) {
+      if (!soundOk || (!force && !voiceOn())) return; const ss = window.speechSynthesis; if (!ss || !text) return;
       try { const u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; u.rate = .95; const es = (ss.getVoices() || []).filter(v => /^es/i.test(v.lang)); const p = es.filter(v => /AR|419|US|MX/i.test(v.lang))[0] || es[0]; if (p) u.voice = p; ss.speak(u); } catch (e) { /* nada */ }
     }
     const nm = c => ((c.first || '') + ' ' + (c.ini || '')).trim();

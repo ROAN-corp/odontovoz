@@ -8220,10 +8220,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.70.2';
+  A.VERSION = '1.70.3';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.135.0';
+  A.VBUILD = '1.136.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18672,6 +18672,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.70.3', b: '1.136.0', d: '2026-12-02', items: [
+      { t: 'SalaVoz: el aviso por voz al odontólogo es más corto («El paciente X está en la sala de espera. Hay 2 pacientes esperando»). El televisor tiene un botón para apagar la voz y otro para probarla.' }
+    ] },
     { v: '1.70.2', b: '1.135.0', d: '2026-12-02', items: [
       { t: 'Centros: si un paciente decide seguir con vos fuera del centro, lo marcás «ya no es paciente del centro» y te llevás su historia completa. También podés compartir un paciente tuyo con el centro.' }
     ] },
@@ -31939,9 +31942,10 @@ const OVMenu = (function () {
     } catch (e) { /* nada */ }
   };
   const mm = A.mm;
+  /* el aviso por voz al profesional: corto: quién está y cuántos esperan */
   const arrivalText = a => {
-    const p = A.PAT(a.pid), n = p ? p.name : 'un paciente', w = A.salaWaiting().length, me = mineOnly(), pn = proOf(a).name;
-    return 'Llegó ' + n + '. Turno de las ' + mm(a.start) + (a.arr ? ', llegó a las ' + a.arr : '') + (!me && pn ? ', con ' + pn : '') + '. Está en la sala de espera.' + (w > 1 ? ' Hay ' + w + ' pacientes esperando.' : '');
+    const p = A.PAT(a.pid), n = p ? p.name : 'Un paciente', w = Math.max(1, A.salaWaiting().length);
+    return 'El paciente ' + n + ' está en la sala de espera. ' + (w === 1 ? 'Hay 1 paciente esperando.' : 'Hay ' + w + ' pacientes esperando.');
   };
 
   /* mira la agenda de hoy: cuando alguien pasa a «Llegó» (por el tótem, por recepción o a mano) avisa a quien corresponde */

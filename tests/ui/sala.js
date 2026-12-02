@@ -69,6 +69,12 @@ const srv = {
   await shot(tvp, 'tv');
   t = await txt(tvp); ok('televisor: «Pasar paciente» lo llama al consultorio en pantalla grande', /María P\./.test(t) && /→ Consultorio 6/.test(t));
   const said = await tvp.evaluate(() => window.__said); ok('televisor: dice en voz alta a quién llama y a dónde', said.some(s => /María P\., pasá al Consultorio 6/.test(s)), JSON.stringify(said));
+  const v0 = (await tvp.evaluate(() => window.__said)).length;
+  await tvp.click('#vz'); await tvp.waitForTimeout(200); ok('televisor: se puede apagar la voz con un botón', /Voz: no/.test(await txt(tvp)));
+  srv.items.t2.st = 'en-atencion'; srv.items.t2.called = Date.now() + 5; srv.items.t2.room = 'Consultorio 3'; await tvp.waitForTimeout(3600);
+  ok('televisor: con la voz apagada llama en pantalla pero no habla', /Consultorio 3/.test(await txt(tvp)) && (await tvp.evaluate(() => window.__said)).length === v0);
+  await tvp.click('#vz'); await tvp.click('#vt'); await tvp.waitForTimeout(1500);
+  ok('televisor: «Probar» dice una frase de prueba aunque la voz esté apagada', (await tvp.evaluate(() => window.__said)).some(x => /Prueba de voz/.test(x)));
   ok('televisor: ya no la muestra como esperando', !/María P\. 10:05/.test(await tvp.evaluate(() => document.querySelector('#wl').innerText.replace(/\s+/g, ' '))));
   ok('televisor: muestra los mensajes del consultorio', /Cepillate después de comer/.test(await txt(tvp)));
   await tvp.close();
@@ -93,7 +99,7 @@ const srv = {
   const r1 = await pg.evaluate(async () => { const A = window.App; await A.salaSync(true); A.salaWatch(); await new Promise(r => setTimeout(r, 900)); const a = A.apptById('t1'); return { st: a.status, arr: a.arr, said: window.__said.slice(), pill: (document.getElementById('salaPill') || {}).textContent || '', last: A.salaLastSay }; });
   ok('app: la aceptación de los términos queda en la ficha del paciente con su versión', await pg.evaluate(() => { const A = window.App, p = A.PATS[1]; const pd = A.pd(p.id); return !!(pd.salaOk && pd.salaOk.v === '1' && pd.salaOk.at); }));
   ok('app: la llegada del tótem pasa el turno a «Llegó» con su hora', r1.st === 'llego' && r1.arr === '10:05', JSON.stringify(r1));
-  ok('app: avisa por voz quién llegó, a qué hora era el turno y que está en sala de espera', r1.said.some(s => /Llegó María Pérez/.test(s) && /15:30/.test(s) && /10:05/.test(s) && /sala de espera/.test(s)), JSON.stringify(r1.said));
+  ok('app: avisa por voz, corto: quién está en la sala de espera y cuántos esperan', r1.said.some(s => /^El paciente María Pérez está en la sala de espera\. Hay 1 paciente esperando\.$/.test(s)), JSON.stringify(r1.said));
   ok('app: aparece el aviso flotante «en la sala de espera»', /1 en la sala de espera/.test(r1.pill), r1.pill);
   const r2 = await pg.evaluate(async () => { const A = window.App; A.CFG.sala = { rooms: {} }; A.CFG.sala.rooms[A.PROS[0].id] = 'Consultorio 6'; const r = await A.salaNext(); return { r, st: A.apptById('t1').status }; });
   ok('app: «Pasar al siguiente» llama al televisor con el consultorio del profesional', srv.calls.length === 1 && srv.calls[0][0] === 't1' && srv.calls[0][1] === 'Consultorio 6' && r2.st === 'en-atencion' && r2.r.ok, JSON.stringify([srv.calls, r2]));
