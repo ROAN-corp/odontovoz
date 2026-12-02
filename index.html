@@ -31955,7 +31955,8 @@ const OVMenu = (function () {
   };
 
   /* ---------- voz: avisa al profesional ---------- */
-  const voiceOn = () => ls.get('odontovoz.salaVoz', '1') !== '0';
+  /* la voz es por equipo: por defecto suena para el odontólogo y el dueño; en el equipo de la secretaría (o asistente) empieza apagada y se prende a mano */
+  const voiceOn = () => { const v = ls.get('odontovoz.salaVoz', ''); return v ? v !== '0' : !(A.isCarga && A.isCarga()); };
   function beep() {
     try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.25, c.currentTime + .03); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .55); setTimeout(() => { try { c.close(); } catch (e) { /* nada */ } }, 900); } catch (e) { /* nada */ }
   }
@@ -32144,7 +32145,7 @@ const OVMenu = (function () {
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="tvVoice"' + (c.tvVoice !== false ? ' checked' : '') + '> El televisor dice en voz alta a quién llama</label>' +
       (A.centroOn && A.centroOn() ? '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="hcShared"' + (c.hcShared ? ' checked' : '') + '> Centro con historia clínica compartida: el tótem también pide el consentimiento para compartirla entre los odontólogos</label>' : '') +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="autoPrint"' + (c.autoPrint ? ' checked' : '') + '> Imprimir la ficha de atención apenas el paciente marca que llegó (en este equipo)</label>' +
-      '<label class="chk"><input type="checkbox" id="slVoz" data-chg="salaVoz"' + (voiceOn() ? ' checked' : '') + '> Avisarme por voz cuando llega un paciente (en este equipo)</label>' +
+      '<label class="chk"><input type="checkbox" id="slVoz" data-chg="salaVoz"' + (voiceOn() ? ' checked' : '') + '> Avisar por voz cuando llega un paciente (solo en este equipo; en el de la secretaría conviene dejarlo apagado)</label>' +
       '<div class="field"><label for="slAds">Mensajes para el televisor (uno por línea, rotan abajo)</label><textarea id="slAds" rows="3" data-chg="salaCfg" data-k="ads" placeholder="Ej.: Cepillate después de cada comida&#10;Consultá por blanqueamiento">' + esc(c.ads || '') + '</textarea></div></div>';
   }
   MF.sala = () => {
