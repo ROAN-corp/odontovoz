@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.70.2', b: '1.135.0', d: '2026-12-02', items: [
+      { t: 'Centros: si un paciente decide seguir con vos fuera del centro, lo marcás «ya no es paciente del centro» y te llevás su historia completa. También podés compartir un paciente tuyo con el centro.' }
+    ] },
     { v: '1.70.1', b: '1.134.0', d: '2026-12-02', items: [
       { t: 'Centros: los pacientes del centro aparecen en el buscador de siempre y en «Turno nuevo»; con un toque quedan en tu consultorio.' }
     ] },

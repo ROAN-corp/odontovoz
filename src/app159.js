@@ -97,12 +97,18 @@
     if (!r.cons) h += '<div class="ctr-warn">El paciente todavía no aceptó compartir su historia clínica con los otros odontólogos del centro: por ahora ves solo lo que cargaste vos. <button class="btn small" data-act="ctrCons" data-pid="' + esc(pid) + '">El paciente aceptó</button></div>';
     h += others.length ? '<ul class="ctr-ul">' + others.map(e => '<li' + (e.kind === 'anulacion' ? ' class="ctr-an"' : '') + '><div class="meta"><span>' + esc(dmy(e.date)) + '</span><span>' + esc(e.name || 'Odontólogo') + (e.mat ? ' · ' + esc(e.mat) : '') + (e.room ? ' · Cons. ' + esc(e.room) : '') + '</span></div><div class="ev-txt">' + esc(e.text) + '</div></li>').join('') + '</ul>'
       : '<p class="small-note">' + (r.cons ? 'Ningún otro odontólogo cargó asientos de este paciente.' : '') + '</p>';
-    h += '<p class="small-note">Solo lectura. Los asientos no se modifican ni se borran: las correcciones se agregan. Cada consulta de esta historia queda registrada.' + (isCenter ? ' <button class="btn small" data-act="ctrLog" data-pid="' + esc(pid) + '">¿Quién la consultó?</button>' : '') + '</p><div id="ctrLogBox"></div></details>';
+    h += '<p class="small-note">Solo lectura. Los asientos no se modifican ni se borran: las correcciones se agregan. Cada consulta de esta historia queda registrada.' + (isCenter ? ' <button class="btn small" data-act="ctrLog" data-pid="' + esc(pid) + '">¿Quién la consultó?</button>' : '') + '</p><div class="row-btns"><button class="btn small" data-act="ctrDetach" data-pid="' + esc(pid) + '">Ya no es paciente del centro (me lo llevo)</button></div><div id="ctrLogBox"></div></details>';
     return h;
   }
   async function paintCard() {
     const pid = S.fichaPid, view = $('#view-ficha'); if (!pid || !view || view.hidden || !active()) return;
     const p = A.PAT(pid), dni = p && digits(p.dni); if (!dni || dni.length < 6) return;
+    const pd0 = A.S.pd && A.S.pd[pid];
+    if (!pd0 || !pd0.ctr) {                                   /* paciente solo mío: no se consulta ni se publica nada */
+      const old = $('#ctrHc'); if (old) old.remove(); const w = document.createElement('section'); w.id = 'ctrHc'; w.className = 'card ctr-hc-card';
+      w.innerHTML = '<details class="ctr-hc"><summary><b>Centro odontológico</b> <span class="ctr-pill">paciente solo tuyo</span></summary><p class="small-note">' + (pd0 && pd0.ctrOut ? 'Dejó de ser paciente del centro el ' + esc(dmy(String(pd0.ctrOut.at).slice(0, 10))) + '. Lo que hagas ahora queda solo en tu cuenta.' : 'Esta ficha no está compartida con el centro: lo que cargues queda solo en tu cuenta.') + '</p><div class="row-btns"><button class="btn small" data-act="ctrShare" data-pid="' + esc(pid) + '">Compartir con el centro</button></div></details>';
+      view.insertAdjacentElement('afterbegin', w); return;
+    }
     let c = cache[pid]; const fresh = c && Date.now() - c.at < 60000;
     const put = () => { const old = $('#ctrHc'); if (old) old.remove(); const w = document.createElement('section'); w.id = 'ctrHc'; w.className = 'card ctr-hc-card'; w.innerHTML = cardHTML(pid, cache[pid].data); view.insertAdjacentElement('afterbegin', w); };
     if (fresh) { if (!$('#ctrHc')) put(); return; }
@@ -114,6 +120,38 @@
     if (!window.confirm('¿Confirmás que el paciente aceptó que los odontólogos del centro vean su historia clínica?')) return;
     try { await api('ov_cpat_consent', { p_dni: digits(p.dni), p_v: 'decl' }); const pd = A.pd(pid); pd.ctrCons = { at: new Date().toISOString() }; pd.ctr = 1; A.touchPd(pid); delete cache[pid]; A.toast('Quedó registrado el consentimiento.'); paintCard(); } catch (e) { A.toast('No se pudo registrar. Revisá la conexión.'); }
   };
+  /* el paciente decide seguir con el odontólogo fuera del centro: se queda con su historia completa (copia de lo del centro hasta hoy); el centro conserva lo ya publicado */
+  A.acts.ctrDetach = async el => {
+    const pid = el.getAttribute('data-pid'), p = A.PAT(pid); if (!p) return;
+    if (!window.confirm('¿El paciente decidió seguir atendiéndose con vos fuera del centro?\n\nSe copia a tu ficha lo que hicieron los otros odontólogos hasta hoy (si el paciente aceptó compartirlo) y dejás de publicar lo nuevo. El centro conserva lo que ya estaba publicado.')) return;
+    let r; try { r = await api('ov_chc_list', { p_dni: digits(p.dni) }); } catch (e) { r = null; }
+    if (!r || !r.ok) { A.toast('No se pudo traer la historia del centro. Revisá la conexión y probá de nuevo.'); return; }
+    const pd = A.pd(pid); pd.notes = pd.notes || []; let n = 0;
+    const others = (r.entries || []).filter(e => !e.mine);
+    others.filter(e => e.kind !== 'anulacion').forEach(e => {
+      const id = 'ctr-' + e.id; if (pd.notes.some(x => x.id === id)) return;
+      pd.notes.push({ id, date: String(e.date).slice(0, 10), text: e.text, who: e.name || 'Otro odontólogo', ext: { name: e.name || '', mat: e.mat || '', room: e.room || '', from: 'centro', at: e.at }, ctrPub: 1, ctrVoid: 1 }); n++;
+    });
+    others.filter(e => e.kind === 'anulacion' && e.ref).forEach(e => { const x = pd.notes.filter(q => q.id === 'ctr-' + e.ref)[0]; if (x && !x.void) x.void = { date: String(e.date).slice(0, 10), why: String(e.text).replace(/^Anulada: /, ''), who: e.name || '' }; });
+    pd.ctr = 0; pd.ctrOut = { at: new Date().toISOString(), copied: n }; A.touchPd(pid); delete cache[pid];
+    A.toast('Listo: el paciente es solo tuyo. Copié ' + n + ' asiento' + (n === 1 ? '' : 's') + ' del centro a su historia.'); A.refresh();
+  };
+  A.acts.ctrShare = el => {
+    const pid = el.getAttribute('data-pid'), p = A.PAT(pid); if (!p || digits(p.dni).length < 6) { A.toast('Para compartirlo necesita tener DNI cargado.'); return; }
+    if (!window.confirm('¿Compartir este paciente con el centro? Los otros odontólogos van a poder buscarlo, y vos vas a ver lo que ellos hayan hecho (si el paciente lo aceptó).')) return;
+    const pd = A.pd(pid), con = window.confirm('¿Publicar también las notas que ya tenías de este paciente?\n\nAceptar: se publican todas.\nCancelar: solo se comparte lo que cargues desde ahora.');
+    if (!con) (pd.notes || []).forEach(x => { if (!x.ctrPub) { x.ctrPub = 2; x.ctrVoid = 2; } });     /* 2 = no se publica */
+    pd.ctr = 1; delete pd.ctrOut; A.touchPd(pid); delete cache[pid]; A.ctrPublish(true); A.toast('Paciente compartido con el centro.'); A.refresh();
+  };
+  /* en la lista de evolución: las notas copiadas del centro se distinguen */
+  function chips() {
+    const pid = S.fichaPid, pd = pid && A.S.pd && A.S.pd[pid]; if (!pd || !pd.notes) return;
+    document.querySelectorAll('#view-ficha .ev-n').forEach(li => {
+      if (li.querySelector('.ctr-ext')) return; const b = li.querySelector('[data-id]'); const n = b && pd.notes.filter(x => x.id === b.getAttribute('data-id'))[0]; if (!n || !n.ext) return;
+      const meta = li.querySelector('.meta'); if (meta) meta.insertAdjacentHTML('beforeend', '<span class="ctr-ext" title="Copiada del centro odontológico">📋 del centro · ' + esc(n.ext.name || '') + (n.ext.mat ? ' · ' + esc(n.ext.mat) : '') + '</span>');
+    });
+  }
+  const chPrev = A.afterRefresh; A.afterRefresh = function () { const r = chPrev ? chPrev.apply(this, arguments) : undefined; setTimeout(chips, 100); return r; };
   A.acts.ctrLog = async el => {
     const p = A.PAT(el.getAttribute('data-pid')); if (!p) return; const box = $('#ctrLogBox'); if (!box) return;
     try { const L = (await api('ov_chc_access_log', { p_dni: digits(p.dni) })) || []; box.innerHTML = L.length ? '<ul class="ctr-ul">' + L.map(x => '<li><div class="meta"><span>' + esc(String(x.at).slice(0, 16).replace('T', ' ')) + '</span><span>' + esc(x.who || '') + '</span></div></li>').join('') + '</ul>' : '<p class="small-note">Todavía nadie la consultó.</p>'; } catch (e) { box.textContent = 'No se pudo traer el registro.'; }
@@ -122,6 +160,6 @@
   const css = document.createElement('style'); css.id = 'ovApp159';
   css.textContent = '.ctr-hc-card{margin:0 0 12px}.ctr-hc summary{cursor:pointer;display:flex;gap:8px;align-items:center}.ctr-pill{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--ink-2)}' +
     '.ctr-warn{background:var(--surface-2);border-left:4px solid var(--warn);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}.ctr-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}' +
-    '.ctr-ul li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface-2)}.ctr-ul .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}.ctr-an{opacity:.65}.ctr-top{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.ctr-top-h{font-size:12px;font-weight:700;color:var(--accent);padding:2px 10px;text-transform:uppercase;letter-spacing:.04em}.ctr-top-b{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;padding:8px 10px;cursor:pointer;border-radius:8px}.ctr-top-b:hover{background:var(--surface-2)}.ctr-top-b span{font-size:12.5px;color:var(--ink-2)}';
+    '.ctr-ul li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface-2)}.ctr-ul .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}.ctr-an{opacity:.65}.ctr-ext{font-size:11.5px;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:6px;white-space:nowrap}.ctr-top{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.ctr-top-h{font-size:12px;font-weight:700;color:var(--accent);padding:2px 10px;text-transform:uppercase;letter-spacing:.04em}.ctr-top-b{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;padding:8px 10px;cursor:pointer;border-radius:8px}.ctr-top-b:hover{background:var(--surface-2)}.ctr-top-b span{font-size:12.5px;color:var(--ink-2)}';
   document.head.appendChild(css);
 })();

@@ -74,6 +74,17 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   ok('publica solo datos generales del paciente', srv.calls.some(c => /ov_cpat_put/.test(c) && /"dni":"30111222"/.test(c) && !/ledger|cobro|stock/.test(c)));
   const n0 = srv.calls.filter(c => /ov_chc_add/.test(c)).length; await pg.evaluate(() => window.App.ctrPublish()); await pg.waitForTimeout(200);
   ok('lo ya publicado no se vuelve a mandar', srv.calls.filter(c => /ov_chc_add/.test(c)).length === n0);
+  /* el paciente se va del centro conmigo: me quedo con la historia completa */
+  const r10 = await pg.evaluate(async () => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '30111222')[0]; window.confirm = () => true; A.S.fichaPid = p.id; await A.acts.ctrDetach({ getAttribute: () => p.id }); const pd = A.pd(p.id), cp = pd.notes.filter(n => n.id === 'ctr-e1')[0]; return { ctr: pd.ctr, out: !!pd.ctrOut, copiada: !!cp, autor: cp && cp.ext && cp.ext.name, texto: cp && cp.text, propia: pd.notes.some(n => n.id === 'mi-nota') }; });
+  ok('«Ya no es paciente del centro»: se lleva una copia de lo que hicieron los otros, con su autor', r10.copiada && r10.autor === 'Dr. Ruiz' && /Obturación pieza 36/.test(r10.texto) && r10.propia, JSON.stringify(r10));
+  ok('y deja de ser del centro (ya no se publica nada de él)', r10.ctr === 0 && r10.out);
+  const n1 = srv.calls.filter(c => /ov_chc_add|ov_cpat_put/.test(c)).length; await pg.evaluate(async () => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '30111222')[0]; A.pd(p.id).notes.push({ id: 'privada', date: A.add(A.today(), -2), text: 'Nota ya fuera del centro', pro: p.pro }); await A.ctrPublish(true); });
+  ok('lo que hace después queda solo en su cuenta (no se publica ni él ni sus notas)', !srv.calls.slice(n1 ? 0 : 0).slice(-6).some(c => /Nota ya fuera del centro/.test(c)) && !srv.calls.filter((c, i) => i > srv.calls.length - 8).some(c => /ov_(cpat_put|chc_add).*30111222/.test(c) && /fuera del centro/.test(c)));
+  await pg.evaluate(() => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '30111222')[0]; A.S.fichaPid = p.id; A.S.tab = 'ficha'; A.refresh(); }); await pg.waitForTimeout(700); s = await t();
+  ok('la ficha dice «paciente solo tuyo» y deja volver a compartirlo', /paciente solo tuyo/i.test(s) && !!(await pg.$('[data-act="ctrShare"]')));
+  ok('la nota copiada se distingue como «del centro»', /del centro · Dr\. Ruiz/.test(s));
+  const r11 = await pg.evaluate(() => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '30111222')[0]; let i = 0; window.confirm = () => (++i === 1); A.acts.ctrShare({ getAttribute: () => p.id }); const pd = A.pd(p.id); return { ctr: pd.ctr, priv: pd.notes.filter(n => n.id === 'privada')[0].ctrPub }; });
+  ok('al volver a compartirlo, puede elegir no publicar lo que hizo en privado', r11.ctr === 1 && r11.priv === 2, JSON.stringify(r11));
   await b.close();
   let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });
   if (errs.length) console.log('errores de JavaScript:', errs.slice(0, 5));
