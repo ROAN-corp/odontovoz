@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.72.4', b: '1.143.0', d: '2026-12-03', items: [
+      { t: 'Odontograma y periodontograma por voz: ya no repite en voz alta lo que marcaste (hablar frenaba el micrófono y se perdía lo que seguías diciendo). Lo ves escrito en pantalla.' }
+    ] },
     { v: '1.72.3', b: '1.142.0', d: '2026-12-03', items: [
       { t: 'Odontograma por voz: si decís «caries del 35, 36, 37» sin la cara, se pinta oclusal (incisal en los dientes de adelante) sin preguntarte; después la cambiás. Y «caries oclusal del 24, 25, 26 y mesial del 36» ahora marca bien cada grupo con su cara.' }
     ] },

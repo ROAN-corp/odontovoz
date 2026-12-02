@@ -6538,6 +6538,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   V.speak = (msg, force) => {
     if (!msg || (!V.tts && !force)) return;
     if (!force && (!V.on || V.mode === 'texto' || V.mode === 'once')) return;
+    /* en el odontograma y el periodontograma no repite lo marcado: hablar frena el micrófono y se pierde lo que sigue */
+    if (!force && S.tab === 'ficha' && (S.fichaTab === 'odon' || S.fichaTab === 'perio')) return;
     const text = String(msg).replace(/[«»]/g, '').replace(/\s·\s/g, '. ').replace(/\$\s?/g, '').slice(0, 260);
     let done = false;
     const resume = () => { if (done) return; done = true; V.speaking = false; if (V.on && !V.rec && V._boot) V._boot(); if (V.ui) V.ui(); };
@@ -8239,10 +8241,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.72.3';
+  A.VERSION = '1.72.4';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.142.0';
+  A.VBUILD = '1.143.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18693,6 +18695,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.72.4', b: '1.143.0', d: '2026-12-03', items: [
+      { t: 'Odontograma y periodontograma por voz: ya no repite en voz alta lo que marcaste (hablar frenaba el micrófono y se perdía lo que seguías diciendo). Lo ves escrito en pantalla.' }
+    ] },
     { v: '1.72.3', b: '1.142.0', d: '2026-12-03', items: [
       { t: 'Odontograma por voz: si decís «caries del 35, 36, 37» sin la cara, se pinta oclusal (incisal en los dientes de adelante) sin preguntarte; después la cambiás. Y «caries oclusal del 24, 25, 26 y mesial del 36» ahora marca bien cada grupo con su cara.' }
     ] },

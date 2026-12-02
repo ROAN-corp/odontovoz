@@ -167,6 +167,8 @@
   V.speak = (msg, force) => {
     if (!msg || (!V.tts && !force)) return;
     if (!force && (!V.on || V.mode === 'texto' || V.mode === 'once')) return;
+    /* en el odontograma y el periodontograma no repite lo marcado: hablar frena el micrófono y se pierde lo que sigue */
+    if (!force && S.tab === 'ficha' && (S.fichaTab === 'odon' || S.fichaTab === 'perio')) return;
     const text = String(msg).replace(/[«»]/g, '').replace(/\s·\s/g, '. ').replace(/\$\s?/g, '').slice(0, 260);
     let done = false;
     const resume = () => { if (done) return; done = true; V.speaking = false; if (V.on && !V.rec && V._boot) V._boot(); if (V.ui) V.ui(); };
