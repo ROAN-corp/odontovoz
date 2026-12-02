@@ -28,6 +28,7 @@ create table if not exists public.ov_center_link (
   upd timestamptz not null default now(),
   primary key (center, member)
 );
+alter table public.ov_center_link add column if not exists bumped boolean not null default false;
 create index if not exists ov_center_link_member on public.ov_center_link (member);
 
 create table if not exists public.ov_center_inv (
@@ -102,6 +103,18 @@ end $$;
 revoke all on function public.ov_center_me() from public, anon;
 grant execute on function public.ov_center_me() to authenticated;
 
+-- al aprobar a un odontólogo, su cuenta puede tener UN consultorio más (el del centro) sin cambiar de plan
+create or replace function public.ov_center_bump(p_center uuid, p_member uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if exists (select 1 from public.ov_center_link where center = p_center and member = p_member and bumped) then return; end if;
+  n := coalesce((public.ov_limits(p_member)->>'locs')::int, 1);
+  if n < 5 then update public.ov_accounts set max_locs = n + 1 where owner = p_member; end if;
+  update public.ov_center_link set bumped = true where center = p_center and member = p_member;
+end $$;
+revoke all on function public.ov_center_bump(uuid, uuid) from public, anon, authenticated;
+
 -- el odontólogo pide unirse con el código del centro (queda pendiente hasta que el centro lo apruebe);
 -- si trae una invitación del centro (link personal), queda aprobado directamente
 drop function if exists public.ov_center_join(text, text, text);
@@ -124,6 +137,7 @@ begin
   if n >= 80 then return jsonb_build_object('ok', false, 'msg', 'El centro llegó al máximo de odontólogos.'); end if;
   insert into public.ov_center_link (center, member, name, room, status) values (c.owner, me, left(nullif(trim(coalesce(nm, '')), ''), 60), left(nullif(trim(coalesce(rm, '')), ''), 30), st)
     on conflict (center, member) do update set name = excluded.name, room = excluded.room, status = case when public.ov_center_link.status = 'activo' or excluded.status = 'activo' then 'activo' else 'pendiente' end, upd = now();
+  if st = 'activo' then perform public.ov_center_bump(c.owner, me); end if;
   return jsonb_build_object('ok', true, 'center', c.name, 'status', st);
 end $$;
 revoke all on function public.ov_center_join(text, text, text, text) from public, anon;
@@ -155,7 +169,9 @@ begin
   if me is null or not public.ov_center_on(me) then return false; end if;
   if p_status not in ('activo', 'baja') then return false; end if;
   update public.ov_center_link set status = p_status, room = coalesce(left(nullif(trim(coalesce(p_room, '')), ''), 30), room), upd = now() where center = me and member = p_member;
-  get diagnostics n = row_count; return n > 0;
+  get diagnostics n = row_count;
+  if n > 0 and p_status = 'activo' then perform public.ov_center_bump(me, p_member); end if;
+  return n > 0;
 end $$;
 revoke all on function public.ov_center_set(uuid, text, text) from public, anon;
 grant execute on function public.ov_center_set(uuid, text, text) to authenticated;

@@ -293,19 +293,21 @@
     let types = MO ? MO.map(m => m.k) : (o.types && o.types.length && (o.typesSet || o.types.join(',') !== OLD4) ? o.types : DEF_TYPES).filter(k => A.TYPES[k]);
     if (o.other !== false) types = types.concat(['otro']);
     let n = 0;
+    const CLOC = (A.centroLocId && A.centroLocId()) || null, cslots = {};     /* consultorio del centro: sus horarios van aparte (turnero del centro) y no se ofrecen en el turnero propio */
     types.forEach(k => {
-      const byD = {};
+      const byD = {}, byC = {};
       for (let i = 0; i <= Math.min(60, o.maxDays || 30); i++) {
         const d = A.add(today, i);
         if (A.closedOn && A.closedOn(d)) continue;
-        const l = [];
-        pros.forEach(p => { const dur = k === 'otro' ? (MO && o.otherDur ? Math.min(240, Math.ceil(o.otherDur / A.slotOf(p)) * A.slotOf(p)) : capDur(Math.max(A.slotOf(p), 30), A.slotOf(p))) : typeDur(k, p); A.freeSlots(p, d, dur, { minMin: (o.minHours || 0) * 60 }).forEach(t => l.push([p.id, t, dur])); });
+        const l = [], lc = [];
+        pros.forEach(p => { const dur = k === 'otro' ? (MO && o.otherDur ? Math.min(240, Math.ceil(o.otherDur / A.slotOf(p)) * A.slotOf(p)) : capDur(Math.max(A.slotOf(p), 30), A.slotOf(p))) : typeDur(k, p); A.freeSlots(p, d, dur, { minMin: (o.minHours || 0) * 60, notLoc: CLOC }).forEach(t => l.push([p.id, t, dur])); if (CLOC) A.freeSlots(p, d, dur, { minMin: (o.minHours || 0) * 60, onlyLoc: CLOC }).forEach(t => lc.push([p.id, t, dur])); });
         if (l.length) { byD[d] = l.sort((a, b) => a[1] - b[1]); n += l.length; }
+        if (lc.length) byC[d] = lc.sort((a, b) => a[1] - b[1]);
       }
-      slots[k] = byD;
+      slots[k] = byD; if (CLOC) cslots[k] = byC;
     });
-    return { n, data: { clinic: A.CLINIC, addr: A.CFG.addr || '', phone: A.CFG.phone || '', wa: A.waNumber ? A.waNumber(A.CFG.phone || '') || '' : '', sena: o.sena || 0, cancelHours: o.cancelHours || 24, msg: o.msg || '',
-      types: types.map(k => { const mo = A.tnMotive && A.tnMotive(k); return { k, label: k === 'otro' ? 'Otro motivo (lo escribo yo)' : (mo && mo.label) || PUB_LABEL[k] || (A.TYPES[k] || [k])[0], dur: k === 'otro' ? (MO ? (o.otherDur || 30) : 0) : (MO ? (mo ? mo.dur : 0) : 0), price: mo && mo.price > 0 && mo.showPrice !== false ? mo.price : 0 }; }), otherHint: MO ? (o.otherHint || '') : '', pros: pros.map(p => ({ id: p.id, name: p.name, spec: p.spec || '' })), slots, solo: A.isSolo() } };
+    return { n, data: Object.assign({ clinic: A.CLINIC, addr: A.CFG.addr || '', phone: A.CFG.phone || '', wa: A.waNumber ? A.waNumber(A.CFG.phone || '') || '' : '', sena: o.sena || 0, cancelHours: o.cancelHours || 24, msg: o.msg || '',
+      types: types.map(k => { const mo = A.tnMotive && A.tnMotive(k); return { k, label: k === 'otro' ? 'Otro motivo (lo escribo yo)' : (mo && mo.label) || PUB_LABEL[k] || (A.TYPES[k] || [k])[0], dur: k === 'otro' ? (MO ? (o.otherDur || 30) : 0) : (MO ? (mo ? mo.dur : 0) : 0), price: mo && mo.price > 0 && mo.showPrice !== false ? mo.price : 0 }; }), otherHint: MO ? (o.otherHint || '') : '', pros: pros.map(p => ({ id: p.id, name: p.name, spec: p.spec || '' })), slots, solo: A.isSolo() }, CLOC ? { cslots } : {}) };
   }
   async function publish(force) {
     if (!real() || TS.busy) return; const o = O();

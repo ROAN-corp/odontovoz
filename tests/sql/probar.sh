@@ -220,4 +220,29 @@ H="$(Q "(public.ov_cbook_get('$CODE')->'dentists'->0->>'h')")"
 [ "$(Q "count(*) from public.ov_center_pat where center = '$U' and dni = '27333444'")" = "1" ]; ok $? "el paciente nuevo queda en el directorio del centro"
 [ "$(Q "(public.ov_cbook_mine('$CODE', '30111222', '9999')->>'ok')")" = "false" ]; ok $? "«ya me atendí» con celular equivocado no da nada"
 [ "$(Q "(public.ov_cbook_mine('$CODE', '30111222', '299 555-1234')->'dentists'->0->>'name')")" = "Dra. Pérez" ]; ok $? "«ya me atendí» con DNI y celular muestra los odontólogos que lo atendieron"
+# consultorio del centro dentro de la cuenta del odontólogo: horarios propios, SalaVoz separada y un consultorio más sin cambiar de plan
+D5=55555555-5555-5555-5555-555555555555
+P -c "insert into auth.users (id, email) values ('$D5', 'odo5@x.com') on conflict do nothing; insert into public.ov_accounts (owner, email, plan, status) values ('$D5', 'odo5@x.com', 'basico', 'activa') on conflict (owner) do update set plan = 'basico', max_locs = null, status = 'activa'" >/dev/null 2>&1
+INV5="$(P -At -c "set test.uid = '$U'; select public.ov_center_invite('[{\"name\":\"Dr. Cinco\",\"room\":\"9\"}]'::jsonb)" | tail -1)"; T5="$(echo "$INV5" | python3 -c "import sys,json; print(json.load(sys.stdin)[0]['token'])")"
+P -c "set test.uid = '$D5'; select public.ov_center_join('$CODE', '', '', '$T5')" >/dev/null 2>&1
+[ "$(Q "max_locs from public.ov_accounts where owner = '$D5'")" = "2" ]; ok $? "al aprobarlo, su cuenta puede tener un consultorio más (el del centro) sin cambiar de plan"
+P -c "set test.uid = '$U'; select public.ov_center_set('$D5', 'activo', '9')" >/dev/null 2>&1
+[ "$(Q "max_locs from public.ov_accounts where owner = '$D5'")" = "2" ]; ok $? "aprobarlo de nuevo no suma otro consultorio"
+# SalaVoz: los turnos del consultorio del centro van a la sala del centro; los demás, a su propia sala (si la tiene)
+R="$(P -At -c "set test.uid = '$A2'; select public.ov_sala_sync('[]'::jsonb, null, 'propio')" | tail -1)"; echo "$R" | grep -q '"off": true'; ok $? "sin SalaVoz propia, lo que no es del centro no se manda a ninguna sala"
+P -c "update public.ov_accounts set sala = true where owner = '$A2'; delete from public.ov_sala_item" >/dev/null 2>&1
+P -c "set test.uid = '$A2'; select public.ov_sala_sync('[{\"k\":\"c1\",\"dni\":\"30111222\",\"first\":\"María\",\"ini\":\"P.\",\"start\":930,\"pro\":\"Dra. Pérez\",\"st\":\"pendiente\",\"room\":\"Consultorio 5\"}]'::jsonb, null, 'centro')" >/dev/null 2>&1
+P -c "set test.uid = '$A2'; select public.ov_sala_sync('[{\"k\":\"p1\",\"dni\":\"28999888\",\"first\":\"Juan\",\"ini\":\"G.\",\"start\":960,\"pro\":\"Dra. Pérez\",\"st\":\"pendiente\",\"room\":\"Consultorio 1\"}]'::jsonb, null, 'propio')" >/dev/null 2>&1
+[ "$(Q "count(*) from public.ov_sala_item where owner = '$U' and dni = '30111222'")" = "1" ] && [ "$(Q "count(*) from public.ov_sala_item where owner = '$U' and dni = '28999888'")" = "0" ]; ok $? "el turno del consultorio del centro va a la sala del centro y el otro no"
+[ "$(Q "count(*) from public.ov_sala_item where owner = '$A2' and dni = '28999888'")" = "1" ]; ok $? "el otro turno va a su propia sala"
+P -c "set test.uid = '$A2'; select public.ov_sala_call('c1', 'Consultorio 5', 'centro')" >/dev/null 2>&1
+[ "$(Q "st from public.ov_sala_item where owner = '$U' and dni = '30111222'")" = "en-atencion" ]; ok $? "llamar a un paciente del centro lo llama en el televisor del centro"
+# turnero del centro: solo los horarios del consultorio del centro
+P -c "update public.ov_booking set data = data || jsonb_build_object('slots', jsonb_build_object('control', jsonb_build_object('$DIA', '[[\"p1\",600,30],[\"p1\",630,30],[\"p1\",900,30]]'::jsonb)), 'cslots', jsonb_build_object('control', jsonb_build_object('$DIA', '[[\"p1\",900,30]]'::jsonb))) where owner = '$A2'" >/dev/null 2>&1
+[ "$(Q "jsonb_array_length(public.ov_cbook_slots('$CODE', 'control')->'days'->'$DIA')")" = "1" ] && [ "$(Q "(public.ov_cbook_slots('$CODE', 'control')->'days'->'$DIA'->0->>'t')")" = "900" ]; ok $? "el turnero del centro ofrece solo los horarios del consultorio del centro (no los de su otro consultorio)"
+[ "$(Q "(public.ov_cbook_request('$CODE', '$H', jsonb_build_object('type','control','date','$DIA','start',600,'dur',30,'pro','p1','first','Ana','last','Gomez','dni','20111000','phone','2995550000'))->>'ok')")" = "false" ]; ok $? "no se puede pedir por el centro un horario de su otro consultorio"
+[ "$(Q "(public.ov_cbook_request('$CODE', '$H', jsonb_build_object('type','control','date','$DIA','start',900,'dur',30,'pro','p1','first','Ana','last','Gomez','dni','20111000','phone','2995550000'))->>'ok')")" = "true" ]; ok $? "sí se puede pedir uno del consultorio del centro"
+[ "$(Q "data->>'src' from public.ov_booking_req where owner = '$A2' and data->>'dni' = '20111000'")" = "centro" ]; ok $? "el pedido llega marcado como del centro"
+[ "$(Q "jsonb_array_length(coalesce(data->'cslots'->'control'->'$DIA', '[]'::jsonb)) from public.ov_booking where owner = '$A2'")" = "0" ]; ok $? "el horario pedido sale de los disponibles del centro"
+[ "$(Q "jsonb_array_length(data->'slots'->'control'->'$DIA') from public.ov_booking where owner = '$A2'")" = "3" ]; ok $? "y no toca los horarios de su otro consultorio"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

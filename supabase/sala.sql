@@ -73,15 +73,19 @@ $$;
 revoke all on function public.ov_sala_on(uuid) from public, anon, authenticated;
 
 -- a qué sala va lo que manda una cuenta: la de su centro (si está vinculada, aprobada y el centro tiene SalaVoz) o la suya
-create or replace function public.ov_sala_target(o uuid) returns uuid
+drop function if exists public.ov_sala_target(uuid);
+create or replace function public.ov_sala_target(o uuid, dest text default 'auto') returns uuid
 language plpgsql stable security definer set search_path = public as $$
 declare c uuid;
 begin
-  if to_regclass('public.ov_center_link') is null then return o; end if;
-  select l.center into c from public.ov_center_link l where l.member = o and l.status = 'activo' and public.ov_sala_on(l.center) limit 1;
+  if dest = 'propio' then return o; end if;
+  if to_regclass('public.ov_center_link') is not null then
+    select l.center into c from public.ov_center_link l where l.member = o and l.status = 'activo' and public.ov_sala_on(l.center) limit 1;
+  end if;
+  if dest = 'centro' then return c; end if;           -- null si no está vinculado a un centro con SalaVoz
   return coalesce(c, o);
 end $$;
-revoke all on function public.ov_sala_target(uuid) from public, anon, authenticated;
+revoke all on function public.ov_sala_target(uuid, text) from public, anon, authenticated;
 
 -- ---------- administradores: habilitar o quitar el servicio a una cuenta ----------
 create or replace function public.ov_admin_sala(p_owner uuid, p_on boolean) returns boolean
@@ -134,13 +138,15 @@ revoke all on function public.ov_sala_dev_del(text) from public, anon;
 grant execute on function public.ov_sala_dev_del(text) to authenticated;
 
 -- ---------- la app: manda los turnos de hoy y recibe las llegadas del tótem ----------
-create or replace function public.ov_sala_sync(p_list jsonb, p_cfg jsonb default null) returns jsonb
+drop function if exists public.ov_sala_sync(jsonb, jsonb);
+-- p_dest: 'auto' (como siempre), 'centro' (solo la sala del centro) o 'propio' (solo la sala de mi cuenta)
+create or replace function public.ov_sala_sync(p_list jsonb, p_cfg jsonb default null, p_dest text default 'auto') returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare o uuid := public.ov_owner(); so uuid; m uuid; pre text := ''; x jsonb; e public.ov_sala_item; kk text; stn text; keep text[] := '{}'; arrived jsonb; accs jsonb;
 begin
   if o is null then return jsonb_build_object('ok', false, 'off', true); end if;
-  so := public.ov_sala_target(o);
-  if not public.ov_sala_on(so) then return jsonb_build_object('ok', false, 'off', true); end if;
+  so := public.ov_sala_target(o, coalesce(p_dest, 'auto'));
+  if so is null or not public.ov_sala_on(so) then return jsonb_build_object('ok', false, 'off', true); end if;
   if so <> o then m := o; pre := left(o::text, 8) || '~'; end if;            -- modo centro: mis turnos van a la sala del centro
   if so = o and p_cfg is not null and jsonb_typeof(p_cfg) = 'object' and length(p_cfg::text) < 6000 then
     insert into public.ov_sala_cfg (owner, cfg) values (o, p_cfg) on conflict (owner) do update set cfg = excluded.cfg, upd = now();
@@ -187,23 +193,24 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'arrived', arrived, 'acc', accs);
 end $$;
-revoke all on function public.ov_sala_sync(jsonb, jsonb) from public, anon;
-grant execute on function public.ov_sala_sync(jsonb, jsonb) to authenticated;
+revoke all on function public.ov_sala_sync(jsonb, jsonb, text) from public, anon;
+grant execute on function public.ov_sala_sync(jsonb, jsonb, text) to authenticated;
 
 -- el profesional aprieta «Pasar paciente»: el televisor lo llama al consultorio
-create or replace function public.ov_sala_call(p_k text, p_room text) returns boolean
+drop function if exists public.ov_sala_call(text, text);
+create or replace function public.ov_sala_call(p_k text, p_room text, p_dest text default 'auto') returns boolean
 language plpgsql security definer set search_path = public as $$
 declare o uuid := public.ov_owner(); so uuid; n int; kk text := p_k;
 begin
   if o is null then return false; end if;
-  so := public.ov_sala_target(o);
-  if not public.ov_sala_on(so) then return false; end if;
+  so := public.ov_sala_target(o, coalesce(p_dest, 'auto'));
+  if so is null or not public.ov_sala_on(so) then return false; end if;
   if so <> o then kk := left(o::text, 8) || '~' || p_k; end if;
   update public.ov_sala_item set st = 'en-atencion', called = now(), room = left(coalesce(nullif(trim(p_room), ''), room), 30), applied = true, upd = now() where owner = so and k = kk;
   get diagnostics n = row_count; return n > 0;
 end $$;
-revoke all on function public.ov_sala_call(text, text) from public, anon;
-grant execute on function public.ov_sala_call(text, text) to authenticated;
+revoke all on function public.ov_sala_call(text, text, text) from public, anon;
+grant execute on function public.ov_sala_call(text, text, text) to authenticated;
 
 -- ---------- equipos públicos: el tótem y el televisor (necesitan su código) ----------
 create or replace function public.ov_sala_dev_info(p_token text) returns jsonb

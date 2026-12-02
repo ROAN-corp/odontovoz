@@ -185,12 +185,12 @@ begin
   if not found or not public.ov_center_on(c.owner) then return jsonb_build_object('ok', false, 'msg', 'Este turnero no está disponible.'); end if;
   select coalesce(jsonb_agg(jsonb_build_object('h', public.ov_cbook_handle(l.member, c.code), 'name', l.name, 'room', l.room,
       'spec', b.data->'pros'->0->>'spec',
-      'motives', (select coalesce(jsonb_agg(t->>'k'), '[]'::jsonb) from jsonb_array_elements(coalesce(b.data->'types', '[]'::jsonb)) t where coalesce(b.data->'slots', '{}'::jsonb) ? (t->>'k'))) order by l.room, l.name), '[]'::jsonb) into D
+      'motives', (select coalesce(jsonb_agg(t->>'k'), '[]'::jsonb) from jsonb_array_elements(coalesce(b.data->'types', '[]'::jsonb)) t where coalesce(b.data->'cslots', b.data->'slots', '{}'::jsonb) ? (t->>'k'))) order by l.room, l.name), '[]'::jsonb) into D
     from public.ov_center_link l join public.ov_booking b on b.owner = l.member and b.enabled
    where l.center = c.owner and l.status = 'activo' and public.ov_is_active(l.member);
   select coalesce(jsonb_agg(distinct jsonb_build_object('k', t->>'k', 'label', t->>'label')), '[]'::jsonb) into M
     from public.ov_center_link l join public.ov_booking b on b.owner = l.member and b.enabled, jsonb_array_elements(coalesce(b.data->'types', '[]'::jsonb)) t
-   where l.center = c.owner and l.status = 'activo' and coalesce(b.data->'slots', '{}'::jsonb) ? (t->>'k');
+   where l.center = c.owner and l.status = 'activo' and coalesce(b.data->'cslots', b.data->'slots', '{}'::jsonb) ? (t->>'k');
   return jsonb_build_object('ok', true, 'name', c.name, 'dentists', D, 'motives', M);
 end $$;
 revoke all on function public.ov_cbook_get(text) from public;
@@ -206,7 +206,7 @@ begin
   select coalesce(jsonb_object_agg(dd, arr), '{}'::jsonb) into R from (
     select s.key dd, jsonb_agg(jsonb_build_object('t', (e->>1)::int, 'd', coalesce((e->>2)::int, 30), 'h', public.ov_cbook_handle(l.member, c.code), 'pro', e->>0) order by (e->>1)::int) arr
       from public.ov_center_link l join public.ov_booking b on b.owner = l.member and b.enabled,
-           jsonb_each(coalesce(b.data->'slots'->p_k, '{}'::jsonb)) s, jsonb_array_elements(s.value) e
+           jsonb_each(coalesce(coalesce(b.data->'cslots', b.data->'slots')->p_k, '{}'::jsonb)) s, jsonb_array_elements(s.value) e
      where l.center = c.owner and l.status = 'activo' and public.ov_is_active(l.member) and s.key >= today and s.key <= lim
        and (p_h is null or public.ov_cbook_handle(l.member, c.code) = p_h)
      group by s.key) z;
@@ -215,24 +215,53 @@ end $$;
 revoke all on function public.ov_cbook_slots(text, text, text) from public;
 grant execute on function public.ov_cbook_slots(text, text, text) to anon, authenticated;
 
--- pedir el turno con un odontólogo del centro: se usa el mismo pedido del turnero de ese odontólogo (cae en SU agenda)
+-- pedir el turno con un odontólogo del centro: cae en SU agenda (mismo pedido que su turnero), pero solo en los horarios de su consultorio del centro
 create or replace function public.ov_cbook_request(p_code text, p_h text, p_req jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare c public.ov_center; l public.ov_center_link; b public.ov_booking; r jsonb; d text := regexp_replace(coalesce(p_req->>'dni', ''), '\D', '', 'g');
+declare
+  c public.ov_center; l public.ov_center_link; b public.ov_booking; k text; d text; t int; pro text; ok boolean; ocode text; ph text; dn text; n int; ky text; du int;
+  al constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 begin
   select * into c from public.ov_center where code = upper(trim(coalesce(p_code, '')));
   if not found or not public.ov_center_on(c.owner) then return jsonb_build_object('ok', false, 'msg', 'Este turnero no está disponible.'); end if;
   select ll.* into l from public.ov_center_link ll where ll.center = c.owner and ll.status = 'activo' and public.ov_cbook_handle(ll.member, c.code) = coalesce(p_h, '');
   if not found then return jsonb_build_object('ok', false, 'msg', 'Ese odontólogo ya no está disponible.'); end if;
-  select * into b from public.ov_booking where owner = l.member and enabled;
-  if not found then return jsonb_build_object('ok', false, 'msg', 'Ese odontólogo ya no está disponible.'); end if;
-  r := public.ov_booking_request(b.slug, p_req);
-  if coalesce((r->>'ok')::boolean, false) and length(d) >= 6 then          -- el paciente queda también en el directorio del centro
-    insert into public.ov_center_pat (center, dni, data, by_member) values (c.owner, d, jsonb_strip_nulls(jsonb_build_object('first', left(p_req->>'first', 60), 'last', left(p_req->>'last', 60),
-        'phone', left(regexp_replace(coalesce(p_req->>'phone', ''), '\D', '', 'g'), 20), 'email', nullif(left(p_req->>'email', 120), ''), 'cov', nullif(left(p_req->>'cov', 60), ''))), l.member)
+  select * into b from public.ov_booking where owner = l.member and enabled for update;
+  if not found or not public.ov_is_active(b.owner) then return jsonb_build_object('ok', false, 'msg', 'Ese odontólogo ya no está disponible.'); end if;
+  ky := case when b.data ? 'cslots' then 'cslots' else 'slots' end;
+  k := p_req->>'type'; d := p_req->>'date'; t := (p_req->>'start')::int; pro := p_req->>'pro'; du := coalesce((p_req->>'dur')::int, 30);
+  ph := regexp_replace(coalesce(p_req->>'phone', ''), '\D', '', 'g'); dn := regexp_replace(coalesce(p_req->>'dni', ''), '\D', '', 'g');
+  if length(coalesce(p_req->>'first', '')) < 2 or length(coalesce(p_req->>'last', '')) < 2 or length(dn) < 6 or length(ph) < 8 then
+    return jsonb_build_object('ok', false, 'msg', 'Revisá nombre, apellido, DNI y teléfono.');
+  end if;
+  if d < to_char(now() at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') then return jsonb_build_object('ok', false, 'msg', 'Esa fecha ya pasó.'); end if;
+  select exists (select 1 from jsonb_array_elements(coalesce(b.data->ky->k->d, '[]'::jsonb)) s where s->>0 = pro and (s->>1)::int = t) into ok;
+  if not ok then return jsonb_build_object('ok', false, 'msg', 'Ese horario ya no está libre. Elegí otro.', 'taken', true); end if;
+  select count(*) into n from public.ov_booking_req r where r.owner = b.owner and r.created_at > now() - interval '1 day'
+    and (regexp_replace(r.data->>'phone', '\D', '', 'g') = ph or regexp_replace(r.data->>'dni', '\D', '', 'g') = dn);
+  if n >= 3 then return jsonb_build_object('ok', false, 'msg', 'Ya pediste varios turnos hoy. Si necesitás otro, comunicate con el centro.'); end if;
+  select count(*) into n from public.ov_booking_req r where r.owner = b.owner and r.created_at > now() - interval '1 hour';
+  if n >= 30 then return jsonb_build_object('ok', false, 'msg', 'Hay muchos pedidos en este momento. Probá en unos minutos.'); end if;
+  ocode := 'OV-' || (select string_agg(substr(al, 1 + floor(random() * length(al))::int, 1), '') from generate_series(1, 4));
+  insert into public.ov_booking_req (owner, code, data) values (b.owner, ocode, jsonb_build_object(
+    'type', k, 'date', d, 'start', t, 'pro', pro, 'dur', du, 'src', 'centro',
+    'first', left(p_req->>'first', 60), 'last', left(p_req->>'last', 60), 'dni', left(dn, 12), 'phone', left(ph, 20),
+    'email', left(coalesce(p_req->>'email', ''), 120), 'cov', left(coalesce(p_req->>'cov', ''), 60), 'note', left(coalesce(p_req->>'note', ''), 300)));
+  -- se saca ese horario (y los que se pisan) de todos los motivos
+  update public.ov_booking set data = jsonb_set(data, array[ky], (
+    select coalesce(jsonb_object_agg(kk, (
+      select coalesce(jsonb_object_agg(dd, (
+        select coalesce(jsonb_agg(s), '[]'::jsonb) from jsonb_array_elements(v2) s
+        where not (dd = d and s->>0 = pro and (s->>1)::int < t + du and t < (s->>1)::int + coalesce((s->>2)::int, 30)))), '{}'::jsonb)
+      from jsonb_each(v1) as x2(dd, v2))), '{}'::jsonb)
+    from jsonb_each(coalesce(data->ky, '{}'::jsonb)) as x1(kk, v1)))
+  where owner = b.owner;
+  if length(dn) >= 6 then          -- el paciente queda también en el directorio del centro
+    insert into public.ov_center_pat (center, dni, data, by_member) values (c.owner, dn, jsonb_strip_nulls(jsonb_build_object('first', left(p_req->>'first', 60), 'last', left(p_req->>'last', 60),
+        'phone', left(ph, 20), 'email', nullif(left(p_req->>'email', 120), ''), 'cov', nullif(left(p_req->>'cov', 60), ''))), l.member)
     on conflict (center, dni) do nothing;
   end if;
-  return r;
+  return jsonb_build_object('ok', true, 'code', ocode);
 end $$;
 revoke all on function public.ov_cbook_request(text, text, jsonb) from public;
 grant execute on function public.ov_cbook_request(text, text, jsonb) to anon, authenticated;

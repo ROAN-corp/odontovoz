@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.71.0', b: '1.137.0', d: '2026-12-02', items: [
+      { t: 'Centros: el centro es un consultorio más de tu agenda, con sus propios horarios. El turnero del centro ofrece solo esos horarios y SalaVoz del centro solo usa esos turnos; tus otros consultorios no se mezclan.' }
+    ] },
     { v: '1.70.3', b: '1.136.0', d: '2026-12-02', items: [
       { t: 'SalaVoz: el aviso por voz al odontólogo es más corto («El paciente X está en la sala de espera. Hay 2 pacientes esperando»). El televisor tiene un botón para apagar la voz y otro para probarla.' }
     ] },

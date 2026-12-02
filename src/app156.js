@@ -22,9 +22,13 @@
   const pros = () => (A.PROS || []).filter(p => p && p.active !== false);
 
   /* ---------- consultorio de cada profesional (lo que dice el televisor: «Consultorio 6») ---------- */
+  const centroRoomTxt = r => (/^\d+[a-zA-Z]?$/.test(String(r).trim()) ? 'Consultorio ' + String(r).trim() : String(r).trim());
+  const cLoc = () => (A.centroLocId && A.centroLocId()) || null;
+  const isC = a => { const c = cLoc(); return !!(c && A.locOf && A.locOf(a) === c); };      /* ¿el turno es del consultorio del centro? */
+  const roomFor = a => { if (isC(a)) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); } return A.salaRoom(a.pro); };
   A.salaRoom = proId => {
     const r = (CF().rooms || {})[proId]; if (r) return r;
-    const l = A.centroLink && A.centroLink(); if (l && l.room) return /^\d+[a-zA-Z]?$/.test(String(l.room).trim()) ? 'Consultorio ' + String(l.room).trim() : String(l.room).trim();   /* consultorio fijo que le asignó el centro */
+    if (!(A.centroLocId && A.centroLocId())) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); }   /* cuentas sin varios consultorios: el consultorio fijo que le asignó el centro */
     const i = pros().findIndex(p => p.id === proId); return 'Consultorio ' + (i < 0 ? 1 : i + 1);
   };
   const priv = () => CF().priv || 'ini';
@@ -38,7 +42,7 @@
     const out = [], t = A.today();
     (A.day(t) || []).forEach(a => {
       if (!a || a.type === 'block' || !OKST[a.status] || !a.id) return; const p = A.PAT(a.pid); if (!p) return;
-      out.push({ k: a.id, dni: digits(p.dni), first: firstOf(p), ini: lastOf(p), start: a.start, pro: String(proOf(a).name || '').slice(0, 40), st: a.status, arr: a.arr || '', room: A.salaRoom(a.pro) });
+      out.push({ k: a.id, dni: digits(p.dni), first: firstOf(p), ini: lastOf(p), start: a.start, pro: String(proOf(a).name || '').slice(0, 40), st: a.status, arr: a.arr || '', room: roomFor(a), c: isC(a) });
     });
     return out.slice(0, 400);
   };
@@ -93,23 +97,32 @@
 
   /* ---------- sincronización con el servidor ---------- */
   let busy = false, last = null;
+  /* con consultorio del centro: lo del centro va a la sala del centro; lo demás, a la sala propia (si la cuenta la tiene); nada se cruza */
+  const applyOne = async r => {
+    /* el paciente aceptó los términos en el tótem: queda en su ficha, con fecha y versión */
+    ((r && r.acc) || []).forEach(x => { const p = A.PATS.filter(q => digits(q.dni) === x.dni)[0]; if (!p) return; const pd = A.pd(p.id); if (pd.salaOk && pd.salaOk.at === x.at) return; pd.salaOk = { v: x.v, at: x.at }; A.touchPd(p.id); });
+    const L = (r && r.arrived) || []; let ch = false;
+    L.forEach(x => {
+      const a = A.apptById(x.k); if (!a || a.date !== A.today() || (a.status !== 'pendiente' && a.status !== 'confirmado')) return;
+      const p = A.PAT(a.pid);
+      A.mutate([a.date], () => { a.status = 'llego'; a.arr = x.arr || hhmm(); a.rem = 'confirmo'; }, 'Llegó ' + (p ? p.name : 'un paciente') + ' (tótem)'); ch = true;
+      if (CF().autoPrint) { try { A.salaFicha(a.id, { print: true }); } catch (e) { /* nada */ } }
+    });
+    return ch;
+  };
   A.salaSync = async force => {
     if (busy || !A.salaOn() || navigator.onLine === false) return false;
-    const list = A.salaList(), cfg = cfgOut(), js = JSON.stringify([list, cfg]);
-    busy = true;
+    const all = A.salaList(), cfg = cfgOut(); let calls;
+    if (viaCentro() && cLoc()) { calls = [['centro', all.filter(x => x.c)]]; if (lic() && lic().sala === true) calls.push(['propio', all.filter(x => !x.c)]); }
+    else calls = [['auto', all]];
+    busy = true; let ch = false;
     try {
-      const r = await CL.api('/rest/v1/rpc/ov_sala_sync', { method: 'POST', body: { p_list: list, p_cfg: cfg } });
-      if (r && r.off) { off = true; updPill(); return false; }
-      last = js;
-      /* el paciente aceptó los términos en el tótem: queda en su ficha, con fecha y versión */
-      ((r && r.acc) || []).forEach(x => { const p = A.PATS.filter(q => digits(q.dni) === x.dni)[0]; if (!p) return; const pd = A.pd(p.id); if (pd.salaOk && pd.salaOk.at === x.at) return; pd.salaOk = { v: x.v, at: x.at }; A.touchPd(p.id); });
-      const L = (r && r.arrived) || []; let ch = false;
-      L.forEach(x => {
-        const a = A.apptById(x.k); if (!a || a.date !== A.today() || (a.status !== 'pendiente' && a.status !== 'confirmado')) return;
-        const p = A.PAT(a.pid);
-        A.mutate([a.date], () => { a.status = 'llego'; a.arr = x.arr || hhmm(); a.rem = 'confirmo'; }, 'Llegó ' + (p ? p.name : 'un paciente') + ' (tótem)'); ch = true;
-        if (CF().autoPrint) { try { A.salaFicha(a.id, { print: true }); } catch (e) { /* nada */ } }
-      });
+      for (const c of calls) {
+        const r = await CL.api('/rest/v1/rpc/ov_sala_sync', { method: 'POST', body: { p_list: c[1], p_cfg: cfg, p_dest: c[0] } });
+        if (r && r.off) { if (c[0] === 'auto') { off = true; updPill(); return false; } continue; }
+        if (await applyOne(r)) ch = true;
+      }
+      last = true;
       if (ch) { A.refresh(); A.salaWatch(); }
       return true;
     } catch (e) { return false; } finally { busy = false; }
@@ -121,8 +134,9 @@
 
   /* ---------- «Pasar paciente»: el televisor lo llama al consultorio ---------- */
   A.salaCall = async id => {
-    const a = A.apptById(id); if (!a) return false; const p = A.PAT(a.pid), room = A.salaRoom(a.pro);
-    try { await CL.api('/rest/v1/rpc/ov_sala_call', { method: 'POST', body: { p_k: a.id, p_room: room } }); } catch (e) { A.toast('No se pudo avisar al televisor. Revisá la conexión.'); return false; }
+    const a = A.apptById(id); if (!a) return false; const p = A.PAT(a.pid), room = roomFor(a);
+    const dest = (viaCentro() && cLoc()) ? (isC(a) ? 'centro' : 'propio') : 'auto';
+    try { await CL.api('/rest/v1/rpc/ov_sala_call', { method: 'POST', body: { p_k: a.id, p_room: room, p_dest: dest } }); } catch (e) { A.toast('No se pudo avisar al televisor. Revisá la conexión.'); return false; }
     if (a.status !== 'en-atencion') A.setStatus(a.id, 'en-atencion');
     A.toast('Llamado: ' + (p ? p.name : 'paciente') + ' → ' + room + '.'); A.salaSync(); listRefresh(); updPill();
     return true;

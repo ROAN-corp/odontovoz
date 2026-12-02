@@ -13,6 +13,19 @@
   const linked = () => ls.get('odontovoz.centroLink', '') === '1';
   const shown = () => real() && isOwner() && (A.centroOn() || linked() || !!(info && (info.center || info.link)));
   let info = null, msg = '', pre = '', tok = '', draft = {}, invs = null;
+  /* el centro es un consultorio más de la cuenta del odontólogo (usa los varios consultorios de siempre): horarios propios, color en la agenda y filtro */
+  A.centroLocId = () => (A.CFG.centroLoc && A.locById && A.locById(A.CFG.centroLoc)) ? A.CFG.centroLoc : null;
+  A.centroEnsureLoc = name => {
+    if (!A.isSolo || !A.isSolo() || !A.locs) return null;                    /* solo en cuentas de profesional (no de empresa) */
+    if (A.centroLocId()) return A.CFG.centroLoc;
+    const L = A.locs();
+    if (!L.length) {                                                          /* la primera vez: el consultorio de siempre pasa a ser el consultorio 1 con sus horarios */
+      const id0 = 'c' + Date.now().toString(36); L.push({ id: id0, name: A.CLINIC || 'Mi consultorio', addr: A.CFG.addr || '', color: '#0b6b6f', kind: 'propio', pct: 100, notes: '' });
+      const pr = A.PROS[0], sc = pr.sched || (pr.sched = {}); Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).map(r => [r[0], r[1], r[2] || id0]); });
+    }
+    const id = 'c' + (Date.now() + 1).toString(36); L.push({ id, name: String(name || 'Centro odontológico').slice(0, 40), addr: '', color: '#c2571a', kind: 'institucion', pct: 100, notes: 'Centro odontológico' });
+    A.CFG.centroLoc = id; (A.saveNow || A.save)(); return id;
+  };
   A.centroInfo = () => info;
   A.centroLink = () => (info && info.link && info.link.status === 'activo' ? info.link : null);
   A.centroActive = () => !!(info && (info.center || (info.link && info.link.status === 'activo')));
@@ -23,6 +36,11 @@
     if (!(real() && isOwner())) { info = null; menu(); return null; }      /* una sola consulta al abrir: así el vínculo se ve también desde otro equipo */
     try { info = await api('ov_center_me'); if (info && info.link) ls.set('odontovoz.centroLink', '1'); else if (!A.centroOn()) ls.set('odontovoz.centroLink', ''); }
     catch (e) { info = null; if (S.modal && S.modal.type === 'ctr') msg = 'No se pudo traer la información del centro.'; }
+    try {
+      const lk = info && info.link;
+      if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios ahí (Agenda › Horarios): son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
+      if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
+    } catch (e) { /* nada */ }
     menu(); if (S.modal && S.modal.type === 'ctr') A.renderModal(); return info;
   }
   A.centroLoad = load;
@@ -92,7 +110,7 @@
   };
   A.acts.ctrLeave = async () => {
     if (!window.confirm('¿Salir del centro? Tu cuenta y tus datos siguen siendo tuyos.')) return;
-    try { await api('ov_center_leave'); ls.set('odontovoz.centroLink', ''); info = null; msg = ''; } catch (e) { msg = 'No se pudo salir.'; }
+    try { await api('ov_center_leave'); ls.set('odontovoz.centroLink', ''); info = null; msg = ''; delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); } catch (e) { msg = 'No se pudo salir.'; }
     S.modal = null; A.renderModal(); A.toast('Saliste del centro.'); menu();
   };
   A.acts.ctrCopy = el => { const u = el.getAttribute('data-t'); try { navigator.clipboard.writeText(u).then(() => A.toast('Link copiado.'), () => A.toast('Copialo a mano: ' + u)); } catch (e) { A.toast('Copialo a mano: ' + u); } };
