@@ -1286,10 +1286,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     var actions = [], issues = [];
     var lastTooth = opts.lastTooth || null;
     /* continuidad: «caries oclusal del 24, del 25, del 26»: lo que sigue hereda la acción (y las caras) de la última dicha */
-    var sticky = opts.sticky || null;
+    var sticky = opts.sticky || null, stickyHere = false;
     var seg = null;
 
-    function fresh() { return { teeth: [], faces: [], cond: null, sano: false, clear: false, status: null, all: false, invalids: [], raw: [], unknown: [] }; }
+    function fresh() { return { teeth: [], faces: [], cond: null, sano: false, clear: false, status: null, all: false, invalids: [], raw: [], unknown: [], cont: false }; }
     seg = fresh();
 
     function hasAction(s) { return !!(s.cond || s.sano || s.clear); }
@@ -1315,7 +1315,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
         spec.cond = sticky.cond; spec.sano = sticky.sano; spec.clear = sticky.clear;
         if (!spec.faces.length) spec.faces = sticky.faces.slice();
         if (!spec.status) spec.status = sticky.status;
-      } else if (spec.cond || spec.sano || spec.clear) sticky = { cond: spec.cond, sano: spec.sano, clear: spec.clear, faces: spec.faces.slice(), status: spec.status };
+      } else if (spec.cond || spec.sano || spec.clear) sticky = { cond: spec.cond, sano: spec.sano, clear: spec.clear, faces: spec.faces.slice(), status: spec.status }, stickyHere = true;
       lastTooth = s.teeth[s.teeth.length - 1];
       var r = build(spec, s.teeth);
       if (r.action) actions.push(r.action); else issues.push(r.issue);
@@ -1324,6 +1324,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     function addTeeth(list) {
       if (seg.teeth.length && hasAction(seg)) push();
       list.forEach(function (n) { if (seg.teeth.indexOf(n) === -1) seg.teeth.push(n); });
+      /* piezas de una lista que sigue a una acción ya dicha: si ahora viene otra práctica, esas piezas son de la anterior */
+      if (stickyHere && !seg.cond && !seg.sano && !seg.clear) seg.cont = true;
     }
 
     for (var i = 0; i < tokens.length; i++) {
@@ -1374,7 +1376,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
         /* «arreglo de resina» o «resina, un arreglo»: el material precisa la restauración en vez de empezar otra */
         if (seg.cond === 'obturacion' && MATERIAL[c] && !seg.closedMat) { seg.cond = c; seg.raw.push(tok); continue; }
         if (MATERIAL[seg.cond] && c === 'obturacion') { seg.raw.push(tok); continue; }
-        if (hasAction(seg)) push();
+        if (hasAction(seg) || (seg.cont && seg.teeth.length)) push();
         if (c === 'sano') seg.sano = true; else seg.cond = c;
         seg.raw.push(tok); continue;
       }
@@ -8231,10 +8233,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.72.1';
+  A.VERSION = '1.72.2';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.140.0';
+  A.VBUILD = '1.141.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18685,6 +18687,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.72.2', b: '1.141.0', d: '2026-12-03', items: [
+      { t: 'Odontograma por voz: ahora podés dictar todo el odontograma en una sola oración («ausente el 34, 35, 36 y 37, caries en el 45 por mesial, corona en el 11 y 21…»). Antes, la última pieza de una lista se pegaba a la práctica siguiente.' }
+    ] },
     { v: '1.72.1', b: '1.140.0', d: '2026-12-03', items: [
       { t: 'Odontograma por voz más fluido: dictá todo seguido. «Caries oclusal del 24, del 25, del 26» o «ausencia del 14, del 26, del 27…» marca todas las piezas con la misma acción (y las mismas caras); si hacés una pausa en el medio, también sigue con la anterior.' }
     ] },

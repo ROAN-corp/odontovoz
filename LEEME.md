@@ -1177,6 +1177,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## 1.54.0 (compilación 1.109.0)
 `app137` (+ ganchos en `app65` y `app25`): alquiler de módulos y consultorios. `mod.n` = cantidad de módulos (`dlSet` con `modN`; `app25` multiplica el valor fijo); `p.rent = {from, to, wa}` (días del mes en que se paga y WhatsApp del profesional) lo edita el dueño/administración en el bloque `A.rentHTML` del acuerdo. `A.rentInfo(pid)` calcula qué alquila y el monto. Los pagos viven en el registro propio `rp:<id>` (`A.rentPay`): quien alquila marca «avisó que pagó» (`st:'avisado'`) y el centro «cobrado». Avisos (`notify`/`popup`, cada 60 s desde `afterRefresh`): se abre el período, último día (ventana `rentDue` una vez por día) y vencido; «Pagar» para el profesional y «Cobrar» para dueño, socios y administración. Mensajes `rentCobrar`/`rentPagar` en el registro de `app135` (editables); `rentWa` permite editar el texto antes de abrir WhatsApp. SQL: `supabase/perfil-profesional.sql` ahora también cubre las claves `rp:`.
 
+## 1.72.2 (compilación 1.141.0)
+Corrección de la continuidad: en una lista de piezas heredada (`seg.cont`), si llega otra práctica antes de cerrar, esas piezas se cierran con la práctica anterior (antes la última pieza se pegaba a la práctica nueva). Pruebas de oración completa en `tests/odonto.test.js`.
+
 ## 1.72.1 (compilación 1.140.0)
 Odontograma por voz con continuidad: `OdontoParser.parse` (en `index.html`) hereda cond/caras/estado de la última acción para las piezas que siguen sin acción propia (`sticky`; solo si nombran pieza explícita). `A.odText` guarda `S.od.sticky` 40 s por paciente para seguir entre frases. Prueba: `tests/odonto.test.js`.
 

@@ -13,6 +13,12 @@ all('ausencia del 34, 35, 36 y 37', 'ausente', '34,35,36,37');
 all('caries oclusal del 24, del 25, del 26 y del 27', 'caries', '24,25,26,27', 'O');
 exp('caries del 24 por mesial y del 35 por mesial y vestibular', 'caries:24/M caries:35/M,V'.replace('M,V', 'MV'));
 exp('caries oclusal del 35', 'caries:35/O'); exp('ausente el 48', 'ausente:48'); exp('del 14 al 17 ausentes', 'ausente:14,15,16,17');
+/* todo el odontograma en una sola oración, sin comas y con comas */
+const full = (t, e) => { n++; const g = P.parse(t); const m = {}; g.actions.forEach(x => x.teeth.forEach(d => { m[d] = x.cond + (x.faces ? '/' + x.faces.join('') : ''); })); const bad = Object.keys(e).filter(d => m[d] !== e[d]); if (bad.length || g.issues.length) { fail++; console.log('FALLA', t, JSON.stringify(m), JSON.stringify(g.issues)); } };
+full('ausente el 34, 35, 36, 37 y caries en el 45 por mesial', { 34: 'ausente', 35: 'ausente', 36: 'ausente', 37: 'ausente', 45: 'caries/M' });
+full('ausente el 34 35 36 37 y caries en el 45 por mesial', { 34: 'ausente', 35: 'ausente', 36: 'ausente', 37: 'ausente', 45: 'caries/M' });
+full('ausente 18 28 38 48 caries oclusal 16 26 36 46 corona 11 21 endodoncia 37 47 y sellador oclusal 17 27', { 18: 'ausente', 48: 'ausente', 16: 'caries/O', 46: 'caries/O', 11: 'corona', 21: 'corona', 37: 'endodoncia', 47: 'endodoncia', 17: 'sellador/O', 27: 'sellador/O' });
+full('ausente el 34, 35, 36 y 37, corona en el 11, 21 y 22 y composite mesial del 13 y 12', { 37: 'ausente', 11: 'corona', 22: 'corona', 13: 'composite/M', 12: 'composite/M' });
 /* entre frases (con pausa): sigue la acción anterior */
 n++; const r1 = P.parse('ausencia del 14', {}), r2 = P.parse('del 26 y del 27', { sticky: r1.sticky });
 if (!(r2.issues.length === 0 && r2.actions.every(x => x.cond === 'ausente') && r2.actions.map(x => x.teeth).join() === '26,27')) { fail++; console.log('FALLA continuidad entre frases', JSON.stringify(r2)); }
