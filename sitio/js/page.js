@@ -51,6 +51,7 @@
   });
   if (/android/i.test(navigator.userAgent) && /samsung|sm-/i.test(navigator.userAgent)) { /* Samsung: se avisa del Bloqueador automático */ (document.querySelector('#p-and .aside') || { insertAdjacentHTML() {} }).insertAdjacentHTML('beforeend', '<p><b>Tenés un Samsung:</b> si no te deja instalar, mirá la pestaña «Si tu celular la bloquea».</p>'); }
   if (/iphone|ipad/i.test(navigator.userAgent)) sel(document.getElementById('tb-ios'));
+  else if (document.getElementById('tb-pc') && !/android|mobile/i.test(navigator.userAgent)) sel(document.getElementById('tb-pc'));        /* computadora: la pestaña de computadora */
   document.querySelectorAll('a[data-tab]').forEach(a => a.addEventListener('click', () => { const t = document.getElementById(a.getAttribute('data-tab')); if (t) sel(t); }));
   /* en iPhone, el botón de la portada lleva directo a cómo agregarla */
   { const st = document.getElementById('stDl'); if (/iphone|ipad|macintosh.*mobile/i.test(navigator.userAgent) && st) { st.href = '#instalar'; st.textContent = 'Instalar en iPhone'; st.addEventListener('click', () => sel(document.getElementById('tb-ios'))); } else if (st && !/android/i.test(navigator.userAgent)) { st.href = 'app/'; st.textContent = 'Abrir la app'; } }

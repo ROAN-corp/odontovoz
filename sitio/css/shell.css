@@ -147,3 +147,26 @@ main > section:first-child { scroll-margin-top: 76px; }
 .topbar .btn { white-space: nowrap; }
 @media (max-width: 400px) { .topbar .brand svg { display: none; } .topbar { gap: 6px; padding-left: 10px; padding-right: 10px; } .topbar .btn { padding: 8px 10px; } }
 @media (max-width: 340px) { .topbar .btn.solid { display: none; } }
+
+/* descargas: la forma recomendada (instalarla desde el navegador), pensada para leer fácil */
+.rec { background: var(--white); border: 3px solid var(--teal); border-radius: 24px; padding: clamp(20px, 4vw, 38px); display: grid; gap: 16px; }
+.rec .tag { justify-self: start; background: var(--sun); color: #2b2100; font: 800 15px var(--display); padding: 6px 14px; border-radius: 999px; }
+.rec h2 { font: 800 clamp(26px, 4.4vw, 38px)/1.12 var(--display); letter-spacing: -.01em; margin: 0; }
+.bigp { font-size: 19px; line-height: 1.6; color: var(--ink-2); max-width: 70ch; }
+.bigp b { color: var(--ink); }
+.rec-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.btn.big { min-height: 60px; font-size: 19px; padding: 0 28px; }
+.what { background: var(--paper); border-left: 5px solid var(--sun); border-radius: 12px; padding: 14px 16px; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.what b { color: var(--ink); }
+.dls2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 760px) { .dls2 { grid-template-columns: 1fr; } }
+.steps.mini { gap: 12px; margin-top: 12px; }
+.dl details.sig { margin-top: 6px; } .dl details.sig p { margin: 8px 0; }
+.vid-more { margin-top: 24px; font-size: 18px; color: var(--ink-2); } .vid-more a { color: var(--teal); font-weight: 700; text-decoration: underline; }
+.steps3 { counter-reset: s; }
+.steps3 span { display: block; font-size: 16px; color: var(--ink-2); line-height: 1.5; }
+.ios-col > .bigp { margin: 0 0 18px; }
+/* negritas dentro de los textos de los pasos: en la misma línea, no como título */
+.steps li p b, .steps3 span b, .aside p b, .dl details p b { display: inline; font: inherit; font-weight: 800; color: var(--ink); }
+.steps li p .screen-msg { display: inline; }
+@media (max-width: 640px) { .rec-btns .btn { width: 100%; } }
