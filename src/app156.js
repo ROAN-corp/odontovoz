@@ -277,18 +277,45 @@
     if (ex) return;
     nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drSala" data-act="salaOpen">' + ICO + '<span class="t">SalaVoz · Sala de espera</span></button>');
   }
+  /* la burbuja de la sala de espera: se arrastra a cualquier lado (se acuerda dónde) y se achica a un circulito con el número */
+  const PK = 'odontovoz.salaPillPos', MK = 'odontovoz.salaPillMin';
+  const pillMin = () => ls.get(MK, '0') === '1';
+  const clamp = el => { const r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight; if (!el.style.left) return; el.style.left = Math.max(4, Math.min(W - r.width - 4, r.left)) + 'px'; el.style.top = Math.max(4, Math.min(H - r.height - 4, r.top)) + 'px'; };
+  function pillDrag(el) {
+    let st = null, moved = false;
+    el.addEventListener('pointerdown', e => { if (e.button) return; const r = el.getBoundingClientRect(); st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false; });
+    window.addEventListener('pointermove', e => {
+      if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; moved = true; e.preventDefault();
+      el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.left = (st.l + dx) + 'px'; el.style.top = (st.t + dy) + 'px'; clamp(el);
+    }, { passive: false });
+    const end = () => { if (st && moved) { try { ls.set(PK, el.style.left + '|' + el.style.top); } catch (e) { /* nada */ } } st = null; };
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    el.style.touchAction = 'none';
+  }
+  A.acts.salaMin = () => { ls.set(MK, pillMin() ? '0' : '1'); updPill(); };
   function updPill() {
     let el = $('#salaPill'); const n = A.salaOn() ? A.salaWaiting().length : 0;
     if (!n || (S.modal && S.modal.type === 'sala')) { if (el) el.remove(); return; }
-    if (!el) { el = document.createElement('button'); el.id = 'salaPill'; el.className = 'sala-pill'; el.setAttribute('data-act', 'salaOpen'); document.body.appendChild(el); }
-    const w = A.salaWaiting()[0], p = w && A.PAT(w.pid); el.innerHTML = '<span class="n">' + n + '</span> en la sala de espera' + (p ? ' · ' + esc(p.name) : '');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'salaPill'; el.className = 'sala-pill'; document.body.appendChild(el); pillDrag(el);
+      const pos = (ls.get(PK, '') || '').split('|'); if (pos.length === 2 && pos[0]) { el.style.left = pos[0]; el.style.top = pos[1]; el.style.bottom = 'auto'; }
+    }
+    const w = A.salaWaiting()[0], p = w && A.PAT(w.pid), mn = pillMin();
+    el.className = 'sala-pill' + (mn ? ' sp-min' : '');
+    el.innerHTML = mn ? '<button class="sp-open" data-act="salaMin" aria-label="Mostrar la sala de espera" title="Mostrar la sala de espera"><span class="n">' + n + '</span></button>'
+      : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaOpen"><span class="n">' + n + '</span> en la sala de espera' + (p ? ' · ' + esc(p.name) : '') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button>';
+    clamp(el);
   }
+  window.addEventListener('resize', () => { const el = $('#salaPill'); if (el) clamp(el); });
   const arPrev = A.afterRefresh;
   A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); updPill(); } catch (e) { /* nada */ } };
   setTimeout(() => { A.salaWatch(); A.salaSync(true); menu(); }, 2500);
 
   const css = document.createElement('style'); css.id = 'ovApp156';
-  css.textContent = '.sala-pill{position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:8000;border:0;border-radius:999px;padding:10px 16px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 28px)}' +
+  css.textContent = '.sala-pill{position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:8000;border:0;border-radius:999px;padding:6px 8px 6px 6px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:grab;display:flex;gap:4px;align-items:center;max-width:calc(100vw - 28px);user-select:none}' +
+    '.sala-pill button{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center;padding:6px 8px;text-align:left}.sala-pill .sp-grip{padding:0 2px 0 8px;opacity:.7;font-size:18px}.sala-pill .sp-x{font-size:22px;line-height:1;padding:2px 12px;border-left:1px solid rgba(255,255,255,.35);border-radius:0}.sala-pill.sp-min{padding:4px}.sala-pill.sp-min .n{min-width:30px;height:30px;font-size:15px}' +
     '.sala-pill .n{background:var(--surface);color:var(--ink);border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0 6px}' +
     '.sl-h{margin:16px 0 6px;font-size:15px}.sl-lbl{margin:12px 0 4px;font-weight:700;font-size:13px;color:var(--ink-2)}' +
     '.sl-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}' +

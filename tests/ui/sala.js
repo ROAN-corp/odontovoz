@@ -101,6 +101,12 @@ const srv = {
   ok('app: la llegada del tótem pasa el turno a «Llegó» con su hora', r1.st === 'llego' && r1.arr === '10:05', JSON.stringify(r1));
   ok('app: avisa por voz, corto: quién está en la sala de espera y cuántos esperan', r1.said.some(s => /^El paciente María Pérez está en la sala de espera\. Hay 1 paciente esperando\.$/.test(s)), JSON.stringify(r1.said));
   ok('app: aparece el aviso flotante «en la sala de espera»', /1 en la sala de espera/.test(r1.pill), r1.pill);
+  /* la burbuja se arrastra y se achica */
+  const bx = await pg.locator('#salaPill').boundingBox(); await pg.mouse.move(bx.x + 12, bx.y + bx.height / 2); await pg.mouse.down(); await pg.mouse.move(bx.x + 12 + 200, bx.y - 150, { steps: 6 }); await pg.mouse.up();
+  const bx2 = await pg.locator('#salaPill').boundingBox();
+  ok('app: la burbuja de la sala se puede arrastrar a otro lado', Math.abs(bx2.x - bx.x - 200) < 30 && bx2.y < bx.y - 100 && !(await pg.evaluate(() => (window.App.S.modal || {}).type === 'sala')), JSON.stringify([bx, bx2]));
+  await pg.click('#salaPill .sp-x'); const mn = await pg.evaluate(() => { const e = document.getElementById('salaPill'); return e.classList.contains('sp-min') && e.textContent.trim() === '1'; });
+  ok('app: se achica a un circulito con el número', mn); await pg.click('#salaPill .sp-open'); ok('app: se vuelve a agrandar', await pg.evaluate(() => /en la sala de espera/.test(document.getElementById('salaPill').textContent)));
   const r2 = await pg.evaluate(async () => { const A = window.App; A.CFG.sala = { rooms: {} }; A.CFG.sala.rooms[A.PROS[0].id] = 'Consultorio 6'; const r = await A.salaNext(); return { r, st: A.apptById('t1').status }; });
   ok('app: «Pasar al siguiente» llama al televisor con el consultorio del profesional', srv.calls.length === 1 && srv.calls[0][0] === 't1' && srv.calls[0][1] === 'Consultorio 6' && r2.st === 'en-atencion' && r2.r.ok, JSON.stringify([srv.calls, r2]));
   const r3 = await pg.evaluate(async () => { const A = window.App; A.apptById('t1').status = 'llego'; const r = await A.cmd.exec('Pasá al siguiente'); await new Promise(x => setTimeout(x, 400)); return r; });
