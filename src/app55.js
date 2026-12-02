@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.72.3', b: '1.142.0', d: '2026-12-03', items: [
+      { t: 'Odontograma por voz: si decís «caries del 35, 36, 37» sin la cara, se pinta oclusal (incisal en los dientes de adelante) sin preguntarte; después la cambiás. Y «caries oclusal del 24, 25, 26 y mesial del 36» ahora marca bien cada grupo con su cara.' }
+    ] },
     { v: '1.72.2', b: '1.141.0', d: '2026-12-03', items: [
       { t: 'Odontograma por voz: ahora podés dictar todo el odontograma en una sola oración («ausente el 34, 35, 36 y 37, caries en el 45 por mesial, corona en el 11 y 21…»). Antes, la última pieza de una lista se pegaba a la práctica siguiente.' }
     ] },

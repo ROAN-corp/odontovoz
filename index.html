@@ -1267,13 +1267,13 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (cond === 'extraccion' && spec.status === 'realizado') cond = 'extraido';
     var status = resolveStatus(cond, spec.status);
     var faces = spec.faces || [];
-    if (meta.scope === 'face' && !faces.length) {
-      return { issue: { type: 'ask-face', teeth: teeth, cond: cond, status: status, text: raw } };
-    }
+    /* sin cara dicha: oclusal (incisal en los dientes del frente); después se corrige tocando o hablando */
+    var defFace = false;
+    if (meta.scope === 'face' && !faces.length) { faces = ['O']; defFace = true; }
     return {
       action: {
         type: 'mark', teeth: teeth, faces: meta.scope === 'face' ? faces.slice() : null,
-        cond: cond, status: status, raw: raw
+        cond: cond, status: status, raw: raw, defFace: defFace
       }
     };
   }
@@ -1383,6 +1383,12 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       if (tok === 'borrar' || tok === 'borra' || tok === 'limpiar' || tok === 'limpia' || tok === 'vaciar') {
         if (hasAction(seg)) push();
         seg.clear = true; seg.raw.push(tok); continue;
+      }
+      /* «caries oclusal del 24, 25, 26 y mesial del 36»: una cara nueva después de una lista heredada, y seguida de piezas, abre otro grupo */
+      if ((FACE_WORDS[tok] || FACE_ABBR[tok]) && seg.cont && seg.teeth.length) {
+        var kk = i - 1; while (kk >= 0 && STOP[tokens[kk]]) kk--; var prevFace = kk >= 0 && (FACE_WORDS[tokens[kk]] || FACE_ABBR[tokens[kk]]);
+        var jj = i + 1; while (jj < tokens.length && (FACE_WORDS[tokens[jj]] || FACE_ABBR[tokens[jj]] || STOP[tokens[jj]])) jj++;
+        if (!prevFace && /^\d\d$/.test(tokens[jj] || '')) push();
       }
       if (FACE_WORDS[tok]) { if (seg.faces.indexOf(FACE_WORDS[tok]) === -1) seg.faces.push(FACE_WORDS[tok]); seg.raw.push(tok); continue; }
       if (FACE_ABBR[tok]) { FACE_ABBR[tok].forEach(function (f) { if (seg.faces.indexOf(f) === -1) seg.faces.push(f); }); seg.raw.push(tok); continue; }
@@ -8233,10 +8239,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.72.2';
+  A.VERSION = '1.72.3';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.141.0';
+  A.VBUILD = '1.142.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18687,6 +18693,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.72.3', b: '1.142.0', d: '2026-12-03', items: [
+      { t: 'Odontograma por voz: si decís «caries del 35, 36, 37» sin la cara, se pinta oclusal (incisal en los dientes de adelante) sin preguntarte; después la cambiás. Y «caries oclusal del 24, 25, 26 y mesial del 36» ahora marca bien cada grupo con su cara.' }
+    ] },
     { v: '1.72.2', b: '1.141.0', d: '2026-12-03', items: [
       { t: 'Odontograma por voz: ahora podés dictar todo el odontograma en una sola oración («ausente el 34, 35, 36 y 37, caries en el 45 por mesial, corona en el 11 y 21…»). Antes, la última pieza de una lista se pegaba a la práctica siguiente.' }
     ] },
