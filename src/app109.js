@@ -208,7 +208,19 @@
   };
 
   /* ---------- apartado FORN: la presentación del mes ---------- */
-  A.acts.frnOpen = () => { if (A.hideDrawer) A.hideDrawer(); loadCodes(); S.modal = { type: 'frnMes', mes: (S.modal && S.modal.mes) || thisMonth(), pro: '' }; A.renderModal(); };
+  /* 1.72: la presentación desde la app queda «Próximamente»; mientras, ventana con el link y los beneficios de la Federación (la anterior sigue como frnOpenOld) */
+  const FORN_WEB = 'https://odontorionegro.com';
+  A.acts.frnOpen = () => { if (A.hideDrawer) A.hideDrawer(); S.modal = { type: 'frnProx' }; A.renderModal(); };
+  MF.frnProx = () => A.modalShell('Federación Odontológica de Río Negro',
+    '<div class="frn-prox"><img src="' + LOGO + '" alt="FORN · Federación Odontológica de Río Negro" width="520" height="137" style="max-width:100%;height:auto">' +
+    '<p class="frn-soon"><b>Próximamente:</b> presentar las fichas de la Federación directo desde OdontoVoz.</p>' +
+    '<h3>Ser parte de la Federación tiene beneficios</h3>' +
+    '<p>Convenios con obras sociales y prepagas, cobro y presentación de tus prestaciones, capacitación, asesoramiento y respaldo de tus colegas de toda la provincia.</p>' +
+    '<p>Entrá a la página de la Federación para conocer todos los beneficios y cómo sumarte.</p>' +
+    '<a class="btn primary frn-go" href="' + FORN_WEB + '" target="_blank" rel="noopener noreferrer">Ir a la página de la Federación</a>' +
+    '<small class="hint">odontorionegro.com</small></div>',
+    '<button class="btn primary" data-act="closeModal">Cerrar</button>');
+  A.acts.frnOpenOld = () => { if (A.hideDrawer) A.hideDrawer(); loadCodes(); S.modal = { type: 'frnMes', mes: (S.modal && S.modal.mes) || thisMonth(), pro: '' }; A.renderModal(); };
   function monthFichas(mes, pro) {
     const out = [];
     A.PATS.forEach(p => { if (p.deleted) return; const pd = S.pd && S.pd[p.id]; ((pd && pd.forn) || []).forEach(f => { if (f.mes === mes && (!pro || f.pro === pro)) out.push({ p, f }); }); });
@@ -481,7 +493,7 @@
     /* 1.22.2: en el menú principal, arriba de «Cambios de hoy · deshacer» (antes estaba dentro de Ajustes, plegado) */
     const nav = $('#gearMenu .dr-nav'); if (!nav) return;
     /* 1.22.3: el círculo del logo como ícono, el logotipo en lugar del título y «Presentación mensual» debajo */
-    const html = '<button class="dnav frn-dnav" id="drFornMes" data-act="frnOpen" aria-label="FORN · Presentación mensual"><img class="frn-emb" src="' + EMB + '" alt="" width="72" height="72"><span class="t"><img class="frn-marca" src="' + MARCA + '" alt="FORN · Federación Odontológica de Río Negro" width="270" height="77"><small>Presentación mensual</small></span></button>', jr = $('#jrBtn');
+    const html = '<button class="dnav frn-dnav" id="drFornMes" data-act="frnOpen" aria-label="FORN · Presentación mensual"><img class="frn-emb" src="' + EMB + '" alt="" width="72" height="72"><span class="t"><img class="frn-marca" src="' + MARCA + '" alt="FORN · Federación Odontológica de Río Negro" width="270" height="77"><small>Próximamente · conocé la Federación</small></span></button>', jr = $('#jrBtn');
     if (jr && jr.parentNode === nav) jr.insertAdjacentHTML('beforebegin', html); else nav.insertAdjacentHTML('beforeend', html);
   }
   const arPrev = A.afterRefresh;
@@ -491,6 +503,7 @@
   const css = document.createElement('style');
   css.id = 'ovApp109';
   css.textContent = [
+    '.frn-prox { text-align: center; } .frn-prox h3 { margin: 14px 0 6px; } .frn-soon { background: var(--accent-soft); color: var(--accent-ink); border-radius: 10px; padding: 8px 12px; } .frn-go { display: inline-flex; text-decoration: none; margin: 8px 0; }',
     '.frn-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }',
     '.frn-card h2 { font-size: 17px; } .frn-sub { font-size: 12.5px; font-weight: 500; color: var(--ink-2); margin-left: 6px; }',
     '.frn-mini { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }',

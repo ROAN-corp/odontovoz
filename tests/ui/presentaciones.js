@@ -29,7 +29,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   ok('muestra OSDE con su portal Apigen', /OSDE/.test(r.txt) && /Apigen/.test(r.txt), r.txt); ok('Avalian va por fichas', /Fichas a la Federación/.test(r.txt));
   ok('el detalle trae DNI, afiliado y código', /30111222/.test(r.det) && /A-123/.test(r.det) && /02\.01/.test(r.det)); ok('no se cuela HTML', r.noXss);
   ok('sin dirección, el botón del portal está apagado', r.btnNoUrl); ok('con dirección https abre el portal', r.link === 'https://ejemplo.test/portal', r.link); ok('una dirección javascript: se rechaza', r.bad);
-  ok('el estado queda guardado y marca «Presentado»', /presentado":true/.test(r.st) && /Presentado/.test(r.est), r.st + ' ' + r.est); ok('Avalian arma las fichas FORN', r.ficha && r.frn === 'frnMes', r.frn);
+  ok('el estado queda guardado y marca «Presentado»', /presentado":true/.test(r.st) && /Presentado/.test(r.est), r.st + ' ' + r.est); ok('Avalian: fichas FORN muestran «Próximamente» con el link', r.ficha && r.frn === 'frnProx', r.frn);
   ok('sin errores de JS', !errs.length, errs.join('|'));
   await b.close(); R.forEach(x => console.log((x[1] ? 'OK  ' : 'MAL ') + x[0] + (x[1] ? '' : '  → ' + x[2]))); process.exit(R.every(x => x[1]) ? 0 : 1);
 })();

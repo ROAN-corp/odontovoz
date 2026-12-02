@@ -7,7 +7,7 @@
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
     { v: '1.72.0', b: '1.139.0', d: '2026-12-02', items: [
-      { t: 'Menú › Presentaciones del mes: un botón grande por cada obra social con la que trabajaste en el mes. Ves las prácticas ya resumidas para cargarlas en su portal (Apigen, Frontini, OdontoQ…), con un toque copiás DNI, afiliado o código; para Avalian armás las fichas de la Federación. Marcás Cargado / Presentado / Cobrado.' }
+      { t: 'Menú › Presentaciones del mes: un botón grande por cada obra social con la que trabajaste en el mes. Ves las prácticas ya resumidas para cargarlas en su portal (Apigen, Frontini, OdontoQ…), con un toque copiás DNI, afiliado o código; las fichas de la Federación quedan «Próximamente» (con el link a la página de la Federación). Marcás Cargado / Presentado / Cobrado.' }
     ] },
     { v: '1.71.1', b: '1.138.0', d: '2026-12-02', items: [
       { t: 'Centros: cada odontólogo tiene su link personal para el centro (Centro odontológico › Copiar mi link personal): el paciente ve solo sus horarios y pide turno con él.' }

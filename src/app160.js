@@ -61,7 +61,7 @@
     b += '</div>';
     b += '<div class="pres-act">';
     if (p.via === 'portal') b += url ? '<a class="btn primary" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">Abrir ' + esc(p.portal || 'el portal') + '</a>' : '<button class="btn" disabled>Pegá la dirección del portal para abrirlo</button>';
-    if (p.via === 'ficha') b += '<button class="btn primary" data-act="presFicha">Armar las fichas de la Federación</button>';
+    if (p.via === 'ficha') b += '<button class="btn" data-act="presFicha">Fichas de la Federación: próximamente</button>';
     b += '<button class="btn" data-act="presCpAll">Copiar resumen</button><button class="btn" data-act="osCsv">Bajar planilla (CSV)</button></div>';
     b += '<div class="block"><h3>Estado del mes</h3>' + [['cargado', p.via === 'portal' ? 'Ya cargué todo en el portal' : 'Ya lo tengo armado'], ['presentado', 'Presentado'], ['cobrado', 'Cobrado']].map(x => '<label class="chk"><input type="checkbox" data-chg="presSt" data-k="' + x[0] + '"' + (s[x[0]] ? ' checked' : '') + '> ' + x[1] + '</label>').join('') + '</div>';
     b += '<div class="block"><h3>Prácticas a cargar</h3><div class="hint" style="margin:0 0 6px">Tocá un dato para copiarlo y pegarlo en el portal.</div>';
@@ -76,7 +76,7 @@
   const copy = (t, ok) => { try { navigator.clipboard.writeText(t).then(() => A.toast(ok), () => A.toast(t)); } catch (e) { A.toast(t); } };
   A.acts.presCp = el => copy(el.getAttribute('data-v'), 'Copiado.');
   A.acts.presCpAll = () => { const m = S.modal, o = A.osById(m.id), rows = A.osMonth(m.m, o.id); copy(o.sigla + ' · ' + monLabel(m.m) + ' · ' + rows.length + ' prácticas\n' + rows.map(line).join('\n'), 'Resumen copiado.'); };
-  A.acts.presFicha = () => { const mes = S.modal.m; if (A.acts.frnOpen) { A.acts.frnOpen(); if (S.modal && S.modal.type === 'frnMes') { S.modal.mes = mes; A.renderModal(); } } };
+  A.acts.presFicha = () => { if (A.acts.frnOpen) A.acts.frnOpen(); };
 
   /* ---------- menú ---------- */
   function menu() {
