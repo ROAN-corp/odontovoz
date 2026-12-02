@@ -69,6 +69,7 @@
       b = '<p class="m-lead">Estás vinculado a <b>' + esc(lk.name || 'un centro odontológico') + '</b>.</p>' +
         '<div class="ctr-code"><span>Tu consultorio</span><b>' + esc(lk.room || '—') + '</b></div>' +
         '<p class="small-note">Estado: <b>' + esc(stTxt(lk.status)) + '</b>. Tu agenda, tu caja, tu stock y tus notas privadas siguen siendo solo tuyos.</p>' +
+        (lk.status === 'activo' && lk.code && lk.h ? '<h3 class="sl-h">Tu link personal para el centro</h3><p class="small-note">Mandáselo a tus pacientes: ven solo tus horarios del consultorio del centro y piden turno con vos.</p><div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Copiar mi link personal</button><button class="btn small" data-act="ctrWa" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Mandar por WhatsApp</button></div>' : '') +
         '<div class="row-btns"><button class="btn small danger" data-act="ctrLeave">Salir del centro</button></div>';
     } else {
       b = '<p class="m-lead">Unite al centro donde atendés con el código que te dio el centro.</p>' +
@@ -113,6 +114,7 @@
     try { await api('ov_center_leave'); ls.set('odontovoz.centroLink', ''); info = null; msg = ''; delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); } catch (e) { msg = 'No se pudo salir.'; }
     S.modal = null; A.renderModal(); A.toast('Saliste del centro.'); menu();
   };
+  A.acts.ctrWa = el => { const u = el.getAttribute('data-t'); const t = 'Podés pedir turno conmigo en el centro desde acá: ' + u; try { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); } catch (e) { A.toast('No se pudo abrir WhatsApp.'); } };
   A.acts.ctrCopy = el => { const u = el.getAttribute('data-t'); try { navigator.clipboard.writeText(u).then(() => A.toast('Link copiado.'), () => A.toast('Copialo a mano: ' + u)); } catch (e) { A.toast('Copialo a mano: ' + u); } };
 
   /* ---------- entrada en el menú: solo si la cuenta es un centro o ya está vinculada ---------- */

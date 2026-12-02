@@ -45,10 +45,11 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   ok('el centro crea invitaciones personales para varios odontólogos de una vez', (await pg.$$('[data-act="ctrCopy"]')).length >= 4 && /Copiar todas para WhatsApp/.test(s) && /Copiar el link del turnero del centro/.test(s), s.slice(0, 120));
   ok('manda la lista con nombre y consultorio de cada uno', srv.calls.some(c => /ov_center_invite/.test(c) && /Dra\. Pérez/.test(c) && /"room":"7"/.test(c)));
   /* un odontólogo vinculado: pacientes del centro, historia compartida y SalaVoz del centro */
-  srv.me = { center: null, link: { center: 'c1', name: 'Centro de prueba', room: '5', status: 'activo', sala: true } };
+  srv.me = { center: null, link: { center: 'c1', name: 'Centro de prueba', room: '5', status: 'activo', sala: true, code: 'C7K2M9QX', h: 'abc123def0' } };
   const r6 = await pg.evaluate(async () => { const A = window.App; A.cloud.lic = {}; await A.centroLoad(); return { sala: A.salaOn(), room: A.salaRoom('pr1'), act: A.centroActive() }; });
   ok('un odontólogo vinculado usa la SalaVoz del centro, con su consultorio fijo', r6.sala === true && r6.room === 'Consultorio 5' && r6.act === true, JSON.stringify(r6));
   await pg.evaluate(() => window.App.acts.ctrOpen()); await pg.waitForTimeout(500);
+  s = await t(); ok('el odontólogo vinculado ve su link personal para el centro, con el identificador propio', /Tu link personal para el centro/.test(s) && /Copiar mi link personal/.test(s) && (await pg.$$eval('[data-act="ctrCopy"]', els => els.some(e => /centro\.html\?c=C7K2M9QX&d=abc123def0/.test(e.getAttribute('data-t'))))));
   await pg.fill('#ctrQ', 'pér'); await pg.waitForTimeout(700); s = await t();
   ok('busca pacientes del centro por nombre o DNI', /María Pérez/.test(s) && /Traer a mi consultorio/.test(s) && /DNI 30111222/.test(s));
   await pg.click('[data-act="ctrBring"]'); await pg.waitForTimeout(600);

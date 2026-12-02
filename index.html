@@ -8221,10 +8221,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.71.0';
+  A.VERSION = '1.71.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.137.0';
+  A.VBUILD = '1.138.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18675,6 +18675,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.71.1', b: '1.138.0', d: '2026-12-02', items: [
+      { t: 'Centros: cada odontólogo tiene su link personal para el centro (Centro odontológico › Copiar mi link personal): el paciente ve solo sus horarios y pide turno con él.' }
+    ] },
     { v: '1.71.0', b: '1.137.0', d: '2026-12-02', items: [
       { t: 'Centros: el centro es un consultorio más de tu agenda, con sus propios horarios. El turnero del centro ofrece solo esos horarios y SalaVoz del centro solo usa esos turnos; tus otros consultorios no se mezclan.' }
     ] },
@@ -32288,6 +32291,7 @@ const OVMenu = (function () {
       b = '<p class="m-lead">Estás vinculado a <b>' + esc(lk.name || 'un centro odontológico') + '</b>.</p>' +
         '<div class="ctr-code"><span>Tu consultorio</span><b>' + esc(lk.room || '—') + '</b></div>' +
         '<p class="small-note">Estado: <b>' + esc(stTxt(lk.status)) + '</b>. Tu agenda, tu caja, tu stock y tus notas privadas siguen siendo solo tuyos.</p>' +
+        (lk.status === 'activo' && lk.code && lk.h ? '<h3 class="sl-h">Tu link personal para el centro</h3><p class="small-note">Mandáselo a tus pacientes: ven solo tus horarios del consultorio del centro y piden turno con vos.</p><div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Copiar mi link personal</button><button class="btn small" data-act="ctrWa" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Mandar por WhatsApp</button></div>' : '') +
         '<div class="row-btns"><button class="btn small danger" data-act="ctrLeave">Salir del centro</button></div>';
     } else {
       b = '<p class="m-lead">Unite al centro donde atendés con el código que te dio el centro.</p>' +
@@ -32332,6 +32336,7 @@ const OVMenu = (function () {
     try { await api('ov_center_leave'); ls.set('odontovoz.centroLink', ''); info = null; msg = ''; delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); } catch (e) { msg = 'No se pudo salir.'; }
     S.modal = null; A.renderModal(); A.toast('Saliste del centro.'); menu();
   };
+  A.acts.ctrWa = el => { const u = el.getAttribute('data-t'); const t = 'Podés pedir turno conmigo en el centro desde acá: ' + u; try { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); } catch (e) { A.toast('No se pudo abrir WhatsApp.'); } };
   A.acts.ctrCopy = el => { const u = el.getAttribute('data-t'); try { navigator.clipboard.writeText(u).then(() => A.toast('Link copiado.'), () => A.toast('Copialo a mano: ' + u)); } catch (e) { A.toast('Copialo a mano: ' + u); } };
 
   /* ---------- entrada en el menú: solo si la cuenta es un centro o ya está vinculada ---------- */

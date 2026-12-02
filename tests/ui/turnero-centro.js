@@ -45,6 +45,11 @@ const srv = (fn, b) => {
   await pg.fill('#fL', 'Pérez'); await pg.fill('#fP', '299 555 1234'); await pg.check('#fA'); await pg.click('#fGo'); await pg.waitForTimeout(400);
   const q2 = calls.filter(c => /ov_cbook_request/.test(c)).pop() || '';
   ok('ya atendido: el pedido va al mismo odontólogo y se marca como paciente ya atendido', /"p_h":"h1"/.test(q2) && /"type":"control"/.test(q2) && /ya atendido/.test(q2), q2.slice(0, 200));
+  /* link personal de un odontólogo: sin elegir odontólogo, solo sus horarios */
+  await pg.goto('file://' + path.join(ROOT, 'sitio', 'centro.html') + '?c=C7K2M9QX&d=H2'); await pg.waitForTimeout(500); s = await t();
+  ok('link personal: abre directo con ese odontólogo y sus motivos, sin las dos ramas', /Turno con Dr\. Ruiz/.test(s) && /Consultorio 7/.test(s) && /Endodoncia/.test(s) && !/Control/.test(s) && !/Soy paciente nuevo/.test(s), s.slice(0, 200));
+  await pg.click('[data-k="endo"]'); await pg.waitForTimeout(300); const sl = calls.filter(c => /ov_cbook_slots/.test(c)).pop() || ''; ok('link personal: pide los horarios solo de ese odontólogo', /"p_h":"h2"/.test(sl), sl);
+  await pg.click('[data-day]'); await pg.click('[data-t="600"]'); s = await t(); ok('link personal: de la hora va directo a los datos (sin elegir odontólogo)', /Tus datos/.test(s) && /Dr\. Ruiz/.test(s), s.slice(0, 160));
   await pg.goto('file://' + path.join(ROOT, 'sitio', 'centro.html')); await pg.waitForTimeout(300); s = await t(); ok('sin código no muestra nada raro', /Falta el código/.test(s));
   await b.close();
   let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });

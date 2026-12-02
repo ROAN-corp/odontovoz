@@ -245,4 +245,6 @@ P -c "update public.ov_booking set data = data || jsonb_build_object('slots', js
 [ "$(Q "data->>'src' from public.ov_booking_req where owner = '$A2' and data->>'dni' = '20111000'")" = "centro" ]; ok $? "el pedido llega marcado como del centro"
 [ "$(Q "jsonb_array_length(coalesce(data->'cslots'->'control'->'$DIA', '[]'::jsonb)) from public.ov_booking where owner = '$A2'")" = "0" ]; ok $? "el horario pedido sale de los disponibles del centro"
 [ "$(Q "jsonb_array_length(data->'slots'->'control'->'$DIA') from public.ov_booking where owner = '$A2'")" = "3" ]; ok $? "y no toca los horarios de su otro consultorio"
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'h'" | tail -1)" = "$H" ]; ok $? "el odontólogo ve su identificador para armar el link personal (el mismo que usa el turnero del centro)"
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'code'" | tail -1)" = "$CODE" ]; ok $? "y el código del centro"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

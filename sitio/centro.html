@@ -50,6 +50,7 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
   'use strict';
   const SB = { url: 'https://hcppfvioiaaejayzzhpa.supabase.co', key: 'sb_publishable_N-Qc-l7kJc4A7rvX68ko7Q_CiTI2HtU' };
   const CODE = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const PRE = (new URLSearchParams(location.search).get('d') || '').toLowerCase().replace(/[^a-z0-9]/g, '');    /* link personal de un odontólogo: ve solo sus horarios */
   const app = document.getElementById('app');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -67,6 +68,7 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
 
   function home() {
     F.mode = ''; F.h = null; F.k = ''; F.day = ''; F.slot = null; F.days = null; F.mine = null; F.form = null;
+    if (PRE && dent(PRE).h) { F.h = PRE; return newMot(); }
     app.innerHTML = '<h2>¿Ya te atendiste en el centro?</h2>' +
       '<button class="big main" data-go="newMot"><b>Soy paciente nuevo</b><small>Elegí el motivo y te mostramos los días y horarios libres</small></button>' +
       '<button class="big" data-go="oldDni"><b>Ya me atendí en el centro</b><small>Pedí turno con el odontólogo que ya te conoce</small></button>' +
@@ -74,8 +76,10 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
   }
   /* --- paciente nuevo: motivo → día → hora → odontólogo → datos --- */
   function newMot() {
-    F.mode = 'new'; F.h = null;
-    app.innerHTML = back('home') + '<h2>¿Para qué querés el turno?</h2>' + ((G.motives || []).length ? G.motives.map(m => '<button class="big" data-k="' + esc(m.k) + '"><b>' + esc(m.label) + '</b></button>').join('') : '<p>Por ahora no hay horarios disponibles online. Comunicate con el centro.</p>');
+    F.mode = 'new'; F.h = (PRE && dent(PRE).h) ? PRE : null;
+    const d = F.h ? dent(F.h) : null, ms = d ? (d.motives || []).map(k => ({ k, label: mot(k) })) : (G.motives || []);
+    app.innerHTML = (F.h ? '' : back('home')) + (d ? '<h2>Turno con ' + esc(d.name || 'tu odontólogo') + '</h2><p>' + esc([d.spec, d.room ? 'Consultorio ' + d.room : ''].filter(Boolean).join(' · ')) + '</p><p>¿Para qué querés el turno?</p>' : '<h2>¿Para qué querés el turno?</h2>') +
+      (ms.length ? ms.map(m => '<button class="big" data-k="' + esc(m.k) + '"><b>' + esc(m.label) + '</b></button>').join('') : '<p>Por ahora no hay horarios disponibles online. Comunicate con el centro.</p>');
   }
   async function pickDay() {
     app.innerHTML = back(F.mode === 'new' ? 'newMot' : 'oldMot') + '<h2>' + esc(mot(F.k)) + '</h2><p>Buscando días con lugar…</p>';

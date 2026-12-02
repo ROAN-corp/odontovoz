@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.71.1', b: '1.138.0', d: '2026-12-02', items: [
+      { t: 'Centros: cada odontólogo tiene su link personal para el centro (Centro odontológico › Copiar mi link personal): el paciente ve solo sus horarios y pide turno con él.' }
+    ] },
     { v: '1.71.0', b: '1.137.0', d: '2026-12-02', items: [
       { t: 'Centros: el centro es un consultorio más de tu agenda, con sus propios horarios. El turnero del centro ofrece solo esos horarios y SalaVoz del centro solo usa esos turnos; tus otros consultorios no se mezclan.' }
     ] },

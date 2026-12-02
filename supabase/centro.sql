@@ -96,7 +96,7 @@ begin
           from public.ov_center_link l where l.center = me and l.status <> 'baja'), '[]'::jsonb));
     end if;
   end if;
-  select jsonb_build_object('center', l.center, 'name', (select x.name from public.ov_center x where x.owner = l.center), 'room', l.room, 'status', l.status, 'sala', public.ov_sala_on(l.center)) into lk
+  select jsonb_build_object('center', l.center, 'name', (select x.name from public.ov_center x where x.owner = l.center), 'room', l.room, 'status', l.status, 'sala', public.ov_sala_on(l.center), 'code', (select x.code from public.ov_center x where x.owner = l.center), 'h', public.ov_cbook_handle(l.member, (select x.code from public.ov_center x where x.owner = l.center))) into lk
     from public.ov_center_link l where l.member = me and l.status <> 'baja' limit 1;
   return jsonb_build_object('center', ce, 'link', lk);
 end $$;
