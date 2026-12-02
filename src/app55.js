@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.73.0', b: '1.144.0', d: '2026-12-03', items: [
+      { t: 'Inicio más claro, con el mismo estilo de siempre: arriba el saludo (con tu nombre) y los accesos directos más grandes y con nombres claros («Agenda de turnos», «Pacientes e historias»). Para cobrar, turnos online, Hoy y novedades pasaron debajo.' }
+    ] },
     { v: '1.72.4', b: '1.143.0', d: '2026-12-03', items: [
       { t: 'Odontograma y periodontograma por voz: ya no repite en voz alta lo que marcaste (hablar frenaba el micrófono y se perdía lo que seguías diciendo). Lo ves escrito en pantalla.' }
     ] },

@@ -1177,6 +1177,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## 1.54.0 (compilación 1.109.0)
 `app137` (+ ganchos en `app65` y `app25`): alquiler de módulos y consultorios. `mod.n` = cantidad de módulos (`dlSet` con `modN`; `app25` multiplica el valor fijo); `p.rent = {from, to, wa}` (días del mes en que se paga y WhatsApp del profesional) lo edita el dueño/administración en el bloque `A.rentHTML` del acuerdo. `A.rentInfo(pid)` calcula qué alquila y el monto. Los pagos viven en el registro propio `rp:<id>` (`A.rentPay`): quien alquila marca «avisó que pagó» (`st:'avisado'`) y el centro «cobrado». Avisos (`notify`/`popup`, cada 60 s desde `afterRefresh`): se abre el período, último día (ventana `rentDue` una vez por día) y vencido; «Pagar» para el profesional y «Cobrar» para dueño, socios y administración. Mensajes `rentCobrar`/`rentPagar` en el registro de `app135` (editables); `rentWa` permite editar el texto antes de abrir WhatsApp. SQL: `supabase/perfil-profesional.sql` ahora también cubre las claves `rp:`.
 
+## 1.73.0 (compilación 1.144.0)
+`src/app161.js`: reordena `.home` (banner, saludo, accesos, «Hoy» y después el resto: para cobrar, turnos online, primeros pasos, novedades) con un `MutationObserver` + `afterRefresh`; agrega el nombre al saludo (`A.myProId`); CSS de accesos más grandes. `app47` `SHORT`: «Agenda de turnos», «Pacientes e historias».
+
 ## 1.72.4 (compilación 1.143.0)
 `V.speak` (app6) no habla en las solapas odontograma y periodontograma (salvo `force`): hablar paraba el reconocimiento y se perdía el dictado siguiente.
 
