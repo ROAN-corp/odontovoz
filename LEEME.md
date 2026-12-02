@@ -1177,6 +1177,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## 1.54.0 (compilación 1.109.0)
 `app137` (+ ganchos en `app65` y `app25`): alquiler de módulos y consultorios. `mod.n` = cantidad de módulos (`dlSet` con `modN`; `app25` multiplica el valor fijo); `p.rent = {from, to, wa}` (días del mes en que se paga y WhatsApp del profesional) lo edita el dueño/administración en el bloque `A.rentHTML` del acuerdo. `A.rentInfo(pid)` calcula qué alquila y el monto. Los pagos viven en el registro propio `rp:<id>` (`A.rentPay`): quien alquila marca «avisó que pagó» (`st:'avisado'`) y el centro «cobrado». Avisos (`notify`/`popup`, cada 60 s desde `afterRefresh`): se abre el período, último día (ventana `rentDue` una vez por día) y vencido; «Pagar» para el profesional y «Cobrar» para dueño, socios y administración. Mensajes `rentCobrar`/`rentPagar` en el registro de `app135` (editables); `rentWa` permite editar el texto antes de abrir WhatsApp. SQL: `supabase/perfil-profesional.sql` ahora también cubre las claves `rp:`.
 
+## 1.72.0 (compilación 1.139.0)
+`src/app160.js`: «Presentaciones del mes» (menú). Agrupa `A.osMonth(mes)` por obra social; cada una se presenta por `portal` / `ficha` (abre FORN, app109) / `resumen`. Perfil y estados (cargado/presentado/cobrado) en `A.CFG.pres` (`prof[osId]`, `st['AAAA-MM|osId']`), no tocan el libro de caja. No se guardan usuarios ni claves de portales; las direcciones las pega cada uno (solo `http(s)`). Prueba: `tests/ui/presentaciones.js`.
+
 ## 1.71.1 (compilación 1.138.0)
 Link personal para el centro: `centro.html?c=CODIGO&d=IDENTIFICADOR` (`d` = `ov_cbook_handle(miembro, código)`, el mismo que usa el turnero del centro). `ov_center_me` devuelve en `link` el `code` y el `h`; `app158` los muestra («Copiar mi link personal», «Mandar por WhatsApp»); `sitio/centro.html` con `d` abre directo con ese odontólogo (sus motivos, sus horarios, sin las dos ramas).
 
