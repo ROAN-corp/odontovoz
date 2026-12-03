@@ -2,6 +2,8 @@
 
 Leé esto antes de tocar nada. Versión actual: **1.73.0** (compilación 1.144.0), noviembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
 
+**Al empezar un tema nuevo, leé también `docs/ESTADO.md`** (resumen vivo de lo hecho, lo pendiente y los errores a no repetir). **Actualizalo cada vez que terminés un cambio** (versión, qué se hizo, pendientes), en pocas líneas.
+
 ## Quiénes y qué
 - Producto de **ROAN corp** (Rodrigo y su socio, odontólogos de la Patagonia). Contacto: somosroan@gmail.com. GitHub: organización **ROAN-corp**.
 - OdontoVoz: gestión odontológica (agenda, pacientes, historia clínica, odontograma, periodontograma, presupuestos, cobros, laboratorio, fotos, firma) **manejada por voz**. Interfaz en castellano rioplatense (vos, «agendá», «tocá»).

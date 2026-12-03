@@ -1,0 +1,54 @@
+# ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
+
+**Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
+Última actualización: 03/12/2026 · versión en la rama de trabajo **1.73.0** (compilación 1.144.0) · en `main` publicada hasta **1.72.4**.
+
+## 1. Cómo trabajamos con el usuario
+- Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
+- Pagan por tokens: respuestas cortas, pocas capturas, cambios agrupados.
+- **Publicar a `main` solo cuando dicen «dale main» / «pasalo a main».** Mientras tanto se sube a la rama de trabajo (`claude/admiring-wright-5llhix`).
+- El SQL de Supabase lo corre el usuario a mano (se le da el archivo, en orden, que se pueda repetir). Nunca pedir claves secretas.
+- Antes de hacer un diseño grande: mostrar una imagen y preguntar. **Pero no cambiar la estética** (colores, formas, íconos): solo orden, tamaño y claridad.
+
+## 2. Qué se construyó en esta etapa (1.68 → 1.73)
+- **SalaVoz** (servicio aparte, se habilita por cuenta desde `admin.html`): tótem donde el paciente marca su llegada con el DNI, televisor que llama «consultorio N», botón «Pasar paciente», aviso por voz al profesional (corto: quién está y cuántos esperan), ficha imprimible. Módulo `src/app156.js`, `sitio/sala.html`, `supabase/sala.sql`.
+  - 1.72: el aviso por voz arranca **apagado** en el equipo de la secretaría (es por equipo). La burbuja «en la sala de espera» se arrastra y se achica a un circulito.
+- **Sello de integridad de la historia clínica** (`src/app157.js`) y marco legal en `docs/LEGAL-HC.md`.
+- **Centro odontológico** (1.69–1.71): cada odontólogo con SU cuenta, vinculado a la del centro con código o invitación; directorio de pacientes, historia compartida de solo agregar (con consentimiento del paciente), turnero online del centro, el centro como un consultorio más de la cuenta, link personal por odontólogo. Módulos `app158`, `app159`, `sitio/centro.html`, SQL `centro.sql`/`centro2.sql`. Detalle: `docs/SALAVOZ-CENTROS.md`.
+- **Web**: botón «Ingresar» con buen contraste; página **Descargas** reescrita (recomendar «Instalar como aplicación» desde el navegador; APK como «otras opciones»; Play Store/App Store como próximamente); tutoriales con el video de instalación primero.
+- **Presentaciones del mes** (1.72.0, `src/app160.js`, Menú › Presentaciones del mes): un botón grande por obra social atendida en el mes, con prácticas listas para copiar (DNI, afiliado, código), estado Cargado/Presentado/Cobrado en `A.CFG.pres`, forma de presentación por obra social (portal / ficha / resumen). OSDE→Apigen, OSPe→Frontini, Sancor→OdontoQ, OSPEPRI→validador, Avalian→fichas. No se guardan usuarios ni claves de portales; la dirección del portal la pega cada uno. Prueba: `tests/ui/presentaciones.js`.
+- **Federación Odontológica de Río Negro**: la presentación de fichas desde la app pasó a «Próximamente» (código viejo guardado como `A.acts.frnOpenOld`). La ventana muestra el logo, texto de beneficios y botón a **odontorionegro.com**. La tarjeta FORN de la ficha del paciente sigue (con lo ya cargado).
+- **Odontograma por voz** (parser en `index.html`, función `parse` de `OdontoParser`; **no** está en `src/`): 
+  - continuidad: «caries oclusal del 24, 25, 26» marca todas igual; «ausente 34 35 36 37 y caries 45 mesial»; funciona con cualquier práctica; entre frases sigue 40 s (`S.od.sticky`);
+  - sin cara dicha → **oclusal por defecto** (incisal en dientes de adelante), sin preguntar;
+  - una cara nueva con piezas después abre otro grupo («…26 y mesial del 36»);
+  - el odontograma y el periodontograma **ya no repiten por voz lo marcado** (hablar frenaba el micrófono). `V.speak` en `src/app6.js`.
+  - Prueba: `node tests/odonto.test.js` (17 casos). Límite: decir la cara **antes** de las piezas.
+  - Micrófono: con barbijo y a 1 m entiende mal; recomendar micrófono de solapa o auricular Bluetooth.
+- **Inicio más claro** (1.73.0, `src/app161.js`): arriba saludo con nombre y accesos directos más grandes («Agenda de turnos», «Pacientes e historias»); debajo Hoy (compacto), Para cobrar, Turnos online, Primeros pasos, Novedades. Misma estética. A la derecha siguen próximos turnos, 7 días y caja.
+- **Promoción «todo diciembre gratis»**: textos de la web cambiados (menos `terminos.html`) y SQL `supabase/diciembre-gratis.sql` (disparador `ov_dic_gratis`: cuentas en prueba llegan al 31/12/2026, también las existentes, incluso vencidas).
+
+## 3. Pendiente / decisiones abiertas
+- **Correr en Supabase** (en este orden, ya entregados antes): `sala`, `centro`, `centro2` (se reenvió `2-centro.sql`), `salud`, y ahora **`diciembre-gratis.sql`** (copia en el borrador: `5-diciembre-gratis.sql`). Después `select ov_health();` → `ok: true`.
+- **Publicar en `main`** cuando el usuario diga «dale main»: 1.73.0 (inicio nuevo) + textos de diciembre + SQL.
+- `sitio/terminos.html` todavía dice 7 y 14 días: decidir si se agrega un anexo de la promoción de diciembre (es texto legal; consultar).
+- Después del 31/12: volver los textos a 7 días y borrar el disparador (hay que pedirlo).
+- Presentaciones del mes: faltan las direcciones reales de los portales (Apigen, Frontini, OdontoQ, OSPEPRI), capturas de cada portal con datos de prueba, y consultar a la Federación si aceptan carga masiva. Fichas FORN desde la app: «Próximamente».
+- Plan «profesional en centro» ($40.000 ≈ USD 23): pasarlo a USD y sumarlo a `PLAN`/`USD`/`ov_limits`/`DEF`/`datos.js`/`terminos`.
+- Firma digital opcional y sello de tiempo del servidor (ver `docs/LEGAL-HC.md`); revisión con abogado antes de lanzar el modo centro; AAIP.
+- Pruebas en equipos reales: tablet, televisor, impresora de SalaVoz; piloto con 2–3 odontólogos.
+- Ideas ofrecidas sin respuesta: opción «solo agenda y pacientes» en el menú inicial; mostrar en pantalla lo que va entendiendo el micrófono mientras se habla; video de instalación en Android; oscurecer el logo en la web en modo claro.
+- Lo de siempre de `CLAUDE.md › Pendiente` (INPI, Play Store, IA de historias de papel, planes OSPe).
+
+## 4. Cosas a no olvidar (errores ya cometidos)
+- El parser del odontograma está **dentro de `index.html`**, no en `src/`: se edita ahí y se prueba con `tests/odonto.test.js`.
+- Si cambia la primera línea de un módulo, `inline-src.js` lo agrega como bloque nuevo: borrar el viejo.
+- Un módulo nuevo se registra en `scripts/inline-src.js` (último: `app161.js`).
+- SQL: archivo nuevo al final de `tests/sql/orden.txt` (antes de `salud`); si reemplaza una función, correr `python3 scripts/guardar-sql.py` y sumar marca en `salud.sql`; probar con `su postgres -c "bash tests/sql/probar.sh"` (273 pruebas).
+- Pruebas de pantalla: `NODE_PATH=$(npm root -g) node tests/ui/NOMBRE.js` (Chrome en `/usr/bin/google-chrome`). Capturas siempre en el borrador, nunca en el repo.
+- El inicio se redibuja solo: lo que se reordene o agregue ahí necesita `MutationObserver` (así lo hace `app161`).
+- Las voces: `V.speak` (app6) es el que manda; hablar frena el micrófono.
+- Publicar = subir versión en los 6 lugares (ver `CLAUDE.md`), `inline-src`, tests, commit, push; **`main` solo con permiso**.
+
+## 5. Dónde está cada cosa (mapa mínimo)
+`CLAUDE.md` (reglas y mapa de módulos) · `LEEME.md` (detalle por versión) · `docs/HISTORIA.md` · `docs/LEGAL-HC.md` · `docs/SALAVOZ-CENTROS.md` · `docs/SQL.md` · `sitio/` (web) · `src/` (módulos) · `supabase/` (SQL) · `tests/` (pruebas).
