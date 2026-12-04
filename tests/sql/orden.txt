@@ -37,4 +37,5 @@ sala
 centro
 centro2
 diciembre-gratis
+permisos-equipo
 salud

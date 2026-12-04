@@ -9,6 +9,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
   const r = await pg.evaluate(async () => {
     document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App, S = A.S, t = A.today();
+    A.PATS.forEach(q => { (A.pd(q.id).tx || []).forEach(t => { delete t.os; if (t.doneDate) t.doneDate = '2020-01-01'; }); });   // parte de datos limpios (la demo trae obras sociales según el día)
     const osd = A.osList().filter(o => /OSDE/.test(o.sigla))[0], ava = A.osList().filter(o => /Avalian/.test(o.sigla))[0], p0 = A.PATS[0], p1 = A.PATS[1];
     p0.cov = osd.sigla; p0.afil = 'A-123'; p0.dni = '30111222'; p1.cov = ava.sigla; p1.afil = 'V-9';
     [[p0, osd], [p1, ava]].forEach(x => { const pd = A.pd(x[0].id); pd.tx = (pd.tx || []).concat([{ id: A.uid(), label: 'Restauración <b>x</b>', tooth: 16, faces: 'o', status: 'hecho', doneDate: t, os: { id: x[1].id, sigla: x[1].sigla, code: '02.01', cov: 1000, cos: 100 } }]); });

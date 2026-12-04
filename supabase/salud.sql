@@ -36,7 +36,8 @@ begin
     public.ov_fn_has('ov_pd_guard', 'r = ''asistente'' and'),     -- secretaría administra cobros (secretaria.sql)
     public.ov_fn_has('ov_push_enq_rec', 'ov_wpush_subs'),         -- avisos en iPhone/PC (webpush.sql)
     public.ov_fn_has('ov_push_enq_booking', 'ov_wpush_subs'),
-    public.ov_fn_has('ov_whoami', 'places'), public.ov_fn_has('ov_whoami', 'socio'),
+    public.ov_fn_has('ov_whoami', 'places'), public.ov_fn_has('ov_whoami', 'socio'), public.ov_fn_has('ov_whoami', 'perms'), public.ov_fn_has('ov_team', 'perms'), public.ov_fn_has('ov_day_guard', 'agedit'), public.ov_fn_has('ov_member_perms', 'agedit'),  -- permisos con tilde (permisos-equipo.sql)
+   
     public.ov_fn_has('ov_booking_find', 'cancelHours'), public.ov_fn_has('ov_booking_cancel', 'cancelar'), public.ov_fn_has('ov_booking_claim_cancels', 'cancelar'),  -- cancelar turno desde el turnero (turnero-cancelar.sql)
     public.ov_fn_has('ov_booking_mine', 'ov_booking_appt'), public.ov_fn_has('ov_booking_sync_appts', 'ov_booking_appt'),  -- mis turnos desde el turnero (turnero-mis-turnos.sql)
     public.ov_fn_has('ov_admin_phones', 'contact_phone'), public.ov_fn_has('ov_set_contact', 'contact_phone'), public.ov_fn_has('ov_announce_get', 'ov_announce'), public.ov_fn_has('ov_admin_announce', 'ov_announce'),  -- celular de contacto y anuncios (contacto-anuncios.sql)

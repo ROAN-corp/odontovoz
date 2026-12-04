@@ -82,6 +82,8 @@ revoke all on function public.ov_member_set(uuid, text, text, text, boolean) fro
 grant execute on function public.ov_member_set(uuid, text, text, text, boolean) to authenticated;
 
 -- el equipo: ahora cada persona dice si es socia
+/* ov_team solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_team') then execute $fn$
 create or replace function public.ov_team() returns jsonb
 language sql stable security definer set search_path = public as $$
   select case when public.ov_role() not in ('dueno', 'admin') then '{"ok":false}'::jsonb else jsonb_build_object('ok', true,
@@ -93,10 +95,13 @@ language sql stable security definer set search_path = public as $$
     'invites', (select coalesce(jsonb_agg(jsonb_build_object('code', i.code, 'role', i.role, 'sede', i.sede, 'pro', i.pro, 'name', i.name, 'created_at', i.created_at, 'expires_at', i.expires_at) order by i.created_at desc), '[]'::jsonb)
       from public.ov_invites i where i.owner = public.ov_owner() and i.used_by is null and not i.revoked and i.expires_at > now())) end;
 $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_team() from public, anon;
 grant execute on function public.ov_team() to authenticated;
 
 -- quién soy: también si soy socio/a
+/* ov_whoami solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_whoami') then execute $fn$
 create or replace function public.ov_whoami() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
@@ -113,6 +118,7 @@ language sql stable security definer set search_path = public as $$
             'clinic', coalesce((select r.v->>'clinic' from public.ov_records r where r.owner = m.owner and r.k = 'setup'), (select a.email from public.ov_accounts a where a.owner = m.owner)))
           from public.ov_members m where m.member = auth.uid() and m.active) q));
 $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_whoami() from public, anon;
 grant execute on function public.ov_whoami() to authenticated;
 

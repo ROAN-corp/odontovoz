@@ -1,0 +1,30 @@
+/* Prueba: las casillas de elegir se abren y se cierran, eligen bien y el turno nuevo tiene los motivos de consulta.   Uso: node tests/ui/desplegable.js */
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p)), SHOT = process.env.SHOT || '';
+const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
+(async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(CHROME ? { executablePath: CHROME } : {}) }), errs = [];
+  const pg = await (await b.newContext({ viewport: { width: 420, height: 860 } })).newPage(); pg.on('pageerror', e => errs.push(e.message));
+  await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
+  await pg.evaluate(() => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App; A.S.modal = null; A.renderModal(); A.S.tab = 'agenda'; A.refresh(); A.acts.newAppt(document.createElement('button')); });
+  await pg.waitForTimeout(500);
+  const btn = '#naWhat ~ .ps-btn';
+  ok('la casilla de motivo tiene botón propio', await pg.locator(btn).count() === 1);
+  await pg.click(btn); await pg.waitForTimeout(200);
+  const items = await pg.locator('.ps-w.ps-open .ps-it').allTextContents();
+  ok('se despliega con todas las opciones', items.length >= 15, items.length);
+  ok('aparecen consulta de ortodoncia y periodontal', items.some(t => /Consulta de ortodoncia/.test(t)) && items.some(t => /Consulta periodontal/.test(t)) && /Otro motivo/.test(items[items.length - 1]), items.join('|'));
+  if (SHOT) await pg.screenshot({ path: SHOT });
+  await pg.click(btn); await pg.waitForTimeout(200);
+  ok('al tocar de nuevo la casilla, se repliega', await pg.locator('.ps-w.ps-open').count() === 0);
+  await pg.click(btn); await pg.locator('.ps-it', { hasText: 'Consulta periodontal' }).click(); await pg.waitForTimeout(200);
+  ok('elegir cambia el valor y cierra', await pg.evaluate(() => document.getElementById('naWhat').value) === 'Consulta periodontal' && await pg.locator('.ps-w.ps-open').count() === 0);
+  ok('el botón muestra lo elegido', /Consulta periodontal/.test(await pg.locator(btn).textContent()));
+  await pg.click(btn); await pg.locator('.ps-it', { hasText: 'Otro motivo' }).click(); await pg.waitForTimeout(200);
+  ok('«Otro motivo» muestra el campo para escribirlo', await pg.evaluate(() => !document.getElementById('naWOw').hidden));
+  await pg.click(btn); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+  ok('Escape también lo cierra', await pg.locator('.ps-w.ps-open').count() === 0);
+  ok('sin errores de JS', !errs.length, errs.join('|'));
+  await b.close(); R.forEach(x => console.log((x[1] ? 'OK  ' : 'MAL ') + x[0] + (x[1] ? '' : '  → ' + x[2]))); process.exit(R.every(x => x[1]) ? 0 : 1);
+})();

@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.77.0', b: '1.148.0', d: '2026-12-04', items: [
+      { t: 'Permisos con tilde para cada usuario del equipo (Equipo › Permisos): agregar y cambiar turnos, ver las agendas de los colegas, agregar y sacar pacientes, caja del consultorio y caja personal.' },
+      { t: 'Las casillas de elegir (motivo del turno, profesional…) se abren y se cierran como una lista prolija, y hay nuevos motivos: consulta de ortodoncia, periodontal, implantes, cirugía y más.' }
+    ] },
     { v: '1.76.0', b: '1.147.0', d: '2026-12-04', items: [
       { t: 'Evolución clínica más limpia: lo que se pasó al odontograma ya no se repite como una nota roja; la nota que escribiste lleva un ícono chiquito del odontograma. En el celular, todas las secciones de la ficha se ven de una vez como íconos, con una línea que dice dónde estás.' }
     ] },

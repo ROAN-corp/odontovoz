@@ -2195,7 +2195,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     extraccion: [42000, 0], extraido: [42000, 0], endodoncia: [180000, 0], corona: [260000, 0], perno: [45000, 0], implante: [950000, 0] };
   A.MIC = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   const CAT0 = [
-    ['Diagnóstico y prevención', [['Consulta / diagnóstico', 20000], ['Radiografía periapical', 9000], ['Radiografía panorámica', 28000], ['Limpieza y control', 38000], ['Aplicación de flúor', 12000], ['Sellador (por pieza)', 18000]]],
+    ['Diagnóstico y prevención', [['Consulta / diagnóstico', 20000], ['Consulta periodontal', 28000], ['Consulta de ortodoncia', 35000], ['Radiografía periapical', 9000], ['Radiografía panorámica', 28000], ['Limpieza y control', 38000], ['Aplicación de flúor', 12000], ['Sellador (por pieza)', 18000]]],
     ['Restauraciones', [['Composite · 1 cara', 48000], ['Composite · 2 caras', 62000], ['Composite · 3 o más caras', 76000], ['Amalgama · 1 cara', 34000], ['Amalgama · 2 caras', 44000], ['Amalgama · 3 o más caras', 54000], ['Ionómero vítreo', 30000], ['Reconstrucción con perno', 70000], ['Incrustación (inlay/onlay) de resina', 190000], ['Incrustación (inlay/onlay) de cerámica', 280000]]],
     ['Endodoncia', [['Endodoncia unirradicular', 150000], ['Endodoncia birradicular', 180000], ['Endodoncia multirradicular', 220000], ['Retratamiento endodóntico', 260000]]],
     ['Cirugía', [['Extracción simple', 42000], ['Extracción compleja / quirúrgica', 85000], ['Extracción de cordal incluido', 120000]]],
@@ -8241,10 +8241,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.76.0';
+  A.VERSION = '1.77.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.147.0';
+  A.VBUILD = '1.148.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -13929,7 +13929,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     profesional: t => t !== 'liq' && t !== 'empresa' && t !== 'caja',
     asistente: t => t !== 'liq' && t !== 'empresa' && t !== 'caja'
   };
-  const tabOk = t => { const m = mb(); if (!m) return true; return (TAB_OK[m.role] || TAB_OK.asistente)(t); };
+  const tabOk = t => { const m = mb(); if (!m) return true; if (t === 'caja' && A.perm) return !!(A.perm('cajaall') || A.perm('cajamine')); return (TAB_OK[m.role] || TAB_OK.asistente)(t); };
   A.mbTabOk = tabOk;
   /* acciones que no son del puesto */
   const NEVER = /^(reqOpen|reqSend|planOpen|licOpen|empOn|empOff|modeOpen|changeAccount|role$|empTryScope|empDevScope|empWhereGo|tmNew|tmGo|tmSet|tmOff|tmOn|tmRevoke)/;
@@ -14102,7 +14102,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     /* personas */
     x += '<h3 style="margin-top:14px">Personas con usuario <span class="count">' + TEAM.members.filter(z => z.active).length + '</span></h3>';
     x += TEAM.members.length ? '<div class="tm-list">' + TEAM.members.map(z => '<div class="tm-row' + (z.active ? '' : ' tm-off') + '"><div class="tm-who"><b>' + esc(z.name || z.username || z.email || 'Sin nombre') + '</b><span>' + (z.sub ? 'Usuario: <b>' + esc(z.username || '') + '</b>' : esc(z.email || '')) + '</span>' + (z.active && z.role === 'admin' && z.pro && A.PROS.some(q => q.id === z.pro) ? '<span><b>Administra y atiende</b> · ' + esc(A.PROS.filter(q => q.id === z.pro)[0].name) + '</span>' : '') + '<span>' + (z.active ? 'Último uso: ' + esc(fmtWhen(z.last_seen)) + ' · ' + z.devices + ' equipo' + (z.devices === 1 ? '' : 's') : 'Sin acceso') + '</span></div>' +
-      (z.active ? '<div class="tm-ctl"><select aria-label="Puesto" data-chg="tmSet" data-k="role" data-id="' + esc(z.member) + '">' + roleOpts(z.role === 'admin' && z.socio ? 'socio' : z.role) + '</select>' + (manyLocs() ? '<select aria-label="Consultorio" data-chg="tmSet" data-k="sede" data-id="' + esc(z.member) + '">' + sedeOpts(z.sede, z.role === 'admin') + '</select>' : '') + (z.role === 'profesional' || z.role === 'asistente' || z.role === 'admin' ? '<select aria-label="' + (z.role === 'admin' ? 'Atiende como' : 'Profesional') + '" data-chg="tmSet" data-k="pro" data-id="' + esc(z.member) + '">' + proOpts(z.pro, z.role === 'admin') + '</select>' : '') + (z.sub ? '<button class="btn small" data-act="tmPass" data-id="' + esc(z.member) + '">Cambiar contraseña</button>' : '') + '<button class="btn small danger" data-act="tmOff" data-id="' + esc(z.member) + '">Quitar acceso</button></div>' : '<div class="tm-ctl"><button class="btn small" data-act="tmOn" data-id="' + esc(z.member) + '">Devolver acceso</button></div>') + '</div>').join('') + '</div>' : '<div class="empty">Todavía no creaste usuarios.</div>';
+      (z.active ? '<div class="tm-ctl"><select aria-label="Puesto" data-chg="tmSet" data-k="role" data-id="' + esc(z.member) + '">' + roleOpts(z.role === 'admin' && z.socio ? 'socio' : z.role) + '</select>' + (manyLocs() ? '<select aria-label="Consultorio" data-chg="tmSet" data-k="sede" data-id="' + esc(z.member) + '">' + sedeOpts(z.sede, z.role === 'admin') + '</select>' : '') + (z.role === 'profesional' || z.role === 'asistente' || z.role === 'admin' ? '<select aria-label="' + (z.role === 'admin' ? 'Atiende como' : 'Profesional') + '" data-chg="tmSet" data-k="pro" data-id="' + esc(z.member) + '">' + proOpts(z.pro, z.role === 'admin') + '</select>' : '') + '<button class="btn small" data-act="tmPerms" data-id="' + esc(z.member) + '">Permisos</button>' + (z.sub ? '<button class="btn small" data-act="tmPass" data-id="' + esc(z.member) + '">Cambiar contraseña</button>' : '') + '<button class="btn small danger" data-act="tmOff" data-id="' + esc(z.member) + '">Quitar acceso</button></div>' : '<div class="tm-ctl"><button class="btn small" data-act="tmOn" data-id="' + esc(z.member) + '">Devolver acceso</button></div>') + '</div>').join('') + '</div>' : '<div class="empty">Todavía no creaste usuarios.</div>';
     if (TEAM.invites.length) x += '<h3 style="margin-top:14px">Invitaciones sin usar</h3><div class="tm-list">' + TEAM.invites.map(i => '<div class="tm-row"><div class="tm-who"><b>' + esc(i.name || RN[i.role]) + '</b><span>' + esc(RN[i.role] || i.role) + (i.sede && sedeName(i.sede) ? ' · ' + esc(sedeName(i.sede)) : '') + ' · vence el ' + A.fmtDMY(String(i.expires_at).slice(0, 10)) + '</span></div><div class="tm-ctl"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(waText(i)) + '">WhatsApp</a><button class="btn small" data-act="tmCopy" data-code="' + esc(i.code) + '">Copiar</button><button class="btn small ghost" data-act="tmRevoke" data-code="' + esc(i.code) + '">Cancelar</button></div></div>').join('') + '</div>';
     x += '<p class="hint" style="margin-top:12px">Cada persona usa uno de los equipos de tu plan. El servidor controla lo que puede ver: la secretaría y los profesionales no pueden bajar las liquidaciones, los sueldos, la caja general ni los datos de otros consultorios. Los pacientes y la agenda del consultorio son compartidos (es lo que necesitan para trabajar).</p>';
     return x;
@@ -14156,6 +14156,19 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     try { await navigator.clipboard.writeText(t); A.toast('Enlace copiado.'); } catch (e) { const i = document.querySelector('.tm-link'); if (i) { i.select(); try { document.execCommand('copy'); A.toast('Enlace copiado.'); } catch (x) { A.toast(t); } } else A.toast(t); }
   };
   A.acts.tmRevoke = async el => { try { await rpc('ov_invite_revoke', { p_code: el.getAttribute('data-code') }); A.toast('Invitación cancelada.'); } catch (e) { A.toast(e.message || 'Sin conexión.'); } loadTeam(); };
+  /* 1.77: permisos con tilde por persona (ov_member_perms). Lo que no está guardado vale lo de siempre según el puesto. */
+  A.acts.tmPerms = el => { const z = memberOf(el.getAttribute('data-id')); if (!z.member) return; S.modal = { type: 'tmPerms', id: z.member, name: z.name || z.username || z.email || '', role: z.role, perms: Object.assign({}, z.perms || {}) }; A.renderModal(); };
+  MF.tmPerms = m => {
+    const ks = A.permKeys || [];
+    const rows = ks.map(k => { const on = typeof m.perms[k[0]] === 'boolean' ? m.perms[k[0]] : A.permDefault(m.role, k[0]); return '<label class="tp-row"><input type="checkbox" data-chg="tmPerm" data-k="' + k[0] + '"' + (on ? ' checked' : '') + '><span><b>' + esc(k[1]) + '</b><small>' + esc(k[2]) + '</small></span></label>'; }).join('');
+    return A.modalShell('Permisos de ' + (m.name || 'la persona'), '<p class="hint" style="margin-top:0">Tildá lo que puede hacer (' + esc(RN[m.role] || m.role) + '). Se aplica la próxima vez que abra la app.</p><div class="tp-list">' + rows + '</div><div class="hint" id="tpMsg2"></div>', '<button class="btn" data-act="teamOpen">Volver</button>');
+  };
+  A.chg.tmPerm = async el => {
+    const m = S.modal; if (!m || m.type !== 'tmPerms') return;
+    m.perms[el.getAttribute('data-k')] = !!el.checked;
+    const all = {}; (A.permKeys || []).forEach(k => { all[k[0]] = typeof m.perms[k[0]] === 'boolean' ? m.perms[k[0]] : A.permDefault(m.role, k[0]); });
+    try { const r = await rpc('ov_member_perms', { p_member: m.id, p_perms: all }); if (!r || !r.ok) A.toast((r && r.msg) || 'No se pudo guardar.'); else { A.toast('Guardado.'); const z = memberOf(m.id); z.perms = r.perms; } } catch (e) { A.toast(e.message || 'Sin conexión.'); }
+  };
   async function setMember(id, patch, okMsg) {
     try {
       const r = await rpc('ov_member_set', Object.assign({ p_member: id, p_role: null, p_sede: null, p_pro: null, p_active: null }, patch));
@@ -18715,6 +18728,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.77.0', b: '1.148.0', d: '2026-12-04', items: [
+      { t: 'Permisos con tilde para cada usuario del equipo (Equipo › Permisos): agregar y cambiar turnos, ver las agendas de los colegas, agregar y sacar pacientes, caja del consultorio y caja personal.' },
+      { t: 'Las casillas de elegir (motivo del turno, profesional…) se abren y se cierran como una lista prolija, y hay nuevos motivos: consulta de ortodoncia, periodontal, implantes, cirugía y más.' }
+    ] },
     { v: '1.76.0', b: '1.147.0', d: '2026-12-04', items: [
       { t: 'Evolución clínica más limpia: lo que se pasó al odontograma ya no se repite como una nota roja; la nota que escribiste lleva un ícono chiquito del odontograma. En el celular, todas las secciones de la ficha se ven de una vez como íconos, con una línea que dice dónde estás.' }
     ] },
@@ -33047,6 +33064,144 @@ const OVMenu = (function () {
     '  #view-ficha > .ftabs.ft-pro .ftab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); } #view-ficha > .ftabs.ft-pro .ftab[aria-selected="true"] svg, #view-ficha > .ftabs.ft-pro .ftab[aria-selected="true"] .ft-s { color: var(--accent-ink); }',
     '  #view-ficha > .ft-now { display: block; margin: 0 0 10px; padding: 0 4px; font-size: 12.5px; color: var(--ink-2); } #view-ficha > .ft-now b { color: var(--ink); font-size: 14px; }',
     '}'
+  ].join('\n');
+  document.head.appendChild(css);
+})();
+/* ===== 1.77: permisos con tilde para cada usuario del equipo (agenda, colegas, pacientes, caja grupal y personal) ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, $ = q => document.querySelector(q), J = s => JSON.stringify(s);
+  /* [clave, título, explicación] */
+  A.permKeys = [
+    ['agedit', 'Agregar, mover y cancelar turnos', 'Si lo destildás, ve su agenda pero no la puede cambiar.'],
+    ['agall', 'Ver las agendas de los colegas', 'Si lo destildás, solo ve la agenda de su profesional.'],
+    ['patedit', 'Agregar y sacar pacientes', 'Si lo destildás, puede abrir las fichas pero no crear ni borrar pacientes.'],
+    ['cajaall', 'Ver la caja del consultorio (grupal)', 'Todo lo que se cobra y se paga en el consultorio.'],
+    ['cajamine', 'Tener una caja personal', 'Ve la caja, pero solo lo que cobró él (si no tiene el tilde grupal).']
+  ];
+  const DEF = { agedit: () => true, agall: () => true, patedit: () => true, cajaall: r => r === 'admin' || r === 'recepcion', cajamine: () => false };
+  A.permDefault = (role, k) => (DEF[k] ? DEF[k](role) : true);
+  /* el dueño y los socios (memberNow() = null) pueden todo */
+  A.perm = k => { const m = A.memberNow && A.memberNow(); if (!m) return true; const v = m.perms && m.perms[k]; return typeof v === 'boolean' ? v : A.permDefault(m.role, k); };
+  const ownPro = () => { const m = A.memberNow && A.memberNow(); return m && m.pro && (A.PROS || []).some(p => p.id === m.pro) ? m.pro : ''; };
+  const MSG = { agedit: 'El dueño no te dejó cambiar la agenda.', patedit: 'El dueño no te dejó agregar ni sacar pacientes.' };
+
+  /* ---- clics: lo que no se puede, no se hace ---- */
+  const NOAG = /^(newAppt|newApptFor|newSobre|newBlock|naSave|naAsSobre|apDelAsk|apDelGo|apDelBlock|apCancel|stResched|apSaveBlock|apSobre|gbClick|tpSobre|cfSobre|ltMove|ltCancelGo|noteToBlock|vacCancelGo)$/;
+  const NOPAT = /^(newPatient|npSave|pdGo|arOpen|arGo|mgOpen|mgGo|importOpen)$/;
+  document.addEventListener('click', e => {
+    const m = A.memberNow && A.memberNow(); if (!m) return;
+    const el = e.target.closest && e.target.closest('[data-act]'); if (!el) return;
+    const a = el.getAttribute('data-act') || '', no = (NOAG.test(a) && !A.perm('agedit') && 'agedit') || (NOPAT.test(a) && !A.perm('patedit') && 'patedit');
+    if (no) { e.stopImmediatePropagation(); e.preventDefault(); A.toast(MSG[no]); }
+  }, true);
+
+  /* ---- agenda: lo que se cambia sin permiso se deshace (los cambios de estado —llegó, atendido— sí se dejan) ---- */
+  const mutPrev = A.mutate;
+  const moved = (b, a) => { const ids = {}; b.forEach(x => { ids[x.id] = x; }); if (a.length !== b.length) return true; return a.some(x => { const o = ids[x.id]; return !o || o.pro !== x.pro || o.start !== x.start || o.dur !== x.dur || o.pid !== x.pid || o.type !== x.type || o.date !== x.date; }); };
+  A.mutate = (keys, fn, msg) => {
+    if (A.perm('agedit') || msg === 'perm-revert') return mutPrev(keys, fn, msg);
+    const ks = keys || [], before = ks.map(k => J(A.day(k)));
+    const r = mutPrev(ks, fn, msg);
+    try {
+      const bad = ks.some((k, i) => moved(JSON.parse(before[i]), A.day(k)));
+      if (bad) { mutPrev(ks, () => { ks.forEach((k, i) => { const l = A.day(k); l.length = 0; JSON.parse(before[i]).forEach(x => l.push(x)); }); }, 'perm-revert'); A.toast(MSG.agedit); if (A.refresh) A.refresh(); }
+    } catch (e) { /* nada */ }
+    return r;
+  };
+
+  /* ---- agendas de los colegas ---- */
+  const vpPrev = A.visPros;
+  A.visPros = function () { const l = vpPrev.apply(this, arguments), me = ownPro(); return !A.perm('agall') && me ? l.filter(p => p.id === me) : l; };
+  function lockPros() {
+    const me = ownPro(); document.body.classList.toggle('pm-noagall', !A.perm('agall') && !!me);
+    if (!A.perm('agall') && me && (!S.proSel || S.proSel.length !== 1 || S.proSel[0] !== me)) { S.proSel = [me]; if (S.me !== me) S.me = me; }
+    document.body.classList.toggle('pm-noagedit', !A.perm('agedit')); document.body.classList.toggle('pm-nopat', !A.perm('patedit'));
+  }
+  /* ---- caja personal: se oculta lo de los demás con lo mismo que usa «Mi caja» ---- */
+  const pfPrev = A.privFrom;
+  A.privFrom = pid => { const m = A.memberNow && A.memberNow(); if (m && !A.perm('cajaall') && A.perm('cajamine')) return pid !== (ownPro() || '\u0000'); return pfPrev ? pfPrev(pid) : false; };
+
+  const arPrev = A.afterRefresh;
+  A.afterRefresh = function () { const r = arPrev ? arPrev.apply(this, arguments) : undefined; try { lockPros(); } catch (e) { /* nada */ } return r; };
+  const css = document.createElement('style');
+  css.textContent = 'body.pm-noagedit [data-act="newAppt"],body.pm-noagedit [data-act="newSobre"],body.pm-noagedit [data-act="newBlock"],body.pm-noagedit [data-act="newApptFor"],body.pm-nopat [data-act="newPatient"]{display:none!important}' +
+    'body.pm-noagall .pro-chips,body.pm-noagall .ag-pros,body.pm-noagall #proSel,body.pm-noagall .pro-sel{display:none!important}' +
+    '.tp-list{display:grid;gap:8px}.tp-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);cursor:pointer}.tp-row input{margin-top:3px;width:20px;height:20px;flex:none}.tp-row span{display:flex;flex-direction:column}.tp-row small{color:var(--ink-2);font-size:12.5px}';
+  document.head.appendChild(css);
+})();
+/* ===== 1.77: casillas de elegir (select) con lista propia que se abre y se cierra, y más motivos de turno (consulta de ortodoncia, periodontal…) ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, esc = A.esc;
+
+  /* ---- más motivos para el turno (cada uno se cobra distinto). «Otro motivo» queda siempre al final. ---- */
+  if (A.TYPES) {
+    const MAS = { consulta_orto: ['Consulta de ortodoncia', 45], consulta_perio: ['Consulta periodontal', 45], consulta_implantes: ['Consulta de implantes', 45], consulta_cirugia: ['Consulta de cirugía', 30], consulta_endo: ['Consulta de endodoncia', 30], consulta_odontoped: ['Consulta odontopediátrica', 30], presupuesto: ['Presupuesto', 30], estudios: ['Radiografía / estudios', 15], retiro_puntos: ['Retiro de puntos', 15] };
+    const otro = A.TYPES.otro_ag; delete A.TYPES.otro_ag;
+    Object.keys(MAS).forEach(k => { if (!A.TYPES[k]) A.TYPES[k] = MAS[k]; });
+    if (otro) A.TYPES.otro_ag = otro;
+  }
+
+  /* ---- lista propia para los select de los formularios ---- */
+  let openOne = null;
+  const CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const label = sel => { const o = sel.options[sel.selectedIndex]; return o ? (o.text || o.value || '') : ''; };
+  function closeAll() { if (openOne) { const w = openOne; openOne = null; w.classList.remove('ps-open'); const l = w.querySelector('.ps-list'); if (l) l.remove(); const b = w.querySelector('.ps-btn'); if (b) b.setAttribute('aria-expanded', 'false'); } }
+  function paintBtn(w) { const sel = w.querySelector('select'), b = w.querySelector('.ps-btn'); if (!sel || !b) return; const t = label(sel); b.querySelector('.ps-t').textContent = t || 'Elegir…'; b.classList.toggle('ps-empty', !t); b.disabled = !!sel.disabled; }
+  function open(w) {
+    closeAll(); const sel = w.querySelector('select'); if (!sel || sel.disabled) return;
+    const l = document.createElement('div'); l.className = 'ps-list'; l.setAttribute('role', 'listbox');
+    let h = '', grp = null;
+    Array.prototype.forEach.call(sel.children, c => {
+      const add = (o, i) => { if (o.hidden) return; h += '<button type="button" role="option" class="ps-it' + (o.selected ? ' ps-on' : '') + '" data-i="' + i + '"' + (o.disabled ? ' disabled' : '') + '><span>' + esc(o.text) + '</span>' + (o.selected ? '<i aria-hidden="true">✓</i>' : '') + '</button>'; };
+      if (c.tagName === 'OPTGROUP') { h += '<div class="ps-g">' + esc(c.label) + '</div>'; Array.prototype.forEach.call(c.children, o => add(o, Array.prototype.indexOf.call(sel.options, o))); }
+      else add(c, Array.prototype.indexOf.call(sel.options, c));
+    });
+    l.innerHTML = h; w.appendChild(l); w.classList.add('ps-open'); w.querySelector('.ps-btn').setAttribute('aria-expanded', 'true'); openOne = w;
+    const on = l.querySelector('.ps-on'); if (on) { try { l.scrollTop = Math.max(0, on.offsetTop - 60); } catch (e) { /* nada */ } }
+    setTimeout(() => { try { const r = l.getBoundingClientRect(); if (r.bottom > window.innerHeight - 8) l.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* nada */ } }, 30);
+  }
+  function choose(w, i) {
+    const sel = w.querySelector('select'); if (!sel || !sel.options[i]) return;
+    const same = sel.selectedIndex === i; sel.selectedIndex = i; closeAll(); paintBtn(w);
+    if (!same) { try { sel.focus({ preventScroll: true }); } catch (e) { /* nada */ } ['input', 'change'].forEach(t => sel.dispatchEvent(new Event(t, { bubbles: true }))); }
+  }
+  function enhance(sel) {
+    if (sel._ps || sel.multiple || sel.size > 1 || sel.hasAttribute('data-nopretty') || !sel.closest('.field') || sel.closest('.ps-w')) return;
+    sel._ps = true;
+    const w = document.createElement('div'); w.className = 'ps-w'; sel.parentNode.insertBefore(w, sel); w.appendChild(sel); sel.classList.add('ps-hid'); sel.tabIndex = -1;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ps-btn'; b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
+    const lb = sel.id && document.querySelector('label[for="' + sel.id + '"]'); if (lb) { if (!lb.id) lb.id = 'psl_' + sel.id; b.setAttribute('aria-labelledby', lb.id); }
+    b.innerHTML = '<span class="ps-t"></span>' + CHEV; w.appendChild(b); paintBtn(w);
+    sel.addEventListener('change', () => paintBtn(w));
+    new MutationObserver(() => paintBtn(w)).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected'] });
+  }
+  document.addEventListener('click', e => {
+    const it = e.target.closest && e.target.closest('.ps-it');
+    if (it) { e.preventDefault(); e.stopPropagation(); choose(it.closest('.ps-w'), +it.getAttribute('data-i')); return; }
+    const b = e.target.closest && e.target.closest('.ps-btn');
+    if (b) { e.preventDefault(); e.stopPropagation(); const w = b.closest('.ps-w'); if (w.classList.contains('ps-open')) closeAll(); else open(w); return; }
+    if (openOne && !(e.target.closest && e.target.closest('.ps-list'))) closeAll();
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && openOne) { const b = openOne.querySelector('.ps-btn'); closeAll(); if (b) b.focus(); } });
+  /* si algo cambia el valor desde el programa, el botón lo refleja */
+  document.addEventListener('change', e => { const w = e.target && e.target.closest && e.target.closest('.ps-w'); if (w) paintBtn(w); }, true);
+  const scan = root => { if (root && root.querySelectorAll) root.querySelectorAll('select').forEach(enhance); };
+  let q = false; const later = () => { if (q) return; q = true; requestAnimationFrame(() => { q = false; scan(document.body); }); };
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); scan(document.body);
+
+  const css = document.createElement('style');
+  css.textContent = [
+    '.ps-w { position: relative; } .ps-hid { position: absolute !important; opacity: 0 !important; pointer-events: none !important; width: 1px !important; height: 1px !important; left: 0; bottom: 0; }',
+    '.ps-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }',
+    '.ps-btn .ps-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ps-btn.ps-empty .ps-t { color: var(--ink-2); } .ps-btn svg { flex: none; color: var(--accent); transition: rotate .18s ease; } .ps-open > .ps-btn svg { rotate: 180deg; }',
+    '.ps-btn:focus-visible, .ps-open > .ps-btn { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); border-color: var(--accent); } .ps-btn:disabled { opacity: .55; cursor: default; }',
+    '.ps-list { margin-top: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); max-height: min(46vh, 320px); overflow: auto; -webkit-overflow-scrolling: touch; box-shadow: 0 6px 18px rgba(8, 20, 24, .12); animation: psIn .14s ease-out; }',
+    '@keyframes psIn { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }',
+    '.ps-it { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 46px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; } .ps-it:last-child { border-bottom: 0; }',
+    '.ps-it:hover, .ps-it:focus-visible { background: var(--accent-soft); outline: 0; } .ps-it.ps-on { background: var(--accent-soft); color: var(--accent); font-weight: 700; } .ps-it i { font-style: normal; color: var(--accent); } .ps-it:disabled { opacity: .45; }',
+    '.ps-g { padding: 8px 14px 4px; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); background: var(--surface-2); }'
   ].join('\n');
   document.head.appendChild(css);
 })();

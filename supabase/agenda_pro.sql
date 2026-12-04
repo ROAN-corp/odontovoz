@@ -9,6 +9,8 @@
 -- (La app ya lo frena antes; esto es la red de seguridad para versiones viejas o equipos modificados.)
 -- =====================================================================
 
+/* ov_day_guard solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_day_guard') then execute $fn$
 create or replace function public.ov_day_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -51,6 +53,7 @@ begin
   if changed then new.v := outv; end if;
   return new;
 end $$;
+$fn$; end if; end $guard$;
 
 drop trigger if exists ov_day_guard_trg on public.ov_records;
 create trigger ov_day_guard_trg before insert or update on public.ov_records
