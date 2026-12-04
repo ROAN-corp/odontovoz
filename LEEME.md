@@ -1180,6 +1180,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## Promoción «todo diciembre gratis» (web y servidor)
 Web: textos de prueba cambiados en `sitio/` (menos `terminos.html`). Servidor: `supabase/diciembre-gratis.sql` (disparador `ov_dic_gratis`: toda cuenta en prueba llega al 31/12/2026, y las existentes también). Para volver a 7 días después del 31/12: borrar el disparador y restaurar los textos.
 
+## 1.79.0 (compilación 1.150.0)
+- Se revierte el inicio de 1.73.0 (íconos grandes y reordenado): vuelve el inicio de antes, con accesos chicos. Se borra `src/app161.js`.
+
 ## 1.78.0 (compilación 1.149.0)
 - **Interruptor del aviso por voz de la sala de espera** (`src/app156.js`): entrada «Aviso por voz de la sala de espera» (Activado/Apagado) debajo de SalaVoz en el menú, parlante 🔊/🔇 en la burbuja y la casilla de la ventana, los tres con el mismo valor (`A.salaVoiceSet`, `odontovoz.salaVoz`, por equipo). Prueba en `tests/ui/sala.js`.
 
