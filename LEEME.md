@@ -1180,6 +1180,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## Promoción «todo diciembre gratis» (web y servidor)
 Web: textos de prueba cambiados en `sitio/` (menos `terminos.html`). Servidor: `supabase/diciembre-gratis.sql` (disparador `ov_dic_gratis`: toda cuenta en prueba llega al 31/12/2026, y las existentes también). Para volver a 7 días después del 31/12: borrar el disparador y restaurar los textos.
 
+## 1.74.0 (compilación 1.145.0)
+- **Liquidaciones más claras** (`src/app162.js`): tarjeta «Quién trabajó más» (por facturación, prácticas o pacientes, con barras y chips por Particular/obra social) y, al elegir un profesional, «Qué hizo…» con Particular resaltado y cada obra social, con sus pacientes y prácticas. El texto para WhatsApp suma el detalle por tipo de paciente.
+
 ## 1.73.0 (compilación 1.144.0)
 `src/app161.js`: reordena `.home` (banner, saludo, accesos, «Hoy» y después el resto: para cobrar, turnos online, primeros pasos, novedades) con un `MutationObserver` + `afterRefresh`; agrega el nombre al saludo (`A.myProId`); CSS de accesos más grandes. `app47` `SHORT`: «Agenda de turnos», «Pacientes e historias».
 

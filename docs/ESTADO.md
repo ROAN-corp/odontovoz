@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 03/12/2026 · versión en la rama de trabajo **1.73.0** (compilación 1.144.0) · en `main` publicada hasta **1.72.4**.
+Última actualización: 04/12/2026 · versión en la rama de trabajo **1.74.0** (compilación 1.145.0) · en `main` publicada hasta **1.72.4**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -26,6 +26,7 @@
   - Prueba: `node tests/odonto.test.js` (17 casos). Límite: decir la cara **antes** de las piezas.
   - Micrófono: con barbijo y a 1 m entiende mal; recomendar micrófono de solapa o auricular Bluetooth.
 - **Inicio más claro** (1.73.0, `src/app161.js`): arriba saludo con nombre y accesos directos más grandes («Agenda de turnos», «Pacientes e historias»); debajo Hoy (compacto), Para cobrar, Turnos online, Primeros pasos, Novedades. Misma estética. A la derecha siguen próximos turnos, 7 días y caja.
+- **Liquidaciones más claras** (1.74.0, `src/app162.js`): ranking «Quién trabajó más» (facturó / prácticas / pacientes) y, por profesional, detalle Particular vs cada obra social con pacientes y prácticas. Prueba: `tests/ui/liquidaciones.js`. Falta: PDF de liquidación con ese detalle.
 - **Promoción «todo diciembre gratis»**: textos de la web cambiados (menos `terminos.html`) y SQL `supabase/diciembre-gratis.sql` (disparador `ov_dic_gratis`: cuentas en prueba llegan al 31/12/2026, también las existentes, incluso vencidas).
 
 ## 3. Pendiente / decisiones abiertas
@@ -40,10 +41,13 @@
 - Ideas ofrecidas sin respuesta: opción «solo agenda y pacientes» en el menú inicial; mostrar en pantalla lo que va entendiendo el micrófono mientras se habla; video de instalación en Android; oscurecer el logo en la web en modo claro.
 - Lo de siempre de `CLAUDE.md › Pendiente` (INPI, Play Store, IA de historias de papel, planes OSPe).
 
+- **Mudanza** (pedido 04/12): que funcione con otros programas (no solo Vlog) y que también cargue las agendas/turnos. En curso.
+- `tests/ui/humo.js` tiene 1 falla vieja («turno nuevo: motivos…», `guarda`), parece depender de la fecha de hoy.
+
 ## 4. Cosas a no olvidar (errores ya cometidos)
 - El parser del odontograma está **dentro de `index.html`**, no en `src/`: se edita ahí y se prueba con `tests/odonto.test.js`.
 - Si cambia la primera línea de un módulo, `inline-src.js` lo agrega como bloque nuevo: borrar el viejo.
-- Un módulo nuevo se registra en `scripts/inline-src.js` (último: `app161.js`).
+- Un módulo nuevo se registra en `scripts/inline-src.js` (último: `app162.js`).
 - SQL: archivo nuevo al final de `tests/sql/orden.txt` (antes de `salud`); si reemplaza una función, correr `python3 scripts/guardar-sql.py` y sumar marca en `salud.sql`; probar con `su postgres -c "bash tests/sql/probar.sh"` (273 pruebas).
 - Pruebas de pantalla: `NODE_PATH=$(npm root -g) node tests/ui/NOMBRE.js` (Chrome en `/usr/bin/google-chrome`). Capturas siempre en el borrador, nunca en el repo.
 - El inicio se redibuja solo: lo que se reordene o agregue ahí necesita `MutationObserver` (así lo hace `app161`).

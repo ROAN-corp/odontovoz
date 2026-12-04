@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.74.0', b: '1.145.0', d: '2026-12-04', items: [
+      { t: 'Liquidaciones más claras: ranking de quién facturó más, quién hizo más prácticas y atendió más pacientes; y, al elegir un profesional, el detalle separado en Particular y cada obra social, con los pacientes y las prácticas de cada uno.' }
+    ] },
     { v: '1.73.0', b: '1.144.0', d: '2026-12-03', items: [
       { t: 'Inicio más claro, con el mismo estilo de siempre: arriba el saludo (con tu nombre) y los accesos directos más grandes y con nombres claros («Agenda de turnos», «Pacientes e historias»). Para cobrar, turnos online, Hoy y novedades pasaron debajo.' }
     ] },
