@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.80.0', b: '1.151.0', d: '2026-12-04', items: [
+      { t: 'Modificar turno: tocá un turno y apretá «✎ Modificar turno» para corregir paciente, motivo, día, hora, duración o profesional en una sola ventana. Si se pisa con otro turno, te avisa.', top: true }
+    ] },
     { v: '1.79.0', b: '1.150.0', d: '2026-12-04', items: [
       { t: 'Volvió el inicio como estaba: accesos chicos y el orden de siempre (se sacó el cambio de los íconos grandes).' }
     ] },

@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 04/12/2026 · versión en la rama de trabajo **1.79.0** (compilación 1.150.0) · en `main` publicada hasta **1.77.0**.
+Última actualización: 04/12/2026 · versión en la rama de trabajo **1.80.0** (compilación 1.151.0) · en `main` publicada hasta **1.77.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -41,6 +41,7 @@
 - Ideas ofrecidas sin respuesta: opción «solo agenda y pacientes» en el menú inicial; mostrar en pantalla lo que va entendiendo el micrófono mientras se habla; video de instalación en Android; oscurecer el logo en la web en modo claro.
 - Lo de siempre de `CLAUDE.md › Pendiente` (INPI, Play Store, IA de historias de papel, planes OSPe).
 
+- **Modificar turno** (1.80.0): `app167`. **Rodrigo pidió: cuando pide una actualización, publicar directo a `main` sin preguntar «dale main».**
 - **Inicio de antes** (1.79.0, rama): se revirtió el cambio de 1.73.0 (íconos grandes); a Rodrigo no le gustó. No volver a tocar el inicio sin preguntar.
 - **Aviso por voz de la sala de espera con interruptor** (1.78.0, rama, sin publicar): menú + parlante en la burbuja.
 - **Permisos con tilde + casillas de elegir + motivos nuevos** (1.77.0, en la rama, sin publicar): ver LEEME 1.77.0. **El usuario tiene que correr `supabase/permisos-equipo.sql`** (copia `6-permisos-equipo.sql` en el borrador) y después `select ov_health();`. Falta: probar con un subusuario real; el resto de los tildes (pacientes, colegas, caja) los hace cumplir la pantalla, no el servidor.

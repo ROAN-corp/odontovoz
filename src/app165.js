@@ -18,7 +18,7 @@
   const MSG = { agedit: 'El dueño no te dejó cambiar la agenda.', patedit: 'El dueño no te dejó agregar ni sacar pacientes.' };
 
   /* ---- clics: lo que no se puede, no se hace ---- */
-  const NOAG = /^(newAppt|newApptFor|newSobre|newBlock|naSave|naAsSobre|apDelAsk|apDelGo|apDelBlock|apCancel|stResched|apSaveBlock|apSobre|gbClick|tpSobre|cfSobre|ltMove|ltCancelGo|noteToBlock|vacCancelGo)$/;
+  const NOAG = /^(newAppt|newApptFor|newSobre|newBlock|naSave|naAsSobre|apDelAsk|apDelGo|apDelBlock|apCancel|stResched|apEditOpen|apEditSave|apSaveBlock|apSobre|gbClick|tpSobre|cfSobre|ltMove|ltCancelGo|noteToBlock|vacCancelGo)$/;
   const NOPAT = /^(newPatient|npSave|pdGo|arOpen|arGo|mgOpen|mgGo|importOpen)$/;
   document.addEventListener('click', e => {
     const m = A.memberNow && A.memberNow(); if (!m) return;
