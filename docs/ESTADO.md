@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 04/12/2026 · versión en la rama de trabajo **1.77.0** (compilación 1.148.0) · en `main` publicada hasta **1.72.4**.
+Última actualización: 04/12/2026 · versión en la rama de trabajo **1.78.0** (compilación 1.149.0) · en `main` publicada hasta **1.77.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -41,6 +41,7 @@
 - Ideas ofrecidas sin respuesta: opción «solo agenda y pacientes» en el menú inicial; mostrar en pantalla lo que va entendiendo el micrófono mientras se habla; video de instalación en Android; oscurecer el logo en la web en modo claro.
 - Lo de siempre de `CLAUDE.md › Pendiente` (INPI, Play Store, IA de historias de papel, planes OSPe).
 
+- **Aviso por voz de la sala de espera con interruptor** (1.78.0, rama, sin publicar): menú + parlante en la burbuja.
 - **Permisos con tilde + casillas de elegir + motivos nuevos** (1.77.0, en la rama, sin publicar): ver LEEME 1.77.0. **El usuario tiene que correr `supabase/permisos-equipo.sql`** (copia `6-permisos-equipo.sql` en el borrador) y después `select ov_health();`. Falta: probar con un subusuario real; el resto de los tildes (pacientes, colegas, caja) los hace cumplir la pantalla, no el servidor.
 - **Evolución sin repetir + ficha en celular** (1.76.0, `app15`, `app164`): ver LEEME 1.76.0. Prueba `tests/ui/evolucion.js`.
 - **Mudanza desde cualquier programa** (1.75.0, `src/app163.js`): Excel/CSV con varias hojas (pacientes + agenda + evoluciones), columnas reconocidas por nombre; turnos por el camino seguro de `app53` (no adivina). Prueba `tests/ui/mudanza-excel.js`. Falta: probar con archivos reales de otros programas (pedirle uno de ejemplo a Rodrigo) y que el asistente de favoritos funcione en más sistemas (hoy solo se probó con Bilog).

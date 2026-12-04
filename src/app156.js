@@ -268,15 +268,23 @@
     else c[k] = !!el.checked;
     save(); A.salaSync(true);
   };
-  A.chg.salaVoz = el => { ls.set('odontovoz.salaVoz', el.checked ? '1' : '0'); if (el.checked) A.salaSay('Listo, te aviso por voz cuando llegue un paciente.'); };
+  A.chg.salaVoz = el => { A.salaVoiceSet(el.checked); if (el.checked) A.salaSay('Listo, te aviso por voz cuando llegue un paciente.'); };
 
   /* ---------- entrada en el menú y aviso flotante ---------- */
   function menu() {
     const nav = $('#gearMenu .dr-nav'); if (!nav) return; const ex = $('#drSala');
-    if (!A.salaOn()) { if (ex) ex.remove(); return; }
-    if (ex) return;
-    nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drSala" data-act="salaOpen">' + ICO + '<span class="t">SalaVoz · Sala de espera</span></button>');
+    const vx = $('#drSalaVoz');
+    if (!A.salaOn()) { if (ex) ex.remove(); if (vx) vx.remove(); return; }
+    if (!ex) nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drSala" data-act="salaOpen">' + ICO + '<span class="t">SalaVoz · Sala de espera</span></button>');
+    /* 1.78: prender o apagar el aviso por voz («llegó un paciente») sin abrir nada; vale para este equipo */
+    const on = voiceOn(), h = '<span class="t">Aviso por voz de la sala de espera<small>' + (on ? 'Activado en este equipo · tocá para apagarlo' : 'Apagado en este equipo · tocá para prenderlo') + '</small></span>';
+    const d = $('#drSala'), cur = $('#drSalaVoz');
+    if (!cur) d.insertAdjacentHTML('afterend', '<button class="dnav" id="drSalaVoz" data-act="salaVozTog" aria-pressed="' + on + '">' + h + '</button>');
+    else if (cur.getAttribute('aria-pressed') !== String(on)) { cur.setAttribute('aria-pressed', String(on)); cur.innerHTML = h; }
   }
+  /* un solo interruptor para el menú, la burbuja y la ventana de SalaVoz */
+  A.salaVoiceSet = on => { ls.set('odontovoz.salaVoz', on ? '1' : '0'); try { menu(); updPill(); } catch (e) { /* nada */ } const c = $('#slVoz'); if (c) c.checked = on; };
+  A.acts.salaVozTog = () => { const on = !voiceOn(); A.salaVoiceSet(on); if (on) A.salaSay('Listo, te aviso por voz cuando llegue un paciente.'); else A.toast('Aviso por voz apagado en este equipo.'); };
   /* la burbuja de la sala de espera: se arrastra a cualquier lado (se acuerda dónde) y se achica a un circulito con el número */
   const PK = 'odontovoz.salaPillPos', MK = 'odontovoz.salaPillMin';
   const pillMin = () => ls.get(MK, '0') === '1';
@@ -305,7 +313,7 @@
     const w = A.salaWaiting()[0], p = w && A.PAT(w.pid), mn = pillMin();
     el.className = 'sala-pill' + (mn ? ' sp-min' : '');
     el.innerHTML = mn ? '<button class="sp-open" data-act="salaMin" aria-label="Mostrar la sala de espera" title="Mostrar la sala de espera"><span class="n">' + n + '</span></button>'
-      : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaOpen"><span class="n">' + n + '</span> en la sala de espera' + (p ? ' · ' + esc(p.name) : '') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button>';
+      : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaOpen"><span class="n">' + n + '</span> en la sala de espera' + (p ? ' · ' + esc(p.name) : '') + '</button><button class="sp-voz" data-act="salaVozTog" aria-pressed="' + voiceOn() + '" aria-label="' + (voiceOn() ? 'Apagar el aviso por voz' : 'Prender el aviso por voz') + '" title="' + (voiceOn() ? 'Aviso por voz prendido: tocá para apagarlo' : 'Aviso por voz apagado: tocá para prenderlo') + '">' + (voiceOn() ? '🔊' : '🔇') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button>';
     clamp(el);
   }
   window.addEventListener('resize', () => { const el = $('#salaPill'); if (el) clamp(el); });
@@ -315,7 +323,7 @@
 
   const css = document.createElement('style'); css.id = 'ovApp156';
   css.textContent = '.sala-pill{position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:8000;border:0;border-radius:999px;padding:6px 8px 6px 6px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:grab;display:flex;gap:4px;align-items:center;max-width:calc(100vw - 28px);user-select:none}' +
-    '.sala-pill button{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center;padding:6px 8px;text-align:left}.sala-pill .sp-grip{padding:0 2px 0 8px;opacity:.7;font-size:18px}.sala-pill .sp-x{font-size:22px;line-height:1;padding:2px 12px;border-left:1px solid rgba(255,255,255,.35);border-radius:0}.sala-pill.sp-min{padding:4px}.sala-pill.sp-min .n{min-width:30px;height:30px;font-size:15px}' +
+    '.sala-pill button{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center;padding:6px 8px;text-align:left}.sala-pill .sp-grip{padding:0 2px 0 8px;opacity:.7;font-size:18px}.sala-pill .sp-x{font-size:22px;line-height:1;padding:2px 12px;border-left:1px solid rgba(255,255,255,.35);border-radius:0}.sala-pill .sp-voz{font-size:17px;line-height:1;padding:2px 10px;border-left:1px solid rgba(255,255,255,.35);border-radius:0}.sala-pill.sp-min{padding:4px}.sala-pill.sp-min .n{min-width:30px;height:30px;font-size:15px}' +
     '.sala-pill .n{background:var(--surface);color:var(--ink);border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0 6px}' +
     '.sl-h{margin:16px 0 6px;font-size:15px}.sl-lbl{margin:12px 0 4px;font-weight:700;font-size:13px;color:var(--ink-2)}' +
     '.sl-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}' +

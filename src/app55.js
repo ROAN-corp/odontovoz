@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.78.0', b: '1.149.0', d: '2026-12-04', items: [
+      { t: 'SalaVoz: prendé o apagá el aviso por voz de «llegó un paciente» cuando quieras, desde el menú (Aviso por voz de la sala de espera) o con el parlante de la burbuja de la sala de espera. Es por equipo.' }
+    ] },
     { v: '1.77.0', b: '1.148.0', d: '2026-12-04', items: [
       { t: 'Permisos con tilde para cada usuario del equipo (Equipo › Permisos): agregar y cambiar turnos, ver las agendas de los colegas, agregar y sacar pacientes, caja del consultorio y caja personal.' },
       { t: 'Las casillas de elegir (motivo del turno, profesional…) se abren y se cierran como una lista prolija, y hay nuevos motivos: consulta de ortodoncia, periodontal, implantes, cirugía y más.' }

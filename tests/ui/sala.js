@@ -126,6 +126,11 @@ const srv = {
   await pg.click('[data-act="salaDevDel"][data-t="Vtok2"]'); await pg.waitForTimeout(400); ok('app: se puede quitar un equipo', srv.devs.length === 1);
   await pg.evaluate(() => { const A = window.App; A.CFG.sala.priv = 'first'; const l = A.salaList().filter(x => x.k === 't1')[0]; window.__l = l; });
   ok('app: con privacidad «solo el nombre» no se manda ni la inicial', (await pg.evaluate(() => window.__l)).ini === '');
+  /* interruptor del aviso por voz: menú y burbuja, un solo valor para todo */
+  const iv = await pg.evaluate(async () => { const A = window.App, o = {}; const mk = () => document.querySelector('#drSalaVoz'); A.salaVoiceSet(true); A.afterRefresh(); o.menuOn = !!mk() && mk().getAttribute('aria-pressed') === 'true' && /Activado/.test(mk().textContent);
+    const n0 = window.__said.length; A.acts.salaVozTog(); A.afterRefresh(); o.menuOff = !!mk() && mk().getAttribute('aria-pressed') === 'false' && /Apagado/.test(mk().textContent); o.mudo = window.__said.length === n0;
+    const b = document.createElement('button'); b.setAttribute('data-act', 'salaVozTog'); document.body.appendChild(b); b.click(); b.remove(); await new Promise(r => setTimeout(r, 700)); o.vuelve = /Activado/.test(mk().textContent) && window.__said.length === n0 + 1; return o; });
+  ok('app: el menú tiene el interruptor del aviso por voz y refleja el estado', iv.menuOn && iv.menuOff, JSON.stringify(iv)); ok('app: apagado no habla y prendido confirma por voz', iv.mudo && iv.vuelve, JSON.stringify(iv));
   await b.close();
   let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });
   if (errs.length) console.log('errores de JavaScript:', errs.slice(0, 5));
