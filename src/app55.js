@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.76.0', b: '1.147.0', d: '2026-12-04', items: [
+      { t: 'Evolución clínica más limpia: lo que se pasó al odontograma ya no se repite como una nota roja; la nota que escribiste lleva un ícono chiquito del odontograma. En el celular, todas las secciones de la ficha se ven de una vez como íconos, con una línea que dice dónde estás.' }
+    ] },
     { v: '1.75.0', b: '1.146.0', d: '2026-12-04', items: [
       { t: 'Mudanza desde cualquier programa: subí un Excel o CSV de tu sistema anterior con pacientes, agenda (turnos) y evoluciones, aunque tenga varias hojas. Se reconocen solos por las columnas y los turnos se cargan en la agenda, sin adivinar de qué paciente son.' }
     ] },

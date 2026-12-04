@@ -17,17 +17,35 @@
   const kindOf = n => (n.auto ? 'auto' : n.voice ? 'voz' : 'manual');
   const KIND = { manual: 'Escritas', voz: 'Dictadas', auto: 'Automáticas' };
 
+  /* 1.76: lo que se pasó al odontograma no se repite como una nota roja más: la nota automática «Se realizó: …» se esconde
+     si ese día hay una nota escrita que nombra la misma pieza o práctica, y esa nota muestra un ícono chiquito del odontograma.
+     La nota automática sigue guardada (sale en el PDF y en el filtro «Automáticas»). */
+  const SEREAL = /^Se realizó: /;
+  let MG = { hide: {}, icon: {} };
+  function merge(pid) {
+    const all = (A.pd(pid).notes || []).filter(n => !isVoid(n)), out = { hide: {}, icon: {} }, man = all.filter(n => !n.auto);
+    all.forEach(a => {
+      if (!a.auto || !SEREAL.test(a.text)) return;
+      const label = a.text.replace(SEREAL, '').replace(/\.\s*$/, ''), teeth = label.match(/(?:^|\D)[1-8][1-8](?!\d)/g), words = N(label).split(/\s+/).filter(w => w.length > 4);
+      const m = man.filter(x => x.date === a.date && (() => { const t = N(x.text); if (teeth) return teeth.some(z => new RegExp('(^|\\D)' + z.replace(/\D/g, '') + '(?!\\d)').test(t)); return words.some(w => t.indexOf(w.slice(0, 5)) >= 0); })())[0];
+      if (m) { out.hide[a.id] = 1; (out.icon[m.id] = out.icon[m.id] || []).push(label); }
+    });
+    return out;
+  }
+  const ODO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3c-2.5 0-4 2-4 4.5 0 2 .8 3.4 1.4 5.1.7 1.9.7 4.1 1.5 6.5.4 1.2 1.8 1.3 2.3.1.7-1.8 1-4.2 2.3-4.2h1c1.3 0 1.6 2.4 2.3 4.2.5 1.2 1.9 1.1 2.3-.1.8-2.4.8-4.6 1.5-6.5.6-1.7 1.4-3.1 1.4-5.1C21 5 19.5 3 17 3c-1.8 0-2.9 1-5 1S8.8 3 7 3z"/></svg>';
+
   const F = pid => { if (!S.evF || S.evF.pid !== pid) S.evF = { pid, q: '', pro: '', kind: '', from: '', to: '', anul: false, n: PASO, open: {} }; return S.evF; };
   const sorted = pid => (A.pd(pid).notes || []).map((n, i) => ({ n, i })).sort((a, b) => (a.n.date < b.n.date ? 1 : a.n.date > b.n.date ? -1 : a.i - b.i)).map(x => x.n);
   function filtered(pid) {
-    const f = F(pid), words = N(f.q).split(/\s+/).filter(Boolean);
+    const f = F(pid), words = N(f.q).split(/\s+/).filter(Boolean); MG = merge(pid);
     return sorted(pid).filter(n => {
       if (isVoid(n) && !f.anul) return false;
+      if (MG.hide[n.id] && f.kind !== 'auto') return false;
       if (f.pro && n.pro !== f.pro) return false;
       if (f.kind && kindOf(n) !== f.kind) return false;
       if (f.from && n.date < f.from) return false;
       if (f.to && n.date > f.to) return false;
-      if (words.length) { const t = N(n.text + ' ' + A.fmtDMY(n.date) + ' ' + ((A.PRO(n.pro) || {}).name || '')); if (!words.every(w => t.indexOf(w) >= 0)) return false; }
+      if (words.length) { const t = N(n.text + ' ' + (MG.icon[n.id] || []).join(' ') + ' ' + A.fmtDMY(n.date) + ' ' + ((A.PRO(n.pro) || {}).name || '')); if (!words.every(w => t.indexOf(w) >= 0)) return false; }
       return true;
     });
   }
@@ -47,7 +65,8 @@
   function noteLI(n, f) {
     const pr = A.PRO(n.pro) || {}, long = n.text.length > 320, open = f.open[n.id] || N(f.q);
     let h = '<li class="ev-n' + (n.auto ? ' done' : '') + (isVoid(n) ? ' void' : '') + '"><div class="meta"><span>' + A.fmtDMY(n.date) + '</span><span>' + esc(pr.short || pr.name || '') + '</span>' +
-      (n.auto ? '<span>automática</span>' : n.voice ? '<span>dictada</span>' : '') + (isVoid(n) ? '<span class="ev-tag">anulada</span>' : '') + '</div>';
+      (n.auto ? '<span>automática</span>' : n.voice ? '<span>dictada</span>' : '') + (isVoid(n) ? '<span class="ev-tag">anulada</span>' : '') +
+      (MG.icon[n.id] ? '<button class="ev-odo" data-act="fichaTab" data-tab="odon" title="También se pasó al odontograma: ' + esc(MG.icon[n.id].join(' · ')) + '" aria-label="También se pasó al odontograma: ' + esc(MG.icon[n.id].join(', ')) + '">' + ODO + '</button>' : '') + '</div>';
     h += '<div class="ev-txt' + (long && !open ? ' clamp' : '') + '">' + mark(n.text, f.q) + '</div>';
     if (isVoid(n)) h += '<div class="ev-why">Anulada el ' + A.fmtDMY(n.void.date) + (n.void.by ? ' por ' + esc((A.PRO(n.void.by) || {}).short || '') : '') + ': ' + esc(n.void.why) + '</div>';
     h += '<div class="ev-acts">' + (long && !N(f.q) ? '<button class="lnk" data-act="evOpen" data-id="' + n.id + '">' + (f.open[n.id] ? 'Ver menos' : 'Ver completa') + '</button>' : '') +
@@ -195,5 +214,6 @@
     '.ev-acts{display:flex;gap:14px;margin-top:4px}.ev-acts .lnk,.ev-count .lnk{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--accent,#0d6b6b);cursor:pointer;text-decoration:underline;min-height:28px}.ev-acts .lnk.bad{color:var(--pat,#b3261e)}' +
     '.ev-n.void .ev-txt{text-decoration:line-through;opacity:.6}.ev-why{font-size:13px;color:var(--pat,#b3261e);margin-top:2px}.ev-tag{color:var(--pat,#b3261e);font-weight:700}' +
     '.pp-nums .clr{color:var(--pat,#b3261e);font-weight:800}.ev-q-box{margin:8px 0;padding:8px 12px;border-left:3px solid var(--line);white-space:pre-wrap;max-height:30vh;overflow:auto;color:var(--ink-2)}';
+  css.textContent += '.ev-odo{display:inline-flex;align-items:center;margin-left:auto;padding:1px 4px;border:0;border-radius:8px;background:transparent;color:var(--accent);opacity:.5;cursor:pointer}.ev-odo:hover,.ev-odo:focus-visible{opacity:1;background:var(--accent-soft)}.ev-n .meta{align-items:center}';
   document.head.appendChild(css);
 })();

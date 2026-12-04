@@ -1180,6 +1180,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## Promoción «todo diciembre gratis» (web y servidor)
 Web: textos de prueba cambiados en `sitio/` (menos `terminos.html`). Servidor: `supabase/diciembre-gratis.sql` (disparador `ov_dic_gratis`: toda cuenta en prueba llega al 31/12/2026, y las existentes también). Para volver a 7 días después del 31/12: borrar el disparador y restaurar los textos.
 
+## 1.76.0 (compilación 1.147.0)
+- **Evolución sin repetir** (`src/app15.js`, `merge()`): la nota automática «Se realizó: …» se esconde si ese día hay una nota escrita que nombra la misma pieza (o palabra de la práctica); la nota escrita muestra un ícono del odontograma (`.ev-odo`, lleva a la solapa) con el detalle en el `title`. Las automáticas siguen guardadas (PDF y filtro «Automáticas»). **Ficha en el celular** (`src/app164.js`): las secciones se ven todas como íconos con nombre corto (barra pegajosa que se desliza) y una línea «Sección · descripción»; se sacó el desplegable `.fsel`. Prueba: `tests/ui/evolucion.js`.
+
 ## 1.75.0 (compilación 1.146.0)
 - **Mudanza desde cualquier programa** (`src/app163.js`): el Excel/CSV ya no se lee solo como lista de pacientes. Se leen **todas las hojas**; cada tabla se clasifica por sus columnas (agenda = paciente + fecha + hora o fecha con hora; evoluciones = paciente + fecha + texto; pacientes) y se reconocen nombres de columna de cualquier programa (`CANON`). Los turnos y evoluciones entran por el mismo camino seguro de `app53` (`match()` nunca adivina; homónimos a la lista de dudas). El asistente de favoritos (`sitio/mudanza.js`) y `app53` reconocen más nombres de fecha/hora. Prueba: `tests/ui/mudanza-excel.js` (necesita `npm i --no-save xlsx@0.18.5`, `XLSX_DIR`).
 
