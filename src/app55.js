@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.75.0', b: '1.146.0', d: '2026-12-04', items: [
+      { t: 'Mudanza desde cualquier programa: subí un Excel o CSV de tu sistema anterior con pacientes, agenda (turnos) y evoluciones, aunque tenga varias hojas. Se reconocen solos por las columnas y los turnos se cargan en la agenda, sin adivinar de qué paciente son.' }
+    ] },
     { v: '1.74.0', b: '1.145.0', d: '2026-12-04', items: [
       { t: 'Liquidaciones más claras: ranking de quién facturó más, quién hizo más prácticas y atendió más pacientes; y, al elegir un profesional, el detalle separado en Particular y cada obra social, con los pacientes y las prácticas de cada uno.' }
     ] },

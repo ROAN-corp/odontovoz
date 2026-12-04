@@ -22,8 +22,8 @@
     return null;
   }
   const RE = {
-    date: /^(fecha|date|dia|fecha turno|fecha cita|fecha hora|fecha inicio|start date|datetime|start|inicio|desde|start time)$/,
-    time: /^(hora|time|hora inicio|hora desde|hora turno|start|inicio|desde|start time)$/,
+    date: /^(fecha|date|dia|fecha turno|fecha cita|fecha hora|fecha inicio|start date|datetime|start|inicio|desde|start time|fecha de turno|fecha del turno|fecha de inicio|fecha y hora|fechahora|dia turno|appointment date|appointment time|scheduled at|starts at|start at|fecha desde|comienzo)$/,
+    time: /^(hora|time|hora inicio|hora desde|hora turno|start|inicio|desde|start time|hora de inicio|hora del turno|hora de turno|horario|hora cita)$/,
     dur: /^(duracion|dur|duration|minutos|tiempo)$/,
     pro: /(profesional|odontologo|doctor|dentista|prestador|medico|agenda|usuario)/,
     why: /^(motivo|tratamiento|prestacion|practica|tipo|tipo turno|concepto|observacion|observaciones|asunto|title|titulo)$/,

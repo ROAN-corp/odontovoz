@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 04/12/2026 · versión en la rama de trabajo **1.74.0** (compilación 1.145.0) · en `main` publicada hasta **1.72.4**.
+Última actualización: 04/12/2026 · versión en la rama de trabajo **1.75.0** (compilación 1.146.0) · en `main` publicada hasta **1.72.4**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -41,13 +41,13 @@
 - Ideas ofrecidas sin respuesta: opción «solo agenda y pacientes» en el menú inicial; mostrar en pantalla lo que va entendiendo el micrófono mientras se habla; video de instalación en Android; oscurecer el logo en la web en modo claro.
 - Lo de siempre de `CLAUDE.md › Pendiente` (INPI, Play Store, IA de historias de papel, planes OSPe).
 
-- **Mudanza** (pedido 04/12): que funcione con otros programas (no solo Vlog) y que también cargue las agendas/turnos. En curso.
+- **Mudanza desde cualquier programa** (1.75.0, `src/app163.js`): Excel/CSV con varias hojas (pacientes + agenda + evoluciones), columnas reconocidas por nombre; turnos por el camino seguro de `app53` (no adivina). Prueba `tests/ui/mudanza-excel.js`. Falta: probar con archivos reales de otros programas (pedirle uno de ejemplo a Rodrigo) y que el asistente de favoritos funcione en más sistemas (hoy solo se probó con Bilog).
 - `tests/ui/humo.js` tiene 1 falla vieja («turno nuevo: motivos…», `guarda`), parece depender de la fecha de hoy.
 
 ## 4. Cosas a no olvidar (errores ya cometidos)
 - El parser del odontograma está **dentro de `index.html`**, no en `src/`: se edita ahí y se prueba con `tests/odonto.test.js`.
 - Si cambia la primera línea de un módulo, `inline-src.js` lo agrega como bloque nuevo: borrar el viejo.
-- Un módulo nuevo se registra en `scripts/inline-src.js` (último: `app162.js`).
+- Un módulo nuevo se registra en `scripts/inline-src.js` (último: `app163.js`).
 - SQL: archivo nuevo al final de `tests/sql/orden.txt` (antes de `salud`); si reemplaza una función, correr `python3 scripts/guardar-sql.py` y sumar marca en `salud.sql`; probar con `su postgres -c "bash tests/sql/probar.sh"` (273 pruebas).
 - Pruebas de pantalla: `NODE_PATH=$(npm root -g) node tests/ui/NOMBRE.js` (Chrome en `/usr/bin/google-chrome`). Capturas siempre en el borrador, nunca en el repo.
 - El inicio se redibuja solo: lo que se reordene o agregue ahí necesita `MutationObserver` (así lo hace `app161`).

@@ -14,8 +14,8 @@
     name: /^(nombre|nombres|apellido|apellidos|name|first name|last name|firstname|lastname|nombre completo|apellido y nombre|apellido nombre|paciente|razon social|full name)$/,
     pid: /^(dni|documento|nro documento|numero documento|n documento|doc|nro doc|rut|cuil|cuit|num documento|documento numero|identificacion)$/,
     contact: /(telefono|celular|movil|whatsapp|email|mail|correo|fecha nac|nacimiento|obra social|cobertura|prepaga|afiliado|domicilio|direccion|historia clinica|nro hc|hc)/,
-    date: /^(fecha|date|dia|fecha turno|fecha cita|start|inicio|desde|fecha hora|fecha inicio|start date|datetime|start time)$/,
-    time: /^(hora|time|hora inicio|hora desde|start|inicio|desde|hora turno|start time)$/,
+    date: /^(fecha|date|dia|fecha turno|fecha cita|start|inicio|desde|fecha hora|fecha inicio|start date|datetime|start time|fecha de turno|fecha del turno|fecha de inicio|fecha y hora|fechahora|dia turno|appointment date|appointment time|scheduled at|starts at|start at|fecha desde|comienzo)$/,
+    time: /^(hora|time|hora inicio|hora desde|start|inicio|desde|hora turno|start time|hora de inicio|hora del turno|hora de turno|horario|hora cita)$/,
     who: /(paciente|patient|nombre|apellido|dni|documento|id paciente)/,
     text: /^(evolucion|evoluciones|observacion|observaciones|descripcion|detalle|texto|nota|notas|comentario|comentarios|anotacion|diagnostico|tratamiento realizado|procedimiento|prestacion|practica|indicaciones)$/,
     drop: /(password|clave|token|hash|secret)/
