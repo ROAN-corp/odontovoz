@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 04/12/2026 · versión en la rama de trabajo **1.81.0** (compilación 1.152.0) · en `main` publicada hasta **1.77.0**.
+Última actualización: 04/12/2026 · versión en la rama de trabajo **1.82.0** (compilación 1.153.0) · en `main` publicada hasta **1.77.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -42,6 +42,7 @@
 - Lo de siempre de `CLAUDE.md › Pendiente` (INPI, Play Store, IA de historias de papel, planes OSPe).
 
 - **Modificar turno** (1.80.0): `app167`. **Rodrigo pidió: cuando pide una actualización, publicar directo a `main` sin preguntar «dale main».**
+- **Mis ingresos** (1.82.0, `app169`): contabilidad personal de Rodrigo (5 consultorios). Local al equipo a propósito (el equipo no lo ve). Pendiente si lo pide: sincronizarlo en privado entre equipos (necesita SQL con clave solo-dueño), sueldo fijo que se repite solo cada mes.
 - **Inicio ordenado** (1.81.0, `app168`): lo pidió Rodrigo (saludo → accesos → resto); los íconos grandes de 1.73 NO le gustaron: no agrandarlos.
 - **Inicio de antes** (1.79.0, rama): se revirtió el cambio de 1.73.0 (íconos grandes); a Rodrigo no le gustó. No volver a tocar el inicio sin preguntar.
 - **Aviso por voz de la sala de espera con interruptor** (1.78.0, rama, sin publicar): menú + parlante en la burbuja.

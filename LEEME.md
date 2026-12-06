@@ -1180,6 +1180,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## Promoción «todo diciembre gratis» (web y servidor)
 Web: textos de prueba cambiados en `sitio/` (menos `terminos.html`). Servidor: `supabase/diciembre-gratis.sql` (disparador `ov_dic_gratis`: toda cuenta en prueba llega al 31/12/2026, y las existentes también). Para volver a 7 días después del 31/12: borrar el disparador y restaurar los textos.
 
+## 1.82.0 (compilación 1.153.0)
+- **Mis ingresos** (`src/app169.js`, menú › «Mis ingresos», solo dueño/socio): hoy/semana/mes = lo cobrado en OdontoVoz (`A.dayControl`, × «mi parte %») + ingresos de otros lugares cargados a mano (fuente con tipo: sueldo fijo / porcentaje / otro). Se guarda **solo en el equipo** (`localStorage odontovoz.mis.<dueño>`), con copia de seguridad en archivo. Prueba: `tests/ui/ingresos.js`.
+
 ## 1.81.0 (compilación 1.152.0)
 - Inicio reordenado (`src/app168.js`, MutationObserver): saludo (con el nombre si hay) → «Accesos directos» → «Para cobrar» (la tarjeta `pc-card` que dibuja `app40` fuera de `.home` se mueve adentro) → el resto. Íconos del tamaño de siempre.
 

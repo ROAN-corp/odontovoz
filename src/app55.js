@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.82.0', b: '1.153.0', d: '2026-12-07', items: [
+      { t: 'Mis ingresos (menú): llevá todo lo que ganás en un solo lugar. Suma lo cobrado en tu consultorio de OdontoVoz con lo que te pagan otros lugares (sueldo fijo, porcentaje, etc.), por día, semana y mes. Solo lo ves vos y queda en este equipo.', top: true }
+    ] },
     { v: '1.81.0', b: '1.152.0', d: '2026-12-06', items: [
       { t: 'Inicio ordenado: primero el saludo con tu nombre, abajo los accesos directos y después «Para cobrar», turnos online, Hoy y novedades.' }
     ] },
