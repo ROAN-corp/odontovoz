@@ -4070,7 +4070,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     });
     if (!meta.nosig) {
       const sigs = meta.sigs || [{ role: 'Firma del paciente' }, { role: 'Firma del profesional' }];
-      h += '<div class="row2" style="gap:14px">' + sigs.map(s => '<div class="sigbox"><div class="sig-img">' + (s.strokes ? sigSvg(s.strokes) : '<svg viewBox="0 0 600 170" aria-hidden="true" style="height:70px"></svg>') + '</div><div class="who"><b>' + esc(s.name || '') + '</b>' + esc(s.role) + (s.ts ? ' · ' + esc(fmtTs(s.ts)) : '') + (s.dni ? '<br>DNI ' + esc(s.dni) : '') + (s.mat ? '<br>' + esc(s.mat) : '') + '</div></div>').join('') + '</div>';
+      h += '<div class="row2" style="gap:14px">' + sigs.map(s => '<div class="sigbox"><div class="sig-img">' + (s.strokes ? sigSvg(s.strokes) : s.img ? '<img src="' + esc(s.img) + '" alt="Firma del profesional" style="height:70px;max-width:100%;object-fit:contain">' : '<svg viewBox="0 0 600 170" aria-hidden="true" style="height:70px"></svg>') + (s.stamp ? '<img src="' + esc(s.stamp) + '" alt="Sello del profesional" style="height:64px;max-width:48%;object-fit:contain;float:right;margin-top:-66px">' : '') + '</div><div class="who"><b>' + esc(s.name || '') + '</b>' + esc(s.role) + (s.ts ? ' · ' + esc(fmtTs(s.ts)) : '') + (s.dni ? '<br>DNI ' + esc(s.dni) : '') + (s.mat ? '<br>' + esc(s.mat) : '') + '</div></div>').join('') + '</div>';
     }
     return h + '</div>';
   };
@@ -4258,7 +4258,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     const pd = A.pd(m.pid), d = pd.docs.filter(x => x.id === m.id)[0]; if (!d) return '';
     const pat = A.PAT(m.pid);
     const body = (m.fresh ? '<div class="seal"><b>✓ Documento firmado y sellado</b><span>Ya forma parte de la historia clínica. No se puede editar.</span></div>' : '') +
-      A.docPaperHTML(d.body, pat, { sigs: d.sigs.map(s => ({ role: s.role + (s.rel ? ' (' + s.rel + ')' : ''), name: s.name, dni: s.dni, mat: s.mat, strokes: s.strokes, ts: s.ts })) }) +
+      A.docPaperHTML(d.body, pat, { sigs: d.sigs.map(s => ({ role: s.role + (s.rel ? ' (' + s.rel + ')' : ''), name: s.name, dni: s.dni, mat: s.mat, strokes: s.strokes, ts: s.ts, stamp: (A.stampByName ? A.stampByName(s) : undefined) })) }) +
       '<div class="seal' + (d.status === 'revocado' ? ' rev' : '') + '"><b>' + (d.status === 'revocado' ? 'Consentimiento REVOCADO el ' + esc(fmtTs(d.rev.ts)) : 'Sello de integridad') + '</b><span class="code">' + esc(d.hash.slice(0, 32).replace(/(.{8})/g, '$1 ').trim()) + '…</span><span>SHA-256 completo: <span class="mono" style="overflow-wrap:anywhere">' + esc(d.hash) + '</span></span>' + (d.status === 'revocado' ? '<span>Motivo: ' + esc(d.rev.reason) + ' · sello de la revocación ' + esc(d.rev.hash.slice(0, 16)) + '…</span>' : '') + '<span id="verRes" class="hint"></span></div>' +
       '<div class="block"><h3>Registro de auditoría</h3><ul class="timeline">' + d.audit.map(a => '<li><div class="meta"><span>' + esc(fmtTs(a.ts)) + '</span></div><b>' + esc(a.ev) + '</b><br><span class="muted" style="font-size:13px">' + esc(a.detail) + '</span></li>').join('') + '</ul></div>';
     const foot = '<button class="btn" data-act="closeModal">Cerrar</button><button class="btn" data-act="docVerify" data-id="' + d.id + '">Verificar integridad</button><button class="btn" data-act="pdfDoc" data-id="' + d.id + '">Descargar PDF</button>' + (d.kind === 'consent' && d.status === 'firmado' ? '<button class="btn danger" data-act="docRevoke" data-id="' + d.id + '">Revocar consentimiento</button>' : '');
@@ -4417,7 +4417,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   MF.rxView = m => {
     const pd = A.pd(m.pid), r = pd.rx.filter(x => x.id === m.id)[0]; if (!r) return '';
     const txt = 'Indicaciones ' + r.num + ' · ' + A.PRO(r.pro).name + ' (no es receta)\n' + r.items.map(i => '• ' + i.name + ': ' + i.pos + (i.dur ? ' durante ' + i.dur : '')).join('\n') + (r.notes ? '\n' + r.notes : '');
-    return A.modalShell('Indicaciones ' + r.num, A.docPaperHTML(A.rxBody(m.pid, r), A.PAT(m.pid), { nosig: !r.docId }) + (r.docId ? '<div class="seal"><b>✓ Indicaciones firmadas y selladas</b><span>Constancia en la historia clínica.</span></div>' : ''),
+    return A.modalShell('Indicaciones ' + r.num, A.docPaperHTML(A.rxBody(m.pid, r), A.PAT(m.pid), r.docId ? { nosig: false } : { sigs: [Object.assign({ role: 'Profesional', name: A.PRO(r.pro).name, mat: A.PRO(r.pro).mat }, A.proStamp ? A.proStamp(r.pro) : {})] }) + (r.docId ? '<div class="seal"><b>✓ Indicaciones firmadas y selladas</b><span>Constancia en la historia clínica.</span></div>' : ''),
       (r.docId ? '' : '<button class="btn danger" data-act="rxRemove" data-id="' + r.id + '">Eliminar</button>') + '<button class="btn" data-act="pdfRx" data-id="' + r.id + '">Descargar PDF</button>' + (r.docId ? '<button class="btn" data-act="docOpen" data-id="' + r.docId + '">Ver firmada</button>' : '<button class="btn" data-act="rxSign" data-id="' + r.id + '">Firmar</button>') + '<button class="btn primary" data-act="copyText" data-text="' + esc(txt) + '">Copiar para WhatsApp</button>', true);
   };
   A.acts.rxRemove = el => { const pid = S.modal.pid, pd = A.pd(pid); pd.rx = pd.rx.filter(r => r.id !== el.getAttribute('data-id')); A.touchPd(pid); S.modal = null; A.renderModal(); A.refresh(); };
@@ -4500,6 +4500,9 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
         const x = M + i * (bw + 8);
         d.setDrawColor(LINE[0], LINE[1], LINE[2]); d.setLineWidth(0.3); d.rect(x, y0, bw, 40);
         if (s.strokes) { d.setDrawColor(20, 35, 42); d.setLineWidth(0.4); d.setLineCap('round'); d.setLineJoin('round'); const sx = (bw - 8) / 600, sy = 20 / 170; s.strokes.forEach(st => { const pts = st.replace(/[ML]/g, ' ').trim().split(/\s+/).map(Number); const rel = []; for (let j = 2; j + 1 < pts.length; j += 2) rel.push([(pts[j] - pts[j - 2]) * sx, (pts[j + 1] - pts[j - 1]) * sy]); if (rel.length) d.lines(rel, x + 4 + pts[0] * sx, y0 + 4 + pts[1] * sy, [1, 1], 'S', false); }); }
+        const put = (data, px, py, pw, ph) => { try { const pr = d.getImageProperties(data), r = Math.min(pw / pr.width, ph / pr.height), iw = pr.width * r, ih = pr.height * r; d.addImage(data, /jpe?g/i.test(String(data).slice(0, 30)) ? 'JPEG' : 'PNG', px + (pw - iw) / 2, py + (ph - ih) / 2, iw, ih, undefined, 'FAST'); } catch (e) { /* nada */ } };
+        if (s.img) put(s.img, x + 4, y0 + 3, Math.min(70, bw / 2 - 6), 22);
+        if (s.stamp) put(s.stamp, x + bw - Math.min(70, bw / 2 - 6) - 4, y0 + 2, Math.min(70, bw / 2 - 6), 24);
         d.setDrawColor(INK[0], INK[1], INK[2]); d.setLineWidth(0.25); d.line(x + 4, y0 + 27, x + bw - 4, y0 + 27);
         d.setFont('helvetica', 'bold'); d.setFontSize(9); o.setC(INK); o.text(s.name || '', x + 4, y0 + 31.5);
         d.setFont('helvetica', 'normal'); d.setFontSize(8); o.setC(MUT); o.text((s.role || '') + (s.dni ? ' · DNI ' + s.dni : '') + (s.mat ? ' · ' + s.mat : ''), x + 4, y0 + 35.5); if (s.ts) o.text(fmtTs(s.ts), x + 4, y0 + 38.8);
@@ -4522,7 +4525,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.pdfOfDoc = (pid, d) => {
     const pat = A.PAT(pid), o = Doc(d.title); if (!o) return;
     bodyToPdf(o, d.body, pat, ''); o.y += 2;
-    o.sigs(d.sigs.map(s => ({ role: s.role + (s.rel ? ' (' + s.rel + ')' : ''), name: s.name, dni: s.dni, mat: s.mat, strokes: s.strokes, ts: s.ts })));
+    o.sigs(d.sigs.map(s => ({ role: s.role + (s.rel ? ' (' + s.rel + ')' : ''), name: s.name, dni: s.dni, mat: s.mat, strokes: s.strokes, ts: s.ts, stamp: (A.stampByName ? A.stampByName(s) : undefined) })));
     o.need(30); o.h(d.status === 'revocado' ? 'Documento REVOCADO' : 'Sello de integridad');
     o.p('SHA-256: ' + d.hash, 8, MUT); if (d.status === 'revocado') o.p('Revocado el ' + fmtTs(d.rev.ts) + '. Motivo: ' + d.rev.reason, 9, [160, 40, 40]);
     o.h('Registro de auditoría'); d.audit.forEach(a => o.p(fmtTs(a.ts) + ' · ' + a.ev + ' · ' + a.detail, 8, MUT));
@@ -4541,7 +4544,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (b.status !== 'rechazado') { o.h('Cronograma de pagos'); o.table([{ h: 'Concepto', w: 60 }, { h: 'Vence', w: 30 }, { h: 'Importe', w: 34, a: 'r' }, { h: 'Estado', w: 40 }], sch.lines.map(l => [l.label, A.fmtDMY(l.due), A.money(l.amount), l.paid >= l.amount ? 'pagada' : l.paid > 0 ? 'pagó ' + A.money(l.paid) : 'a vencer'])); }
     o.p('Válido hasta el ' + A.fmtDMY(b.validUntil) + '.', 10, INK, true); o.y += 2;
     const doc2 = doc || null;
-    if (doc2) o.sigs(doc2.sigs.map(s => ({ role: s.role, name: s.name, dni: s.dni, mat: s.mat, strokes: s.strokes, ts: s.ts }))); else o.sigs([{ role: 'Aceptación del paciente', name: pat.name, dni: pat.dni }, { role: 'Profesional', name: A.PRO(pat.pro).name, mat: A.PRO(pat.pro).mat }]);
+    if (doc2) o.sigs(doc2.sigs.map(s => ({ role: s.role, name: s.name, dni: s.dni, mat: s.mat, strokes: s.strokes, ts: s.ts, stamp: (A.stampByName ? A.stampByName(s) : undefined) }))); else o.sigs([{ role: 'Aceptación del paciente', name: pat.name, dni: pat.dni }, { role: 'Profesional', name: A.PRO(pat.pro).name, mat: A.PRO(pat.pro).mat }]);
     return o.finish('presupuesto-' + b.num.toLowerCase() + '-' + slug(pat.last) + '.pdf');
   };
 
@@ -4555,7 +4558,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.acts.pdfRx = el => {
     const pid = S.modal ? S.modal.pid : S.fichaPid, r = A.pd(pid).rx.filter(x => x.id === el.getAttribute('data-id'))[0]; if (!r) return; const pat = A.PAT(pid);
     const doc = r.docId ? A.pd(pid).docs.filter(x => x.id === r.docId)[0] : null; if (doc) { A.pdfOfDoc(pid, doc); return; }
-    const o = Doc('Indicaciones ' + r.num); if (!o) return; bodyToPdf(o, A.rxBody(pid, r), pat, r.num); o.y += 6; o.sigs([{ role: 'Profesional', name: A.PRO(r.pro).name, mat: A.PRO(r.pro).mat }]); return o.finish('indicaciones-' + r.num.toLowerCase() + '-' + slug(pat.last) + '.pdf');
+    const o = Doc('Indicaciones ' + r.num); if (!o) return; bodyToPdf(o, A.rxBody(pid, r), pat, r.num); o.y += 6; o.sigs([Object.assign({ role: 'Profesional', name: A.PRO(r.pro).name, mat: A.PRO(r.pro).mat }, A.proStamp ? A.proStamp(r.pro) : {})]); return o.finish('indicaciones-' + r.num.toLowerCase() + '-' + slug(pat.last) + '.pdf');
   };
   A.acts.pdfCuenta = el => {
     const pid = el.getAttribute('data-pid'), pat = A.PAT(pid), pd = A.pd(pid), o = Doc('Estado de cuenta'); if (!o) return;
@@ -8241,10 +8244,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.85.0';
+  A.VERSION = '1.86.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.156.0';
+  A.VBUILD = '1.157.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18728,6 +18731,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.86.0', b: '1.157.0', d: '2026-12-10', items: [
+      { t: 'Indicaciones y pedidos de estudios: salen con la firma y el sello del profesional (los que cargaste en Ajustes › Profesionales), en pantalla, en el PDF y en lo que mandás por WhatsApp. Si faltan, te avisa.', top: true }
+    ] },
     { v: '1.85.0', b: '1.156.0', d: '2026-12-10', items: [
       { t: 'Pedido de estudios más ordenado y completo: 23 estudios en 4 grupos (radiografías, ortodoncia, tomografías, laboratorio) y pedidos armados con un toque (Implante, Ortodoncia, Terceros molares, Endodoncia…) que tildan los estudios y escriben el diagnóstico. Abajo ves cómo va a quedar el pedido.', top: true }
     ] },
@@ -33526,6 +33532,17 @@ const OVMenu = (function () {
     const what = r.kind === 'estudio' ? 'el pedido de estudios' : 'las indicaciones';
     const o = { pid, blob: got.blob, name: got.name, title: r.title || 'Indicaciones', text: 'Hola ' + (pat.first || pat.name) + ', te envío ' + what + ' (PDF adjunto).\n' + (A.CLINIC || '') };
     if (A.waSendFile) A.waSendFile(o); else { await A.saveFile(got.name, got.blob); A.toast('Se descargó el PDF: mandalo por WhatsApp.'); }
+  };
+
+  /* la firma y el sello que cada profesional cargó en Ajustes › Profesionales salen en el papel y en el PDF */
+  A.proStamp = id => { const p = A.PRO(id) || {}, cr = (A.credPick ? A.credPick(p) : p.cred) || {}; return { img: cr.firma || undefined, stamp: cr.sello || undefined }; };
+  A.stampByName = sg => { if (!sg || !/profesional/i.test(sg.role || '')) return undefined; const p = (A.PROS || []).filter(x => x && x.name === sg.name)[0]; return p ? A.proStamp(p.id).stamp : undefined; };
+  const view2 = MF.rxView;
+  MF.rxView = function (m) {
+    const h = view2.apply(this, arguments); if (typeof h !== 'string' || !h) return h;
+    const r = (A.pd(m.pid).rx || []).filter(x => x.id === m.id)[0]; if (!r) return h;
+    const st = A.proStamp(r.pro); if (st.img || st.stamp) return h;
+    return h.replace('<div class="docpaper">', '<div class="hint warn">Todavía no hay firma ni sello cargados para ' + esc((A.PRO(r.pro) || {}).name || 'el profesional') + '. Cargalos en Ajustes › Profesionales y van a salir solos en el papel y en el PDF.</div><div class="docpaper">');
   };
 
   /* 4) el botón de la pestaña */

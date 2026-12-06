@@ -129,6 +129,17 @@
     if (A.waSendFile) A.waSendFile(o); else { await A.saveFile(got.name, got.blob); A.toast('Se descargó el PDF: mandalo por WhatsApp.'); }
   };
 
+  /* la firma y el sello que cada profesional cargó en Ajustes › Profesionales salen en el papel y en el PDF */
+  A.proStamp = id => { const p = A.PRO(id) || {}, cr = (A.credPick ? A.credPick(p) : p.cred) || {}; return { img: cr.firma || undefined, stamp: cr.sello || undefined }; };
+  A.stampByName = sg => { if (!sg || !/profesional/i.test(sg.role || '')) return undefined; const p = (A.PROS || []).filter(x => x && x.name === sg.name)[0]; return p ? A.proStamp(p.id).stamp : undefined; };
+  const view2 = MF.rxView;
+  MF.rxView = function (m) {
+    const h = view2.apply(this, arguments); if (typeof h !== 'string' || !h) return h;
+    const r = (A.pd(m.pid).rx || []).filter(x => x.id === m.id)[0]; if (!r) return h;
+    const st = A.proStamp(r.pro); if (st.img || st.stamp) return h;
+    return h.replace('<div class="docpaper">', '<div class="hint warn">Todavía no hay firma ni sello cargados para ' + esc((A.PRO(r.pro) || {}).name || 'el profesional') + '. Cargalos en Ajustes › Profesionales y van a salir solos en el papel y en el PDF.</div><div class="docpaper">');
+  };
+
   /* 4) el botón de la pestaña */
   const tabPrev = A.render.rxTab;
   if (tabPrev) A.render.rxTab = pid => String(tabPrev(pid)).replace('data-act="rxNew">+ Nuevas indicaciones', 'data-act="rxChoose">+ Nueva indicación o pedido');
