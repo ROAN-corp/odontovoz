@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.87.0', b: '1.158.0', d: '2026-12-11', items: [
+      { t: 'Indicaciones y pedidos con formato de recetario: arriba tu nombre, especialidad y matrícula; después los datos del paciente, lo que se solicita, el diagnóstico, la fecha y, a la derecha, la firma y el sello. Igual en pantalla, en PDF y en WhatsApp.', top: true }
+    ] },
     { v: '1.86.0', b: '1.157.0', d: '2026-12-10', items: [
       { t: 'Indicaciones y pedidos de estudios: salen con la firma y el sello del profesional (los que cargaste en Ajustes › Profesionales), en pantalla, en el PDF y en lo que mandás por WhatsApp. Si faltan, te avisa.', top: true }
     ] },

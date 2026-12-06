@@ -1180,6 +1180,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## Promoción «todo diciembre gratis» (web y servidor)
 Web: textos de prueba cambiados en `sitio/` (menos `terminos.html`). Servidor: `supabase/diciembre-gratis.sql` (disparador `ov_dic_gratis`: toda cuenta en prueba llega al 31/12/2026, y las existentes también). Para volver a 7 días después del 31/12: borrar el disparador y restaurar los textos.
 
+## 1.87.0 (compilación 1.158.0)
+- Formato recetario (`src/app171.js`): `model(r, pid)` arma el contenido (encabezado del profesional, paciente, «Se solicita»/«Rp/»/indicaciones, diagnóstico, fecha, firma y sello a la derecha, pie del consultorio); lo usan la vista (`A.docPaperHTML` con `meta.rx`) y el PDF (`A.acts.pdfRx`, dibujado con jsPDF). Los ya firmados con el pad siguen saliendo como documento firmado.
+
 ## 1.86.0 (compilación 1.157.0)
 - Firma y sello del profesional (`p.cred`, `A.credPick`) en indicaciones y pedidos: `A.proStamp(id)` / `A.stampByName` (`app171`); `docPaperHTML` y `o.sigs` (PDF) aceptan `img` (firma) y `stamp` (sello) en cada firmante; también se ve el sello en los documentos ya firmados con el pad. Aviso si el profesional no cargó firma ni sello.
 

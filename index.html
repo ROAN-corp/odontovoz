@@ -4417,7 +4417,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   MF.rxView = m => {
     const pd = A.pd(m.pid), r = pd.rx.filter(x => x.id === m.id)[0]; if (!r) return '';
     const txt = 'Indicaciones ' + r.num + ' · ' + A.PRO(r.pro).name + ' (no es receta)\n' + r.items.map(i => '• ' + i.name + ': ' + i.pos + (i.dur ? ' durante ' + i.dur : '')).join('\n') + (r.notes ? '\n' + r.notes : '');
-    return A.modalShell('Indicaciones ' + r.num, A.docPaperHTML(A.rxBody(m.pid, r), A.PAT(m.pid), r.docId ? { nosig: false } : { sigs: [Object.assign({ role: 'Profesional', name: A.PRO(r.pro).name, mat: A.PRO(r.pro).mat }, A.proStamp ? A.proStamp(r.pro) : {})] }) + (r.docId ? '<div class="seal"><b>✓ Indicaciones firmadas y selladas</b><span>Constancia en la historia clínica.</span></div>' : ''),
+    return A.modalShell('Indicaciones ' + r.num, A.docPaperHTML(A.rxBody(m.pid, r), A.PAT(m.pid), { rx: r, nosig: !!r.docId, sigs: [Object.assign({ role: 'Profesional', name: A.PRO(r.pro).name, mat: A.PRO(r.pro).mat }, A.proStamp ? A.proStamp(r.pro) : {})] }) + (r.docId ? '<div class="seal"><b>✓ Indicaciones firmadas y selladas</b><span>Constancia en la historia clínica.</span></div>' : ''),
       (r.docId ? '' : '<button class="btn danger" data-act="rxRemove" data-id="' + r.id + '">Eliminar</button>') + '<button class="btn" data-act="pdfRx" data-id="' + r.id + '">Descargar PDF</button>' + (r.docId ? '<button class="btn" data-act="docOpen" data-id="' + r.docId + '">Ver firmada</button>' : '<button class="btn" data-act="rxSign" data-id="' + r.id + '">Firmar</button>') + '<button class="btn primary" data-act="copyText" data-text="' + esc(txt) + '">Copiar para WhatsApp</button>', true);
   };
   A.acts.rxRemove = el => { const pid = S.modal.pid, pd = A.pd(pid); pd.rx = pd.rx.filter(r => r.id !== el.getAttribute('data-id')); A.touchPd(pid); S.modal = null; A.renderModal(); A.refresh(); };
@@ -8244,10 +8244,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.86.0';
+  A.VERSION = '1.87.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.157.0';
+  A.VBUILD = '1.158.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18731,6 +18731,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.87.0', b: '1.158.0', d: '2026-12-11', items: [
+      { t: 'Indicaciones y pedidos con formato de recetario: arriba tu nombre, especialidad y matrícula; después los datos del paciente, lo que se solicita, el diagnóstico, la fecha y, a la derecha, la firma y el sello. Igual en pantalla, en PDF y en WhatsApp.', top: true }
+    ] },
     { v: '1.86.0', b: '1.157.0', d: '2026-12-10', items: [
       { t: 'Indicaciones y pedidos de estudios: salen con la firma y el sello del profesional (los que cargaste en Ajustes › Profesionales), en pantalla, en el PDF y en lo que mandás por WhatsApp. Si faltan, te avisa.', top: true }
     ] },
@@ -33522,6 +33525,7 @@ const OVMenu = (function () {
         : (r.title || 'Indicaciones') + ' · ' + pro.name + '\n' + r.notes;
       h = h.replace(/data-act="copyText" data-text="[^"]*"/, 'data-act="copyText" data-text="' + esc(txt) + '"');
     }
+    if (r.kind === 'estudio') h = h.replace(/Indicaciones (EST-)/, 'Pedido de estudios $1');
     return h.replace('<button class="btn" data-act="pdfRx"', '<button class="btn primary" data-act="rxWa" data-id="' + esc(r.id) + '">Enviar por WhatsApp</button><button class="btn" data-act="pdfRx"');
   };
   A.acts.rxWa = async el => {
@@ -33542,7 +33546,79 @@ const OVMenu = (function () {
     const h = view2.apply(this, arguments); if (typeof h !== 'string' || !h) return h;
     const r = (A.pd(m.pid).rx || []).filter(x => x.id === m.id)[0]; if (!r) return h;
     const st = A.proStamp(r.pro); if (st.img || st.stamp) return h;
-    return h.replace('<div class="docpaper">', '<div class="hint warn">Todavía no hay firma ni sello cargados para ' + esc((A.PRO(r.pro) || {}).name || 'el profesional') + '. Cargalos en Ajustes › Profesionales y van a salir solos en el papel y en el PDF.</div><div class="docpaper">');
+    return h.replace('<div class="docpaper rxr">', '<div class="hint warn">Todavía no hay firma ni sello cargados para ' + esc((A.PRO(r.pro) || {}).name || 'el profesional') + '. Cargalos en Ajustes › Profesionales y van a salir solos en el papel y en el PDF.</div><div class="docpaper rxr">');
+  };
+
+  /* ---------- el papel como un recetario: datos del paciente, lo que se solicita, diagnóstico, fecha y, a la derecha, firma y sello ---------- */
+  function model(r, pid) {
+    const pat = A.PAT(pid) || {}, pro = A.PRO(r.pro) || {}, kind = r.kind === 'estudio' || r.kind === 'indic' ? r.kind : 'med';
+    let head, lines, obs = '';
+    if (kind === 'estudio') { head = 'Se solicita:'; lines = r.items.map(i => i.name); if (r.zone) lines.push('Zona o pieza: ' + r.zone); obs = r.notes || ''; }
+    else if (kind === 'indic') { head = r.title || 'Indicaciones'; lines = String(r.notes || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean); }
+    else { head = 'Rp/'; lines = r.items.map(i => i.name + (i.pos ? ' — ' + i.pos : '') + (i.dur ? ' durante ' + i.dur : '') + (i.qty ? ' (' + i.qty + ')' : '')); obs = r.notes || ''; }
+    const CF = A.CFG || {}, st = A.proStamp(r.pro);
+    return { kind, head, lines, obs, dx: r.dx || '', date: A.fmtDMY(r.date), num: r.num, pat, pro, firma: st.img, sello: st.stamp,
+      spec: pro.spec || pro.esp || 'Odontología', mat: pro.mat || '', clinic: A.CLINIC || '', logo: CF.logo && CF.logo.src, info: [CF.addr, CF.phone ? 'Tel. ' + CF.phone : '', CF.mail].filter(Boolean).join(' · '),
+      nota: kind === 'med' ? 'Este documento NO es una receta: no sirve para retirar medicamentos en farmacia. Para eso hace falta la receta electrónica.' : '' };
+  }
+  const paperPrev = A.docPaperHTML;
+  A.docPaperHTML = function (body, pat, meta) {
+    if (!meta || !meta.rx) return paperPrev.apply(this, arguments);
+    const r = meta.rx, m = model(r, r.pid || (S.modal && S.modal.pid) || (pat && pat.id));
+    const line = (l, v) => '<div class="rxr-f"><span>' + l + '</span><b>' + esc(v || '') + '</b></div>';
+    return '<div class="docpaper rxr">' +
+      '<div class="rxr-top"><div><div class="rxr-name">' + esc(m.pro.name || '') + '</div><div class="rxr-spec">' + esc(m.spec) + '</div>' + (m.mat ? '<div class="rxr-mat">' + esc(m.mat) + '</div>' : '') + '</div>' +
+      '<div class="rxr-clin">' + (m.logo ? '<img src="' + esc(m.logo) + '" alt="">' : '<b>' + esc(m.clinic) + '</b>') + '</div></div>' +
+      '<div class="rxr-pat">' + line('Paciente:', m.pat.name) + '<div class="rxr-2">' + line('DNI:', m.pat.dni) + line('Edad:', m.pat.age ? m.pat.age + ' años' : '') + '</div>' + (m.pat.cov ? line('Obra social:', m.pat.cov) : '') + '</div>' +
+      '<div class="rxr-main"><div class="rxr-head">' + esc(m.head) + '</div>' + (m.lines.length ? '<ul>' + m.lines.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') + (m.obs ? '<p class="rxr-obs">' + esc(m.obs) + '</p>' : '') + '</div>' +
+      (m.dx ? '<div class="rxr-dx"><span>Diagnóstico / motivo:</span> ' + esc(m.dx) + '</div>' : '') +
+      '<div class="rxr-date"><span>Fecha:</span> ' + esc(m.date) + ' <small>· N.º ' + esc(m.num) + '</small></div>' +
+      '<div class="rxr-sign"><div class="rxr-imgs">' + (m.firma ? '<img src="' + esc(m.firma) + '" alt="Firma del profesional">' : '') + (m.sello ? '<img src="' + esc(m.sello) + '" alt="Sello del profesional">' : '') + '</div><div class="rxr-line"></div><small><b>' + esc(m.pro.name || '') + '</b>' + (m.mat ? '<br>' + esc(m.mat) : '') + '<br>Firma electrónica registrada</small></div>' +
+      (m.nota ? '<p class="rxr-nota">' + esc(m.nota) + '</p>' : '') +
+      (m.info ? '<div class="rxr-foot">' + esc(m.clinic) + ' · ' + esc(m.info) + '</div>' : '') + '</div>';
+  };
+
+  /* el PDF con el mismo formato (si ya está firmado con el dedo, sale el documento firmado de siempre) */
+  const pdfPrev = A.acts.pdfRx;
+  A.acts.pdfRx = function (el) {
+    const pid = S.modal && S.modal.pid ? S.modal.pid : S.fichaPid, r = (A.pd(pid).rx || []).filter(x => x.id === el.getAttribute('data-id'))[0];
+    if (!r || r.docId || !A.pdfDoc_) return pdfPrev.apply(this, arguments);
+    const o = A.pdfDoc_('Indicaciones ' + r.num); if (!o) return;
+    const d = o.d, W = o.W, M = o.M, H = 297, m = model(r, pid), ACC = [15, 111, 120], INK = [20, 35, 42], MUT = [96, 116, 124];
+    const img = (data, x, y, w, h, right) => { try { const pr = d.getImageProperties(data), k = Math.min(w / pr.width, h / pr.height), iw = pr.width * k, ih = pr.height * k; d.addImage(data, /jpe?g/i.test(String(data).slice(0, 30)) ? 'JPEG' : 'PNG', right ? x + w - iw : x + (w - iw) / 2, y + (h - ih) / 2, iw, ih, undefined, 'FAST'); return true; } catch (e) { return false; } };
+    /* encabezado */
+    d.setFont('helvetica', 'bold'); d.setFontSize(20); o.setC(ACC); o.text(m.pro.name || '', M, 24);
+    d.setFont('helvetica', 'normal'); d.setFontSize(9); o.setC(INK); d.setCharSpace && d.setCharSpace(1.2); o.text(String(m.spec).toUpperCase(), M, 30); d.setCharSpace && d.setCharSpace(0);
+    if (m.mat) { d.setFontSize(8.5); o.setC(MUT); o.text(m.mat, M, 35); }
+    if (!(m.logo && img(m.logo, W - M - 48, 12, 48, 22, true))) { d.setFont('helvetica', 'bold'); d.setFontSize(12); o.setC(ACC); o.text(m.clinic, W - M, 22, { align: 'right' }); }
+    d.setDrawColor(ACC[0], ACC[1], ACC[2]); d.setLineWidth(0.6); d.line(M, 41, W - M, 41);
+    /* datos del paciente */
+    const field = (lbl, val, x, y, w) => { d.setFont('helvetica', 'normal'); d.setFontSize(9); o.setC(MUT); o.text(lbl, x, y); const lw = d.getTextWidth(lbl) + 2; d.setFont('helvetica', 'bold'); d.setFontSize(10.5); o.setC(INK); o.text(String(val || ''), x + lw, y); d.setDrawColor(190, 200, 204); d.setLineWidth(0.2); d.line(x + lw, y + 1.6, x + w, y + 1.6); };
+    const half = (W - 2 * M - 8) / 2;
+    field('Paciente:', m.pat.name, M, 52, W - 2 * M); field('DNI:', m.pat.dni, M, 61, half); field('Edad:', m.pat.age ? m.pat.age + ' años' : '', M + half + 8, 61, half);
+    let y = 70; if (m.pat.cov) { field('Obra social:', m.pat.cov, M, y, W - 2 * M); y += 9; }
+    /* lo que se solicita */
+    y += 8; d.setFont('helvetica', 'bold'); d.setFontSize(m.kind === 'med' ? 26 : 13); o.setC(ACC); o.text(m.head, M, y + (m.kind === 'med' ? 3 : 0)); y += m.kind === 'med' ? 12 : 8;
+    d.setFont('helvetica', 'normal'); d.setFontSize(11); o.setC(INK);
+    m.lines.forEach(l => { const ls = d.splitTextToSize(String(l), W - 2 * M - 8); if (y + ls.length * 5.4 > H - 80) { d.addPage(); y = M + 6; } o.text(m.kind === 'indic' ? '•' : '-', M + 2, y); ls.forEach(x => { o.text(x, M + 8, y); y += 5.4; }); y += 1.5; });
+    if (m.obs) { y += 2; d.setFontSize(10); o.setC(MUT); d.splitTextToSize(String(m.obs), W - 2 * M).forEach(x => { o.text(x, M, y); y += 5; }); }
+    /* diagnóstico y fecha */
+    y += 8; if (y > H - 70) { d.addPage(); y = M + 6; }
+    if (m.dx) { d.setFont('helvetica', 'bold'); d.setFontSize(10); o.setC(ACC); o.text('Diagnóstico / motivo:', M, y); d.setFont('helvetica', 'normal'); o.setC(INK); d.setFontSize(10.5); let yy = y; d.splitTextToSize(String(m.dx), W - 2 * M - 42).forEach(x => { o.text(x, M + 42, yy); yy += 5; }); y = yy + 2; }
+    d.setFont('helvetica', 'bold'); d.setFontSize(10); o.setC(ACC); o.text('Fecha:', M, y + 3); d.setFont('helvetica', 'normal'); o.setC(INK); o.text(m.date + '   ·   N.º ' + m.num, M + 14, y + 3);
+    /* firma y sello, a la derecha y chicos */
+    const sy = Math.max(y + 16, H - 78), sx = W - M - 74;
+    if (sy > H - 40) { d.addPage(); }
+    const y0 = sy > H - 40 ? M + 20 : sy;
+    if (m.firma) img(m.firma, sx, y0, 34, 16); if (m.sello) img(m.sello, sx + 36, y0 - 2, 38, 19);
+    d.setDrawColor(60, 70, 75); d.setLineWidth(0.25); d.line(sx, y0 + 20, W - M, y0 + 20);
+    d.setFont('helvetica', 'bold'); d.setFontSize(8.5); o.setC(INK); o.text(m.pro.name || '', sx, y0 + 24.5); d.setFont('helvetica', 'normal'); d.setFontSize(7.5); o.setC(MUT); o.text([m.mat, 'Firma electrónica registrada'].filter(Boolean).join(' · '), sx, y0 + 28.5);
+    if (m.nota) { d.setFontSize(7.5); o.setC(MUT); d.splitTextToSize(m.nota, W - 2 * M - 80).forEach((x, i) => o.text(x, M, y0 + 8 + i * 3.6)); }
+    /* pie */
+    const pg = d.getNumberOfPages(); d.setPage(pg); d.setDrawColor(ACC[0], ACC[1], ACC[2]); d.setLineWidth(0.4); d.line(M, H - 20, W - M, H - 20);
+    d.setFont('helvetica', 'normal'); d.setFontSize(8.5); o.setC(MUT); o.text([m.clinic, m.info].filter(Boolean).join(' · '), W / 2, H - 14.5, { align: 'center' });
+    const slug = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    A.saveFile((m.kind === 'estudio' ? 'pedido-de-estudios-' : 'indicaciones-') + r.num.toLowerCase() + '-' + slug(m.pat.last || m.pat.name) + '.pdf', d.output('blob'));
   };
 
   /* 4) el botón de la pestaña */
@@ -33553,7 +33629,7 @@ const OVMenu = (function () {
   css.textContent = '.rxk-list{display:grid;gap:10px}.rxk{display:block;text-align:left;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);cursor:pointer}.rxk b{display:block;font-size:16px}.rxk small{display:block;color:var(--ink-2);margin-top:4px;font-size:13px}.rxk:hover{border-color:var(--accent)}' +
     '.rxx-g{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:12px 0 6px}.rxx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}' +
     '.rxx-it{display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;font-size:14px;line-height:1.25;color:var(--ink);text-align:left}' +
-    '.rxx-it input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--accent)}.rxx-it span{flex:1;text-align:left}.rxx-it:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}.rxx-prev p{margin:0 0 4px}.rxx-prev ul{margin:0 0 4px}';
+    '.rxx-it input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--accent)}.rxx-it span{flex:1;text-align:left}.rxx-it:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}.rxr{position:relative;padding:22px 22px 14px;background:#fff;color:#14232a;font-size:14px;line-height:1.35}.rxr-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding-bottom:10px;border-bottom:2px solid #0f6f78}.rxr-name{font-size:21px;font-weight:800;color:#0f6f78}.rxr-spec{font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:2px}.rxr-mat{font-size:12px;color:#60747c;margin-top:2px}.rxr-clin{max-width:46%;text-align:right}.rxr-clin img{max-height:56px;max-width:100%;object-fit:contain}.rxr-pat{margin:14px 0 6px}.rxr-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rxr-f{display:flex;gap:6px;align-items:baseline;border-bottom:1px solid #bec8cc;padding:4px 0;font-size:13px}.rxr-f span{color:#60747c;font-size:12px}.rxr-main{min-height:120px;margin:16px 0 10px}.rxr-head{font-size:15px;font-weight:800;color:#0f6f78}.rxr-main ul{margin:8px 0 0;padding-left:20px}.rxr-main li{margin:3px 0}.rxr-obs{color:#60747c;margin:8px 0 0}.rxr-dx,.rxr-date{margin:6px 0;font-size:13px}.rxr-dx span,.rxr-date span{font-weight:700;color:#0f6f78}.rxr-sign{width:62%;margin:14px 0 0 auto;text-align:left}.rxr-imgs{display:flex;gap:8px;align-items:flex-end;min-height:56px}.rxr-imgs img{max-height:56px;max-width:48%;object-fit:contain}.rxr-line{border-top:1px solid #3c464b;margin-top:2px}.rxr-sign small{display:block;font-size:11px;color:#60747c;margin-top:3px}.rxr-nota{font-size:11px;color:#60747c;margin:10px 0 0}.rxr-foot{margin-top:14px;padding-top:6px;border-top:2px solid #0f6f78;text-align:center;font-size:11px;color:#60747c}.rxx-prev p{margin:0 0 4px}.rxx-prev ul{margin:0 0 4px}';
   document.body.appendChild(css);
 })();
 /* ===== 1.84: en la PC y la tablet, las secciones de la ficha se pueden ver «resumidas» (íconos con su nombre corto, como en el celular) o «con detalle» (como siempre); se acuerda tu elección ===== */

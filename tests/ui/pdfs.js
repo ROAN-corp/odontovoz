@@ -7,7 +7,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
 /* 1) estático */
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), re = /(?:A\.pdfDoc_ && A\.pdfDoc_|A\.pdfDoc_|\bDoc)\('([^']*)/g; let m; const sin = [];
 while ((m = re.exec(html))) { const trozo = html.slice(m.index, m.index + 900); if (!/\b[od]\.head\(/.test(trozo) && !/bodyToPdf\(/.test(trozo)) sin.push(m[1] + ' @' + html.slice(0, m.index).split('\n').length); }
-const EXC = ['Constancia']; const faltan = sin.filter(x => !EXC.some(e => x.startsWith(e)));
+const EXC = ['Constancia', 'Indicaciones '];   // el recetario (app171) dibuja su propio encabezado: profesional, logo del consultorio y pie con los datos const faltan = sin.filter(x => !EXC.some(e => x.startsWith(e)));
 ok('todos los PDF llaman al membrete del consultorio', faltan.length === 0, faltan.join(' | '));
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(CHROME ? { executablePath: CHROME } : {}) }), pg = await b.newPage({ viewport: { width: 1280, height: 860 } }), errs = [];
