@@ -1341,3 +1341,6 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 
 ## 1.89.0 (compilación 1.160.0)
 - Endodoncia con honorarios y sesiones (`src/app173.js`): total y cantidad de sesiones por tratamiento (`x.fee`, `x.nses`), cobro por sesión (cargo + pago con `endoId`/`sesId`, va a caja y cuenta del paciente), «cobrar esta sesión», y sesiones/tratamiento armados solos desde notas de evolución (`touchPd` escanea notas de los últimos 2 días con palabras de endodoncia y una pieza). Prueba: `tests/ui/endo-sesiones.js`.
+
+## 1.89.1 (compilación 1.161.0)
+- Endodoncia: la pantalla no salta al agregar/guardar (`keepPos` en `src/app173.js`).

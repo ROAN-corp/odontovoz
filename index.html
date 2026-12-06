@@ -8244,10 +8244,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.89.0';
+  A.VERSION = '1.89.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.160.0';
+  A.VBUILD = '1.161.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18731,6 +18731,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.89.1', b: '1.161.0', d: '2026-12-06', items: [
+      'Endodoncia: al agregar o guardar una sesión, un conducto, un control o los honorarios, la pantalla se queda en el mismo lugar (ya no salta hasta el fondo).'
+    ] },
     { v: '1.89.0', b: '1.160.0', d: '2026-12-06', items: [
       'Endodoncia en varias sesiones: poné el total del tratamiento y en cuántas sesiones lo dividís; cada sesión se cobra por separado y queda en la caja y en la cuenta del paciente, con lo cobrado y lo que falta.',
       'Lo que escribís en la evolución (por ejemplo «conductometría 19 mm, instrumenté… próxima sesión sellar») arma solo la sesión de endodoncia de esa pieza, y si es el inicio, también el tratamiento.'
@@ -33861,6 +33864,23 @@ const OVMenu = (function () {
     if (!busy) { busy = true; try { const pd = A.pd(pid), lim = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10); (pd && pd.notes || []).filter(n => n && !n.endoOk && !n.mvd && !n.anula && !n.voided && n.date >= lim && n.text).forEach(n => { if (fromNote(pid, n)) { /* marcada */ } }); } catch (e) { /* nada */ } busy = false; }
     return touch0.apply(this, arguments);
   };
+
+
+  /* ---------- que la pantalla se quede donde estaba al agregar o guardar algo en una tarjeta ---------- */
+  const scroller = e => { for (let n = e; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 2) return n; } return document.scrollingElement || document.documentElement; };
+  const keepPos = (name, idOf) => {
+    const f = A.acts[name]; if (!f) return;
+    A.acts[name] = function (el) {
+      const id = idOf(el), card = () => document.querySelector('.im-card[data-id="' + id + '"]') || document.querySelector('[data-id="' + id + '"]');
+      const c0 = card(), sc = scroller(c0 || el), top0 = c0 ? c0.getBoundingClientRect().top : null, y0 = sc.scrollTop;
+      const r = f.apply(this, arguments);
+      const back = () => { const c = card(), s2 = c ? scroller(c) : sc; if (c && top0 !== null) s2.scrollTop += c.getBoundingClientRect().top - top0; else s2.scrollTop = y0; };
+      back(); requestAnimationFrame(() => { back(); setTimeout(back, 120); });
+      return r;
+    };
+  };
+  ['enSesAdd', 'enSesDel', 'enCanalAdd', 'enCanalDel', 'enCtlAdd', 'enCtlDel', 'enFeeSave'].forEach(n => keepPos(n, el => el.getAttribute('data-id')));
+  keepPos('enPayGo', () => (S.modal && S.modal.id) || '');
 
   const css = document.createElement('style'); css.id = 'ovApp173';
   css.textContent = '.en-bar{height:8px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin:6px 0 2px}.en-bar>div{height:100%;background:var(--ok)}';

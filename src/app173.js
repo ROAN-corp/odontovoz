@@ -113,6 +113,23 @@
     return touch0.apply(this, arguments);
   };
 
+
+  /* ---------- que la pantalla se quede donde estaba al agregar o guardar algo en una tarjeta ---------- */
+  const scroller = e => { for (let n = e; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 2) return n; } return document.scrollingElement || document.documentElement; };
+  const keepPos = (name, idOf) => {
+    const f = A.acts[name]; if (!f) return;
+    A.acts[name] = function (el) {
+      const id = idOf(el), card = () => document.querySelector('.im-card[data-id="' + id + '"]') || document.querySelector('[data-id="' + id + '"]');
+      const c0 = card(), sc = scroller(c0 || el), top0 = c0 ? c0.getBoundingClientRect().top : null, y0 = sc.scrollTop;
+      const r = f.apply(this, arguments);
+      const back = () => { const c = card(), s2 = c ? scroller(c) : sc; if (c && top0 !== null) s2.scrollTop += c.getBoundingClientRect().top - top0; else s2.scrollTop = y0; };
+      back(); requestAnimationFrame(() => { back(); setTimeout(back, 120); });
+      return r;
+    };
+  };
+  ['enSesAdd', 'enSesDel', 'enCanalAdd', 'enCanalDel', 'enCtlAdd', 'enCtlDel', 'enFeeSave'].forEach(n => keepPos(n, el => el.getAttribute('data-id')));
+  keepPos('enPayGo', () => (S.modal && S.modal.id) || '');
+
   const css = document.createElement('style'); css.id = 'ovApp173';
   css.textContent = '.en-bar{height:8px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin:6px 0 2px}.en-bar>div{height:100%;background:var(--ok)}';
   document.head.appendChild(css);

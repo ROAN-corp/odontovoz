@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.89.1', b: '1.161.0', d: '2026-12-06', items: [
+      'Endodoncia: al agregar o guardar una sesión, un conducto, un control o los honorarios, la pantalla se queda en el mismo lugar (ya no salta hasta el fondo).'
+    ] },
     { v: '1.89.0', b: '1.160.0', d: '2026-12-06', items: [
       'Endodoncia en varias sesiones: poné el total del tratamiento y en cuántas sesiones lo dividís; cada sesión se cobra por separado y queda en la caja y en la cuenta del paciente, con lo cobrado y lo que falta.',
       'Lo que escribís en la evolución (por ejemplo «conductometría 19 mm, instrumenté… próxima sesión sellar») arma solo la sesión de endodoncia de esa pieza, y si es el inicio, también el tratamiento.'

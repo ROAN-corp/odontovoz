@@ -38,6 +38,12 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     pd.notes.unshift({ id: A.uid(), date: A.today(), pro: A.PAT(pid).pro, text: 'Inicio tratamiento de endodoncia en la 46, hice la apertura.' });
     A.touchPd(pid); const y = pd.endo.filter(e => e.tooth === '46')[0]; q.nuevo = y && y.sessions.length === 1 && y.sessions[0].what.indexOf('Apertura y exploración') >= 0;
     const n0 = x.sessions.length; A.touchPd(pid); q.sinRepetir = x.sessions.length === n0;
+    /* la pantalla no salta al agregar una sesión */
+    A.acts.enNew(); A.renderModal(); $('#ee_tooth').value = '16'; A.acts.enSave(); await g(100);
+    const z = pd.endo.filter(e => e.tooth === '16')[0]; A.openFicha(pid, 'endo'); await g(400);
+    const cd = document.querySelector('.im-card[data-id="' + z.id + '"]'); cd.scrollIntoView(); const inp = document.querySelector('#esN_' + z.id); inp.scrollIntoView({ block: 'center' }); await g(100);
+    const t0 = cd.getBoundingClientRect().top; A.acts.enSesAdd({ getAttribute: () => z.id }); await g(500);
+    const t1 = document.querySelector('.im-card[data-id="' + z.id + '"]').getBoundingClientRect().top; q.sinSalto = Math.abs(t1 - t0) < 40;
     return q;
   });
   Object.keys(r).forEach(k => ok(k, r[k])); ok('sin errores de JS', !errs.length, errs.join('|'));
