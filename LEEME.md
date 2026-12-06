@@ -1344,3 +1344,6 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 
 ## 1.89.1 (compilación 1.161.0)
 - Endodoncia: la pantalla no salta al agregar/guardar (`keepPos` en `src/app173.js`).
+
+## 1.89.2 (compilación 1.162.0)
+- La pantalla no salta al tocar botones: `src/app174.js` repone el scroll tras cada acción (no en cambios de pestaña, ficha o día). Prueba: `tests/ui/scroll.js`.

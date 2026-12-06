@@ -8244,10 +8244,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.89.1';
+  A.VERSION = '1.89.2';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.161.0';
+  A.VBUILD = '1.162.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18731,6 +18731,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.89.2', b: '1.162.0', d: '2026-12-06', items: [
+      'Al anular, borrar, guardar o agregar algo (cuenta del paciente, historia clínica y demás), la pantalla se queda en el mismo lugar en vez de irse al final.'
+    ] },
     { v: '1.89.1', b: '1.161.0', d: '2026-12-06', items: [
       'Endodoncia: al agregar o guardar una sesión, un conducto, un control o los honorarios, la pantalla se queda en el mismo lugar (ya no salta hasta el fondo).'
     ] },
@@ -33885,6 +33888,24 @@ const OVMenu = (function () {
   const css = document.createElement('style'); css.id = 'ovApp173';
   css.textContent = '.en-bar{height:8px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin:6px 0 2px}.en-bar>div{height:100%;background:var(--ok)}';
   document.head.appendChild(css);
+})();
+/* ===== 1.89.2: al tocar un botón (anular, guardar, borrar, agregar…) la pantalla se queda donde estaba en vez de irse al final ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S;
+  const SKIP = /^(tab|navBack|navFwd|goHome|home|ficha|open|view|search|topRes|drawer|gear|agGoDay|agPrev|agNext|agToday|agView|scroll|goTo|jump)/i;
+  const scroller = () => document.scrollingElement || document.documentElement;
+  function keep(e) {
+    const el = e.target && e.target.closest && e.target.closest('[data-act],[data-chg],[data-sub]'); if (!el) return;
+    const k = el.getAttribute('data-act') || el.getAttribute('data-chg') || el.getAttribute('data-sub') || ''; if (SKIP.test(k)) return;
+    const sc = scroller(), y0 = sc.scrollTop, st = [S.tab, S.fichaPid, S.fichaTab, S.date].join('|');
+    if (y0 < 40) return;
+    const back = () => { if ([S.tab, S.fichaPid, S.fichaTab, S.date].join('|') !== st) return; if (Math.abs(sc.scrollTop - y0) > 4) sc.scrollTop = y0; };
+    /* corre después de que la acción redibuja */
+    setTimeout(back, 0); requestAnimationFrame(() => { back(); setTimeout(back, 100); setTimeout(back, 300); });
+  }
+  document.addEventListener('click', keep, false);
+  document.addEventListener('change', keep, false);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

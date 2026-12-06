@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.89.2', b: '1.162.0', d: '2026-12-06', items: [
+      'Al anular, borrar, guardar o agregar algo (cuenta del paciente, historia clínica y demás), la pantalla se queda en el mismo lugar en vez de irse al final.'
+    ] },
     { v: '1.89.1', b: '1.161.0', d: '2026-12-06', items: [
       'Endodoncia: al agregar o guardar una sesión, un conducto, un control o los honorarios, la pantalla se queda en el mismo lugar (ya no salta hasta el fondo).'
     ] },
