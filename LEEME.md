@@ -1338,3 +1338,6 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 - Recetario: pedidos e indicaciones con paciente → se solicita → diagnóstico → fecha, firma y sello chicos a la derecha (`src/app171.js`), igual en vista, PDF, documento firmado y WhatsApp.
 - Firma en pantalla (`rxPad`) y mejor quitado de fondo del sello/firma (`toInk` en `src/app111.js`).
 - Nuevos pedidos: fotos extra/intraorales y cefalometrías (Ricketts, Gianni Pistoni, Steiner, McNamara, Jarabak, Tweed, Downs).
+
+## 1.89.0 (compilación 1.160.0)
+- Endodoncia con honorarios y sesiones (`src/app173.js`): total y cantidad de sesiones por tratamiento (`x.fee`, `x.nses`), cobro por sesión (cargo + pago con `endoId`/`sesId`, va a caja y cuenta del paciente), «cobrar esta sesión», y sesiones/tratamiento armados solos desde notas de evolución (`touchPd` escanea notas de los últimos 2 días con palabras de endodoncia y una pieza). Prueba: `tests/ui/endo-sesiones.js`.
