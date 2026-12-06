@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.84.0', b: '1.155.0', d: '2026-12-09', items: [
+      { t: 'Indicaciones y recetas: ahora podés hacer indicaciones para el paciente (cuidados, cómo tomar algo) y pedidos de estudios (panorámica, tomografía, etc.). Se pueden firmar y sellar, bajar en PDF para imprimir y mandar por WhatsApp.', top: true },
+      { t: 'En la PC, las secciones de la ficha se pueden ver resumidas (íconos, como en el celular) o con detalle: botón «Ver resumido» / «Ver con detalle».' }
+    ] },
     { v: '1.83.0', b: '1.154.0', d: '2026-12-08', items: [
       { t: 'El menú lateral se cierra solo cuando entrás a una sección (Mis ingresos, Ajustes, etc.) y te deja ver la ventana.' }
     ] },
