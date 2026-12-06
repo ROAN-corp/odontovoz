@@ -1180,6 +1180,9 @@ Web Push para iPhone/iPad (app instalada desde Safari, iOS 16.4+), PC y Android 
 ## Promoción «todo diciembre gratis» (web y servidor)
 Web: textos de prueba cambiados en `sitio/` (menos `terminos.html`). Servidor: `supabase/diciembre-gratis.sql` (disparador `ov_dic_gratis`: toda cuenta en prueba llega al 31/12/2026, y las existentes también). Para volver a 7 días después del 31/12: borrar el disparador y restaurar los textos.
 
+## 1.85.0 (compilación 1.156.0)
+- Pedido de estudios (`src/app171.js`): casillas propias (`.rxx-it`, ya no la clase `.chk`, que las desarmaba), 23 estudios en 4 grupos, pedidos armados (`PRE`: tildan estudios y escriben el diagnóstico) y vista previa en vivo (`#rxxPrev`). Prueba: `tests/ui/indicaciones.js`.
+
 ## 1.84.0 (compilación 1.155.0)
 - **Indicaciones y recetas** (`src/app171.js`): el botón de la pestaña `rx` abre «¿Qué querés hacer?» → medicamentos (el flujo de siempre), indicaciones libres con modelos (`kind:'indic'`) o pedido de estudios (`kind:'estudio'`). `A.rxBody` arma el papel de cada tipo, así que firmar/sellar (`rxSign`), PDF (`pdfRx`) y «Enviar por WhatsApp» (`rxWa` → `A.waSendFile`) valen para los tres. Prueba: `tests/ui/indicaciones.js`.
 - **Ficha resumida/con detalle en la PC** (`src/app172.js`): `localStorage odontovoz.fichaVista` (`res`/`det`); botón «Ver resumido» bajo las pestañas; en el celular sigue siempre resumida (`app164`).

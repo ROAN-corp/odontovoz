@@ -2,7 +2,24 @@
 (function () {
   'use strict';
   const A = window.App, S = A.S, esc = A.esc, MF = A.modalFns, $ = q => document.querySelector(q);
-  const STUDIES = ['Radiografía panorámica', 'Radiografía periapical', 'Radiografía bite-wing (aleta de mordida)', 'Radiografía oclusal', 'Telerradiografía de perfil', 'Tomografía computada Cone Beam (CBCT)', 'Tomografía de ATM', 'Cefalometría (análisis)', 'Fotos clínicas', 'Análisis de laboratorio (hemograma, glucemia, coagulograma)'];
+  const GROUPS = [
+    ['Radiografías', ['Radiografía panorámica', 'Radiografía periapical', 'Radiografía bite-wing (aleta de mordida)', 'Radiografía oclusal', 'Serie periapical completa (status radiográfico)', 'Radiografía de mano y muñeca (edad ósea)']],
+    ['Telerradiografía y ortodoncia', ['Telerradiografía de perfil', 'Telerradiografía frontal', 'Cefalometría (análisis)', 'Fotos clínicas', 'Modelos de estudio o escaneo intraoral']],
+    ['Tomografías', ['Tomografía computada Cone Beam (CBCT) maxilar superior', 'Tomografía computada Cone Beam (CBCT) maxilar inferior', 'Tomografía computada Cone Beam (CBCT) de ambos maxilares', 'Tomografía de ATM', 'Tomografía de senos paranasales']],
+    ['Laboratorio y otros', ['Hemograma completo', 'Glucemia', 'Hemoglobina glicosilada (HbA1c)', 'Coagulograma (tiempo de protrombina y KPTT)', 'Serologías (HIV, hepatitis B y C)', 'Biopsia / anatomía patológica', 'Interconsulta médica (apto cardiológico)']]
+  ];
+  const STUDIES = [].concat.apply([], GROUPS.map(g => g[1]));
+  const ix = n => STUDIES.indexOf(n);
+  /* pedidos armados: tocás uno y se tildan los estudios y se escribe el diagnóstico */
+  const PRE = [
+    ['Implante', 'Planificación de implante dental', ['Radiografía panorámica', 'Tomografía computada Cone Beam (CBCT) maxilar superior']],
+    ['Ortodoncia', 'Diagnóstico de ortodoncia', ['Radiografía panorámica', 'Telerradiografía de perfil', 'Cefalometría (análisis)', 'Fotos clínicas']],
+    ['Terceros molares', 'Evaluación de terceros molares (muelas del juicio)', ['Radiografía panorámica']],
+    ['Endodoncia', 'Diagnóstico y control de tratamiento de conducto', ['Radiografía periapical']],
+    ['Control periodontal', 'Evaluación periodontal', ['Serie periapical completa (status radiográfico)']],
+    ['ATM', 'Evaluación de articulación temporomandibular (ATM)', ['Tomografía de ATM']],
+    ['Cirugía', 'Estudios prequirúrgicos', ['Radiografía panorámica', 'Hemograma completo', 'Glucemia', 'Coagulograma (tiempo de protrombina y KPTT)']]
+  ];
   const TPL = [
     ['Después de una extracción', 'Mordé la gasa 30 minutos sin cambiarla.\nNo te enjuagues ni escupas con fuerza durante las primeras 24 horas.\nNo tomes bebidas calientes ni hagas ejercicio hoy.\nComé blando y frío las primeras 24 horas.\nColocá hielo por fuera (10 minutos sí, 10 no) durante el primer día.\nNo fumes ni tomes alcohol durante 72 horas.\nSi sangra de forma abundante o tenés dolor que no cede, consultá.'],
     ['Después de una endodoncia', 'Es normal una molestia leve durante 2 o 3 días.\nEvitá masticar del lado tratado hasta que se haga la restauración definitiva.\nTomá la medicación solo como te indicó el profesional.\nSi aparece hinchazón, fiebre o dolor fuerte, consultá enseguida.'],
@@ -27,6 +44,14 @@
     document.querySelectorAll('.rxx-st input').forEach(c => { m.sel[c.getAttribute('data-i')] = c.checked; });
     return m;
   }
+  function prevHTML(m) {
+    const st = STUDIES.filter((n, i) => m.sel[i]).concat(m.other && m.other.trim() ? [m.other.trim()] : []);
+    if (!st.length && !(m.dx || '').trim()) return '<span class="muted">Elegí los estudios y escribí el diagnóstico: el pedido se arma solo.</span>';
+    return ((m.dx || '').trim() ? '<p><b>Diagnóstico / motivo:</b> ' + esc(m.dx.trim()) + '</p>' : '') + (st.length ? '<p><b>Se solicita:</b></p><ul class="plain">' + st.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') + ((m.zone || '').trim() ? '<p><b>Zona o pieza:</b> ' + esc(m.zone.trim()) + '</p>' : '') + ((m.notes || '').trim() ? '<p><b>Observaciones:</b> ' + esc(m.notes.trim()) + '</p>' : '');
+  }
+  const upd = () => { const m = read(), e = $('#rxxPrev'); if (m && e && m.kind === 'estudio') e.innerHTML = prevHTML(m); };
+  A.chg.rxxCh = upd; A.ins.rxxIn = upd;
+  A.acts.rxxPre = el => { read(); const t = PRE[parseInt(el.getAttribute('data-i'), 10)], m = S.modal; m.sel = {}; t[2].forEach(n => { m.sel[ix(n)] = true; }); m.dx = t[1]; A.renderModal(); };
   MF.rxX = m => {
     const p = A.PAT(m.pid); let b = '';
     if (m.kind === 'indic') {
@@ -34,10 +59,12 @@
         '<div class="field"><label for="rxxTitle">Título (opcional)</label><input id="rxxTitle" value="' + esc(m.title) + '" placeholder="Ej.: Cuidados después de la extracción"></div>' +
         '<div class="field"><label for="rxxNotes">Indicaciones</label><textarea id="rxxNotes" rows="9" placeholder="Escribí o dictá las indicaciones, una por renglón">' + esc(m.notes) + '</textarea></div>';
     } else {
-      b += '<div class="field"><label>Estudios a pedir</label><div class="rxx-st">' + STUDIES.map((s, i) => '<label class="chk"><input type="checkbox" data-i="' + i + '"' + (m.sel[i] ? ' checked' : '') + '> ' + esc(s) + '</label>').join('') + '</div></div>' +
-        '<div class="field"><label for="rxxOther">Otro estudio (opcional)</label><input id="rxxOther" value="' + esc(m.other) + '"></div>' +
-        '<div class="row2"><div class="field"><label for="rxxZone">Zona o pieza (opcional)</label><input id="rxxZone" value="' + esc(m.zone) + '" placeholder="Ej.: 36, zona inferior derecha"></div><div class="field"><label for="rxxDx">Motivo (opcional)</label><input id="rxxDx" value="' + esc(m.dx) + '" placeholder="Ej.: planificación de implante"></div></div>' +
-        '<div class="field"><label for="rxxNotes">Observaciones (opcional)</label><textarea id="rxxNotes" rows="3" placeholder="Ej.: enviar el informe y las imágenes en CD o por mail">' + esc(m.notes) + '</textarea></div>';
+      b += '<div class="field"><label>Pedidos armados (tocá uno y se completa solo)</label><div class="row-btns" style="flex-wrap:wrap">' + PRE.map((t, k) => '<button class="btn small" data-act="rxxPre" data-i="' + k + '">' + esc(t[0]) + '</button>').join('') + '</div></div>' +
+        '<div class="field"><label for="rxxDx">Diagnóstico / motivo del pedido</label><input id="rxxDx" data-in="rxxIn" value="' + esc(m.dx) + '" placeholder="Ej.: planificación de implante en pieza 36"></div>' +
+        '<div class="rxx-st">' + GROUPS.map(g => '<div class="rxx-g">' + esc(g[0]) + '</div><div class="rxx-grid">' + g[1].map(n => { const i = ix(n); return '<label class="rxx-it"><input type="checkbox" data-chg="rxxCh" data-i="' + i + '"' + (m.sel[i] ? ' checked' : '') + '><span>' + esc(n) + '</span></label>'; }).join('') + '</div>').join('') + '</div>' +
+        '<div class="row2" style="margin-top:10px"><div class="field"><label for="rxxOther">Otro estudio (opcional)</label><input id="rxxOther" data-in="rxxIn" value="' + esc(m.other) + '"></div><div class="field"><label for="rxxZone">Zona o pieza (opcional)</label><input id="rxxZone" data-in="rxxIn" value="' + esc(m.zone) + '" placeholder="Ej.: 36, zona inferior derecha"></div></div>' +
+        '<div class="field"><label for="rxxNotes">Observaciones (opcional)</label><textarea id="rxxNotes" data-in="rxxIn" rows="2" placeholder="Ej.: enviar el informe y las imágenes por mail">' + esc(m.notes) + '</textarea></div>' +
+        '<div class="block"><h3>Así va a quedar el pedido</h3><div id="rxxPrev" class="rxx-prev">' + prevHTML(m) + '</div></div>';
     }
     b += '<div id="rxxMsg" class="hint"></div>';
     return A.modalShell((KIND[m.kind] || 'Nuevo') + ' · ' + p.name, b, '<button class="btn" data-act="rxChoose">‹ Volver</button><button class="btn primary" data-act="rxxSave">Guardar</button>', true);
@@ -67,7 +94,7 @@
   A.rxBody = (pid, rx) => {
     if (!rx || (rx.kind !== 'estudio' && rx.kind !== 'indic')) return bodyPrev(pid, rx);
     const pro = A.PRO(rx.pro) || {}, sec = [{ h: 'Fecha', p: A.fmtDMY(rx.date) + ' · ' + pro.name + (pro.mat ? ' · ' + pro.mat : '') }];
-    if (rx.dx) sec.push({ h: rx.kind === 'estudio' ? 'Motivo' : 'Diagnóstico / motivo', p: rx.dx });
+    if (rx.dx) sec.push({ h: 'Diagnóstico / motivo', p: rx.dx });
     if (rx.kind === 'estudio') {
       sec.push({ h: 'Estudios solicitados', list: rx.items.map(i => i.name) });
       if (rx.zone) sec.push({ h: 'Zona o pieza', p: rx.zone });
@@ -107,6 +134,9 @@
   if (tabPrev) A.render.rxTab = pid => String(tabPrev(pid)).replace('data-act="rxNew">+ Nuevas indicaciones', 'data-act="rxChoose">+ Nueva indicación o pedido');
 
   const css = document.createElement('style'); css.id = 'ovApp171';
-  css.textContent = '.rxk-list{display:grid;gap:10px}.rxk{display:block;text-align:left;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);cursor:pointer}.rxk b{display:block;font-size:16px}.rxk small{display:block;color:var(--ink-2);margin-top:4px;font-size:13px}.rxk:hover{border-color:var(--accent)}.rxx-st{display:grid;gap:6px}';
+  css.textContent = '.rxk-list{display:grid;gap:10px}.rxk{display:block;text-align:left;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);cursor:pointer}.rxk b{display:block;font-size:16px}.rxk small{display:block;color:var(--ink-2);margin-top:4px;font-size:13px}.rxk:hover{border-color:var(--accent)}' +
+    '.rxx-g{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:12px 0 6px}.rxx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}' +
+    '.rxx-it{display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;font-size:14px;line-height:1.25;color:var(--ink);text-align:left}' +
+    '.rxx-it input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--accent)}.rxx-it span{flex:1;text-align:left}.rxx-it:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}.rxx-prev p{margin:0 0 4px}.rxx-prev ul{margin:0 0 4px}';
   document.body.appendChild(css);
 })();

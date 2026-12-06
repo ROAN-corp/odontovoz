@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.85.0', b: '1.156.0', d: '2026-12-10', items: [
+      { t: 'Pedido de estudios más ordenado y completo: 23 estudios en 4 grupos (radiografías, ortodoncia, tomografías, laboratorio) y pedidos armados con un toque (Implante, Ortodoncia, Terceros molares, Endodoncia…) que tildan los estudios y escriben el diagnóstico. Abajo ves cómo va a quedar el pedido.', top: true }
+    ] },
     { v: '1.84.0', b: '1.155.0', d: '2026-12-09', items: [
       { t: 'Indicaciones y recetas: ahora podés hacer indicaciones para el paciente (cuidados, cómo tomar algo) y pedidos de estudios (panorámica, tomografía, etc.). Se pueden firmar y sellar, bajar en PDF para imprimir y mandar por WhatsApp.', top: true },
       { t: 'En la PC, las secciones de la ficha se pueden ver resumidas (íconos, como en el celular) o con detalle: botón «Ver resumido» / «Ver con detalle».' }

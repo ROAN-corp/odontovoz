@@ -28,6 +28,12 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     q.wa = !!document.querySelector('[data-act="rxWa"]');
     let sent = null; A.waSendFile = o => { sent = o; }; A.acts.pdfRx = () => { A.saveFile('x.pdf', new Blob(['x'])); };
     await A.acts.rxWa({ getAttribute: () => e.id }); q.sent = !!(sent && /pedido de estudios/.test(sent.text));
+    /* pedido armado + vista previa */
+    S.modal = null; A.renderModal(); A.acts.rxChoose(); A.acts.rxxOpen({ getAttribute: () => 'estudio' }); A.acts.rxxPre({ getAttribute: () => '1' });
+    q.pre = $('#rxxDx').value === 'Diagnóstico de ortodoncia' && document.querySelectorAll('.rxx-st input:checked').length === 4 && /Telerradiografía de perfil/.test($('#rxxPrev').innerText) && /Diagnóstico de ortodoncia/.test($('#rxxPrev').innerText);
+    q.grupos = document.querySelectorAll('.rxx-g').length === 4 && document.querySelectorAll('.rxx-it').length >= 20;
+    $('#rxxZone').value = '36'; A.ins.rxxIn(); q.prevZone = /Zona o pieza:\s*36/.test($('#rxxPrev').innerText);
+    A.acts.rxxSave(); q.preSaved = A.pd(pid).rx[0].items.length === 4 && A.pd(pid).rx[0].dx === 'Diagnóstico de ortodoncia';
     /* el flujo de medicamentos sigue */
     S.modal = null; A.renderModal(); A.acts.rxChoose(); A.acts.rxNew(); q.med = S.modal && S.modal.type === 'rx';
     return q;
@@ -35,6 +41,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   ok('el botón nuevo está en la pestaña', r.btn); ok('hay 3 opciones', r.choose === 3, r.choose);
   ok('indicaciones libres se guardan', r.indic); ok('se ve el texto', r.viewTxt);
   ok('pedido de estudios pide al menos uno', r.vacio); ok('pedido de estudios se guarda', r.est); ok('el papel tiene su título y lista', r.body);
+  ok('un pedido armado tilda los estudios, escribe el diagnóstico y arma la vista previa', r.pre); ok('estudios en 4 grupos', r.grupos); ok('la vista previa sigue lo que escribís', r.prevZone); ok('el pedido armado se guarda completo', r.preSaved);
   ok('botón Enviar por WhatsApp', r.wa); ok('manda el PDF por WhatsApp', r.sent); ok('medicamentos sigue funcionando', r.med);
   ok('sin errores de JS', !errs.length, errs.join('|'));
   await b.close(); R.forEach(x => console.log((x[1] ? 'OK  ' : 'MAL ') + x[0] + (x[1] ? '' : '  → ' + x[2]))); process.exit(R.every(x => x[1]) ? 0 : 1);
