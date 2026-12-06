@@ -8241,10 +8241,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.80.0';
+  A.VERSION = '1.81.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.151.0';
+  A.VBUILD = '1.152.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18728,6 +18728,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.81.0', b: '1.152.0', d: '2026-12-06', items: [
+      { t: 'Inicio ordenado: primero el saludo con tu nombre, abajo los accesos directos y después «Para cobrar», turnos online, Hoy y novedades.' }
+    ] },
     { v: '1.80.0', b: '1.151.0', d: '2026-12-04', items: [
       { t: 'Modificar turno: tocá un turno y apretá «✎ Modificar turno» para corregir paciente, motivo, día, hora, duración o profesional en una sola ventana. Si se pisa con otro turno, te avisa.', top: true }
     ] },
@@ -33234,6 +33237,41 @@ const OVMenu = (function () {
     let h = stPrev.apply(this, arguments);
     return h.replace('<button class="btn" data-act="stResched">', '<button class="btn primary" data-act="apEditOpen" data-id="' + esc(m.id) + '">✎ Modificar turno</button><button class="btn" data-act="stResched">');
   };
+})();
+/* ===== 1.81: inicio ordenado: primero el saludo con el nombre, después los accesos directos (del tamaño de siempre) y debajo todo lo demás (para cobrar, turnos online, hoy, novedades) ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, $ = q => document.querySelector(q);
+  const RANK = [['.demo-banner', 0], ['.home-hi', 1], ['.hk-head', 2], ['.home-actions', 3]];
+  const rank = el => { for (const r of RANK) if (el.matches(r[0])) return r[1]; return el.classList.contains('pc-card') || el.classList.contains('card') && !el.className.match(/ps-card|nw-card|hd-card/) ? 4 : 20; };  /* lo demás conserva su orden de siempre, debajo */
+  let busy = false, raf = 0;
+  function nameOf() {
+    try {
+      const id = A.myProId && A.myProId(); let p = id && A.PRO && A.PRO(id); if (!p && A.isSolo && A.isSolo()) p = (A.PROS || [])[0]; if (!p || !p.name || p.blank) return '';
+      const w = String(p.name).replace(/^\s*(?:dra?\.?|lic\.?|od\.?)\s+/i, '').trim().split(/\s+/)[0] || '';
+      return w;
+    } catch (e) { return ''; }
+  }
+  function tidy() {
+    raf = 0; const v = $('#view-inicio'), host = v && v.querySelector('.home'); if (!host || busy) return;
+    busy = true;
+    try {
+      /* lo que se dibuja fuera de «.home» (la tarjeta «Para cobrar») entra debajo de los accesos */
+      Array.prototype.slice.call(v.children).forEach(el => { if (el !== host && el.matches('.card, section')) host.appendChild(el); });
+      const kids = Array.prototype.slice.call(host.children), sorted = kids.map((el, i) => ({ el, i, r: rank(el) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.el);
+      if (sorted.some((el, i) => el !== kids[i])) sorted.forEach(el => host.appendChild(el));
+      /* saludo con el nombre de quien atiende (si todavía no lo trae) */
+      const h1 = host.querySelector('.home-hi h1');
+      if (h1 && !h1.getAttribute('data-nm') && !/,/.test(h1.textContent)) { const n = nameOf(); if (n) { h1.appendChild(document.createTextNode(', ' + n)); h1.setAttribute('data-nm', '1'); } }
+    } catch (e) { /* nada */ }
+    busy = false;
+  }
+  const sched = () => { if (!raf) raf = requestAnimationFrame(tidy); };
+  const arPrev = A.afterRefresh;
+  A.afterRefresh = function () { const r = arPrev ? arPrev.apply(this, arguments) : undefined; sched(); return r; };
+  try { new MutationObserver(() => { if (!busy) sched(); }).observe($('#view-inicio') || document.body, { childList: true, subtree: true }); } catch (e) { /* nada */ }
+
+  sched();
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

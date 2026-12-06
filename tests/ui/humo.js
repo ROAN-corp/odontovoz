@@ -100,7 +100,7 @@ const PASOS = [
   await T('documentos firmados: se arma el PDF y el botón de WhatsApp', async () => { const A = window.App, pid = window.__pid, pd = A.pd(pid), now = new Date().toISOString(); pd.docs.push({ id: 'dt', kind: 'consent', title: 'Prueba', body: { title: 'Prueba', lead: 'x', sections: [{ h: 'A', p: 'b' }] }, pid, patient: { name: 'a', dni: '1' }, createdAt: now, sealedAt: now, sigs: [{ role: 'Paciente', name: 'A', dni: '1', strokes: [], ts: now }], status: 'firmado', audit: [], hash: 'abc' }); A.S.modal = { type: 'docView', pid, id: 'dt' }; A.renderModal(); const wa = !!document.querySelector('[data-act="docWa"]'); let got = null; const sv = A.saveFile; A.saveFile = (n, bl) => { got = bl.size; return Promise.resolve(true); }; await A.pdfOfDoc(pid, pd.docs[pd.docs.length - 1]); A.saveFile = sv; return { ok: wa && got > 1000, d: { wa, got } }; });
 
   /* mensajes de WhatsApp editables */
-  await T('mensajes de WhatsApp: el recordatorio usa el texto editado', () => { const A = window.App, a = A.day(A.today()).filter(x => x.pid && x.type !== 'block')[0]; A.CFG.waTpl = { rem: 'Hola {nombre}, mañana {hora}.' }; const t = A.reminderText(a); delete A.CFG.waTpl; return { ok: /^Hola \S+, mañana \d\d:\d\d\.$/.test(t), d: t }; });
+  await T('mensajes de WhatsApp: el recordatorio usa el texto editado', () => { const A = window.App, a = [0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i => A.day(A.add(A.today(), i)).filter(x => x.pid && x.type !== 'block')[0]).filter(Boolean)[0]; A.CFG.waTpl = { rem: 'Hola {nombre}, mañana {hora}.' }; const t = A.reminderText(a); delete A.CFG.waTpl; return { ok: /^Hola \S+, mañana \d\d:\d\d\.$/.test(t), d: t }; });
 
   /* alquileres */
   await T('alquileres: 3 módulos, aviso el último día, cobrar y pagar', () => {
