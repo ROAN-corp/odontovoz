@@ -16,14 +16,14 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.acts.rxChoose(); q.choose = document.querySelectorAll('.rxk').length;
     /* indicaciones */
     A.acts.rxxOpen({ getAttribute: () => 'indic' }); A.acts.rxxTpl({ getAttribute: () => '0' });
-    A.acts.rxxSave(); const pd = A.pd(pid); const a = pd.rx[0];
+    A.acts.rxxSave(); if (S.modal && S.modal.type === 'rxPad') { q.padAsk = true; A.acts.rxPadSkip(); } const pd = A.pd(pid); const a = pd.rx[0];
     q.indic = a && a.kind === 'indic' && /extracci/i.test(a.title) && a.notes.split('\n').length > 3;
     q.viewTxt = document.body.innerText.includes('Mordé la gasa');
     /* estudios */
     S.modal = null; A.renderModal(); A.acts.rxChoose(); A.acts.rxxOpen({ getAttribute: () => 'estudio' });
-    A.acts.rxxSave(); q.vacio = /al menos un estudio/.test(($('#rxxMsg') || {}).textContent || '');
+    A.acts.rxxSave(); if (S.modal && S.modal.type === 'rxPad') { q.padAsk = true; A.acts.rxPadSkip(); } q.vacio = /al menos un estudio/.test(($('#rxxMsg') || {}).textContent || '');
     document.querySelector('.rxx-st input[data-i="0"]').checked = true; $('#rxxZone').value = '36'; $('#rxxDx').value = 'implante';
-    A.acts.rxxSave(); const e = pd.rx[0];
+    A.acts.rxxSave(); if (S.modal && S.modal.type === 'rxPad') { q.padAsk = true; A.acts.rxPadSkip(); } const e = pd.rx[0];
     q.est = e.kind === 'estudio' && e.items.length === 1 && /panor/i.test(e.items[0].name) && e.zone === '36';
     const body = A.rxBody(pid, e); q.body = /Pedido de estudios/.test(body.title) && body.sections.some(s => s.h === 'Estudios solicitados');
     q.wa = !!document.querySelector('[data-act="rxWa"]');
@@ -39,15 +39,15 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     delete pro.cred; S.modal = { type: 'rxView', pid, id: e.id }; A.renderModal(); q.aviso = /Todavía no hay firma ni sello/.test(document.body.innerText);
     /* pedido armado + vista previa */
     S.modal = null; A.renderModal(); A.acts.rxChoose(); A.acts.rxxOpen({ getAttribute: () => 'estudio' }); A.acts.rxxPre({ getAttribute: () => '1' });
-    q.pre = $('#rxxDx').value === 'Diagnóstico de ortodoncia' && document.querySelectorAll('.rxx-st input:checked').length === 4 && /Telerradiografía de perfil/.test($('#rxxPrev').innerText) && /Diagnóstico de ortodoncia/.test($('#rxxPrev').innerText);
+    q.pre = $('#rxxDx').value === 'Diagnóstico de ortodoncia' && document.querySelectorAll('.rxx-st input:checked').length === 5 && /Telerradiografía de perfil/.test($('#rxxPrev').innerText) && /Diagnóstico de ortodoncia/.test($('#rxxPrev').innerText);
     q.grupos = document.querySelectorAll('.rxx-g').length === 4 && document.querySelectorAll('.rxx-it').length >= 20;
     $('#rxxZone').value = '36'; A.ins.rxxIn(); q.prevZone = /Zona o pieza:\s*36/.test($('#rxxPrev').innerText);
-    A.acts.rxxSave(); q.preSaved = A.pd(pid).rx[0].items.length === 4 && A.pd(pid).rx[0].dx === 'Diagnóstico de ortodoncia';
+    A.acts.rxxSave(); if (S.modal && S.modal.type === 'rxPad') { q.padAsk = true; A.acts.rxPadSkip(); } q.preSaved = A.pd(pid).rx[0].items.length === 5 && A.pd(pid).rx[0].dx === 'Diagnóstico de ortodoncia';
     /* el flujo de medicamentos sigue */
     S.modal = null; A.renderModal(); A.acts.rxChoose(); A.acts.rxNew(); q.med = S.modal && S.modal.type === 'rx';
     return q;
   });
-  ok('el botón nuevo está en la pestaña', r.btn); ok('hay 3 opciones', r.choose === 3, r.choose);
+  ok('al guardar sin firma cargada pide firmar en pantalla', r.padAsk); ok('el botón nuevo está en la pestaña', r.btn); ok('hay 3 opciones', r.choose === 3, r.choose);
   ok('indicaciones libres se guardan', r.indic); ok('se ve el texto', r.viewTxt);
   ok('pedido de estudios pide al menos uno', r.vacio); ok('pedido de estudios se guarda', r.est); ok('el papel tiene su título y lista', r.body);
   ok('un pedido armado tilda los estudios, escribe el diagnóstico y arma la vista previa', r.pre); ok('estudios en 4 grupos', r.grupos); ok('la vista previa sigue lo que escribís', r.prevZone); ok('el pedido armado se guarda completo', r.preSaved);

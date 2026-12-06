@@ -33,19 +33,24 @@
   const SLOTS = [['sello', 'Sello', 'Foto del sello sobre papel blanco. El fondo se quita solo.'], ['firma', 'Firma', 'Foto de la firma sobre papel blanco. El fondo se quita solo.'], ['matFoto', 'Foto de la matrícula', 'Foto del carnet o certificado de matrícula (solo para el registro).']];
   const loadImg = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error('No se pudo leer la imagen.')); }; im.src = u; });
   function toInk(im) {
-    const mx = 700, r = Math.min(1, mx / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * r)), h = Math.max(1, Math.round(im.height * r));
+    const mx = 800, r = Math.min(1, mx / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * r)), h = Math.max(1, Math.round(im.height * r));
     const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
-    const id = x.getImageData(0, 0, w, h), d = id.data; let sr = 0, sg = 0, sb = 0, n = 0, bgs = [];
-    for (let i = 0; i < d.length; i += 4) bgs.push(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
-    const sorted = bgs.slice().sort((a, b) => a - b), paper = sorted[Math.floor(sorted.length * 0.9)] || 255, cut = Math.max(120, paper - 18);
-    for (let i = 0, p = 0; i < d.length; i += 4, p++) { const l = bgs[p]; if (l < cut) { sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; n++; } }
-    const ir = n ? sr / n : 20, ig = n ? sg / n : 20, ib = n ? sb / n : 80; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    const id = x.getImageData(0, 0, w, h), d = id.data, L = new Float32Array(w * h);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) L[p] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    /* fondo local: el más claro de cada celda, suavizado (así la sombra o la luz despareja no deja manchas) */
+    const cs = Math.max(8, Math.round(Math.min(w, h) / 14)), gw = Math.ceil(w / cs), gh = Math.ceil(h / cs), G = new Float32Array(gw * gh);
+    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const v = []; for (let yy = gy * cs; yy < Math.min(h, gy * cs + cs); yy += 2) for (let xx = gx * cs; xx < Math.min(w, gx * cs + cs); xx += 2) v.push(L[yy * w + xx]); v.sort((a, b) => a - b); G[gy * gw + gx] = v[Math.floor(v.length * 0.92)] || 255; }
+    const G2 = new Float32Array(gw * gh); for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { let m = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = Math.min(gh - 1, Math.max(0, gy + dy)), xx = Math.min(gw - 1, Math.max(0, gx + dx)); m += G[yy * gw + xx]; } G2[gy * gw + gx] = m / 9; }
+    const A8 = new Uint8Array(w * h); let sr = 0, sg = 0, sb = 0, sa = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
     for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-      const l = bgs[p], a = l >= cut ? 0 : Math.min(255, Math.round((cut - l) * 3.4 / 16) * 16);
-      d[i] = ir; d[i + 1] = ig; d[i + 2] = ib; d[i + 3] = a;
-      if (a > 30) { const px = p % w, py = (p / w) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+      const px = p % w, py = (p / w) | 0, bg = Math.max(90, G2[Math.min(gh - 1, (py / cs) | 0) * gw + Math.min(gw - 1, (px / cs) | 0)]), k = (bg - L[p]) / bg;
+      let a = k <= 0.12 ? 0 : Math.min(1, (k - 0.12) / 0.38); a = a * a * (3 - 2 * a); A8[p] = Math.round(a * 255);
+      if (a > 0.5) { sr += d[i] * a; sg += d[i + 1] * a; sb += d[i + 2] * a; sa += a; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
     }
-    if (x1 <= x0 || y1 <= y0) return null;
+    if (!sa || x1 <= x0 || y1 <= y0) return null;
+    /* el color de la tinta: el promedio, un poco más oscuro, para que se vea firme al imprimir */
+    const ir = Math.round(sr / sa * 0.8), ig = Math.round(sg / sa * 0.8), ib = Math.round(sb / sa * 0.8);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) { d[i] = ir; d[i + 1] = ig; d[i + 2] = ib; d[i + 3] = A8[p]; }
     x.putImageData(id, 0, 0); const pad = 4; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
     const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o.toDataURL('image/png');
   }

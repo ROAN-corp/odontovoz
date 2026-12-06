@@ -6,6 +6,12 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.88.0', b: '1.159.0', d: '2026-12-06', items: [
+      'Pedidos e indicaciones con formato de recetario: datos del paciente, lo que se solicita, diagnóstico y fecha, con la firma y el sello chicos a la derecha. Sin «Para presentar» y con menos detalle. Se ve igual en pantalla, PDF y WhatsApp.',
+      'Podés firmar con el dedo en la pantalla al finalizar un pedido, sin cargar la foto de la firma (y guardarla para los próximos).',
+      'El sello y la firma cargados desde una foto quedan con fondo transparente: se ve solo la tinta.',
+      'Pedidos nuevos: fotos extraorales e intraorales, y cefalometrías de Ricketts, Gianni Pistoni, Steiner, McNamara, Jarabak, Tweed y Downs.'
+    ] },
     { v: '1.87.0', b: '1.158.0', d: '2026-12-11', items: [
       { t: 'Indicaciones y pedidos con formato de recetario: arriba tu nombre, especialidad y matrícula; después los datos del paciente, lo que se solicita, el diagnóstico, la fecha y, a la derecha, la firma y el sello. Igual en pantalla, en PDF y en WhatsApp.', top: true }
     ] },

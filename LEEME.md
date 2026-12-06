@@ -1333,3 +1333,8 @@ Revisión previa al lanzamiento. Pruebas nuevas: `tests/ui/recorrido.js` (apriet
 
 ## 1.55.0 (compilación 1.110.0)
 Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): `app138` **Implantes** (`pd.impl`: pieza, marca, lote/REF, diámetro × largo, técnica, hueso, torque, ISQ, injerto/seno, cicatrización, pilar, prótesis, entrega, controles con sondaje/sangrado/movilidad/pérdida ósea, próximo control sugerido 1-3-6-12 meses y anual, tarjeta del implante en PDF; imágenes con `it.impl`), `app139` **Endodoncia** (`pd.endo`: diagnóstico pulpar y periapical, pruebas, conductos con longitud de trabajo, sesiones, obturación, restauración, controles de curación; periapicales por etapa con `it.endo`/`it.etapa`) y `app140` **Escaneos 3D** (`pd.scans`, archivo en `A.media` con clave `scan_<id>`; lectores propios de STL binario/ASCII, PLY ascii/binario con color y OBJ; visor WebGL propio sin librerías: girar, acercar y mover, vistas, fondo, pantalla completa; máx. 60 MB). `A.rxRead(file)` (en `app138`) lee JPG/PNG/BMP y DICOM sin comprimir (8/16 bits, MONOCHROME1/2, ventana) para radiografías de radiovisiógrafo. Los DICOM comprimidos y los TIFF no se abren.
+
+## 1.88.0 (compilación 1.159.0)
+- Recetario: pedidos e indicaciones con paciente → se solicita → diagnóstico → fecha, firma y sello chicos a la derecha (`src/app171.js`), igual en vista, PDF, documento firmado y WhatsApp.
+- Firma en pantalla (`rxPad`) y mejor quitado de fondo del sello/firma (`toInk` en `src/app111.js`).
+- Nuevos pedidos: fotos extra/intraorales y cefalometrías (Ricketts, Gianni Pistoni, Steiner, McNamara, Jarabak, Tweed, Downs).
