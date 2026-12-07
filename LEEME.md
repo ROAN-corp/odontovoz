@@ -1350,3 +1350,7 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 
 ## 1.90.0 (compilación 1.163.0)
 - Tótem de SalaVoz: inicio con «Ya tengo un turno hoy» / «Quiero sacar un turno»; sacar turno = ya paciente (DNI) / nuevo / QR; el turnero (`sitio/turnos.html?kiosk=1&dni=`) corre dentro del tótem y avisa con `postMessage` (`turnoDone`, `turnoIdle`). La app publica el slug del turnero en la config de SalaVoz (`cfg.bk`, `src/app156.js`). QR: `sitio/js/qrcode.js` (qrcode-generator 1.4.4, MIT). Prueba: `tests/ui/totem-turno.js`.
+
+## 1.91.0 (compilación 1.164.0)
+- Tótem: «Ya soy paciente» reconoce el documento (`ov_sala_pat_find`, tabla `ov_sala_pat` con documento, nombre, apellido y obra social; la app la sube desde `src/app175.js`). **Hay que correr `supabase/sala-pacientes.sql`.** El turnero en modo tótem (`turnos.html?kiosk=1&m=old|new`) saluda, salta los datos, y el orden es motivo → profesional (filtrado por motivo) → día → horario → revisar; el paciente nuevo carga sus datos primero.
+- SalaVoz › Equipos › «✎ Editar» (`src/app176.js`): aspecto del tótem y del televisor (`cfg.st`), aplicado por `applyStyle` en `sitio/sala.html`. Pruebas: `tests/ui/totem-turno.js`, `tests/ui/sala-estilo.js`.

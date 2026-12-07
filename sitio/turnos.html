@@ -154,10 +154,16 @@ body.kiosk { font-size: 20px; }
     }
     return h + '<button class="btn main" data-a="mnBack" style="margin-top:12px">Listo</button>';
   }
-  const F = { step: 1, type: null, other: '', pro: 'any', date: null, slot: null, first: '', last: '', dni: (QS.get('dni') || '').replace(/\D/g, '').slice(0, 9), phone: '', email: '', cov: '', note: '', ok: false, err: '', busy: false, done: null, cx: false, mine: false };
+  const MODE = KIOSK ? (QS.get('m') === 'old' ? 'old' : 'new') : '';
+  const F = { have: false, step: 1, type: null, other: '', pro: 'any', date: null, slot: null, first: '', last: '', dni: (QS.get('dni') || '').replace(/\D/g, '').slice(0, 9), phone: '', email: '', cov: '', note: '', ok: false, err: '', busy: false, done: null, cx: false, mine: false };
+  if (KIOSK) { F.step = 0; F.cov = (QS.get('cov') || '').slice(0, 40); if (MODE === 'old') { F.first = (QS.get('first') || '').slice(0, 40); F.last = (QS.get('last') || '').slice(0, 40); } }
+  const known = () => MODE === 'old' && F.first.length >= 2 && F.last.length >= 2;
   const steps = n => '<div class="steps" aria-hidden="true">' + [1, 2, 3, 4].map(i => '<span class="' + (i <= n ? 'on' : '') + '"></span>').join('') + '</div>';
   const slotsFor = () => { const s = (D.slots || {})[F.type] || {}, out = {}; Object.keys(s).sort().forEach(k => { const l = s[k].filter(x => F.pro === 'any' || x[0] === F.pro); if (l.length) out[k] = l; }); return out; };
   const typeLabel = () => (F.type === 'otro' && F.other ? F.other : ((D.types.filter(t => t.k === F.type)[0] || {}).label || ''));
+  /* en el tótem: solo los profesionales que atienden ese motivo */
+  const prosFor = () => { if (!F.type || F.type === 'otro') return D.pros; const s = (D.slots || {})[F.type] || {}, ok = {}; Object.keys(s).forEach(k => s[k].forEach(x => { ok[x[0]] = 1; })); return D.pros.filter(p => ok[p.id]); };
+  const afterType = () => (KIOSK && prosFor().length > 1 ? 1.5 : 2);
   const proName = id => ((D.pros || []).filter(p => p.id === id)[0] || {}).name || '';
 
   function render() {
@@ -172,11 +178,21 @@ body.kiosk { font-size: 20px; }
         '<button class="back" data-a="again" style="display:block;margin:14px auto 0">Pedir otro turno</button><p class="note center" style="margin:4px 0 0">¿Querés comprobar que quedó agendado? Volvé a este enlace y tocá <a href="#" data-a="mn">Consultar mi turno</a> con tu DNI. ¿No vas a poder venir? Con el código podés <a href="#" data-a="cx">cancelar el turno</a>.</p>';
     } else if (F.step === 1) {
       const isOther = k => k === 'otro';
-      h = steps(1) + '<h2>¿Por qué querés venir?</h2><div class="opts">' + D.types.map(t => { const n = Object.keys((D.slots || {})[t.k] || {}).length; return '<button class="opt" data-a="type" data-k="' + esc(t.k) + '"' + (n ? '' : ' disabled') + ' aria-pressed="' + (F.type === t.k) + '"><span>' + esc(t.label) + '</span><small>' + (n ? (isOther(t.k) ? 'lo escribís vos' : n + ' día' + (n > 1 ? 's' : '') + ' con lugar') : 'sin lugar') + (t.dur ? ' · ' + (t.dur >= 60 && t.dur % 60 === 0 ? t.dur / 60 + ' h' : t.dur + ' min') : '') + (t.price ? ' · ' + money(t.price) : '') + '</small></button>'; }).join('') + '</div>' + (F.type === 'otro' && D.otherHint ? '<p class="note">' + esc(D.otherHint) + '</p>' : '');
+      h = steps(1) + (KIOSK && F.have ? '<button class="back" data-a="to" data-s="0">‹ Volver</button>' : '') + '<h2>' + (KIOSK && F.first ? 'Hola, ' + esc(F.first) + '. ' : '') + '¿Por qué querés venir?</h2><div class="opts">' + D.types.map(t => { const n = Object.keys((D.slots || {})[t.k] || {}).length; return '<button class="opt" data-a="type" data-k="' + esc(t.k) + '"' + (n ? '' : ' disabled') + ' aria-pressed="' + (F.type === t.k) + '"><span>' + esc(t.label) + '</span><small>' + (n ? (isOther(t.k) ? 'lo escribís vos' : n + ' día' + (n > 1 ? 's' : '') + ' con lugar') : 'sin lugar') + (t.dur ? ' · ' + (t.dur >= 60 && t.dur % 60 === 0 ? t.dur / 60 + ' h' : t.dur + ' min') : '') + (t.price ? ' · ' + money(t.price) : '') + '</small></button>'; }).join('') + '</div>' + (F.type === 'otro' && D.otherHint ? '<p class="note">' + esc(D.otherHint) + '</p>' : '');
       if (F.type === 'otro') h += '<label class="f" for="fOther">Contanos el motivo</label><input class="i" id="fOther" maxlength="120" value="' + esc(F.other) + '" placeholder="Ej.: se me rompió un diente, control de una corona…">' + (F.err ? '<div class="err" role="alert">' + esc(F.err) + '</div>' : '') + '<button class="btn main" data-a="otherGo">Seguir</button>';
-      if (D.pros.length > 1) h += '<h2>¿Con quién?</h2><div class="opts"><button class="opt" data-a="pro" data-id="any" aria-pressed="' + (F.pro === 'any') + '"><span>Me da igual: el primer horario libre</span></button>' + D.pros.map(p => '<button class="opt" data-a="pro" data-id="' + esc(p.id) + '" aria-pressed="' + (F.pro === p.id) + '"><span>' + esc(p.name) + '</span><small>' + esc(p.spec) + '</small></button>').join('') + '</div>';
+      if (D.pros.length > 1 && !KIOSK) h += '<h2>¿Con quién?</h2><div class="opts"><button class="opt" data-a="pro" data-id="any" aria-pressed="' + (F.pro === 'any') + '"><span>Me da igual: el primer horario libre</span></button>' + D.pros.map(p => '<button class="opt" data-a="pro" data-id="' + esc(p.id) + '" aria-pressed="' + (F.pro === p.id) + '"><span>' + esc(p.name) + '</span><small>' + esc(p.spec) + '</small></button>').join('') + '</div>';
       if (D.msg) h += '<p class="note">' + esc(D.msg) + '</p>';
       h += '<p class="note center" style="margin-top:22px">¿Ya pediste turno? <a href="#" data-a="mn">Consultá si quedó agendado</a> · <a href="#" data-a="cx">Cancelalo acá</a>.</p>';
+    } else if (F.step === 0) {
+      const kn = known(), inp = (id, l, v, extra) => '<div><label class="f" for="' + id + '">' + l + '</label><input class="i" id="' + id + '" ' + (extra || '') + ' value="' + esc(v) + '"></div>';
+      h = steps(0) + '<h2>' + (kn ? 'Hola, ' + esc(F.first) + ' 👋' : 'Tus datos') + '</h2><p class="note">' + (kn ? 'Ya tenemos tus datos. Solo confirmá tu celular para avisarte por WhatsApp.' : 'Escribilos una sola vez y después elegís el turno.') + '</p>' +
+        (kn ? '' : '<div class="row">' + inp('fFirst', 'Nombre', F.first, 'autocomplete="given-name"') + inp('fLast', 'Apellido', F.last, 'autocomplete="family-name"') + '</div><div class="row">' + inp('fDni', 'DNI', F.dni, 'inputmode="numeric"') + inp('fPhone', 'Celular (WhatsApp)', F.phone, 'type="tel" inputmode="tel" placeholder="Ej.: 298 4123456"') + '</div>' +
+          '<div class="row">' + inp('fCov', 'Obra social <span class="note">(opcional)</span>', F.cov, 'placeholder="Particular, OSDE, IOSFA…"') + '</div>') +
+        (kn ? '<div class="row">' + inp('fPhone', 'Celular (WhatsApp)', F.phone, 'type="tel" inputmode="tel" placeholder="Ej.: 298 4123456"') + '</div>' : '') +
+        '<label class="chk"><input type="checkbox" id="fOk"' + (F.ok ? ' checked' : '') + '> <span>Acepto que el consultorio use estos datos para darme el turno y contactarme.</span></label>' +
+        (F.err ? '<div class="err" role="alert">' + esc(F.err) + '</div>' : '') + '<button class="btn main" data-a="to" data-s="1">Seguir</button>';
+    } else if (F.step === 1.5) {
+      h = steps(1) + '<button class="back" data-a="to" data-s="1">‹ Cambiar motivo</button><h2>¿Con quién querés atenderte?</h2><div class="opts"><button class="opt" data-a="pro" data-id="any" aria-pressed="' + (F.pro === 'any') + '"><span>Me da igual: el primer horario libre</span></button>' + prosFor().map(p => '<button class="opt" data-a="pro" data-id="' + esc(p.id) + '" aria-pressed="' + (F.pro === p.id) + '"><span>' + esc(p.name) + '</span><small>' + esc(p.spec) + '</small></button>').join('') + '</div>';
     } else if (F.step === 2) {
       const s = slotsFor(), days = Object.keys(s);
       h = steps(2) + '<button class="back" data-a="to" data-s="1">‹ Cambiar motivo</button><h2>Elegí el día</h2><p class="note">Debajo de cada día figura cuántos turnos quedan libres.</p>';
@@ -187,7 +203,7 @@ body.kiosk { font-size: 20px; }
           h += '<h2>Elegí el horario · ' + esc(longDay(F.date)) + '</h2>';
           const by = {}; s[F.date].forEach(x => { (by[x[0]] = by[x[0]] || []).push(x); });
           Object.keys(by).forEach(pid => { if (D.pros.length > 1) h += '<div class="pro-h">' + esc(proName(pid)) + '</div>'; h += '<div class="times">' + by[pid].map(x => '<button class="time" data-a="slot" data-p="' + esc(x[0]) + '" data-t="' + x[1] + '" data-u="' + x[2] + '" aria-pressed="' + (!!F.slot && F.slot[0] === x[0] && F.slot[1] === x[1]) + '">' + mm(x[1]) + '</button>').join('') + '</div>'; });
-          h += '<button class="btn main" data-a="to" data-s="3"' + (F.slot ? '' : ' disabled') + '>Seguir</button>';
+          h += '<button class="btn main" data-a="to" data-s="' + (F.have ? 4 : 3) + '"' + (F.slot ? '' : ' disabled') + '>Seguir</button>';
         }
       }
     } else if (F.step === 3) {
@@ -199,13 +215,13 @@ body.kiosk { font-size: 20px; }
         '<label class="chk"><input type="checkbox" id="fOk"' + (F.ok ? ' checked' : '') + '> <span>Acepto que el consultorio use estos datos para darme el turno y contactarme (<a href="privacidad.html#pacientes" target="_blank">cómo se tratan tus datos</a>).</span></label>' +
         (F.err ? '<div class="err" role="alert">' + esc(F.err) + '</div>' : '') + '<button class="btn main" data-a="to" data-s="4">Revisar</button>';
     } else if (F.step === 4) {
-      h = steps(4) + '<button class="back" data-a="to" data-s="3">‹ Corregir mis datos</button><h2>Revisá tu turno</h2><div class="box sum"><b>' + esc(longDay(F.date)) + ' · ' + mm(F.slot[1]) + ' h</b><span>' + esc(typeLabel()) + (D.pros.length > 1 ? ' con ' + esc(proName(F.slot[0])) : '') + '</span><span>' + esc(F.first + ' ' + F.last) + ' · DNI ' + esc(F.dni) + ' · ' + esc(F.phone) + '</span></div>' +
+      h = steps(4) + '<button class="back" data-a="to" data-s="' + (F.have ? 2 : 3) + '">‹ ' + (F.have ? 'Cambiar día u horario' : 'Corregir mis datos') + '</button><h2>Revisá tu turno</h2><div class="box sum"><b>' + esc(longDay(F.date)) + ' · ' + mm(F.slot[1]) + ' h</b><span>' + esc(typeLabel()) + (D.pros.length > 1 ? ' con ' + esc(proName(F.slot[0])) : '') + '</span><span>' + esc(F.first + ' ' + F.last) + ' · DNI ' + esc(F.dni) + ' · ' + esc(F.phone) + '</span></div>' +
         (D.sena ? '<p class="note">Para confirmar el turno se pide una seña de <b>' + money(D.sena) + '</b>: el consultorio te escribe para coordinarla. Si cancelás con al menos ' + (D.cancelHours || 24) + ' h de anticipación, la seña queda a favor para tu próxima consulta.</p>' : '<p class="note">El consultorio te va a escribir para confirmarlo.</p>') +
         (F.err ? '<div class="err" role="alert">' + esc(F.err) + '</div>' : '') + '<button class="btn main" data-a="send"' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Enviando…' : 'Pedir el turno') + '</button>';
     }
     app.innerHTML = h;
   }
-  function readForm() { const g = id => ($('#' + id) || {}).value || ''; if (!$('#fFirst')) return; F.first = g('fFirst').trim(); F.last = g('fLast').trim(); F.dni = g('fDni').replace(/\D/g, ''); F.phone = g('fPhone').trim(); F.cov = g('fCov').trim(); F.email = g('fMail').trim(); F.note = g('fNote').trim(); F.ok = !!($('#fOk') || {}).checked; }
+  function readForm() { const g = id => { const e = $('#' + id); return e ? e.value || '' : null; }, set = (k, id, f) => { const v = g(id); if (v !== null) F[k] = f ? f(v) : v.trim(); }; set('first', 'fFirst'); set('last', 'fLast'); set('dni', 'fDni', v => v.replace(/\D/g, '')); set('phone', 'fPhone'); set('cov', 'fCov'); set('email', 'fMail'); set('note', 'fNote'); if ($('#fOk')) F.ok = !!$('#fOk').checked; }
   function valid() {
     if (F.first.length < 2 || F.last.length < 2) return 'Escribí tu nombre y apellido.';
     if (F.dni.length < 6) return 'Revisá el DNI (solo números).';
@@ -250,12 +266,12 @@ body.kiosk { font-size: 20px; }
       }
       render(); return;
     }
-    if (a === 'type') { F.type = b.getAttribute('data-k'); F.date = null; F.slot = null; F.err = ''; if (F.type !== 'otro') F.step = 2; else { render(); const i = $('#fOther'); if (i) i.focus(); return; } }
-    else if (a === 'otherGo') { F.other = (($('#fOther') || {}).value || '').trim(); if (F.other.length < 3) { F.err = 'Escribí brevemente el motivo.'; render(); return; } F.err = ''; F.step = 2; }
-    else if (a === 'pro') { F.pro = b.getAttribute('data-id'); F.date = null; F.slot = null; }
+    if (a === 'type') { F.type = b.getAttribute('data-k'); F.date = null; F.slot = null; F.err = ''; if (F.type !== 'otro') F.step = afterType(); else { render(); const i = $('#fOther'); if (i) i.focus(); return; } }
+    else if (a === 'otherGo') { F.other = (($('#fOther') || {}).value || '').trim(); if (F.other.length < 3) { F.err = 'Escribí brevemente el motivo.'; render(); return; } F.err = ''; F.step = afterType(); }
+    else if (a === 'pro') { F.pro = b.getAttribute('data-id'); F.date = null; F.slot = null; if (KIOSK && F.step === 1.5) F.step = 2; }
     else if (a === 'date') { F.date = b.getAttribute('data-d'); F.slot = null; }
     else if (a === 'slot') { F.slot = [b.getAttribute('data-p'), +b.getAttribute('data-t'), +b.getAttribute('data-u')]; }
-    else if (a === 'to') { const s = +b.getAttribute('data-s'); if (F.step === 3) readForm(); F.err = ''; if (s === 4) { const v = valid(); if (v) { F.err = v; render(); return; } } F.step = s; window.scrollTo(0, 0); }
+    else if (a === 'to') { const s = +b.getAttribute('data-s'); if (F.step === 3 || F.step === 0) readForm(); F.err = ''; if (F.step === 0 && s === 1) { const v = valid(); if (v) { F.err = v; render(); return; } F.have = true; } if (s === 4 && !F.have) { const v = valid(); if (v) { F.err = v; render(); return; } } F.step = s; window.scrollTo(0, 0); }
     else if (a === 'again') { Object.assign(F, { step: 1, type: null, date: null, slot: null, done: null, err: '' }); await load(); return; }
     else if (a === 'send') {
       F.busy = true; F.err = ''; render();

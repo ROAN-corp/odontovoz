@@ -10,9 +10,10 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   const pg = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); pg.on('pageerror', e => errs.push(e.message));
   await pg.route('**/*', r => {
     const u = r.request().url(); if (u.startsWith(base)) return r.continue();
-    const m = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(u); if (!m) return r.abort(); const fn = m[1]; let out = { ok: true };
+    const m = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(u); if (!m) return r.abort(); const fn = m[1]; let out = { ok: true }; let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (e) { /* nada */ }
     if (fn === 'ov_sala_dev_info') out = { ok: true, kind: 'totem', cfg: { t: 'Consultorio Allen', bk: 'abc23456' } };
-    else if (fn === 'ov_booking_get') out = { clinic: 'Consultorio Allen', types: [{ k: 'consulta', label: 'Consulta' }], pros: [{ id: 'p1', name: 'Dra. Vega' }], slots: {} };
+    else if (fn === 'ov_sala_pat_find') out = b.p_dni === '27123456' ? { ok: true, found: true, first: 'Rodrigo', last: 'Bobadilla', cov: 'OSDE' } : { ok: true, found: false };
+    else if (fn === 'ov_booking_get') { const d = new Date(Date.now() + 2 * 864e5), k = d.toISOString().slice(0, 10); out = { clinic: 'Consultorio Allen', types: [{ k: 'consulta', label: 'Consulta' }, { k: 'orto', label: 'Ortodoncia' }], pros: [{ id: 'p1', name: 'Dra. Vega', spec: 'General' }, { id: 'p2', name: 'Dr. Rojas', spec: 'Ortodoncia' }, { id: 'p3', name: 'Dra. Paz', spec: 'Endodoncia' }], slots: { consulta: { [k]: [['p1', 600, 30], ['p3', 660, 30]] }, orto: { [k]: [['p2', 600, 30]] } } }; }
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
   });
   await pg.goto(base + 'sala.html?t=Ttok1'); await pg.waitForTimeout(600);
@@ -23,16 +24,38 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   await pg.click('[data-go="new"]'); ok('sacar turno: ya soy paciente / nuevo', /Ya soy paciente/.test(await txt()) && /Soy paciente nuevo/.test(await txt()));
   ok('hay código QR', !!(await pg.$('#qrBox svg')));
   await pg.click('[data-go="fresh"]'); await pg.waitForTimeout(800);
-  const src = await pg.evaluate(() => (document.querySelector('.bk iframe') || {}).src || ''); ok('paciente nuevo abre el turnero', /turnos\.html\?c=abc23456&kiosk=1$/.test(src), src);
+  const src = await pg.evaluate(() => (document.querySelector('.bk iframe') || {}).src || ''); ok('paciente nuevo abre el turnero', /turnos\.html\?c=abc23456&kiosk=1&m=new$/.test(src), src);
   const fr = pg.frames().find(f => /turnos\.html/.test(f.url()));
-  await fr.waitForSelector('.opt', { timeout: 4000 }).catch(() => { /* nada */ });
+  await fr.waitForSelector('#fFirst', { timeout: 4000 }).catch(() => { /* nada */ });
   ok('el turnero no muestra «consultá» ni «cancelalo»', fr && !(await fr.$('[data-a="mn"]')) && !(await fr.$('[data-a="cx"]')));
-  ok('el turnero muestra los motivos', fr && /Consulta/.test(await fr.evaluate(() => document.body.innerText)));
+  ok('paciente nuevo: arranca por sus datos', fr && /Tus datos/.test(await fr.evaluate(() => document.body.innerText)));
+
+
+  /* paciente nuevo: arranca por los datos */
+
+  const frN = fr;
+  ok('nuevo: pide nombre, apellido, documento y obra social', frN && !!(await frN.$('#fFirst')) && !!(await frN.$('#fLast')) && !!(await frN.$('#fDni')) && !!(await frN.$('#fCov')));
+  await pg.click('[data-x="home"]'); await pg.click('[data-go="new"]'); await pg.click('[data-go="old"]');
+  for (const d of '99999999') await pg.click('[data-d="' + d + '"]');
+  await pg.click('[data-x="go"]'); await pg.waitForTimeout(600);
+  ok('documento desconocido: avisa y ofrece cargar datos', /No te encontramos como paciente/.test(await txt()) && !!(await pg.$('[data-go="newdni"]')));
+  await pg.click('[data-go="newdni"]'); await pg.waitForTimeout(700);
+  ok('cargar datos conserva el documento', /dni=99999999/.test(await pg.evaluate(() => (document.querySelector('.bk iframe') || {}).src || '')));
   await pg.click('[data-x="home"]'); await pg.click('[data-go="new"]'); await pg.click('[data-go="old"]');
   ok('ya soy paciente pide el documento', !!(await pg.$('#dniBox')) && /Sacar un turno/.test(await txt()));
   for (const d of '27123456') await pg.click('[data-d="' + d + '"]');
-  await pg.click('[data-x="go"]'); await pg.waitForTimeout(800);
-  const src2 = await pg.evaluate(() => (document.querySelector('.bk iframe') || {}).src || ''); ok('el documento llega al turnero', /dni=27123456/.test(src2), src2);
+  await pg.click('[data-x="go"]'); await pg.waitForTimeout(900);
+  const src2 = await pg.evaluate(() => (document.querySelector('.bk iframe') || {}).src || ''); ok('el paciente conocido llega con sus datos', /m=old/.test(src2) && /first=Rodrigo/.test(src2) && /dni=27123456/.test(src2), src2);
+  const fr2 = pg.frames().find(f => /m=old/.test(f.url())); await fr2.waitForSelector('#fPhone', { timeout: 4000 }).catch(() => { /* nada */ });
+  ok('saluda por el nombre y no pide los datos', /Hola, Rodrigo/.test(await fr2.evaluate(() => document.body.innerText)) && !(await fr2.$('#fFirst')) && !(await fr2.$('#fDni')));
+  await fr2.fill('#fPhone', '2984123456'); await fr2.check('#fOk'); await fr2.click('[data-a="to"][data-s="1"]');
+  ok('después pregunta el motivo (primer filtro)', /Hola, Rodrigo\. ¿Por qué querés venir\?/.test(await fr2.evaluate(() => document.body.innerText)) && !/¿Con quién/.test(await fr2.evaluate(() => document.body.innerText)));
+  await fr2.click('[data-a="type"][data-k="consulta"]');
+  const lst = await fr2.evaluate(() => [...document.querySelectorAll('[data-a="pro"]')].map(x => x.getAttribute('data-id')).join(','));
+  ok('después el profesional, solo los que atienden ese motivo', /¿Con quién querés atenderte\?/.test(await fr2.evaluate(() => document.body.innerText)) && lst === 'any,p1,p3', lst);
+  await fr2.click('[data-a="pro"][data-id="p1"]'); await fr2.click('.day'); await fr2.click('.time');
+  await fr2.click('[data-a="to"][data-s="4"]');
+  ok('con los datos ya cargados va directo a revisar el turno', /Revisá tu turno/.test(await fr2.evaluate(() => document.body.innerText)) && /Rodrigo Bobadilla/.test(await fr2.evaluate(() => document.body.innerText)));
   await pg.evaluate(() => window.postMessage({ ov: 'turnoIdle' }, location.origin)); await pg.waitForTimeout(300);
   ok('si no hay actividad vuelve al inicio', (await pg.$$('.choice')).length === 2);
   ok('sin errores de JS', !errs.length, errs.join('|'));

@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.91.0', b: '1.164.0', d: '2026-12-07', items: [
+      'Tótem: si ya sos paciente y escribís tu documento, te saluda por tu nombre y no te pide de nuevo los datos: solo confirmás el celular y seguís con el motivo, el profesional (solo los que atienden ese motivo), el día y el horario.',
+      'Paciente nuevo: carga sus datos primero (nombre, apellido, documento, obra social) y después elige el turno. Siempre se puede volver atrás.',
+      'SalaVoz › Equipos: botón «Editar» para cambiar el aspecto del tótem y del televisor (fondo blanco, oscuro, de un color, degradé o difuminado, y color de acento).'
+    ] },
     { v: '1.90.0', b: '1.163.0', d: '2026-12-07', items: [
       'Tótem de SalaVoz con dos caminos grandes: «Ya tengo un turno hoy» (avisa que llegaste, como siempre) y «Quiero sacar un turno».',
       'Sacar un turno: «Ya soy paciente» (escribe su documento) o «Soy paciente nuevo», y elige motivo, profesional, día y horario con el turnero online dentro del tótem. También hay un código QR para hacerlo desde el celular.',

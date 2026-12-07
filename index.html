@@ -8244,10 +8244,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.90.0';
+  A.VERSION = '1.91.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.163.0';
+  A.VBUILD = '1.164.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18731,6 +18731,11 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.91.0', b: '1.164.0', d: '2026-12-07', items: [
+      'Tótem: si ya sos paciente y escribís tu documento, te saluda por tu nombre y no te pide de nuevo los datos: solo confirmás el celular y seguís con el motivo, el profesional (solo los que atienden ese motivo), el día y el horario.',
+      'Paciente nuevo: carga sus datos primero (nombre, apellido, documento, obra social) y después elige el turno. Siempre se puede volver atrás.',
+      'SalaVoz › Equipos: botón «Editar» para cambiar el aspecto del tótem y del televisor (fondo blanco, oscuro, de un color, degradé o difuminado, y color de acento).'
+    ] },
     { v: '1.90.0', b: '1.163.0', d: '2026-12-07', items: [
       'Tótem de SalaVoz con dos caminos grandes: «Ya tengo un turno hoy» (avisa que llegaste, como siempre) y «Quiero sacar un turno».',
       'Sacar un turno: «Ya soy paciente» (escribe su documento) o «Soy paciente nuevo», y elige motivo, profesional, día y horario con el turnero online dentro del tótem. También hay un código QR para hacerlo desde el celular.',
@@ -32083,7 +32088,7 @@ const OVMenu = (function () {
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, hc: !!c.hcShared, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '' }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '' }; };
 
   /* ---------- quién está esperando (para este usuario) ---------- */
   const mineOnly = () => { const me = A.myProId && A.myProId(); return me || null; };
@@ -32271,7 +32276,7 @@ const OVMenu = (function () {
   }
   function devHTML() {
     if (!isOwner()) return '<p class="small-note">Los equipos los arma el dueño de la cuenta.</p>';
-    const rows = devs.map(d => '<li class="sl-row"><div class="sl-who"><b>' + (d.kind === 'tv' ? '📺 ' : '🖐 ') + esc(d.name || '') + '</b><span>' + (d.seen ? 'visto ' + esc(new Date(d.seen).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : 'todavía no se abrió') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaDevOpen" data-t="' + esc(d.token) + '">Abrir</button><button class="btn small" data-act="salaDevCopy" data-t="' + esc(d.token) + '">Copiar link</button><button class="btn small danger" data-act="salaDevDel" data-t="' + esc(d.token) + '">Quitar</button></div></li>').join('');
+    const rows = devs.map(d => '<li class="sl-row"><div class="sl-who"><b>' + (d.kind === 'tv' ? '📺 ' : '🖐 ') + esc(d.name || '') + '</b><span>' + (d.seen ? 'visto ' + esc(new Date(d.seen).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : 'todavía no se abrió') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaDevOpen" data-t="' + esc(d.token) + '">Abrir</button><button class="btn small" data-act="salaStyleOpen" data-kind="' + esc(d.kind) + '">✎ Editar</button><button class="btn small" data-act="salaDevCopy" data-t="' + esc(d.token) + '">Copiar link</button><button class="btn small danger" data-act="salaDevDel" data-t="' + esc(d.token) + '">Quitar</button></div></li>').join('');
     return (devErr ? '<p class="m-msg">' + esc(devErr) + '</p>' : '') + (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Todavía no hay equipos. Creá un tótem para la entrada y un televisor para la sala.</p>') +
       '<div class="row-btns" style="margin-top:8px"><button class="btn small primary" data-act="salaDevNew" data-kind="totem">+ Tótem de llegada</button><button class="btn small primary" data-act="salaDevNew" data-kind="tv">+ Televisor</button></div>' +
       '<p class="small-note">Abrí el link en el navegador de una tablet (tótem) y de un televisor o mini PC (sala). Solo anda con esos links: no los compartas con pacientes.</p>';
@@ -33911,6 +33916,94 @@ const OVMenu = (function () {
   }
   document.addEventListener('click', keep, false);
   document.addEventListener('change', keep, false);
+})();
+/* ===== 1.91: SalaVoz · el tótem reconoce al paciente por su documento: la app sube una lista mínima (documento, nombre, apellido y obra social) cuando SalaVoz y el turnero online están encendidos ===== */
+(function () {
+  'use strict';
+  const A = window.App, CL = A.cloud;
+  if (!CL || !CL.api || !A.salaSync || !A.salaOn) return;
+  const api = (path, o) => CL.api(path, o);
+  const digits = s => String(s || '').replace(/\D/g, '');
+  const KEY = 'odontovoz.salaPats';
+  let busy = false;
+  const list = () => (A.PATS || []).map(p => {
+    const nm = String(p.name || '').trim(), first = String(p.first || nm.split(/\s+/)[0] || '').trim(), last = String(p.last || nm.split(/\s+/).slice(1).join(' ') || '').trim();
+    return { dni: digits(p.dni), first: first.slice(0, 40), last: last.slice(0, 40), cov: String(p.cov || '').slice(0, 40) };
+  }).filter(x => x.dni.length >= 6 && x.dni.length <= 9 && x.first);
+  const hash = L => { let h = 5381; const s = L.map(x => x.dni + '|' + x.first + '|' + x.last + '|' + x.cov).join('\n'); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return L.length + ':' + h; };
+  const bkOn = () => { const o = A.CFG && A.CFG.online; return !!(o && o.slug && o.on !== false && o.link !== false); };
+  async function push() {
+    if (busy || !bkOn() || !A.salaOn() || navigator.onLine === false) return;
+    const L = list(), h = hash(L); let last = ''; try { last = localStorage.getItem(KEY) || ''; } catch (e) { /* nada */ }
+    if (last === h) return;
+    busy = true;
+    try {
+      for (let i = 0; i < Math.max(1, L.length); i += 300) {
+        const r = await api('/rest/v1/rpc/ov_sala_pats_sync', { method: 'POST', body: { p_list: L.slice(i, i + 300), p_reset: i === 0 } });
+        if (r && r.off) return;
+      }
+      try { localStorage.setItem(KEY, h); } catch (e) { /* nada */ }
+    } catch (e) { /* si todavía no está el SQL en la base, no pasa nada: el tótem pide los datos a mano */ }
+    finally { busy = false; }
+  }
+  const prev = A.salaSync;
+  A.salaSync = async function () { const r = await prev.apply(this, arguments); try { setTimeout(push, 1500); } catch (e) { /* nada */ } return r; };
+})();
+/* ===== 1.91: SalaVoz · editar el aspecto del tótem y del televisor: fondo blanco, oscuro, de un color, degradé o difuminado, y color de acento ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, MF = A.modalFns, esc = A.esc, $ = q => document.querySelector(q);
+  if (!A.acts.salaOpen) return;
+  const CF = () => A.CFG.sala || (A.CFG.sala = {});
+  const MODES = [['def', 'Predeterminado', 'Turquesa de OdontoVoz'], ['light', 'Blanco', 'Fondo claro y limpio'], ['dark', 'Oscuro', 'Fondo oscuro, suave a la vista'], ['solid', 'Un color', 'Elegí el que combine con tu consultorio'], ['grad', 'Degradé', 'Dos colores que se mezclan'], ['soft', 'Difuminado', 'Manchas de color suaves']];
+  const hex = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? c.toLowerCase() : null);
+  const lum = c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(x => (x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4))); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  /* el mismo cálculo que hace la pantalla del tótem (sitio/sala.html) */
+  function vars(st) {
+    if (!st || !st.mode || st.mode === 'def') return { bg: 'radial-gradient(120% 140% at 12% 0%, #0f7a7e 0%, #0b6b6f 30%, #08484b 80%)', fg: '#ffffff', fg2: '#d9f1ec', acc: '#f6c453', ink: '#0f2a2b', light: false };
+    const c1 = hex(st.c1) || '#0b6b6f', c2 = hex(st.c2) || '#08484b'; let bg, base = c1;
+    if (st.mode === 'light') { bg = base = '#f2f6f5'; } else if (st.mode === 'dark') { bg = base = '#0d1b1c'; } else if (st.mode === 'solid') { bg = c1; }
+    else if (st.mode === 'grad') { bg = 'linear-gradient(' + (st.dir === 'h' ? '90deg' : st.dir === 'v' ? '180deg' : '135deg') + ', ' + c1 + ', ' + c2 + ')'; }
+    else { bg = 'radial-gradient(70% 70% at 15% 10%, ' + c1 + ' 0%, transparent 70%), radial-gradient(70% 70% at 90% 90%, ' + c2 + ' 0%, transparent 72%), radial-gradient(50% 50% at 60% 40%, ' + c1 + '66 0%, transparent 70%), ' + c2; }
+    const L = st.mode === 'grad' || st.mode === 'soft' ? (lum(c1) + lum(c2)) / 2 : lum(base), light = L > .42, acc = hex(st.acc) || (light ? '#0b6b6f' : '#f6c453');
+    return { bg, fg: light ? '#0f2a2b' : '#ffffff', fg2: light ? '#35585a' : '#d9f1ec', acc, ink: lum(acc) > .4 ? '#0f2a2b' : '#ffffff', light };
+  }
+  const keyOf = k => (k === 'tv' ? 'tv' : 'totem');
+  A.acts.salaStyleOpen = el => {
+    const k = keyOf(el.getAttribute('data-kind')), cur = (CF().st || {})[k] || {};
+    S.modal = { type: 'salaStyle', kind: k, st: Object.assign({ mode: 'def', c1: '#0b6b6f', c2: '#08484b', acc: '', dir: 'd' }, cur) }; A.renderModal();
+  };
+  function prevHTML(m) {
+    const v = vars(m.st), tv = m.kind === 'tv', wh = v.light ? '15,42,43' : '255,255,255';
+    const box = (txt, a) => '<div style="flex:1;border-radius:10px;padding:6px 10px;background:rgba(' + wh + ',.14);border:1px solid rgba(' + wh + ',.3);font-weight:700;' + (a ? 'background:' + v.acc + ';color:' + v.ink + ';border:0' : '') + '">' + txt + '</div>';
+    return '<div id="ssPrev" style="border-radius:16px;padding:16px;min-height:190px;background:' + v.bg + ';color:' + v.fg + ';text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;overflow:hidden">' +
+      (tv ? '<div style="font-weight:800;font-size:15px;color:' + v.fg + '">Consultorio <span style="color:' + v.acc + '">Allen</span></div><div style="font-size:26px;font-weight:800">María P.</div><div style="font-size:20px;font-weight:800;color:' + v.acc + '">Consultorio 1</div><div style="font-size:12px;color:' + v.fg2 + '">Próximos: Juan R. · Ana G.</div>'
+        : '<div style="font-weight:800;font-size:18px">Bienvenido/a a <span style="color:' + v.acc + '">Consultorio Allen</span></div><div style="font-size:12px;color:' + v.fg2 + '">Tocá la opción que necesitás</div><div style="display:flex;gap:8px;width:100%">' + box('Ya tengo un turno hoy', 1) + box('Quiero sacar un turno') + '</div>') + '</div>';
+  }
+  MF.salaStyle = m => {
+    const s = m.st, name = m.kind === 'tv' ? 'del televisor' : 'del tótem', hasC1 = ['solid', 'grad', 'soft'].indexOf(s.mode) >= 0, hasC2 = s.mode === 'grad' || s.mode === 'soft';
+    const col = (id, l, v) => '<div class="field" style="flex:1;min-width:130px"><label for="' + id + '">' + l + '</label><input type="color" id="' + id + '" data-in="ssIn" value="' + esc(v) + '" style="width:100%;height:44px;padding:2px"></div>';
+    return A.modalShell('Aspecto ' + name,
+      '<p class="m-lead" style="margin-top:0">Elegí cómo se ve. Se aplica a todos los equipos de este tipo la próxima vez que se actualice la pantalla.</p>' +
+      '<div id="ssPrevBox">' + prevHTML(m) + '</div>' +
+      '<div class="field" style="margin-top:12px"><label>Fondo</label><div class="row-btns" style="flex-wrap:wrap">' + MODES.map(x => '<button class="btn small' + (s.mode === x[0] ? ' primary' : '') + '" data-act="ssMode" data-m="' + x[0] + '" title="' + esc(x[2]) + '">' + esc(x[1]) + '</button>').join('') + '</div></div>' +
+      '<div class="row-btns" style="align-items:flex-end;flex-wrap:wrap;gap:10px">' + (hasC1 ? col('ssC1', hasC2 ? 'Color 1' : 'Color de fondo', s.c1) : '') + (hasC2 ? col('ssC2', 'Color 2', s.c2) : '') + (s.mode !== 'def' ? col('ssAcc', 'Color de acento (títulos y botones)', hex(s.acc) || vars(s).acc) : '') + '</div>' +
+      (s.mode === 'grad' ? '<div class="field"><label for="ssDir">Dirección del degradé</label><select id="ssDir" data-chg="ssIn"><option value="d"' + (s.dir !== 'v' && s.dir !== 'h' ? ' selected' : '') + '>Diagonal</option><option value="v"' + (s.dir === 'v' ? ' selected' : '') + '>De arriba hacia abajo</option><option value="h"' + (s.dir === 'h' ? ' selected' : '') + '>De izquierda a derecha</option></select></div>' : '') +
+      '<p class="small-note">La letra se pone sola clara u oscura para que se lea bien sobre el fondo que elijas.</p>',
+      '<button class="btn" data-act="ssBack">Cancelar</button><button class="btn" data-act="ssReset">Volver al predeterminado</button><button class="btn primary" data-act="ssSave">Guardar</button>');
+  };
+  const read = () => { const m = S.modal; if (!m || m.type !== 'salaStyle') return null; const g = id => { const e = $('#' + id); return e ? e.value : null; }; const c1 = g('ssC1'), c2 = g('ssC2'), ac = g('ssAcc'), d = g('ssDir'); if (c1) m.st.c1 = c1; if (c2) m.st.c2 = c2; if (ac) m.st.acc = ac; if (d) m.st.dir = d; return m; };
+  A.ins.ssIn = A.chg.ssIn = () => { const m = read(); if (!m) return; const b = $('#ssPrevBox'); if (b) b.innerHTML = prevHTML(m); };
+  A.acts.ssMode = el => { const m = read(); if (!m) return; m.st.mode = el.getAttribute('data-m'); m.st.acc = m.st.mode === 'def' ? '' : (m.st.acc && hex(m.st.acc)) || ''; A.renderModal(); };
+  const back = () => { A.acts.salaOpen(); };
+  A.acts.ssBack = back;
+  A.acts.ssReset = () => { const m = S.modal; if (!m || m.type !== 'salaStyle') return; const c = CF(); c.st = Object.assign({}, c.st || {}); delete c.st[m.kind]; if (!Object.keys(c.st).length) delete c.st; A.save(); if (A.salaSync) A.salaSync(true); A.toast('Volvió al aspecto predeterminado.'); back(); };
+  A.acts.ssSave = () => {
+    const m = read(); if (!m) return; const c = CF(); c.st = Object.assign({}, c.st || {});
+    if (m.st.mode === 'def') delete c.st[m.kind]; else c.st[m.kind] = { mode: m.st.mode, c1: hex(m.st.c1) || '', c2: hex(m.st.c2) || '', acc: hex(m.st.acc) || '', dir: m.st.dir || 'd' };
+    if (!Object.keys(c.st).length) delete c.st;
+    A.save(); if (A.salaSync) A.salaSync(true); A.toast('Aspecto guardado.'); back();
+  };
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {
