@@ -8244,10 +8244,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.89.2';
+  A.VERSION = '1.90.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.162.0';
+  A.VBUILD = '1.163.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18731,6 +18731,11 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.90.0', b: '1.163.0', d: '2026-12-07', items: [
+      'Tótem de SalaVoz con dos caminos grandes: «Ya tengo un turno hoy» (avisa que llegaste, como siempre) y «Quiero sacar un turno».',
+      'Sacar un turno: «Ya soy paciente» (escribe su documento) o «Soy paciente nuevo», y elige motivo, profesional, día y horario con el turnero online dentro del tótem. También hay un código QR para hacerlo desde el celular.',
+      'Si el consultorio no tiene el turnero online encendido, el tótem queda como antes.'
+    ] },
     { v: '1.89.2', b: '1.162.0', d: '2026-12-06', items: [
       'Al anular, borrar, guardar o agregar algo (cuenta del paciente, historia clínica y demás), la pantalla se queda en el mismo lugar en vez de irse al final.'
     ] },
@@ -32078,7 +32083,7 @@ const OVMenu = (function () {
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, hc: !!c.hcShared }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, hc: !!c.hcShared, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '' }; };
 
   /* ---------- quién está esperando (para este usuario) ---------- */
   const mineOnly = () => { const me = A.myProId && A.myProId(); return me || null; };

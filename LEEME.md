@@ -1347,3 +1347,6 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 
 ## 1.89.2 (compilación 1.162.0)
 - La pantalla no salta al tocar botones: `src/app174.js` repone el scroll tras cada acción (no en cambios de pestaña, ficha o día). Prueba: `tests/ui/scroll.js`.
+
+## 1.90.0 (compilación 1.163.0)
+- Tótem de SalaVoz: inicio con «Ya tengo un turno hoy» / «Quiero sacar un turno»; sacar turno = ya paciente (DNI) / nuevo / QR; el turnero (`sitio/turnos.html?kiosk=1&dni=`) corre dentro del tótem y avisa con `postMessage` (`turnoDone`, `turnoIdle`). La app publica el slug del turnero en la config de SalaVoz (`cfg.bk`, `src/app156.js`). QR: `sitio/js/qrcode.js` (qrcode-generator 1.4.4, MIT). Prueba: `tests/ui/totem-turno.js`.

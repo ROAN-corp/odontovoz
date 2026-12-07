@@ -1,0 +1,45 @@
+/* Prueba: tótem de SalaVoz con dos caminos (ya tengo turno / quiero sacar uno), QR y turnero dentro del tótem.   Uso: node tests/ui/totem-turno.js */
+const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
+const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p));
+const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.css': 'text/css' };
+(async () => {
+  const srv = http.createServer((q, s) => { const f = path.join(ROOT, 'sitio', decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); s.end(); } else { s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); s.end(d); } }); }).listen(0);
+  const base = 'http://127.0.0.1:' + srv.address().port + '/';
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(CHROME ? { executablePath: CHROME } : {}) }), errs = [];
+  const pg = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); pg.on('pageerror', e => errs.push(e.message));
+  await pg.route('**/*', r => {
+    const u = r.request().url(); if (u.startsWith(base)) return r.continue();
+    const m = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(u); if (!m) return r.abort(); const fn = m[1]; let out = { ok: true };
+    if (fn === 'ov_sala_dev_info') out = { ok: true, kind: 'totem', cfg: { t: 'Consultorio Allen', bk: 'abc23456' } };
+    else if (fn === 'ov_booking_get') out = { clinic: 'Consultorio Allen', types: [{ k: 'consulta', label: 'Consulta' }], pros: [{ id: 'p1', name: 'Dra. Vega' }], slots: {} };
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
+  });
+  await pg.goto(base + 'sala.html?t=Ttok1'); await pg.waitForTimeout(600);
+  const txt = () => pg.evaluate(() => document.body.innerText);
+  ok('inicio con dos botones grandes', (await pg.$$('.choice')).length === 2 && /Ya tengo un turno hoy/.test(await txt()) && /Quiero sacar un turno/.test(await txt()));
+  await pg.click('[data-go="arrive"]'); ok('«ya tengo turno» abre el documento', !!(await pg.$('#dniBox')) && /avisar que llegaste/.test(await txt()));
+  await pg.click('[data-x="home"]'); ok('volver deja el inicio', (await pg.$$('.choice')).length === 2);
+  await pg.click('[data-go="new"]'); ok('sacar turno: ya soy paciente / nuevo', /Ya soy paciente/.test(await txt()) && /Soy paciente nuevo/.test(await txt()));
+  ok('hay código QR', !!(await pg.$('#qrBox svg')));
+  await pg.click('[data-go="fresh"]'); await pg.waitForTimeout(800);
+  const src = await pg.evaluate(() => (document.querySelector('.bk iframe') || {}).src || ''); ok('paciente nuevo abre el turnero', /turnos\.html\?c=abc23456&kiosk=1$/.test(src), src);
+  const fr = pg.frames().find(f => /turnos\.html/.test(f.url()));
+  await fr.waitForSelector('.opt', { timeout: 4000 }).catch(() => { /* nada */ });
+  ok('el turnero no muestra «consultá» ni «cancelalo»', fr && !(await fr.$('[data-a="mn"]')) && !(await fr.$('[data-a="cx"]')));
+  ok('el turnero muestra los motivos', fr && /Consulta/.test(await fr.evaluate(() => document.body.innerText)));
+  await pg.click('[data-x="home"]'); await pg.click('[data-go="new"]'); await pg.click('[data-go="old"]');
+  ok('ya soy paciente pide el documento', !!(await pg.$('#dniBox')) && /Sacar un turno/.test(await txt()));
+  for (const d of '27123456') await pg.click('[data-d="' + d + '"]');
+  await pg.click('[data-x="go"]'); await pg.waitForTimeout(800);
+  const src2 = await pg.evaluate(() => (document.querySelector('.bk iframe') || {}).src || ''); ok('el documento llega al turnero', /dni=27123456/.test(src2), src2);
+  await pg.evaluate(() => window.postMessage({ ov: 'turnoIdle' }, location.origin)); await pg.waitForTimeout(300);
+  ok('si no hay actividad vuelve al inicio', (await pg.$$('.choice')).length === 2);
+  ok('sin errores de JS', !errs.length, errs.join('|'));
+  /* sin turnero online: el tótem queda como siempre */
+  const pg2 = await (await b.newContext({ viewport: { width: 1024, height: 768 } })).newPage();
+  await pg2.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue(); const m = /\/rpc\/([a-z_]+)/.exec(u); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(m && m[1] === 'ov_sala_dev_info' ? { ok: true, kind: 'totem', cfg: { t: 'X' } } : { ok: true }) }); });
+  await pg2.goto(base + 'sala.html?t=Ttok2'); await pg2.waitForTimeout(500);
+  ok('sin turnero online va directo al documento', !!(await pg2.$('#dniBox')) && !(await pg2.$('.choice')));
+  R.forEach(([n, c, d]) => console.log((c ? 'OK  ' : 'MAL ') + n + (c ? '' : ' → ' + d))); await b.close(); srv.close(); process.exit(R.some(x => !x[1]) ? 1 : 0);
+})();

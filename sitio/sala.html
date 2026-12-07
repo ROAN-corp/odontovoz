@@ -40,6 +40,28 @@ button { font: inherit; cursor: pointer; }
 .bar { height: 6px; background: var(--sun); width: 100%; transform-origin: left; animation: shrink 9s linear forwards; position: fixed; left: 0; bottom: 0; }
 @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
+
+/* ---------- tótem: elegir qué hacer, sacar turno, QR ---------- */
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 3vmin; width: min(94vw, 1100px); margin-top: 2vmin; }
+.choice { border: 0; border-radius: 28px; padding: 4vmin 3vmin; text-align: center; color: var(--ink); background: var(--white); box-shadow: 0 8px 0 rgba(0,0,0,.28); display: flex; flex-direction: column; align-items: center; gap: 1.4vmin; }
+.choice:active { transform: translateY(3px); box-shadow: 0 5px 0 rgba(0,0,0,.28); }
+.choice.sun { background: var(--sun); }
+.choice .ic { font-size: clamp(54px, 12vmin, 130px); line-height: 1; }
+.choice b { font-size: clamp(26px, 5.6vmin, 58px); line-height: 1.1; letter-spacing: -.01em; }
+.choice small { font-size: clamp(16px, 3vmin, 30px); color: var(--ink-2); line-height: 1.3; }
+.choice.sun small { color: #5b4510; }
+.qrrow { display: flex; align-items: center; justify-content: center; gap: 3vmin; margin-top: 3vmin; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.3); border-radius: 22px; padding: 2vmin 3vmin; max-width: min(94vw, 1100px); text-align: left; }
+.qrrow .qr { background: #fff; padding: 1.2vmin; border-radius: 14px; line-height: 0; }
+.qrrow .qr svg, .qrrow .qr img { width: clamp(110px, 19vmin, 220px); height: clamp(110px, 19vmin, 220px); display: block; }
+.qrrow p { margin: 0; font-size: clamp(16px, 3vmin, 30px); line-height: 1.3; }
+.qrrow p b { color: var(--sun); }
+.bk { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--deep); }
+.bk .top { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; padding: 1.6vmin 2.4vmin; font-size: clamp(16px, 2.8vmin, 30px); font-weight: 800; }
+.bk .top b { color: var(--sun); }
+.bk .top button { border: 0; border-radius: 999px; padding: .6em 1.4em; background: rgba(255,255,255,.16); color: #fff; font-weight: 700; font-size: inherit; }
+.bk iframe { flex: 1; width: 100%; border: 0; background: #f2f6f5; }
+@media (max-width: 760px) { .choices { grid-template-columns: 1fr; } .choice { padding: 2.6vmin; } }
+
 /* ---------- televisor ---------- */
 .tv { background: var(--deep); padding: 2.4vmin 3vmin; gap: 2vmin; }
 .tvh { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
@@ -72,6 +94,7 @@ button { font: inherit; cursor: pointer; }
 </head>
 <body>
 <div id="app"></div>
+<script src="js/qrcode.js"></script>
 <script>
 (function () {
   'use strict';
@@ -94,16 +117,44 @@ button { font: inherit; cursor: pointer; }
   /* =================== TÓTEM =================== */
   function totem(info) {
     const title = (info.cfg && info.cfg.t) || '';
-    let dni = '', idle = null;
-    const reset = () => { dni = ''; home(); };
+    let dni = '', idle = null, mode = 'arrive';
+    const BK = String((info.cfg && info.cfg.bk) || '').replace(/[^a-z0-9]/g, '');
+    const reset = () => { dni = ''; mode = 'arrive'; clearTimeout(idle); start(); };
     const arm = s => { clearTimeout(idle); idle = setTimeout(reset, (s || 40) * 1000); };
     const fmt = d => d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    /* pantalla de inicio: dos caminos grandes (si el consultorio tiene turnero online); si no, directo el documento */
+    function start() {
+      if (!BK) { home(); return; }
+      arm(90);
+      app.innerHTML = '<div class="screen tt"><h1>Bienvenido/a' + (title ? ' a <b>' + esc(title) + '</b>' : '') + '</h1><div class="sub">Tocá la opción que necesitás</div>' +
+        '<div class="choices"><button class="choice sun" data-go="arrive"><span class="ic">✅</span><b>Ya tengo un turno hoy</b><small>Avisá que llegaste</small></button>' +
+        '<button class="choice" data-go="new"><span class="ic">📅</span><b>Quiero sacar un turno</b><small>Elegí profesional, día y horario</small></button></div></div>';
+    }
+    function newTurn() {
+      arm(90);
+      app.innerHTML = '<div class="screen tt"><h1>Sacar un turno</h1><div class="sub">¿Ya te atendiste en <b>' + esc(title || 'este consultorio') + '</b>?</div>' +
+        '<div class="choices"><button class="choice sun" data-go="old"><span class="ic">🙋</span><b>Ya soy paciente</b><small>Escribís tu documento y elegís tu turno</small></button>' +
+        '<button class="choice" data-go="fresh"><span class="ic">👋</span><b>Soy paciente nuevo</b><small>Cargás tus datos y elegís tu turno</small></button></div>' +
+        '<div class="qrrow"><div class="qr" id="qrBox"></div><p><b>¿Preferís hacerlo desde tu celular?</b><br>Escaneá el código con la cámara y pedí tu turno desde tu teléfono.</p></div>' +
+        '<button class="big alt" data-x="home">‹ Volver</button></div>';
+      try { const q = qrcode(0, 'M'); q.addData(bookUrl()); q.make(); document.getElementById('qrBox').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); } catch (e) { const b = document.getElementById('qrBox'); if (b) b.parentNode.remove(); }
+    }
+    const bookUrl = () => new URL('turnos.html?c=' + BK, location.href).href;
+    function openBook(d) {
+      clearTimeout(idle);
+      app.innerHTML = '<div class="bk"><div class="top"><span>Pedí tu turno en <b>' + esc(title || 'el consultorio') + '</b></span><button data-x="home">‹ Volver al inicio</button></div><iframe title="Turnos" src="' + esc(new URL('turnos.html?c=' + BK + '&kiosk=1' + (d ? '&dni=' + d : ''), location.href).href) + '"></iframe></div>';
+    }
+    window.addEventListener('message', e => {
+      if (e.origin !== location.origin || !e.data || !e.data.ov) return;
+      if (e.data.ov === 'turnoIdle') reset();
+      else if (e.data.ov === 'turnoDone') { clearTimeout(idle); idle = setTimeout(reset, 30000); }
+    });
     function home(err) {
       arm(60);
-      app.innerHTML = '<div class="screen tt"><h1>Bienvenido/a' + (title ? ' a <b>' + esc(title) + '</b>' : '') + '</h1>' +
-        '<div class="sub">' + (err ? esc(err) : 'Escribí tu número de documento para avisar que llegaste') + '</div>' +
+      app.innerHTML = '<div class="screen tt"><h1>' + (mode === 'book' ? 'Sacar un turno' : 'Bienvenido/a' + (title ? ' a <b>' + esc(title) + '</b>' : '')) + '</h1>' +
+        '<div class="sub">' + (err ? esc(err) : mode === 'book' ? 'Escribí tu número de documento' : 'Escribí tu número de documento para avisar que llegaste') + '</div>' +
         '<div class="dni' + (dni ? '' : ' ph') + '" id="dniBox">' + (dni ? esc(fmt(dni)) : 'Tu DNI') + '</div>' +
-        '<div class="pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button data-d="' + n + '">' + n + '</button>').join('') + '<button class="del" data-x="del">Borrar</button><button data-d="0">0</button><button class="go" data-x="go">Aceptar</button></div></div>';
+        '<div class="pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button data-d="' + n + '">' + n + '</button>').join('') + '<button class="del" data-x="del">Borrar</button><button data-d="0">0</button><button class="go" data-x="go">Aceptar</button></div>' + (BK ? '<button class="big alt" data-x="home">‹ Volver</button>' : '') + '</div>';
     }
     function showBox() { const b = document.getElementById('dniBox'); if (!b) return; b.textContent = dni ? fmt(dni) : 'Tu DNI'; b.className = 'dni' + (dni ? '' : ' ph'); arm(60); }
     const TERMS_V = '1';
@@ -121,6 +172,7 @@ button { font: inherit; cursor: pointer; }
     let pend = null;
     async function go() {
       if (dni.length < 6) { home('El documento tiene al menos 6 números.'); return; }
+      if (mode === 'book') { const d = dni; dni = ''; openBook(d); return; }
       app.innerHTML = '<div class="screen tt"><div class="msg">Buscando tu turno…</div></div>';
       let r; try { r = await rpc('ov_sala_find', { p_token: T, p_dni: dni }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en recepción.' }; }
       if (!r.ok) { dni = ''; home(r.msg); arm(12); return; }
@@ -159,6 +211,10 @@ button { font: inherit; cursor: pointer; }
       else if (b.dataset.x === 'del') { dni = dni.slice(0, -1); showBox(); }
       else if (b.dataset.x === 'go') go();
       else if (b.dataset.x === 'home') reset();
+      else if (b.dataset.go === 'arrive') { mode = 'arrive'; home(); }
+      else if (b.dataset.go === 'new') newTurn();
+      else if (b.dataset.go === 'old') { mode = 'book'; dni = ''; home(); }
+      else if (b.dataset.go === 'fresh') openBook('');
       else if (b.dataset.arr) arrive(b.dataset.arr);
       else if (b.dataset.ok) acceptTerms();
       else if (b.dataset.no) { dni = ''; pend = null; app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>Está bien</h1><div class="sub">No pasa nada: te atendemos igual. Avisale a tu odontólogo que llegaste.</div><div class="bar"></div></div>'; clearTimeout(idle); idle = setTimeout(reset, 9000); }
@@ -169,7 +225,7 @@ button { font: inherit; cursor: pointer; }
       else if (e.key === 'Backspace') { dni = dni.slice(0, -1); showBox(); }
       else if (e.key === 'Enter') go();
     });
-    home();
+    start();
   }
 
   /* =================== TELEVISOR =================== */

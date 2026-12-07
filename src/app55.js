@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.90.0', b: '1.163.0', d: '2026-12-07', items: [
+      'Tótem de SalaVoz con dos caminos grandes: «Ya tengo un turno hoy» (avisa que llegaste, como siempre) y «Quiero sacar un turno».',
+      'Sacar un turno: «Ya soy paciente» (escribe su documento) o «Soy paciente nuevo», y elige motivo, profesional, día y horario con el turnero online dentro del tótem. También hay un código QR para hacerlo desde el celular.',
+      'Si el consultorio no tiene el turnero online encendido, el tótem queda como antes.'
+    ] },
     { v: '1.89.2', b: '1.162.0', d: '2026-12-06', items: [
       'Al anular, borrar, guardar o agregar algo (cuenta del paciente, historia clínica y demás), la pantalla se queda en el mismo lugar en vez de irse al final.'
     ] },
