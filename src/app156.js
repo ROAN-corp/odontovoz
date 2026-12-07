@@ -210,10 +210,11 @@
   /* ---------- equipos: tótem de llegada y televisores ---------- */
   let devs = [], devErr = '';
   const linkOf = t => PUBLIC + 'sala.html?t=' + encodeURIComponent(t);
-  async function loadDevs() { try { const r = await CL.api('/rest/v1/rpc/ov_sala_dev_list', { method: 'POST', body: {} }); devs = Array.isArray(r) ? r : []; devErr = ''; } catch (e) { devErr = 'No se pudo traer la lista de equipos.'; } devRefresh(); }
+  async function loadDevs() { try { const r = await CL.api('/rest/v1/rpc/ov_sala_dev_list', { method: 'POST', body: {} }); devs = Array.isArray(r) ? r : []; devErr = ''; } catch (e) { devErr = 'No se pudo traer la lista de equipos.'; } try { const l = await CL.api('/rest/v1/rpc/ov_sala_limits', { method: 'POST', body: {} }); if (l && l.tot) lim = { tot: +l.tot, tv: +l.tv }; } catch (e) {} devRefresh(); }
+  let lim = null;
   A.acts.salaDevNew = async el => {
     const kind = el.getAttribute('data-kind'), nm = kind === 'tv' ? 'Televisor' : 'Tótem de llegada';
-    try { await CL.api('/rest/v1/rpc/ov_sala_dev_new', { method: 'POST', body: { p_kind: kind, p_name: nm + ' ' + (devs.filter(d => d.kind === kind).length + 1) } }); A.toast('Equipo creado. Abrí su link en el tótem o en el televisor.'); } catch (e) { A.toast('No se pudo crear el equipo.'); }
+    try { await CL.api('/rest/v1/rpc/ov_sala_dev_new', { method: 'POST', body: { p_kind: kind, p_name: nm + ' ' + (devs.filter(d => d.kind === kind).length + 1) } }); A.toast('Equipo creado. Abrí su link en el tótem o en el televisor.'); } catch (e) { const m = String((e && e.message) || ''); A.toast(/servicio incluye/.test(m) ? m.replace(/^.*?(Tu servicio incluye)/, '$1').replace(/["}\\]+.*$/, '') : 'No se pudo crear el equipo.'); }
     loadDevs();
   };
   A.acts.salaDevDel = async el => {
@@ -236,7 +237,8 @@
     if (!isOwner()) return '<p class="small-note">Los equipos los arma el dueño de la cuenta.</p>';
     const rows = devs.map(d => '<li class="sl-row"><div class="sl-who"><b>' + (d.kind === 'tv' ? '📺 ' : '🖐 ') + esc(d.name || '') + '</b><span>' + (d.seen ? 'visto ' + esc(new Date(d.seen).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : 'todavía no se abrió') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaDevOpen" data-t="' + esc(d.token) + '">Abrir</button><button class="btn small" data-act="salaStyleOpen" data-kind="' + esc(d.kind) + '">✎ Editar</button><button class="btn small" data-act="salaDevCopy" data-t="' + esc(d.token) + '">Copiar link</button><button class="btn small danger" data-act="salaDevDel" data-t="' + esc(d.token) + '">Quitar</button></div></li>').join('');
     return (devErr ? '<p class="m-msg">' + esc(devErr) + '</p>' : '') + (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Todavía no hay equipos. Creá un tótem para la entrada y un televisor para la sala.</p>') +
-      '<div class="row-btns" style="margin-top:8px"><button class="btn small primary" data-act="salaDevNew" data-kind="totem">+ Tótem de llegada</button><button class="btn small primary" data-act="salaDevNew" data-kind="tv">+ Televisor</button></div>' +
+      (lim ? '<p class="small-note">Tu servicio incluye <b>' + lim.tot + '</b> tótem' + (lim.tot > 1 ? 's' : '') + ' y <b>' + lim.tv + '</b> televisor' + (lim.tv > 1 ? 'es' : '') + '. ¿Necesitás más? Cada equipo de más suma USD 10 por mes: escribinos y lo agregamos.</p>' : '') +
+      '<div class="row-btns" style="margin-top:8px"><button class="btn small primary" data-act="salaDevNew" data-kind="totem"' + (lim && devs.filter(d => d.kind === 'totem').length >= lim.tot ? ' disabled' : '') + '>+ Tótem de llegada</button><button class="btn small primary" data-act="salaDevNew" data-kind="tv"' + (lim && devs.filter(d => d.kind === 'tv').length >= lim.tv ? ' disabled' : '') + '>+ Televisor</button></div>' +
       '<p class="small-note">Abrí el link en el navegador de una tablet (tótem) y de un televisor o mini PC (sala). Solo anda con esos links: no los compartas con pacientes.</p>';
   }
   function cfgHTML() {

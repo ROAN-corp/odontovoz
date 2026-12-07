@@ -7,8 +7,8 @@
      MI PLAN Y MEJORAR PLAN
      --------------------------------------------------------------- */
   /* precios en dólares; en pesos se calculan con el dólar de referencia (mantener igual que en sitio/index.html y sitio/terminos.html) */
-  /* 1.27: Profesional = equivalente en dólares de $37.753 (con USD 1 = $1.700); Consultorio o Centro USD 45 todo incluido; Empresa USD 96. El dólar oficial se actualiza solo (dolar.json, los lunes). */
-  const DOLAR0 = 1700, USD = { lite: 22.21, basico: 22.21, consultorio: 45, centro: 45, empresa: 96, red: 96 }, USD_EXTRA = 3; /* USD_EXTRA: solo el consultorio adicional del plan Profesional */
+  /* 1.27: Profesional = USD 24,80 (≈ $42.160 con USD 1 = $1.700); Consultorio o Centro USD 45 todo incluido; Empresa USD 96. El dólar oficial se actualiza solo (dolar.json, los lunes). */
+  const DOLAR0 = 1700, USD = { lite: 24.8, basico: 24.8, consultorio: 45, centro: 45, empresa: 96, red: 96 }, USD_EXTRA = 3; /* USD_EXTRA: solo el consultorio adicional del plan Profesional */
   const usdTxt = n => 'USD ' + (Math.round(n * 100) / 100).toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
   A.usdTxt = usdTxt; let DOLAR = DOLAR0;
   const PRICE = new Proxy({}, { get: (o, k) => USD[k] * A.DOLAR });

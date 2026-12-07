@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 04/12/2026 · versión en la rama de trabajo **1.91.0** (compilación 1.164.0) · en `main` publicada hasta **1.77.0**.
+Última actualización: 04/12/2026 · versión en la rama de trabajo **1.92.0** (compilación 1.165.0) · en `main` publicada hasta **1.77.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -9,6 +9,8 @@
 - **Publicar a `main` solo cuando dicen «dale main» / «pasalo a main».** Mientras tanto se sube a la rama de trabajo (`claude/admiring-wright-5llhix`).
 - El SQL de Supabase lo corre el usuario a mano (se le da el archivo, en orden, que se pueda repetir). Nunca pedir claves secretas.
 - Antes de hacer un diseño grande: mostrar una imagen y preguntar. **Pero no cambiar la estética** (colores, formas, íconos): solo orden, tamaño y claridad.
+
+- **1.92.0:** plan SalaVoz en la web (USD 154 con 1 tótem + 1 televisor; +USD 10 por equipo de más); Profesional USD 24,80. SQL `supabase/sala-equipos.sql` (`sala_tot`/`sala_tv`, `ov_sala_limits`, `ov_admin_sala_equipos`): el usuario lo corre a mano. Admin: campos Tótems/Televisores en la tarjeta SalaVoz.
 
 ## 2. Qué se construyó en esta etapa (1.68 → 1.73)
 - **SalaVoz** (servicio aparte, se habilita por cuenta desde `admin.html`): tótem donde el paciente marca su llegada con el DNI, televisor que llama «consultorio N», botón «Pasar paciente», aviso por voz al profesional (corto: quién está y cuántos esperan), ficha imprimible. Módulo `src/app156.js`, `sitio/sala.html`, `supabase/sala.sql`.

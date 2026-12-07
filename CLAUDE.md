@@ -1,6 +1,6 @@
 # OdontoVoz · nota de traspaso para Claude
 
-Leé esto antes de tocar nada. Versión actual: **1.91.0** (compilación 1.164.0), noviembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
+Leé esto antes de tocar nada. Versión actual: **1.92.0** (compilación 1.165.0), noviembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
 
 **Al empezar un tema nuevo, leé también `docs/ESTADO.md`** (resumen vivo de lo hecho, lo pendiente y los errores a no repetir). **Actualizalo cada vez que terminés un cambio** (versión, qué se hizo, pendientes), en pocas líneas.
 
@@ -39,7 +39,7 @@ Leé esto antes de tocar nada. Versión actual: **1.91.0** (compilación 1.164.0
 - No repetir credenciales en el chat.
 
 ## Datos de negocio
-- Precios en dólares (desde 1.27; USD 1 = $1.700 de referencia, el dólar oficial se actualiza solo los lunes: `.github/workflows/dolar.yml` → `sitio/dolar.json`, que leen la web y `A.DOLAR` en `src/app25.js`): Profesional USD 22,21 (= $37.753; +3 por consultorio extra), Consultorio o Centro USD 45 todo incluido (hasta 5 profesionales y 6 equipos), Empresa USD 96. Sin descuentos fijos («consultá por descuentos disponibles»). Prueba 7 días (14 para las primeras 50). Mantener iguales `PLAN` de `app19.js`, `USD` de `app25.js`, `ov_limits()` del SQL (`supabase/planes-1-27.sql`), `DEF` de `admin.html`, `sitio/js/datos.js` y `sitio/terminos.html`.
+- Precios en dólares (desde 1.27; USD 1 = $1.700 de referencia, el dólar oficial se actualiza solo los lunes: `.github/workflows/dolar.yml` → `sitio/dolar.json`, que leen la web y `A.DOLAR` en `src/app25.js`): Profesional USD 24,80 (= $42.160; +3 por consultorio extra), SalaVoz USD 154 (1 tótem + 1 televisor; +10 por cada equipo de más, `ov_accounts.sala_tot`/`sala_tv`, `supabase/sala-equipos.sql`), Consultorio o Centro USD 45 todo incluido (hasta 5 profesionales y 6 equipos), Empresa USD 96. Sin descuentos fijos («consultá por descuentos disponibles»). Prueba 7 días (14 para las primeras 50). Mantener iguales `PLAN` de `app19.js`, `USD` de `app25.js`, `ov_limits()` del SQL (`supabase/planes-1-27.sql`), `DEF` de `admin.html`, `sitio/js/datos.js` y `sitio/terminos.html`.
 - **Registro DNDA (hecho):** OdontoVoz 1.0 inscripto en el Registro de Obra Publicada – Software el 18/11/2026, legajo **RL-2026-111680189-APN-DNDA#MJ** (expediente EX-2026-110910062- -APN-DNDA#MJ; constancia RE-2026-111680201-APN-DNDA#MJ en TAD; obra `OdontoVoz-1.0-deposito.zip`, SHA-256 cf24222f…).
 - Soporte WhatsApp: Rodrigo 5492984513279 y Angel 5492984764428 (`A.SUPPORT` en `src/app5.js`).
 

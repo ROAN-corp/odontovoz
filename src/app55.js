@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.92.0', b: '1.165.0', d: '2026-12-07', items: [
+      'Nuevo plan SalaVoz en la web: tótem + televisor por USD 154 al mes, y cada tótem o televisor de más suma USD 10.',
+      'SalaVoz › Equipos: ves cuántos tótems y televisores incluye tu servicio.',
+      'Plan Profesional: ahora USD 24,80 al mes (≈ $42.160).'
+    ] },
     { v: '1.91.0', b: '1.164.0', d: '2026-12-07', items: [
       'Tótem: si ya sos paciente y escribís tu documento, te saluda por tu nombre y no te pide de nuevo los datos: solo confirmás el celular y seguís con el motivo, el profesional (solo los que atienden ese motivo), el día y el horario.',
       'Paciente nuevo: carga sus datos primero (nombre, apellido, documento, obra social) y después elige el turno. Siempre se puede volver atrás.',

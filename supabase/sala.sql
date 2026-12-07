@@ -115,6 +115,8 @@ end $$;
 revoke all on function public.ov_sala_dev_list() from public, anon;
 grant execute on function public.ov_sala_dev_list() to authenticated;
 
+/* ov_sala_dev_new solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_dev_new') then execute $fn$
 create or replace function public.ov_sala_dev_new(p_kind text, p_name text) returns text
 language plpgsql security definer set search_path = public as $$
 declare o uuid := auth.uid(); t text;
@@ -126,6 +128,7 @@ begin
   insert into public.ov_sala_dev (token, owner, kind, name) values (t, o, p_kind, left(coalesce(nullif(trim(p_name), ''), case when p_kind = 'tv' then 'Televisor' else 'Tótem' end), 40));
   return t;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_dev_new(text, text) from public, anon;
 grant execute on function public.ov_sala_dev_new(text, text) to authenticated;
 

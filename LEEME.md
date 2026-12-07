@@ -1354,3 +1354,7 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 ## 1.91.0 (compilación 1.164.0)
 - Tótem: «Ya soy paciente» reconoce el documento (`ov_sala_pat_find`, tabla `ov_sala_pat` con documento, nombre, apellido y obra social; la app la sube desde `src/app175.js`). **Hay que correr `supabase/sala-pacientes.sql`.** El turnero en modo tótem (`turnos.html?kiosk=1&m=old|new`) saluda, salta los datos, y el orden es motivo → profesional (filtrado por motivo) → día → horario → revisar; el paciente nuevo carga sus datos primero.
 - SalaVoz › Equipos › «✎ Editar» (`src/app176.js`): aspecto del tótem y del televisor (`cfg.st`), aplicado por `applyStyle` en `sitio/sala.html`. Pruebas: `tests/ui/totem-turno.js`, `tests/ui/sala-estilo.js`.
+
+
+## 1.92.0
+- Plan SalaVoz en la web (USD 154; cada tótem o televisor de más USD 10) y límites de equipos por cuenta (`supabase/sala-equipos.sql`, panel `admin.html`). Profesional pasa a USD 24,80.

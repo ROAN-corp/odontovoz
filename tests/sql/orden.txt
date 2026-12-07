@@ -39,4 +39,5 @@ centro2
 diciembre-gratis
 permisos-equipo
 sala-pacientes
+sala-equipos
 salud
