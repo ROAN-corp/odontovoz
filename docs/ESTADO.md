@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 04/12/2026 · versión en la rama de trabajo **1.93.0** (compilación 1.166.0) · en `main` publicada hasta **1.77.0**.
+Última actualización: 04/12/2026 · versión en la rama de trabajo **1.94.0** (compilación 1.167.0) · en `main` publicada hasta **1.77.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -13,6 +13,8 @@
 - **1.92.0:** plan SalaVoz en la web (USD 154 con 1 tótem + 1 televisor; +USD 10 por equipo de más); Profesional USD 24,80. SQL `supabase/sala-equipos.sql` (`sala_tot`/`sala_tv`, `ov_sala_limits`, `ov_admin_sala_equipos`): el usuario lo corre a mano. Admin: campos Tótems/Televisores en la tarjeta SalaVoz.
 
 - **1.93.0:** SalaVoz: burbuja con popover (`#salaPop`: Pasar / Llamar de nuevo / Ya pasó; `a.sc` = llamado que no entró), televisor con cola de llamados y lista «Ya llamados» (`sala.html`, `cfg.rp` = veces que dice el nombre). SQL `supabase/sala-llamado.sql` (`ov_sala_done`, `ov_sala_tv` con 6 h): lo corre el usuario.
+
+- **1.94.0:** tótem con turnero propio (`turnos.html?kiosk=1`: letra grande, sin teléfono ni WhatsApp, pantalla final con seña/alias `D.senaInfo` y QR). Centro: administran el titular, los socios de la cuenta y los odontólogos con `ov_center_link.admin` (`ov_center_boss()`, `ov_center_admin_set`). SQL a correr: `supabase/turnero-totem.sql` y `supabase/centro-socios.sql`.
 
 ## 2. Qué se construyó en esta etapa (1.68 → 1.73)
 - **SalaVoz** (servicio aparte, se habilita por cuenta desde `admin.html`): tótem donde el paciente marca su llegada con el DNI, televisor que llama «consultorio N», botón «Pasar paciente», aviso por voz al profesional (corto: quién está y cuántos esperan), ficha imprimible. Módulo `src/app156.js`, `sitio/sala.html`, `supabase/sala.sql`.

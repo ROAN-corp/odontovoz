@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.94.0', b: '1.167.0', d: '2026-12-08', items: [
+      'Tótem: el turnero ahora es para usar en persona. Letra y botones grandes, no pide teléfono, no manda a WhatsApp. Al terminar muestra el turno, el alias para pagar la seña (si la pedís) y un QR por si prefiere seguir desde el celular.',
+      'Turnero online › configuración: nuevo campo «Cómo pagar la seña en el tótem».',
+      'Centro odontológico: dos formas de administrarlo. Usuarios socios de la cuenta del centro, o odontólogos con el rol «Administra el centro» (botón «Hacer administrador» o invitación para socios).'
+    ] },
     { v: '1.93.0', b: '1.166.0', d: '2026-12-07', items: [
       'SalaVoz: la burbuja de la sala de espera ahora se abre ahí mismo: «Pasar al consultorio», «Llamar de nuevo» y «Ya pasó», sin entrar a la configuración. Queda flotando mientras el paciente no entra.',
       'Televisor: los llamados se presentan de a uno y en orden (nombre dicho 2 veces, configurable, y 2 segundos quieto). Los que ya se llamaron y no entraron pasan a una lista chica «Ya llamados» hasta que marcás «Ya pasó».'

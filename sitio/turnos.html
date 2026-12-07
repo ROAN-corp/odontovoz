@@ -75,7 +75,36 @@ footer a { color: inherit; }
 body.kiosk { font-size: 20px; }
 .kiosk header, .kiosk footer { display: none; }
 .kiosk .wrap { max-width: 860px; padding-top: 14px; }
-.kiosk .opt, .kiosk .time, .kiosk .day, .kiosk .btn { min-height: 56px; }
+body.kiosk { font-size: 24px; line-height: 1.4; }
+.kiosk .wrap { max-width: 980px; }
+.kiosk h2 { font-size: 36px; margin: 20px 0 14px; }
+.kiosk .note, .kiosk .chk { font-size: 20px; }
+.kiosk label.f { font-size: 22px; margin: 16px 0 6px; }
+.kiosk input.i, .kiosk select.i, .kiosk textarea.i { min-height: 68px; font-size: 28px; padding: 12px 16px; border-radius: 14px; }
+.kiosk .opts { gap: 14px; }
+.kiosk .opt { min-height: 88px; font-size: 28px; font-weight: 700; padding: 16px 24px; border-radius: 18px; }
+.kiosk .opt small { font-size: 19px; font-weight: 500; }
+.kiosk .days { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.kiosk .day { min-height: 130px; padding: 12px 8px; border-radius: 16px; }
+.kiosk .day b { font-size: 40px; }
+.kiosk .day small { font-size: 20px; }
+.kiosk .day .free { font-size: 17px; }
+.kiosk .times { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.kiosk .time { min-height: 76px; font-size: 28px; border-radius: 16px; }
+.kiosk .btn { min-height: 76px; font-size: 28px; }
+.kiosk .btn.main { margin-top: 24px; }
+.kiosk .back { font-size: 24px; padding: 14px 0; }
+.kiosk .steps span { height: 9px; }
+.kiosk .pro-h { font-size: 22px; }
+.kiosk .err { font-size: 22px; }
+.kiosk .row { gap: 16px; }
+.kiosk .ok-ic { width: 110px; height: 110px; font-size: 60px; }
+.kiosk .sum { font-size: 26px; }
+.kiosk .code { font-size: 44px; }
+.kiosk .kdone { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
+.kiosk .kqr { width: 190px; text-align: center; font-size: 16px; color: var(--ink-2); }
+.kiosk .kqr svg { width: 190px; height: 190px; background: #fff; padding: 8px; border-radius: 12px; }
+.kiosk .alias { font: 800 34px var(--display); word-break: break-all; color: var(--teal); }
 @media (max-width: 420px) { .row { grid-template-columns: 1fr; } header h1 { font-size: 23px; } }
 </style>
 </head>
@@ -83,6 +112,7 @@ body.kiosk { font-size: 20px; }
 <header><div class="wrap hd"><svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M9 4c-3.2 0-5.5 2.6-5.5 6 0 2.6 1 4.4 1.8 6.6.9 2.5.9 5.4 1.9 8.5.5 1.6 2.4 1.7 3 .1.9-2.4 1.1-5.2 2.4-5.2h2.8c1.3 0 1.5 2.8 2.4 5.2.6 1.6 2.5 1.5 3-.1 1-3.1 1-6 1.9-8.5.8-2.2 1.8-4 1.8-6.6 0-3.4-2.3-6-5.5-6-2.2 0-3.4 1.2-5 1.2S11.2 4 9 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><div><h1 id="cl">Turnos online</h1><p id="cla">Cargando…</p></div></div></header>
 <main class="wrap" id="app" aria-live="polite"><div class="empty">Cargando los horarios…</div></main>
 <footer>Turnos con <a href="./">OdontoVoz</a> · <a href="privacidad.html#pacientes">Privacidad para pacientes</a></footer>
+<script src="js/qrcode.js"></script>
 <script>
 (function () {
   'use strict';
@@ -156,7 +186,7 @@ body.kiosk { font-size: 20px; }
   }
   const MODE = KIOSK ? (QS.get('m') === 'old' ? 'old' : 'new') : '';
   const F = { have: false, step: 1, type: null, other: '', pro: 'any', date: null, slot: null, first: '', last: '', dni: (QS.get('dni') || '').replace(/\D/g, '').slice(0, 9), phone: '', email: '', cov: '', note: '', ok: false, err: '', busy: false, done: null, cx: false, mine: false };
-  if (KIOSK) { F.step = 0; F.cov = (QS.get('cov') || '').slice(0, 40); if (MODE === 'old') { F.first = (QS.get('first') || '').slice(0, 40); F.last = (QS.get('last') || '').slice(0, 40); } }
+  if (KIOSK) { F.step = 0; if (MODE === 'old' && (QS.get('first') || '').length >= 2 && (QS.get('last') || '').length >= 2) { F.step = 1; F.have = true; F.ok = true; } F.cov = (QS.get('cov') || '').slice(0, 40); if (MODE === 'old') { F.first = (QS.get('first') || '').slice(0, 40); F.last = (QS.get('last') || '').slice(0, 40); } }
   const known = () => MODE === 'old' && F.first.length >= 2 && F.last.length >= 2;
   const steps = n => '<div class="steps" aria-hidden="true">' + [1, 2, 3, 4].map(i => '<span class="' + (i <= n ? 'on' : '') + '"></span>').join('') + '</div>';
   const slotsFor = () => { const s = (D.slots || {})[F.type] || {}, out = {}; Object.keys(s).sort().forEach(k => { const l = s[k].filter(x => F.pro === 'any' || x[0] === F.pro); if (l.length) out[k] = l; }); return out; };
@@ -170,7 +200,16 @@ body.kiosk { font-size: 20px; }
     let h = '';
     if (F.mine) { app.innerHTML = mineHTML(); return; }
     if (F.cx) { app.innerHTML = cxHTML(); return; }
-    if (F.done) {
+    if (F.done && KIOSK) {
+      const qr = (() => { try { const q = qrcode(0, 'M'); q.addData(new URL('turnos.html?c=' + slug, location.href).href); q.make(); return q.createSvgTag({ scalable: true, margin: 0 }); } catch (e) { return ''; } })();
+      h = '<div class="ok-ic" aria-hidden="true">✓</div><h2 class="center">¡Listo' + (F.first ? ', ' + esc(F.first) : '') + '! Tu turno quedó pedido</h2>' +
+        '<div class="box sum"><b>' + esc(longDay(F.date)) + ' · ' + mm(F.slot[1]) + ' h</b><span>' + esc(typeLabel()) + (D.pros.length > 1 ? ' con ' + esc(proName(F.slot[0])) : '') + '</span></div>' +
+        '<div class="kdone"><div>' + (D.sena
+          ? '<div class="box"><b>Seña de ' + money(D.sena) + '</b><p style="margin:6px 0 0">' + (D.senaInfo ? 'Para confirmar el turno, transferí a:</p><div class="alias">' + esc(D.senaInfo) + '</div><p style="margin:6px 0 0">' : 'Para confirmar el turno, arreglá la seña con tu odontólogo o en recepción.') + '</p><p class="note" style="margin:6px 0 0">Si cancelás con al menos ' + (D.cancelHours || 24) + ' h de anticipación, la seña queda a favor para tu próxima consulta.</p></div>'
+          : '<div class="box"><b>Todo listo.</b><p style="margin:6px 0 0">Te esperamos ese día. Si necesitás cambiarlo, avisá en recepción.</p></div>') +
+        '<p class="note center">Tu código: <b>' + esc(F.done.code) + '</b></p></div>' + (qr ? '<div class="kqr">' + qr + '<div>¿Preferís hacerlo desde tu celular? Escaneá con la cámara.</div></div>' : '') + '</div>' +
+        '<button class="btn main" data-a="kdone">Listo, terminé</button>';
+    } else if (F.done) {
       h = '<div class="ok-ic" aria-hidden="true">✓</div><h2 class="center">¡Listo, pediste tu turno!</h2><div class="code">' + esc(F.done.code) + '</div><p class="center note">Guardá este código.</p>' +
         '<div class="box sum"><b>' + esc(longDay(F.date)) + ' · ' + mm(F.slot[1]) + ' h</b><span>' + esc(typeLabel()) + (D.pros.length > 1 ? ' con ' + esc(proName(F.slot[0])) : '') + '</span><span>' + esc(F.first + ' ' + F.last) + '</span></div>' +
         '<div class="box"><b>¿Y ahora?</b><p style="margin:4px 0 0">El consultorio te va a escribir por WhatsApp para <b>confirmar</b> el turno' + (D.sena ? ' y coordinar la seña de <b>' + money(D.sena) + '</b>' : '') + '. Hasta entonces el turno queda reservado como pendiente.</p></div>' +
@@ -185,6 +224,10 @@ body.kiosk { font-size: 20px; }
       h += '<p class="note center" style="margin-top:22px">¿Ya pediste turno? <a href="#" data-a="mn">Consultá si quedó agendado</a> · <a href="#" data-a="cx">Cancelalo acá</a>.</p>';
     } else if (F.step === 0) {
       const kn = known(), inp = (id, l, v, extra) => '<div><label class="f" for="' + id + '">' + l + '</label><input class="i" id="' + id + '" ' + (extra || '') + ' value="' + esc(v) + '"></div>';
+      if (KIOSK) {
+        h = steps(0) + '<h2>Escribí tus datos</h2><div class="row">' + inp('fFirst', 'Nombre', F.first, 'autocomplete="off"') + inp('fLast', 'Apellido', F.last, 'autocomplete="off"') + '</div><div class="row">' + inp('fDni', 'DNI', F.dni, 'inputmode="numeric"') + inp('fCov', 'Obra social <span class="note">(si no tenés, dejalo vacío)</span>', F.cov, 'autocomplete="off"') + '</div>' +
+          '<p class="note">Al seguir, aceptás que el consultorio use estos datos para darte el turno.</p>' + (F.err ? '<div class="err" role="alert">' + esc(F.err) + '</div>' : '') + '<button class="btn main" data-a="to" data-s="1">Seguir</button>';
+      } else
       h = steps(0) + '<h2>' + (kn ? 'Hola, ' + esc(F.first) + ' 👋' : 'Tus datos') + '</h2><p class="note">' + (kn ? 'Ya tenemos tus datos. Solo confirmá tu celular para avisarte por WhatsApp.' : 'Escribilos una sola vez y después elegís el turno.') + '</p>' +
         (kn ? '' : '<div class="row">' + inp('fFirst', 'Nombre', F.first, 'autocomplete="given-name"') + inp('fLast', 'Apellido', F.last, 'autocomplete="family-name"') + '</div><div class="row">' + inp('fDni', 'DNI', F.dni, 'inputmode="numeric"') + inp('fPhone', 'Celular (WhatsApp)', F.phone, 'type="tel" inputmode="tel" placeholder="Ej.: 298 4123456"') + '</div>' +
           '<div class="row">' + inp('fCov', 'Obra social <span class="note">(opcional)</span>', F.cov, 'placeholder="Particular, OSDE, IOSFA…"') + '</div>') +
@@ -215,8 +258,8 @@ body.kiosk { font-size: 20px; }
         '<label class="chk"><input type="checkbox" id="fOk"' + (F.ok ? ' checked' : '') + '> <span>Acepto que el consultorio use estos datos para darme el turno y contactarme (<a href="privacidad.html#pacientes" target="_blank">cómo se tratan tus datos</a>).</span></label>' +
         (F.err ? '<div class="err" role="alert">' + esc(F.err) + '</div>' : '') + '<button class="btn main" data-a="to" data-s="4">Revisar</button>';
     } else if (F.step === 4) {
-      h = steps(4) + '<button class="back" data-a="to" data-s="' + (F.have ? 2 : 3) + '">‹ ' + (F.have ? 'Cambiar día u horario' : 'Corregir mis datos') + '</button><h2>Revisá tu turno</h2><div class="box sum"><b>' + esc(longDay(F.date)) + ' · ' + mm(F.slot[1]) + ' h</b><span>' + esc(typeLabel()) + (D.pros.length > 1 ? ' con ' + esc(proName(F.slot[0])) : '') + '</span><span>' + esc(F.first + ' ' + F.last) + ' · DNI ' + esc(F.dni) + ' · ' + esc(F.phone) + '</span></div>' +
-        (D.sena ? '<p class="note">Para confirmar el turno se pide una seña de <b>' + money(D.sena) + '</b>: el consultorio te escribe para coordinarla. Si cancelás con al menos ' + (D.cancelHours || 24) + ' h de anticipación, la seña queda a favor para tu próxima consulta.</p>' : '<p class="note">El consultorio te va a escribir para confirmarlo.</p>') +
+      h = steps(4) + '<button class="back" data-a="to" data-s="' + (F.have ? 2 : 3) + '">‹ ' + (F.have ? 'Cambiar día u horario' : 'Corregir mis datos') + '</button><h2>Revisá tu turno</h2><div class="box sum"><b>' + esc(longDay(F.date)) + ' · ' + mm(F.slot[1]) + ' h</b><span>' + esc(typeLabel()) + (D.pros.length > 1 ? ' con ' + esc(proName(F.slot[0])) : '') + '</span><span>' + esc(F.first + ' ' + F.last) + ' · DNI ' + esc(F.dni) + (F.phone ? ' · ' + esc(F.phone) : '') + '</span></div>' +
+        (KIOSK ? (D.sena ? '<p class="note">Para confirmar el turno se pide una seña de <b>' + money(D.sena) + '</b>. Al terminar te mostramos cómo pagarla.</p>' : '') : D.sena ? '<p class="note">Para confirmar el turno se pide una seña de <b>' + money(D.sena) + '</b>: el consultorio te escribe para coordinarla. Si cancelás con al menos ' + (D.cancelHours || 24) + ' h de anticipación, la seña queda a favor para tu próxima consulta.</p>' : '<p class="note">El consultorio te va a escribir para confirmarlo.</p>') +
         (F.err ? '<div class="err" role="alert">' + esc(F.err) + '</div>' : '') + '<button class="btn main" data-a="send"' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Enviando…' : 'Pedir el turno') + '</button>';
     }
     app.innerHTML = h;
@@ -225,9 +268,9 @@ body.kiosk { font-size: 20px; }
   function valid() {
     if (F.first.length < 2 || F.last.length < 2) return 'Escribí tu nombre y apellido.';
     if (F.dni.length < 6) return 'Revisá el DNI (solo números).';
-    if (F.phone.replace(/\D/g, '').length < 8) return 'Escribí tu celular con código de área.';
+    if (!KIOSK && F.phone.replace(/\D/g, '').length < 8) return 'Escribí tu celular con código de área.';
     if (F.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(F.email)) return 'Revisá el correo o dejalo vacío.';
-    if (!F.ok) return 'Para seguir, aceptá el uso de tus datos para el turno.';
+    if (!KIOSK && !F.ok) return 'Para seguir, aceptá el uso de tus datos para el turno.';
     return '';
   }
   app.addEventListener('click', async e => {
@@ -272,11 +315,12 @@ body.kiosk { font-size: 20px; }
     else if (a === 'date') { F.date = b.getAttribute('data-d'); F.slot = null; }
     else if (a === 'slot') { F.slot = [b.getAttribute('data-p'), +b.getAttribute('data-t'), +b.getAttribute('data-u')]; }
     else if (a === 'to') { const s = +b.getAttribute('data-s'); if (F.step === 3 || F.step === 0) readForm(); F.err = ''; if (F.step === 0 && s === 1) { const v = valid(); if (v) { F.err = v; render(); return; } F.have = true; } if (s === 4 && !F.have) { const v = valid(); if (v) { F.err = v; render(); return; } } F.step = s; window.scrollTo(0, 0); }
+    else if (a === 'kdone') { try { parent.postMessage({ ov: 'turnoIdle' }, location.origin); } catch (er) { /* nada */ } return; }
     else if (a === 'again') { Object.assign(F, { step: 1, type: null, date: null, slot: null, done: null, err: '' }); await load(); return; }
     else if (a === 'send') {
       F.busy = true; F.err = ''; render();
       try {
-        const r = await rpc('ov_booking_request', { p_slug: slug, p_req: { type: F.type, date: F.date, start: F.slot[1], dur: F.slot[2], pro: F.slot[0], first: F.first, last: F.last, dni: F.dni, phone: F.phone, email: F.email, cov: F.cov, note: (F.type === 'otro' ? 'Motivo: ' + F.other + (F.note ? '. ' : '') : '') + F.note } });
+        const r = await rpc('ov_booking_request', { p_slug: slug, p_req: { type: F.type, date: F.date, start: F.slot[1], dur: F.slot[2], pro: F.slot[0], first: F.first, last: F.last, dni: F.dni, phone: F.phone, kiosk: KIOSK ? '1' : undefined, email: F.email, cov: F.cov, note: (F.type === 'otro' ? 'Motivo: ' + F.other + (F.note ? '. ' : '') : '') + F.note } });
         if (r && r.ok) F.done = r; else { F.err = (r && r.msg) || 'No se pudo pedir el turno.'; if (r && r.taken) { F.step = 2; F.slot = null; await load(true); } }
       } catch (er) { F.err = 'No hay conexión. Revisá internet y probá de nuevo.'; }
       F.busy = false; window.scrollTo(0, 0);

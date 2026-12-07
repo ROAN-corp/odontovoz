@@ -161,6 +161,8 @@ revoke all on function public.ov_chc_list(text) from public, anon;
 grant execute on function public.ov_chc_list(text) to authenticated;
 
 -- el dueño del centro ve quién consultó la historia de un paciente
+/* ov_chc_access_log solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_chc_access_log') then execute $fn$
 create or replace function public.ov_chc_access_log(p_dni text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me uuid := auth.uid(); d text := regexp_replace(coalesce(p_dni, ''), '\D', '', 'g');
@@ -169,6 +171,7 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object('at', a.at, 'who', coalesce((select l.name from public.ov_center_link l where l.center = me and l.member = a.member), (select u.email from auth.users u where u.id = a.member)))
           order by a.at desc) from (select * from public.ov_center_hc_access x where x.center = me and x.dni = d order by x.at desc limit 100) a), '[]'::jsonb);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_chc_access_log(text) from public, anon;
 grant execute on function public.ov_chc_access_log(text) to authenticated;
 

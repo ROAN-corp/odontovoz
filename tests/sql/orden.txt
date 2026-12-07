@@ -41,4 +41,6 @@ permisos-equipo
 sala-pacientes
 sala-equipos
 sala-llamado
+turnero-totem
+centro-socios
 salud

@@ -83,6 +83,8 @@ $$;
 revoke all on function public.ov_center_on(uuid) from public, anon, authenticated;
 
 -- «mi centro»: si soy un centro, mi código y mis odontólogos; si soy un odontólogo vinculado, mi vínculo
+/* ov_center_me solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_center_me') then execute $fn$
 create or replace function public.ov_center_me() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me uuid := auth.uid(); c public.ov_center; ce jsonb := null; lk jsonb := null;
@@ -100,6 +102,7 @@ begin
     from public.ov_center_link l where l.member = me and l.status <> 'baja' limit 1;
   return jsonb_build_object('center', ce, 'link', lk);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_center_me() from public, anon;
 grant execute on function public.ov_center_me() to authenticated;
 
@@ -117,7 +120,8 @@ revoke all on function public.ov_center_bump(uuid, uuid) from public, anon, auth
 
 -- el odontólogo pide unirse con el código del centro (queda pendiente hasta que el centro lo apruebe);
 -- si trae una invitación del centro (link personal), queda aprobado directamente
-drop function if exists public.ov_center_join(text, text, text);
+/* ov_center_join solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_center_join') then execute $fn$
 create or replace function public.ov_center_join(p_code text, p_name text, p_room text, p_token text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); c public.ov_center; n int; iv public.ov_center_inv; st text := 'pendiente'; nm text := p_name; rm text := p_room;
@@ -140,10 +144,13 @@ begin
   if st = 'activo' then perform public.ov_center_bump(c.owner, me); end if;
   return jsonb_build_object('ok', true, 'center', c.name, 'status', st);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_center_join(text, text, text, text) from public, anon;
 grant execute on function public.ov_center_join(text, text, text, text) to authenticated;
 
 -- el centro crea invitaciones personales para toda una lista de odontólogos: [{"name":"Dra. Pérez","room":"5"}, …]
+/* ov_center_invite solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_center_invite') then execute $fn$
 create or replace function public.ov_center_invite(p_list jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); x jsonb; t text; out jsonb := '[]'::jsonb; n int := 0;
@@ -158,10 +165,13 @@ begin
   end loop;
   return out;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_center_invite(jsonb) from public, anon;
 grant execute on function public.ov_center_invite(jsonb) to authenticated;
 
 -- el dueño del centro aprueba, cambia el consultorio o quita a un odontólogo
+/* ov_center_set solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_center_set') then execute $fn$
 create or replace function public.ov_center_set(p_member uuid, p_status text, p_room text default null) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); n int;
@@ -173,6 +183,7 @@ begin
   if n > 0 and p_status = 'activo' then perform public.ov_center_bump(me, p_member); end if;
   return n > 0;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_center_set(uuid, text, text) from public, anon;
 grant execute on function public.ov_center_set(uuid, text, text) to authenticated;
 

@@ -40,10 +40,17 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   ok('el centro aprueba a un odontólogo con su consultorio', srv.calls.some(c => /ov_center_set/.test(c) && /"p_member":"m1"/.test(c) && /"p_status":"activo"/.test(c) && /"p_room":"6"/.test(c)));
   await pg.click('[data-act="ctrSet"][data-m="m2"][data-st="baja"]'); await pg.waitForTimeout(300);
   ok('el centro puede quitar a un odontólogo', srv.calls.some(c => /ov_center_set/.test(c) && /"p_member":"m2"/.test(c) && /"p_status":"baja"/.test(c)));
+  /* roles: un odontólogo aprobado puede ser administrador del centro (opción A) */
+  await pg.click('[data-act="ctrAdm"][data-m="m2"]'); await pg.waitForTimeout(300);
+  ok('el centro le da el rol de administrador a un odontólogo aprobado', srv.calls.some(c => /ov_center_admin_set/.test(c) && /"p_member":"m2"/.test(c) && /"p_on":true/.test(c)));
+  ok('solo los aprobados tienen el botón de administrador', !(await pg.$('[data-act="ctrAdm"][data-m="m1"]')));
+  /* un socio de la cuenta del centro (opción B) también ve y maneja el centro */
+  const soc = await pg.evaluate(async () => { const A = window.App, id = A.cloud.ownerId; const sv = A.isSocio; A.cloud.ownerId = 'otro-uid'; A.isSocio = () => true; await A.centroLoad(); const r = !!(A.centroInfo() && A.centroInfo().center); A.cloud.ownerId = id; A.isSocio = sv; await A.centroLoad(); return r; });
+  ok('un usuario socio de la cuenta del centro también ve la ventana del centro', soc);
   /* invitaciones para toda una lista */
-  await pg.fill('#ctrInv', 'Dra. Pérez, 5\nDr. Ruiz, 7'); await pg.click('[data-act="ctrInvite"]'); await pg.waitForTimeout(400); s = await t();
+  await pg.fill('#ctrInv', 'Dra. Pérez, 5\nDr. Ruiz, 7'); await pg.check('#ctrInvAdm'); await pg.click('[data-act="ctrInvite"]'); await pg.waitForTimeout(400); s = await t();
   ok('el centro crea invitaciones personales para varios odontólogos de una vez', (await pg.$$('[data-act="ctrCopy"]')).length >= 4 && /Copiar todas para WhatsApp/.test(s) && /Copiar el link del turnero del centro/.test(s), s.slice(0, 120));
-  ok('manda la lista con nombre y consultorio de cada uno', srv.calls.some(c => /ov_center_invite/.test(c) && /Dra\. Pérez/.test(c) && /"room":"7"/.test(c)));
+  ok('manda la lista con nombre y consultorio de cada uno', srv.calls.some(c => /ov_center_invite/.test(c) && /Dra\. Pérez/.test(c) && /"room":"7"/.test(c) && /"admin":true/.test(c)));
   /* un odontólogo vinculado: pacientes del centro, historia compartida y SalaVoz del centro */
   srv.me = { center: null, link: { center: 'c1', name: 'Centro de prueba', room: '5', status: 'activo', sala: true, code: 'C7K2M9QX', h: 'abc123def0' } };
   const r6 = await pg.evaluate(async () => { const A = window.App; A.cloud.lic = {}; await A.centroLoad(); return { sala: A.salaOn(), room: A.salaRoom('pr1'), act: A.centroActive() }; });

@@ -1361,3 +1361,6 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 
 ## 1.93.0
 - SalaVoz: burbuja con «Pasar / Llamar de nuevo / Ya pasó» y televisor con cola ordenada y lista «Ya llamados» (`supabase/sala-llamado.sql`).
+
+## 1.94.0
+- Tótem de SalaVoz: turnero propio para uso en persona (sin teléfono ni WhatsApp, seña con alias y QR). Centro odontológico: roles de administrador (socios de la cuenta u odontólogos administradores). SQL: `turnero-totem.sql`, `centro-socios.sql`.

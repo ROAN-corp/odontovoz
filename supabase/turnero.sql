@@ -46,6 +46,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Pública: pedir un turno. Revisa que el horario siga libre, frena abusos y saca ese horario de la lista.
+/* ov_booking_request solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_booking_request') then execute $fn$
 create or replace function public.ov_booking_request(p_slug text, p_req jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -85,6 +87,7 @@ begin
   where owner = b.owner;
   return jsonb_build_object('ok', true, 'code', code);
 end $$;
+$fn$; end if; end $guard$;
 
 revoke all on function public.ov_booking_get(text) from public;
 revoke all on function public.ov_booking_request(text, jsonb) from public;

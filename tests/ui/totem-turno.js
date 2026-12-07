@@ -1,7 +1,7 @@
 /* Prueba: tótem de SalaVoz con dos caminos (ya tengo turno / quiero sacar uno), QR y turnero dentro del tótem.   Uso: node tests/ui/totem-turno.js */
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p));
-const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
+const reqs = [], R = [], ok =(n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.css': 'text/css' };
 (async () => {
   const srv = http.createServer((q, s) => { const f = path.join(ROOT, 'sitio', decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); s.end(); } else { s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); s.end(d); } }); }).listen(0);
@@ -13,7 +13,8 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
     const m = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(u); if (!m) return r.abort(); const fn = m[1]; let out = { ok: true }; let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (e) { /* nada */ }
     if (fn === 'ov_sala_dev_info') out = { ok: true, kind: 'totem', cfg: { t: 'Consultorio Allen', bk: 'abc23456' } };
     else if (fn === 'ov_sala_pat_find') out = b.p_dni === '27123456' ? { ok: true, found: true, first: 'Rodrigo', last: 'Bobadilla', cov: 'OSDE' } : { ok: true, found: false };
-    else if (fn === 'ov_booking_get') { const d = new Date(Date.now() + 2 * 864e5), k = d.toISOString().slice(0, 10); out = { clinic: 'Consultorio Allen', types: [{ k: 'consulta', label: 'Consulta' }, { k: 'orto', label: 'Ortodoncia' }], pros: [{ id: 'p1', name: 'Dra. Vega', spec: 'General' }, { id: 'p2', name: 'Dr. Rojas', spec: 'Ortodoncia' }, { id: 'p3', name: 'Dra. Paz', spec: 'Endodoncia' }], slots: { consulta: { [k]: [['p1', 600, 30], ['p3', 660, 30]] }, orto: { [k]: [['p2', 600, 30]] } } }; }
+    else if (fn === 'ov_booking_get') { const d = new Date(Date.now() + 2 * 864e5), k = d.toISOString().slice(0, 10); out = { clinic: 'Consultorio Allen', types: [{ k: 'consulta', label: 'Consulta' }, { k: 'orto', label: 'Ortodoncia' }], pros: [{ id: 'p1', name: 'Dra. Vega', spec: 'General' }, { id: 'p2', name: 'Dr. Rojas', spec: 'Ortodoncia' }, { id: 'p3', name: 'Dra. Paz', spec: 'Endodoncia' }], slots: { consulta: { [k]: [['p1', 600, 30], ['p3', 660, 30]] }, orto: { [k]: [['p2', 600, 30]] } }, sena: 8000, senaInfo: 'CLINICA.PAGOS', cancelHours: 24 }; }
+    else if (fn === 'ov_booking_request') { reqs.push(b); out = { ok: true, code: 'OV-ABCD' }; }
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
   });
   await pg.goto(base + 'sala.html?t=Ttok1'); await pg.waitForTimeout(600);
@@ -28,7 +29,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   const fr = pg.frames().find(f => /turnos\.html/.test(f.url()));
   await fr.waitForSelector('#fFirst', { timeout: 4000 }).catch(() => { /* nada */ });
   ok('el turnero no muestra «consultá» ni «cancelalo»', fr && !(await fr.$('[data-a="mn"]')) && !(await fr.$('[data-a="cx"]')));
-  ok('paciente nuevo: arranca por sus datos', fr && /Tus datos/.test(await fr.evaluate(() => document.body.innerText)));
+  ok('paciente nuevo: arranca por sus datos', fr && /Escribí tus datos/.test(await fr.evaluate(() => document.body.innerText)));
 
 
   /* paciente nuevo: arranca por los datos */
@@ -46,9 +47,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   for (const d of '27123456') await pg.click('[data-d="' + d + '"]');
   await pg.click('[data-x="go"]'); await pg.waitForTimeout(900);
   const src2 = await pg.evaluate(() => (document.querySelector('.bk iframe') || {}).src || ''); ok('el paciente conocido llega con sus datos', /m=old/.test(src2) && /first=Rodrigo/.test(src2) && /dni=27123456/.test(src2), src2);
-  const fr2 = pg.frames().find(f => /m=old/.test(f.url())); await fr2.waitForSelector('#fPhone', { timeout: 4000 }).catch(() => { /* nada */ });
+  const fr2 = pg.frames().find(f => /m=old/.test(f.url())); await fr2.waitForSelector('[data-a="type"]', { timeout: 4000 }).catch(() => { /* nada */ });
   ok('saluda por el nombre y no pide los datos', /Hola, Rodrigo/.test(await fr2.evaluate(() => document.body.innerText)) && !(await fr2.$('#fFirst')) && !(await fr2.$('#fDni')));
-  await fr2.fill('#fPhone', '2984123456'); await fr2.check('#fOk'); await fr2.click('[data-a="to"][data-s="1"]');
+  ok('no pide teléfono ni casillas: va directo al motivo', !(await fr2.$('#fPhone')) && !(await fr2.$('#fOk')));
   ok('después pregunta el motivo (primer filtro)', /Hola, Rodrigo\. ¿Por qué querés venir\?/.test(await fr2.evaluate(() => document.body.innerText)) && !/¿Con quién/.test(await fr2.evaluate(() => document.body.innerText)));
   await fr2.click('[data-a="type"][data-k="consulta"]');
   const lst = await fr2.evaluate(() => [...document.querySelectorAll('[data-a="pro"]')].map(x => x.getAttribute('data-id')).join(','));
@@ -56,6 +57,14 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   await fr2.click('[data-a="pro"][data-id="p1"]'); await fr2.click('.day'); await fr2.click('.time');
   await fr2.click('[data-a="to"][data-s="4"]');
   ok('con los datos ya cargados va directo a revisar el turno', /Revisá tu turno/.test(await fr2.evaluate(() => document.body.innerText)) && /Rodrigo Bobadilla/.test(await fr2.evaluate(() => document.body.innerText)));
+  await fr2.click('[data-a="send"]'); await fr2.waitForSelector('[data-a="kdone"]', { timeout: 4000 });
+  const dn = await fr2.evaluate(() => document.body.innerText);
+  ok('al terminar no manda a WhatsApp ni a ningún otro lado', !(await fr2.$('a[href*="wa.me"]')) && !/WhatsApp/.test(dn), dn);
+  ok('con seña: muestra el monto y el alias para pagarla', /8\.000/.test(dn) && /CLINICA\.PAGOS/.test(dn), dn);
+  ok('ofrece seguir desde el celular con un QR', !!(await fr2.$('.kqr svg')));
+  ok('el pedido se manda sin teléfono y marcado como del tótem', reqs.length === 1 && (reqs[0].p_req || {}).kiosk === '1' && !(reqs[0].p_req || {}).phone, JSON.stringify(reqs));
+  await fr2.click('[data-a="kdone"]'); await pg.waitForTimeout(400);
+  ok('«Listo, terminé» vuelve al inicio', (await pg.$$('.choice')).length === 2);
   await pg.evaluate(() => window.postMessage({ ov: 'turnoIdle' }, location.origin)); await pg.waitForTimeout(300);
   ok('si no hay actividad vuelve al inicio', (await pg.$$('.choice')).length === 2);
   ok('sin errores de JS', !errs.length, errs.join('|'));

@@ -10,8 +10,10 @@
   const isOwner = () => !!(CL.session && CL.session.user && CL.ownerId && CL.session.user.id === CL.ownerId);
   /* ¿esta cuenta es un centro (lo habilita ROAN desde el panel)? */
   A.centroOn = () => !!(real() && lic() && lic().centro === true);
+  /* administran el centro: el titular de la cuenta, sus socios (equipo) y los odontólogos con el rol «Administra el centro» (el servidor lo decide; acá solo se abre la ventana) */
+  const canSee = () => isOwner() || !!(A.isSocio && A.isSocio());
   const linked = () => ls.get('odontovoz.centroLink', '') === '1';
-  const shown = () => real() && isOwner() && (A.centroOn() || linked() || !!(info && (info.center || info.link)));
+  const shown = () => real() && canSee() && (A.centroOn() || linked() || !!(info && (info.center || info.link)));
   let info = null, msg = '', pre = '', tok = '', draft = {}, invs = null;
   /* el centro es un consultorio más de la cuenta del odontólogo (usa los varios consultorios de siempre): horarios propios, color en la agenda y filtro */
   A.centroLocId = () => (A.CFG.centroLoc && A.locById && A.locById(A.CFG.centroLoc)) ? A.CFG.centroLoc : null;
@@ -33,7 +35,7 @@
   const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
   const myName = () => { try { const p = A.PRO && A.myProId && A.PRO(A.myProId()); return (p && p.name) || ''; } catch (e) { return ''; } };
   async function load() {
-    if (!(real() && isOwner())) { info = null; menu(); return null; }      /* una sola consulta al abrir: así el vínculo se ve también desde otro equipo */
+    if (!(real() && canSee())) { info = null; menu(); return null; }      /* una sola consulta al abrir: así el vínculo se ve también desde otro equipo */
     try { info = await api('ov_center_me'); if (info && info.link) ls.set('odontovoz.centroLink', '1'); else if (!A.centroOn()) ls.set('odontovoz.centroLink', ''); }
     catch (e) { info = null; if (S.modal && S.modal.type === 'ctr') msg = 'No se pudo traer la información del centro.'; }
     try {
@@ -58,11 +60,13 @@
         '<div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(url) + '">Copiar el link para invitar</button><button class="btn small" data-act="ctrCopy" data-t="' + esc(PUBLIC + 'centro.html?c=' + c.code) + '">Copiar el link del turnero del centro</button></div>' +
         '<p class="small-note">El link del turnero es el que ven los pacientes para pedir turno con cualquier odontólogo del centro (nuevo o ya atendido).</p>' +
         '<h3 class="sl-h">Odontólogos del centro</h3>' +
-        ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + '</span></div><div class="sl-b"><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' +
-          '<button class="btn small primary" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="activo">' + (l.status === 'activo' ? 'Guardar' : 'Aprobar') + '</button><button class="btn small danger" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="baja">Quitar</button></div></li>').join('') + '</ul>'
+        ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + (l.admin ? ' · <b>Administra el centro</b>' : '') + '</span></div><div class="sl-b"><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' +
+          '<button class="btn small primary" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="activo">' + (l.status === 'activo' ? 'Guardar' : 'Aprobar') + '</button>' + (l.status === 'activo' ? '<button class="btn small" data-act="ctrAdm" data-m="' + esc(l.member) + '" data-on="' + (l.admin ? '0' : '1') + '">' + (l.admin ? 'Quitar rol de administrador' : 'Hacer administrador') + '</button>' : '') + '<button class="btn small danger" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="baja">Quitar</button></div></li>').join('') + '</ul>'
           : '<p class="small-note">Todavía no se unió nadie.</p>') +
+        '<p class="small-note"><b>Quiénes administran el centro:</b> la cuenta del centro, sus usuarios socios (Menú › Usuarios del equipo › «Dueño/a (socio/a)») y los odontólogos con el rol de administrador. Todos ven y manejan esta ventana por igual.</p>' +
         '<h3 class="sl-h">Invitar a todos de una vez</h3>' +
         '<div class="field"><label for="ctrInv">Una línea por odontólogo: nombre y consultorio</label><textarea id="ctrInv" rows="4" placeholder="Dra. Pérez, 5&#10;Dr. Ruiz, 7">' + esc(draft.inv || '') + '</textarea></div>' +
+        '<label class="chk"><input type="checkbox" id="ctrInvAdm"> Estas invitaciones son para socios: van a poder administrar el centro</label>' +
         '<div class="row-btns"><button class="btn small primary" data-act="ctrInvite">Crear invitaciones</button>' + (invs && invs.length ? '<button class="btn small" data-act="ctrCopyAll">Copiar todas para WhatsApp</button>' : '') + '</div>' +
         (invs && invs.length ? '<ul class="sl-ul">' + invs.map(i => '<li class="sl-row"><div class="sl-who"><b>' + esc(i.name) + '</b><span>Consultorio ' + esc(i.room || '—') + '</span></div><div class="sl-b"><button class="btn small" data-act="ctrCopy" data-t="' + esc(linkOf(c.code, i.token)) + '">Copiar link personal</button></div></li>').join('') + '</ul><p class="small-note">Cada link es personal: quien lo abre, entra con su cuenta y queda aprobado con ese nombre y consultorio.</p>' : '');
     } else if (lk) {
@@ -98,9 +102,15 @@
     try { await api('ov_center_set', { p_member: m, p_status: st, p_room: room || null }); msg = ''; } catch (e) { msg = 'No se pudo guardar.'; }
     await load(); A.renderModal();
   };
+  A.acts.ctrAdm = async el => {
+    const m = el.getAttribute('data-m'), on = el.getAttribute('data-on') === '1';
+    if (!window.confirm(on ? '¿Darle control total del centro a este odontólogo? Va a poder aprobar, quitar y dar roles, igual que vos.' : '¿Sacarle el rol de administrador?')) return;
+    try { await api('ov_center_admin_set', { p_member: m, p_on: on }); msg = ''; } catch (e) { msg = 'No se pudo cambiar el rol.'; }
+    await load(); A.renderModal();
+  };
   A.acts.ctrInvite = async () => {
     const txt = (($('#ctrInv') || {}).value || ''); draft.inv = txt;
-    const list = txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const p = l.split(/[,;\t]/); return { name: (p[0] || '').trim(), room: (p.slice(1).join(' ') || '').trim() }; }).filter(x => x.name.length >= 2);
+    const list = txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const p = l.split(/[,;\t]/); return { name: (p[0] || '').trim(), room: (p.slice(1).join(' ') || '').trim(), admin: !!($('#ctrInvAdm') || {}).checked }; }).filter(x => x.name.length >= 2);
     if (!list.length) { msg = 'Escribí al menos un odontólogo (una línea por cada uno).'; A.renderModal(); return; }
     try { invs = await api('ov_center_invite', { p_list: list }); msg = ''; draft.inv = ''; A.toast('Invitaciones creadas.'); } catch (e) { msg = 'No se pudieron crear las invitaciones.'; }
     A.renderModal();
