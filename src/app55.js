@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.95.1', b: '1.169.0', d: '2026-12-08', items: [
+      'Tótem y televisor: el PIN para salir de pantalla completa ya no ofrece contraseñas guardadas y ahora sí sale de pantalla completa.'
+    ] },
     { v: '1.95.0', b: '1.168.0', d: '2026-12-08', items: [
       'Tótem y televisor: botón «Pantalla completa» (sin barras del navegador). Si se sale sin querer, tocando la pantalla vuelve solo. Se sale con 5 toques en la esquina de abajo a la izquierda y un PIN que ponés en Ajustes de SalaVoz.',
       'Se puede instalar como ícono (Chrome › Instalar app): abre en pantalla completa y se acuerda del equipo. En SalaVoz › Equipos hay una guía para dejarlo fijo.'

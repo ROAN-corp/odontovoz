@@ -69,16 +69,15 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   ok('si no hay actividad vuelve al inicio', (await pg.$$('.choice')).length === 2);
   /* modo quiosco: pantalla completa y salida con PIN */
   ok('quiosco: hay un botón «Pantalla completa»', !!(await pg.$('#kfs')));
-  await pg.evaluate(() => { document.documentElement.requestFullscreen = () => Promise.resolve(); });
+  await pg.evaluate(() => { window.__fs = false; window.__exits = 0; Object.defineProperty(document, 'fullscreenElement', { get: () => (window.__fs ? document.documentElement : null), configurable: true }); document.documentElement.requestFullscreen = () => { window.__fs = true; document.dispatchEvent(new Event('fullscreenchange')); return Promise.resolve(); }; document.exitFullscreen = () => { window.__fs = false; window.__exits++; document.dispatchEvent(new Event('fullscreenchange')); return Promise.resolve(); }; });
   await pg.click('#kfs'); await pg.waitForTimeout(500);
-  ok('quiosco: al activarlo se recuerda y pide volver a pantalla completa si se sale', await pg.evaluate(() => localStorage.getItem('odontovoz.salaKiosk') === '1') && /Tocá la pantalla/.test(await txt()));
-  for (let i = 0; i < 5; i++) await pg.mouse.click(20, 780);
+  ok('quiosco: al activarlo entra en pantalla completa y lo recuerda', await pg.evaluate(() => localStorage.getItem('odontovoz.salaKiosk') === '1' && window.__fs === true));  for (let i = 0; i < 5; i++) await pg.mouse.click(20, 780);
   await pg.waitForTimeout(300);
-  ok('quiosco: 5 toques en la esquina de abajo a la izquierda piden el PIN', !!(await pg.$('#kpin')));
+  ok('quiosco: 5 toques en la esquina de abajo a la izquierda piden el PIN, en un campo que no es de contraseña (no se autocompleta)', !!(await pg.$('#kpin')) && (await pg.getAttribute('#kpin', 'type')) === 'text' && (await pg.getAttribute('#kpin', 'autocomplete')) === 'off');
   await pg.fill('#kpin', '0000'); await pg.click('#kok'); await pg.waitForTimeout(200);
   ok('quiosco: con un PIN malo no sale', /PIN incorrecto/.test(await pg.evaluate(() => document.getElementById('kerr').textContent)) && await pg.evaluate(() => localStorage.getItem('odontovoz.salaKiosk') === '1'));
   await pg.fill('#kpin', '1234'); await pg.click('#kok'); await pg.waitForTimeout(400);
-  ok('quiosco: con el PIN bueno se destraba', await pg.evaluate(() => localStorage.getItem('odontovoz.salaKiosk') === '0') && !(await pg.$('#klock')));
+  ok('quiosco: con el PIN bueno sale de pantalla completa y se destraba', await pg.evaluate(() => localStorage.getItem('odontovoz.salaKiosk') === '0' && window.__fs === false && window.__exits === 1) && !(await pg.$('#klock')));
   ok('sin errores de JS', !errs.length, errs.join('|'));
   /* sin turnero online: el tótem queda como siempre */
   const pg2 = await (await b.newContext({ viewport: { width: 1024, height: 768 } })).newPage();

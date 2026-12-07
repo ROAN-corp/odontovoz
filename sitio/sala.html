@@ -101,7 +101,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .kban { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000; padding: 14px; text-align: center; background: var(--sun, #f6c453); color: #0f2a2b; font-weight: 800; font-size: clamp(16px, 2.8vmin, 30px); }
 .klock { position: fixed; inset: 0; z-index: 9600; display: grid; place-items: center; background: rgba(0,0,0,.7); }
 .klock .kbox { width: min(92vw, 460px); background: #fff; color: #0f2a2b; border-radius: 20px; padding: 24px; display: grid; gap: 12px; text-align: center; font-size: 18px; }
-.klock input { font-size: 30px; text-align: center; letter-spacing: .3em; padding: 10px; border: 2px solid #b7c9c7; border-radius: 12px; width: 100%; }
+.klock input { -webkit-text-security: disc; font-size: 30px; text-align: center; letter-spacing: .3em; padding: 10px; border: 2px solid #b7c9c7; border-radius: 12px; width: 100%; }
 .klock button { border: 0; border-radius: 999px; padding: 14px; font-size: 18px; font-weight: 700; background: #0b6b6f; color: #fff; }
 .klock button.alt { background: #e6eeed; color: #0f2a2b; }
 .klock .kerr { color: #b3261e; font-weight: 700; min-height: 1.2em; }
@@ -154,13 +154,13 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   function kUnlock() {
     if (document.getElementById('klock')) return;
     const d = document.createElement('div'); d.id = 'klock'; d.className = 'klock';
-    d.innerHTML = '<div class="kbox"><b>Salir del modo quiosco</b><span>' + (PINH ? 'Escribí el PIN del consultorio.' : 'Este equipo todavía no tiene PIN. Podés ponerlo en OdontoVoz › SalaVoz › Ajustes.') + '</span>' + (PINH ? '<input id="kpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">' : '') + '<div class="kerr" id="kerr"></div><button id="kok" type="button">Salir de pantalla completa</button><button class="alt" id="kno" type="button">Cancelar</button></div>';
+    d.innerHTML = '<div class="kbox"><b>Salir del modo quiosco</b><span>' + (PINH ? 'Escribí el PIN del consultorio.' : 'Este equipo todavía no tiene PIN. Podés ponerlo en OdontoVoz › SalaVoz › Ajustes.') + '</span>' + (PINH ? '<input id="kpin" type="text" name="sv-codigo-equipo" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true">' : '') + '<div class="kerr" id="kerr"></div><button id="kok" type="button">Salir de pantalla completa</button><button class="alt" id="kno" type="button">Cancelar</button></div>';
     document.body.appendChild(d);
     const close = () => d.remove();
     d.querySelector('#kno').onclick = close;
     d.querySelector('#kok').onclick = async () => {
       if (PINH && (await sha((d.querySelector('#kpin').value || '').trim())) !== PINH) { d.querySelector('#kerr').textContent = 'PIN incorrecto.'; return; }
-      lss(KK, '0'); try { if (isFs() && !matchMedia('(display-mode: fullscreen)').matches) { const r = (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document); if (r && r.catch) r.catch(() => { /* nada */ }); } } catch (e) { /* nada */ } close(); setTimeout(kPaint, 300);
+      lss(KK, '0'); try { if (document.fullscreenElement || document.webkitFullscreenElement) { const r = (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document); if (r && r.catch) r.catch(() => { /* nada */ }); } } catch (e) { /* nada */ } close(); setTimeout(() => { kPaint(); if (isFs()) { const n = document.createElement('div'); n.className = 'kban'; n.textContent = 'Listo. Esta pantalla está instalada como app: para cerrarla usá los botones de la tablet (Inicio o Recientes).'; document.body.appendChild(n); setTimeout(() => n.remove(), 6000); } }, 500);
     };
     const p = d.querySelector('#kpin'); if (p) p.focus();
   }

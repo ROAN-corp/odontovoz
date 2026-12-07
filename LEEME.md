@@ -1367,3 +1367,6 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 
 ## 1.95.0
 - SalaVoz: modo quiosco en tótem y televisor (pantalla completa, PIN para salir, instalable como ícono).
+
+## 1.95.1
+- Quiosco de SalaVoz: PIN sin autocompletado y salida de pantalla completa corregida (el navegador reporta display-mode fullscreen también con la API).
