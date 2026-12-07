@@ -1364,3 +1364,6 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 
 ## 1.94.0
 - Tótem de SalaVoz: turnero propio para uso en persona (sin teléfono ni WhatsApp, seña con alias y QR). Centro odontológico: roles de administrador (socios de la cuenta u odontólogos administradores). SQL: `turnero-totem.sql`, `centro-socios.sql`.
+
+## 1.95.0
+- SalaVoz: modo quiosco en tótem y televisor (pantalla completa, PIN para salir, instalable como ícono).

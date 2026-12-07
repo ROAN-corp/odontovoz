@@ -11,7 +11,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   await pg.route('**/*', r => {
     const u = r.request().url(); if (u.startsWith(base)) return r.continue();
     const m = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(u); if (!m) return r.abort(); const fn = m[1]; let out = { ok: true }; let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (e) { /* nada */ }
-    if (fn === 'ov_sala_dev_info') out = { ok: true, kind: 'totem', cfg: { t: 'Consultorio Allen', bk: 'abc23456' } };
+    if (fn === 'ov_sala_dev_info') out = { ok: true, kind: 'totem', cfg: { t: 'Consultorio Allen', bk: 'abc23456', pin: require('crypto').createHash('sha256').update('salavoz:1234').digest('hex') } };
     else if (fn === 'ov_sala_pat_find') out = b.p_dni === '27123456' ? { ok: true, found: true, first: 'Rodrigo', last: 'Bobadilla', cov: 'OSDE' } : { ok: true, found: false };
     else if (fn === 'ov_booking_get') { const d = new Date(Date.now() + 2 * 864e5), k = d.toISOString().slice(0, 10); out = { clinic: 'Consultorio Allen', types: [{ k: 'consulta', label: 'Consulta' }, { k: 'orto', label: 'Ortodoncia' }], pros: [{ id: 'p1', name: 'Dra. Vega', spec: 'General' }, { id: 'p2', name: 'Dr. Rojas', spec: 'Ortodoncia' }, { id: 'p3', name: 'Dra. Paz', spec: 'Endodoncia' }], slots: { consulta: { [k]: [['p1', 600, 30], ['p3', 660, 30]] }, orto: { [k]: [['p2', 600, 30]] } }, sena: 8000, senaInfo: 'CLINICA.PAGOS', cancelHours: 24 }; }
     else if (fn === 'ov_booking_request') { reqs.push(b); out = { ok: true, code: 'OV-ABCD' }; }
@@ -67,6 +67,18 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   ok('«Listo, terminé» vuelve al inicio', (await pg.$$('.choice')).length === 2);
   await pg.evaluate(() => window.postMessage({ ov: 'turnoIdle' }, location.origin)); await pg.waitForTimeout(300);
   ok('si no hay actividad vuelve al inicio', (await pg.$$('.choice')).length === 2);
+  /* modo quiosco: pantalla completa y salida con PIN */
+  ok('quiosco: hay un botón «Pantalla completa»', !!(await pg.$('#kfs')));
+  await pg.evaluate(() => { document.documentElement.requestFullscreen = () => Promise.resolve(); });
+  await pg.click('#kfs'); await pg.waitForTimeout(500);
+  ok('quiosco: al activarlo se recuerda y pide volver a pantalla completa si se sale', await pg.evaluate(() => localStorage.getItem('odontovoz.salaKiosk') === '1') && /Tocá la pantalla/.test(await txt()));
+  for (let i = 0; i < 5; i++) await pg.mouse.click(20, 780);
+  await pg.waitForTimeout(300);
+  ok('quiosco: 5 toques en la esquina de abajo a la izquierda piden el PIN', !!(await pg.$('#kpin')));
+  await pg.fill('#kpin', '0000'); await pg.click('#kok'); await pg.waitForTimeout(200);
+  ok('quiosco: con un PIN malo no sale', /PIN incorrecto/.test(await pg.evaluate(() => document.getElementById('kerr').textContent)) && await pg.evaluate(() => localStorage.getItem('odontovoz.salaKiosk') === '1'));
+  await pg.fill('#kpin', '1234'); await pg.click('#kok'); await pg.waitForTimeout(400);
+  ok('quiosco: con el PIN bueno se destraba', await pg.evaluate(() => localStorage.getItem('odontovoz.salaKiosk') === '0') && !(await pg.$('#klock')));
   ok('sin errores de JS', !errs.length, errs.join('|'));
   /* sin turnero online: el tótem queda como siempre */
   const pg2 = await (await b.newContext({ viewport: { width: 1024, height: 768 } })).newPage();

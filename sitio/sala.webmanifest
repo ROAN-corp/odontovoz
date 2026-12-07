@@ -1,0 +1,16 @@
+{
+  "name": "SalaVoz · OdontoVoz",
+  "short_name": "SalaVoz",
+  "description": "Tótem y televisor de la sala de espera.",
+  "lang": "es-AR",
+  "start_url": "sala.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#08484b",
+  "theme_color": "#08484b",
+  "icons": [
+    { "src": "img/icono.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -6,6 +6,10 @@
 <title>SalaVoz · OdontoVoz</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/icono.png">
+<link rel="manifest" href="sala.webmanifest">
+<meta name="theme-color" content="#08484b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root { --bgtv: #08484b; --bg: radial-gradient(120% 140% at 12% 0%, #0f7a7e 0%, #0b6b6f 30%, #08484b 80%); --wh: 255,255,255; --fg: #ffffff; --fg2: #d9f1ec; --accink: #0f2a2b; --deep: #08484b; --teal: #0b6b6f; --mint: #bfe8df; --sun: #f6c453; --ink: #0f2a2b; --paper: #f2f6f5; --white: #ffffff; --line: #d3e0de; --ink-2: #4a6264; --ok: #1f8a4c; --red: #b3261e; }
 * { box-sizing: border-box; }
@@ -91,6 +95,16 @@ button { font: inherit; cursor: pointer; }
 @keyframes pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(246,196,83,.6); } 50% { box-shadow: 0 0 0 14px rgba(246,196,83,0); } }
 .off { position: fixed; left: 14px; bottom: 14px; z-index: 5; background: var(--red); color: var(--fg); border-radius: 999px; padding: 6px 14px; font-weight: 700; }
 @media (max-width: 760px) { .main { grid-template-columns: 1fr; } }
+html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+.kfs { position: fixed; right: 14px; bottom: 14px; z-index: 9000; border: 0; border-radius: 999px; padding: 12px 22px; background: rgba(0,0,0,.55); color: #fff; font: 700 clamp(14px, 2.2vmin, 22px) inherit; cursor: pointer; }
+.kban { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000; padding: 14px; text-align: center; background: var(--sun, #f6c453); color: #0f2a2b; font-weight: 800; font-size: clamp(16px, 2.8vmin, 30px); }
+.klock { position: fixed; inset: 0; z-index: 9600; display: grid; place-items: center; background: rgba(0,0,0,.7); }
+.klock .kbox { width: min(92vw, 460px); background: #fff; color: #0f2a2b; border-radius: 20px; padding: 24px; display: grid; gap: 12px; text-align: center; font-size: 18px; }
+.klock input { font-size: 30px; text-align: center; letter-spacing: .3em; padding: 10px; border: 2px solid #b7c9c7; border-radius: 12px; width: 100%; }
+.klock button { border: 0; border-radius: 999px; padding: 14px; font-size: 18px; font-weight: 700; background: #0b6b6f; color: #fff; }
+.klock button.alt { background: #e6eeed; color: #0f2a2b; }
+.klock .kerr { color: #b3261e; font-weight: 700; min-height: 1.2em; }
 </style>
 </head>
 <body>
@@ -100,7 +114,8 @@ button { font: inherit; cursor: pointer; }
 (function () {
   'use strict';
   const SB = { url: 'https://hcppfvioiaaejayzzhpa.supabase.co', key: 'sb_publishable_N-Qc-l7kJc4A7rvX68ko7Q_CiTI2HtU' };
-  const T = new URLSearchParams(location.search).get('t') || '';
+  /* el código del equipo se recuerda: así, al abrirlo desde el ícono de la pantalla de inicio (sin el link largo), sigue andando */
+  const T = (() => { let t = new URLSearchParams(location.search).get('t') || ''; try { if (t) localStorage.setItem('odontovoz.salaTok', t); else t = localStorage.getItem('odontovoz.salaTok') || ''; } catch (e) { /* nada */ } return t; })();
   const app = document.getElementById('app');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -115,8 +130,50 @@ button { font: inherit; cursor: pointer; }
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => { /* nada */ }); } catch (e) { /* nada */ }
   document.addEventListener('visibilitychange', () => { try { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => { /* nada */ }); } catch (e) { /* nada */ } });
 
+  /* ---------- modo quiosco: pantalla completa, sin menús del navegador, y solo se sale con un PIN ---------- */
+  const KK = 'odontovoz.salaKiosk'; let PINH = '';
+  const lsg = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* nada */ } };
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || (window.matchMedia && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches));
+  const goFs = () => { try { const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; if (f) { const r = f.call(e); if (r && r.catch) r.catch(() => { /* nada */ }); } } catch (e) { /* nada */ } };
+  const kOn = () => lss && lsg(KK, '0') === '1';
+  function kPaint() {
+    let b = document.getElementById('kfs'), n = document.getElementById('kban');
+    const fs = isFs(), on = kOn();
+    if (b) b.remove(); if (n) n.remove();
+    if (fs) return;
+    if (on) { n = document.createElement('div'); n.id = 'kban'; n.className = 'kban'; n.textContent = 'Tocá la pantalla para seguir en pantalla completa'; document.body.appendChild(n); return; }
+    b = document.createElement('button'); b.id = 'kfs'; b.className = 'kfs'; b.type = 'button'; b.textContent = '⛶ Pantalla completa';
+    b.onclick = e => { e.stopPropagation(); lss(KK, '1'); goFs(); setTimeout(kPaint, 300); };
+    document.body.appendChild(b);
+  }
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, kPaint));
+  document.addEventListener('pointerdown', () => { if (kOn() && !isFs()) goFs(); }, true);
+  /* sin el botón «atrás» del navegador */
+  try { history.pushState(null, '', location.href); window.addEventListener('popstate', () => { history.pushState(null, '', location.href); }); } catch (e) { /* nada */ }
+  const sha = async s => { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('salavoz:' + s)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; } };
+  function kUnlock() {
+    if (document.getElementById('klock')) return;
+    const d = document.createElement('div'); d.id = 'klock'; d.className = 'klock';
+    d.innerHTML = '<div class="kbox"><b>Salir del modo quiosco</b><span>' + (PINH ? 'Escribí el PIN del consultorio.' : 'Este equipo todavía no tiene PIN. Podés ponerlo en OdontoVoz › SalaVoz › Ajustes.') + '</span>' + (PINH ? '<input id="kpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">' : '') + '<div class="kerr" id="kerr"></div><button id="kok" type="button">Salir de pantalla completa</button><button class="alt" id="kno" type="button">Cancelar</button></div>';
+    document.body.appendChild(d);
+    const close = () => d.remove();
+    d.querySelector('#kno').onclick = close;
+    d.querySelector('#kok').onclick = async () => {
+      if (PINH && (await sha((d.querySelector('#kpin').value || '').trim())) !== PINH) { d.querySelector('#kerr').textContent = 'PIN incorrecto.'; return; }
+      lss(KK, '0'); try { if (isFs() && !matchMedia('(display-mode: fullscreen)').matches) { const r = (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document); if (r && r.catch) r.catch(() => { /* nada */ }); } } catch (e) { /* nada */ } close(); setTimeout(kPaint, 300);
+    };
+    const p = d.querySelector('#kpin'); if (p) p.focus();
+  }
+  /* 5 toques seguidos en la esquina de abajo a la izquierda abren el pedido de PIN (nadie la ve, y no tapa ningún botón) */
+  (function () {
+    let n = 0, tm = null;
+    document.addEventListener('pointerdown', e => { if (e.clientX > 90 || e.clientY < window.innerHeight - 90) return; n++; clearTimeout(tm); tm = setTimeout(() => { n = 0; }, 4000); if (n >= 5) { n = 0; kUnlock(); } }, true);
+    kPaint();
+  })();
+
   /* aspecto elegido por el consultorio (Ajustes de SalaVoz › Editar): fondo, colores y letra */
   function applyStyle(info) {
+    PINH = (info && info.cfg && info.cfg.pin) || PINH;
     const st = info && info.cfg && info.cfg.st && info.cfg.st[info.kind === 'tv' ? 'tv' : 'totem']; const root0 = document.documentElement.style, names = ['--bg', '--bgtv', '--wh', '--fg', '--fg2', '--mint', '--sun', '--accink'];
     if (!st || !st.mode || st.mode === 'def') { if (applyStyle.on) { names.forEach(n => root0.removeProperty(n)); applyStyle.on = false; } return; }
     applyStyle.on = true;

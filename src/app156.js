@@ -46,7 +46,7 @@
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '' }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '' }; };
 
   /* ---------- quién está esperando (para este usuario) ---------- */
   const mineOnly = () => { const me = A.myProId && A.myProId(); return me || null; };
@@ -249,13 +249,15 @@
     return (devErr ? '<p class="m-msg">' + esc(devErr) + '</p>' : '') + (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Todavía no hay equipos. Creá un tótem para la entrada y un televisor para la sala.</p>') +
       (lim ? '<p class="small-note">Tu servicio incluye <b>' + lim.tot + '</b> tótem' + (lim.tot > 1 ? 's' : '') + ' y <b>' + lim.tv + '</b> televisor' + (lim.tv > 1 ? 'es' : '') + '. ¿Necesitás más? Cada equipo de más suma USD 10 por mes: escribinos y lo agregamos.</p>' : '') +
       '<div class="row-btns" style="margin-top:8px"><button class="btn small primary" data-act="salaDevNew" data-kind="totem"' + (lim && devs.filter(d => d.kind === 'totem').length >= lim.tot ? ' disabled' : '') + '>+ Tótem de llegada</button><button class="btn small primary" data-act="salaDevNew" data-kind="tv"' + (lim && devs.filter(d => d.kind === 'tv').length >= lim.tv ? ' disabled' : '') + '>+ Televisor</button></div>' +
-      '<p class="small-note">Abrí el link en el navegador de una tablet (tótem) y de un televisor o mini PC (sala). Solo anda con esos links: no los compartas con pacientes.</p>';
+      '<p class="small-note">Abrí el link en el navegador de una tablet (tótem) y de un televisor o mini PC (sala). Solo anda con esos links: no los compartas con pacientes.</p>' +
+      '<details class="sl-det"><summary>Cómo dejarlo fijo en pantalla completa</summary><p class="small-note">1) En la tablet o el televisor abrí el link y tocá <b>«⛶ Pantalla completa»</b>: desaparece la barra del navegador y, si se sale sin querer, con tocar la pantalla vuelve sola.<br>2) Para sacar los botones de Android: en la tablet activá <b>«Fijar pantalla»</b> (Ajustes › Seguridad) y fijá el navegador; se destraba manteniendo apretados Atrás y Recientes. Otra opción es instalar la app gratuita «Fully Kiosk Browser», que bloquea todo.<br>3) Para salir: tocá <b>5 veces</b> la esquina de abajo a la izquierda y escribí el PIN (lo cargás en Ajustes de SalaVoz).<br>4) Si querés un ícono: en Chrome, menú › «Instalar app» o «Agregar a la pantalla de inicio»: abre sin barra y se acuerda del equipo.</p></details>';
   }
   function cfgHTML() {
     const c = CF(), ps = pros();
     return '<div class="sl-cfg">' + ps.map(p => '<div class="field"><label for="slR' + esc(p.id) + '">Consultorio de ' + esc(p.name) + ' (así lo dice el televisor)</label><input id="slR' + esc(p.id) + '" data-chg="salaCfg" data-k="room" data-pro="' + esc(p.id) + '" value="' + esc(A.salaRoom(p.id)) + '" maxlength="30"></div>').join('') +
       '<div class="field"><label for="slPriv">Cómo se muestran los pacientes en el televisor</label><select id="slPriv" data-chg="salaCfg" data-k="priv"><option value="ini"' + (priv() === 'ini' ? ' selected' : '') + '>Nombre e inicial del apellido (María P.) · recomendado</option><option value="first"' + (priv() === 'first' ? ' selected' : '') + '>Solo el nombre (María)</option><option value="full"' + (priv() === 'full' ? ' selected' : '') + '>Nombre y apellido completos</option></select></div>' +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="tvVoice"' + (c.tvVoice !== false ? ' checked' : '') + '> El televisor dice en voz alta a quién llama</label>' +
+      '<label>PIN para salir del modo quiosco <span class="small-note">(4 a 8 números; vacío = sin PIN)</span><input id="slPin" inputmode="numeric" maxlength="8" data-chg="salaCfg" data-k="pin" value="' + esc(c.pinTxt || '') + '" placeholder="Ej.: 4812"></label>' +
       '<label>Cuántas veces dice el nombre <select data-chg="salaCfg" data-k="tvRep">' + [1, 2, 3].map(n => '<option value="' + n + '"' + ((+c.tvRep || 2) === n ? ' selected' : '') + '>' + n + (n === 1 ? ' vez' : ' veces') + '</option>').join('') + '</select></label>' +
       (A.centroOn && A.centroOn() ? '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="hcShared"' + (c.hcShared ? ' checked' : '') + '> Centro con historia clínica compartida: el tótem también pide el consentimiento para compartirla entre los odontólogos</label>' : '') +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="autoPrint"' + (c.autoPrint ? ' checked' : '') + '> Imprimir la ficha de atención apenas el paciente marca que llegó (en este equipo)</label>' +
@@ -276,6 +278,13 @@
   A.chg.salaCfg = el => {
     const k = el.getAttribute('data-k'), c = CF();
     if (k === 'room') { c.rooms = c.rooms || {}; c.rooms[el.getAttribute('data-pro')] = String(el.value || '').trim().slice(0, 30); }
+    else if (k === 'pin') {
+      const v = String(el.value || '').replace(/\D/g, '').slice(0, 8); el.value = v;
+      if (v && v.length < 4) { A.toast('El PIN tiene que tener al menos 4 números.'); return; }
+      c.pinTxt = v;
+      (async () => { try { if (!v) { delete c.pinH; } else { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('salavoz:' + v)); c.pinH = Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); } save(); A.salaSync(true); A.toast(v ? 'PIN guardado.' : 'PIN quitado.'); } catch (e) { A.toast('No se pudo guardar el PIN.'); } })();
+      return;
+    }
     else if (k === 'priv') c.priv = el.value;
     else if (k === 'ads') c.ads = el.value.slice(0, 600);
     else if (k === 'tvRep') c.tvRep = Math.min(3, Math.max(1, parseInt(el.value, 10) || 2));
