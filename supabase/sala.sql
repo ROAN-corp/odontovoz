@@ -289,6 +289,8 @@ end $$;
 revoke all on function public.ov_sala_arrive(text, text, text) from public;
 grant execute on function public.ov_sala_arrive(text, text, text) to anon, authenticated;
 
+/* ov_sala_tv solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_tv') then execute $fn$
 create or replace function public.ov_sala_tv(p_token text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare d public.ov_sala_dev; W jsonb; C jsonb; seq bigint;
@@ -303,5 +305,6 @@ begin
     from public.ov_sala_item i where i.owner = d.owner and i.st = 'en-atencion' and i.called is not null and i.called > now() - interval '10 minutes';
   return jsonb_build_object('ok', true, 'wait', W, 'calls', C, 'seq', seq, 'cfg', coalesce((select cfg from public.ov_sala_cfg where owner = d.owner), '{}'::jsonb));
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_tv(text) from public;
 grant execute on function public.ov_sala_tv(text) to anon, authenticated;

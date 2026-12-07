@@ -20,6 +20,7 @@ const srv = {
       return { ok: true, wait, calls, seq: calls.length ? calls[0].at : 0, cfg: { t: 'Consultorio Aurora', v: true, ads: ['Cepillate después de comer'] } };
     }
     if (fn === 'ov_sala_sync') { this.lastList = b.p_list; this.lastCfg = b.p_cfg; const a = this.pending; this.pending = []; const n = this.accNew || []; this.accNew = []; return { ok: true, arrived: a, acc: n }; }
+    if (fn === 'ov_sala_done') { (this.done = this.done || []).push(b.p_k); if (this.items[b.p_k]) this.items[b.p_k].called = null; return true; }
     if (fn === 'ov_sala_call') { this.calls.push([b.p_k, b.p_room]); return true; }
     if (fn === 'ov_sala_dev_list') return this.devs;
     if (fn === 'ov_sala_dev_new') { const t = (b.p_kind === 'totem' ? 'T' : 'V') + 'tok' + (this.devs.length + 1); this.devs.push({ token: t, kind: b.p_kind, name: b.p_name, seen: null }); return t; }
@@ -71,12 +72,16 @@ const srv = {
   const said = await tvp.evaluate(() => window.__said); ok('televisor: dice en voz alta a quién llama y a dónde', said.some(s => /María P\., pasá al Consultorio 6/.test(s)), JSON.stringify(said));
   const v0 = (await tvp.evaluate(() => window.__said)).length;
   await tvp.click('#vz'); await tvp.waitForTimeout(200); ok('televisor: se puede apagar la voz con un botón', /Voz: no/.test(await txt(tvp)));
-  srv.items.t2.st = 'en-atencion'; srv.items.t2.called = Date.now() + 5; srv.items.t2.room = 'Consultorio 3'; await tvp.waitForTimeout(3600);
+  srv.items.t2.st = 'en-atencion'; srv.items.t2.called = Date.now() + 5; srv.items.t2.room = 'Consultorio 3'; await tvp.waitForFunction(() => /Consultorio 3/.test(document.body.innerText), null, { timeout: 30000 });
   ok('televisor: con la voz apagada llama en pantalla pero no habla', /Consultorio 3/.test(await txt(tvp)) && (await tvp.evaluate(() => window.__said)).length === v0);
   await tvp.click('#vz'); await tvp.click('#vt'); await tvp.waitForTimeout(1500);
   ok('televisor: «Probar» dice una frase de prueba aunque la voz esté apagada', (await tvp.evaluate(() => window.__said)).some(x => /Prueba de voz/.test(x)));
   ok('televisor: ya no la muestra como esperando', !/María P\. 10:05/.test(await tvp.evaluate(() => document.querySelector('#wl').innerText.replace(/\s+/g, ' '))));
   ok('televisor: muestra los mensajes del consultorio', /Cepillate después de comer/.test(await txt(tvp)));
+  await tvp.waitForFunction(() => /Esperá a que te llamemos/.test(document.body.innerText), null, { timeout: 40000 }); await tvp.waitForTimeout(3400);
+  const pv = await tvp.evaluate(() => document.getElementById('prev').innerText); ok('televisor: los que ya se llamaron quedan en una lista chica «Ya llamados», sin ocupar la pantalla grande', /Ya llamados/i.test(pv) && /María P\. → Consultorio 6/.test(pv), pv);
+  srv.items.t1.called = null; await tvp.waitForTimeout(3400);
+  ok('televisor: cuando el profesional marca «Ya pasó», sale de la lista', !/María P\. → Consultorio 6/.test(await tvp.evaluate(() => document.getElementById('prev').innerText)));
   await tvp.close();
   /* ---------- app ---------- */
   const pg = await mkpage(1280, 860);
@@ -131,6 +136,14 @@ const srv = {
     const n0 = window.__said.length; A.acts.salaVozTog(); A.afterRefresh(); o.menuOff = !!mk() && mk().getAttribute('aria-pressed') === 'false' && /Apagado/.test(mk().textContent); o.mudo = window.__said.length === n0;
     const b = document.createElement('button'); b.setAttribute('data-act', 'salaVozTog'); document.body.appendChild(b); b.click(); b.remove(); await new Promise(r => setTimeout(r, 700)); o.vuelve = /Activado/.test(mk().textContent) && window.__said.length === n0 + 1; return o; });
   ok('app: el menú tiene el interruptor del aviso por voz y refleja el estado', iv.menuOn && iv.menuOff, JSON.stringify(iv)); ok('app: apagado no habla y prendido confirma por voz', iv.mudo && iv.vuelve, JSON.stringify(iv));
+  const q1 = await pg.evaluate(async () => { const A = window.App; A.S.modal = null; A.apptById('t1').status = 'llego'; A.apptById('t1').arr = '10:05'; delete A.apptById('t1').sc; A.acts.salaMin && 0; try { localStorage.setItem('odontovoz.salaPillMin', '0'); } catch (e) {} await A.salaCall('t1'); await new Promise(r => setTimeout(r, 300)); return { sc: A.apptById('t1').sc, pill: (document.getElementById('salaPill') || {}).textContent || '' }; });
+  ok('app: después de llamar, la burbuja sigue flotando como «llamado»', q1.sc === 1 && /llamado/.test(q1.pill) && /María/.test(q1.pill), JSON.stringify(q1));
+  await pg.click('#salaPill .sp-open'); await pg.waitForTimeout(200);
+  ok('app: al tocar la burbuja se abre ahí mismo (sin ir a la configuración) con «Llamar de nuevo» y «Ya pasó»', await pg.evaluate(() => { const p = document.getElementById('salaPop'); return !!p && /Llamar de nuevo/.test(p.textContent) && /Ya pasó/.test(p.textContent) && !(window.App.S.modal && window.App.S.modal.type === 'sala'); }));
+  const nc = srv.calls.length; await pg.click('#salaPop [data-act="salaPasar"]'); await pg.waitForTimeout(400);
+  ok('app: «Llamar de nuevo» vuelve a llamar y la burbuja sigue abierta', srv.calls.length === nc + 1 && !!(await pg.$('#salaPop')));
+  await pg.click('#salaPop [data-act="salaDone"]'); await pg.waitForTimeout(500);
+  ok('app: «Ya pasó» avisa al televisor y saca al paciente de la burbuja', (srv.done || []).indexOf('t1') >= 0 && await pg.evaluate(() => !window.App.apptById('t1').sc && !document.getElementById('salaPop') && !document.getElementById('salaPill')), JSON.stringify(srv.done));
   await b.close();
   let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });
   if (errs.length) console.log('errores de JavaScript:', errs.slice(0, 5));

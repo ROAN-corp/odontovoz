@@ -77,6 +77,7 @@ button { font: inherit; cursor: pointer; }
 .call .none { font-size: clamp(22px, 4.6vmin, 56px); color: rgba(var(--wh),.55); font-weight: 600; }
 .call.flash { animation: flash 1s ease-in-out 6; }
 @keyframes flash { 0%, 100% { background: transparent; } 50% { background: rgba(246,196,83,.28); } }
+.prev .ph { color: var(--mint); font-size: .72em; text-transform: uppercase; letter-spacing: .1em; margin-top: .4vmin; }
 .prev { margin-top: 1.4vmin; border-top: 1px solid rgba(var(--wh),.18); padding-top: 1.2vmin; font-size: clamp(14px, 2.6vmin, 30px); color: var(--fg2); display: flex; flex-direction: column; gap: .5vmin; }
 .wl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.1vmin; overflow: hidden; }
 .wl li { display: flex; justify-content: space-between; gap: 1.4vmin; align-items: baseline; font-size: clamp(20px, 4.2vmin, 50px); font-weight: 700; padding: .5vmin 0; border-bottom: 1px solid rgba(var(--wh),.12); }
@@ -264,7 +265,7 @@ button { font: inherit; cursor: pointer; }
 
   /* =================== TELEVISOR =================== */
   function tv(info) {
-    let cfg = info.cfg || {}, lastSeq = -1, soundOk = false, adI = 0, offline = false, state = null;
+    let cfg = info.cfg || {}, soundOk = false, adI = 0, offline = false, state = null;
     app.innerHTML = '<div class="screen tv"><div class="tvh"><div class="t" id="ttl">Odonto<b>Voz</b></div><div class="tvb"><button class="vbtn" id="vz" type="button"></button><button class="vbtn" id="vt" type="button">▶ Probar</button><div class="clk" id="clk"></div></div></div>' +
       '<div class="main"><div class="panel"><h2>Llamando</h2><div class="call" id="call"><div class="none">Esperá a que te llamemos</div></div><div class="prev" id="prev"></div></div>' +
       '<div class="panel"><h2>En sala de espera</h2><ul class="wl" id="wl"></ul></div></div><div class="ads" id="ads"></div>' +
@@ -292,17 +293,45 @@ button { font: inherit; cursor: pointer; }
       try { const u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; u.rate = .95; const es = (ss.getVoices() || []).filter(v => /^es/i.test(v.lang)); const p = es.filter(v => /AR|419|US|MX/i.test(v.lang))[0] || es[0]; if (p) u.voice = p; ss.speak(u); } catch (e) { /* nada */ }
     }
     const nm = c => ((c.first || '') + ' ' + (c.ini || '')).trim();
-    function announce(c) {
-      beep(); window.__lastCall = nm(c) + ' → ' + (c.room || '');
-      if (cfg.v !== false) { const t = nm(c) + ', pasá al ' + (c.room || 'consultorio') + '.'; setTimeout(() => say(t), 1100); setTimeout(() => say(t), 6500); }
+    /* los llamados se presentan de a uno, en orden: timbre, nombre dicho las veces configuradas (2 por defecto), 2 segundos quieto, y recién ahí el que sigue.
+       Después de presentado queda en «Llamados» hasta que el profesional marque que ya pasó. */
+    let queue = [], presenting = null, lastAt = -1;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    function sayEnd(text) {
+      return new Promise(res => {
+        if (!soundOk || !voiceOn() || cfg.v === false || !window.speechSynthesis || !text) { res(); return; }
+        let done = false; const fin = () => { if (!done) { done = true; res(); } };
+        try {
+          const ss = window.speechSynthesis, u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; u.rate = .95;
+          const es = (ss.getVoices() || []).filter(v => /^es/i.test(v.lang)); const p = es.filter(v => /AR|419|US|MX/i.test(v.lang))[0] || es[0]; if (p) u.voice = p;
+          u.onend = fin; u.onerror = fin; ss.speak(u);
+        } catch (e) { fin(); }
+        setTimeout(fin, Math.min(9000, 2500 + text.length * 90));
+      });
+    }
+    function showBig(c) {
+      const el = $('call'); if (!el) return;
+      if (c) { el.innerHTML = '<div class="who">' + esc(nm(c)) + '</div><div class="to">→ ' + esc(c.room || 'Consultorio') + '</div>'; el.classList.add('flash'); }
+      else { el.innerHTML = '<div class="none">Esperá a que te llamemos</div>'; el.classList.remove('flash'); }
+    }
+    async function pump() {
+      if (presenting || !queue.length) return;
+      const c = queue.shift(); presenting = c; showBig(c); drawRes();
+      window.__lastCall = nm(c) + ' → ' + (c.room || '');
+      beep(); await wait(1100);
+      const t = nm(c) + ', pasá al ' + (c.room || 'consultorio') + '.', n = Math.max(1, Math.min(4, +cfg.rp || 2));
+      if (cfg.v !== false && soundOk && voiceOn()) { for (let k = 0; k < n; k++) { await sayEnd(t); if (k < n - 1) await wait(900); } await wait(2000); }
+      else await wait(6000);
+      presenting = null; showBig(null); drawRes(); pump();
+    }
+    function drawRes() {
+      const st = state || {}, calls = (st.calls || []).filter(c => !(presenting && presenting.at === c.at) && !queue.some(q => q.at === c.at));
+      const max = 6;
+      $('prev').innerHTML = calls.length ? '<div class="ph">Ya llamados · todavía no entraron</div>' + calls.slice(0, max).map(c => '<div>' + esc(nm(c)) + ' → ' + esc(c.room || '') + '</div>').join('') + (calls.length > max ? '<div class="ph">y ' + (calls.length - max) + ' más…</div>' : '') : '';
     }
     function draw(st) {
-      const calls = st.calls || [], wait = st.wait || [], el = $('call');
-      if (calls.length) {
-        const c = calls[0]; el.innerHTML = '<div class="who">' + esc(nm(c)) + '</div><div class="to">→ ' + esc(c.room || 'Consultorio') + '</div>';
-        el.classList.toggle('flash', Date.now() - c.at < 20000);
-      } else { el.innerHTML = '<div class="none">Esperá a que te llamemos</div>'; el.classList.remove('flash'); }
-      $('prev').innerHTML = calls.slice(1, 4).map(c => '<div>' + esc(nm(c)) + ' → ' + esc(c.room || '') + '</div>').join('');
+      const wait = st.wait || [];
+      drawRes();
       const max = 9;
       $('wl').innerHTML = wait.slice(0, max).map(w => '<li><span>' + esc(nm(w)) + '</span><small>' + (w.room ? esc(w.room) + ' · ' : '') + (w.arr ? esc(w.arr) + ' hs' : '') + '</small></li>').join('') + (wait.length > max ? '<li class="more">y ' + (wait.length - max) + ' más…</li>' : '');
       if (!wait.length) $('wl').innerHTML = '<li class="more">No hay nadie esperando.</li>';
@@ -313,9 +342,10 @@ button { font: inherit; cursor: pointer; }
         if (!st.ok) { msg(st.msg || 'Este televisor no está habilitado.'); return; }
         if (offline) { offline = false; $('off').classList.add('hide'); }
         cfg = st.cfg || cfg; try { applyStyle({ kind: 'tv', cfg }); } catch (e) { /* nada */ } const t = $('ttl'); if (t) t.innerHTML = cfg.t ? esc(cfg.t) : 'Odonto<b>Voz</b>';
-        if (lastSeq >= 0 && st.seq > lastSeq && st.calls && st.calls.length) announce(st.calls[0]);
-        else if (lastSeq < 0 && st.calls && st.calls.length && Date.now() - st.calls[0].at < 15000) announce(st.calls[0]);
-        lastSeq = st.seq || 0; state = st; draw(st);
+        const cs = (st.calls || []).slice().sort((a, b) => a.at - b.at), first = lastAt < 0;
+        cs.forEach(c => { if (c.at > lastAt) { if (!first || Date.now() - c.at < 15000) queue.push(c); } });
+        if (cs.length) lastAt = Math.max(lastAt, cs[cs.length - 1].at); else if (first) lastAt = 0;
+        state = st; draw(st); pump();
       } catch (e) { if (!offline) { offline = true; $('off').classList.remove('hide'); } }
       setTimeout(poll, 3000);
     }

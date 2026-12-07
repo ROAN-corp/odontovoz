@@ -40,4 +40,5 @@ diciembre-gratis
 permisos-equipo
 sala-pacientes
 sala-equipos
+sala-llamado
 salud

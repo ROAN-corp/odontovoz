@@ -1358,3 +1358,6 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 
 ## 1.92.0
 - Plan SalaVoz en la web (USD 154; cada tótem o televisor de más USD 10) y límites de equipos por cuenta (`supabase/sala-equipos.sql`, panel `admin.html`). Profesional pasa a USD 24,80.
+
+## 1.93.0
+- SalaVoz: burbuja con «Pasar / Llamar de nuevo / Ya pasó» y televisor con cola ordenada y lista «Ya llamados» (`supabase/sala-llamado.sql`).

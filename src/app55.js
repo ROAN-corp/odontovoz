@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.93.0', b: '1.166.0', d: '2026-12-07', items: [
+      'SalaVoz: la burbuja de la sala de espera ahora se abre ahí mismo: «Pasar al consultorio», «Llamar de nuevo» y «Ya pasó», sin entrar a la configuración. Queda flotando mientras el paciente no entra.',
+      'Televisor: los llamados se presentan de a uno y en orden (nombre dicho 2 veces, configurable, y 2 segundos quieto). Los que ya se llamaron y no entraron pasan a una lista chica «Ya llamados» hasta que marcás «Ya pasó».'
+    ] },
     { v: '1.92.0', b: '1.165.0', d: '2026-12-07', items: [
       'Nuevo plan SalaVoz en la web: tótem + televisor por USD 154 al mes, y cada tótem o televisor de más suma USD 10.',
       'SalaVoz › Equipos: ves cuántos tótems y televisores incluye tu servicio.',

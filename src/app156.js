@@ -46,7 +46,7 @@
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '' }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '' }; };
 
   /* ---------- quién está esperando (para este usuario) ---------- */
   const mineOnly = () => { const me = A.myProId && A.myProId(); return me || null; };
@@ -139,6 +139,7 @@
     const dest = (viaCentro() && cLoc()) ? (isC(a) ? 'centro' : 'propio') : 'auto';
     try { await CL.api('/rest/v1/rpc/ov_sala_call', { method: 'POST', body: { p_k: a.id, p_room: room, p_dest: dest } }); } catch (e) { A.toast('No se pudo avisar al televisor. Revisá la conexión.'); return false; }
     if (a.status !== 'en-atencion') A.setStatus(a.id, 'en-atencion');
+    if (!a.sc) A.mutate([a.date], () => { a.sc = 1; }, 'Llamado a la sala: ' + (p ? p.name : 'paciente'));
     A.toast('Llamado: ' + (p ? p.name : 'paciente') + ' → ' + room + '.'); A.salaSync(); listRefresh(); updPill();
     return true;
   };
@@ -147,6 +148,15 @@
     const ok = await A.salaCall(w.id); const p = A.PAT(w.pid);
     return { ok, msg: ok ? 'Llamé a ' + (p ? p.name : 'el paciente') + ' al ' + A.salaRoom(w.pro) + '.' : 'No pude avisar al televisor.' };
   };
+  /* los llamados que todavía no entraron: siguen en la burbuja y en el televisor hasta que se marca «Ya pasó» */
+  A.salaCalled = all => { const me = all ? null : mineOnly(); return (A.day(A.today()) || []).filter(a => a && a.sc && a.status === 'en-atencion' && a.type !== 'block' && (!me || a.pro === me)); };
+  A.salaDone = async id => {
+    const a = A.apptById(id); if (!a) return false;
+    const dest = (viaCentro() && cLoc()) ? (isC(a) ? 'centro' : 'propio') : 'auto';
+    try { await CL.api('/rest/v1/rpc/ov_sala_done', { method: 'POST', body: { p_k: a.id, p_dest: dest } }); } catch (e) { A.toast('No se pudo avisar al televisor. Revisá la conexión.'); return false; }
+    A.mutate([a.date], () => { delete a.sc; }, 'Ya pasó al consultorio'); A.salaSync(); listRefresh(); updPill(); return true;
+  };
+  A.acts.salaDone = el => { A.salaDone(el.getAttribute('data-id')); };
   A.acts.salaPasar = el => { A.salaCall(el.getAttribute('data-id')); };
   A.acts.salaSig = () => { A.salaNext(); };
   /* por voz: «pasá al siguiente», «que pase el siguiente», «llamá al paciente» */
@@ -230,7 +240,7 @@
   function listHTML() {
     const w = A.salaWaiting(true), me = mineOnly(), t = A.today();
     const rows = w.map(a => { const p = A.PAT(a.pid), mine = !me || a.pro === me; return '<li class="sl-row"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>Turno ' + mm(a.start) + ' · llegó ' + esc(a.arr || '—') + ' · ' + esc(proOf(a).name || '') + '</span></div><div class="sl-b"><button class="btn small primary" data-act="salaPasar" data-id="' + esc(a.id) + '"' + (mine ? '' : ' title="Es de otro profesional"') + '>Pasar al ' + esc(A.salaRoom(a.pro)) + '</button><button class="btn small" data-act="salaFicha" data-id="' + esc(a.id) + '">Ficha</button></div></li>'; }).join('');
-    const calling = (A.day(t) || []).filter(a => a && a.status === 'en-atencion').map(a => { const p = A.PAT(a.pid); return '<li class="sl-row sl-in"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>En atención · ' + esc(A.salaRoom(a.pro)) + '</span></div><div class="sl-b"><button class="btn small" data-act="salaPasar" data-id="' + esc(a.id) + '">Volver a llamar</button></div></li>'; }).join('');
+    const calling = (A.day(t) || []).filter(a => a && a.status === 'en-atencion').map(a => { const p = A.PAT(a.pid); return '<li class="sl-row sl-in"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>' + (a.sc ? 'Llamado, todavía no entró' : 'En atención') + ' · ' + esc(A.salaRoom(a.pro)) + '</span></div><div class="sl-b"><button class="btn small" data-act="salaPasar" data-id="' + esc(a.id) + '">Volver a llamar</button>' + (a.sc ? '<button class="btn small primary" data-act="salaDone" data-id="' + esc(a.id) + '">Ya pasó</button>' : '') + '</div></li>'; }).join('');
     return (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Nadie esperando por ahora. Cuando un paciente marque su llegada en el tótem aparece acá y suena el aviso.</p>') + (calling ? '<p class="sl-lbl">Ahora en el consultorio</p><ul class="sl-ul">' + calling + '</ul>' : '');
   }
   function devHTML() {
@@ -246,6 +256,7 @@
     return '<div class="sl-cfg">' + ps.map(p => '<div class="field"><label for="slR' + esc(p.id) + '">Consultorio de ' + esc(p.name) + ' (así lo dice el televisor)</label><input id="slR' + esc(p.id) + '" data-chg="salaCfg" data-k="room" data-pro="' + esc(p.id) + '" value="' + esc(A.salaRoom(p.id)) + '" maxlength="30"></div>').join('') +
       '<div class="field"><label for="slPriv">Cómo se muestran los pacientes en el televisor</label><select id="slPriv" data-chg="salaCfg" data-k="priv"><option value="ini"' + (priv() === 'ini' ? ' selected' : '') + '>Nombre e inicial del apellido (María P.) · recomendado</option><option value="first"' + (priv() === 'first' ? ' selected' : '') + '>Solo el nombre (María)</option><option value="full"' + (priv() === 'full' ? ' selected' : '') + '>Nombre y apellido completos</option></select></div>' +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="tvVoice"' + (c.tvVoice !== false ? ' checked' : '') + '> El televisor dice en voz alta a quién llama</label>' +
+      '<label>Cuántas veces dice el nombre <select data-chg="salaCfg" data-k="tvRep">' + [1, 2, 3].map(n => '<option value="' + n + '"' + ((+c.tvRep || 2) === n ? ' selected' : '') + '>' + n + (n === 1 ? ' vez' : ' veces') + '</option>').join('') + '</select></label>' +
       (A.centroOn && A.centroOn() ? '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="hcShared"' + (c.hcShared ? ' checked' : '') + '> Centro con historia clínica compartida: el tótem también pide el consentimiento para compartirla entre los odontólogos</label>' : '') +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="autoPrint"' + (c.autoPrint ? ' checked' : '') + '> Imprimir la ficha de atención apenas el paciente marca que llegó (en este equipo)</label>' +
       '<label class="chk"><input type="checkbox" id="slVoz" data-chg="salaVoz"' + (voiceOn() ? ' checked' : '') + '> Avisar por voz cuando llega un paciente (solo en este equipo; en el de la secretaría conviene dejarlo apagado)</label>' +
@@ -267,6 +278,7 @@
     if (k === 'room') { c.rooms = c.rooms || {}; c.rooms[el.getAttribute('data-pro')] = String(el.value || '').trim().slice(0, 30); }
     else if (k === 'priv') c.priv = el.value;
     else if (k === 'ads') c.ads = el.value.slice(0, 600);
+    else if (k === 'tvRep') c.tvRep = Math.min(3, Math.max(1, parseInt(el.value, 10) || 2));
     else c[k] = !!el.checked;
     save(); A.salaSync(true);
   };
@@ -306,17 +318,31 @@
   }
   A.acts.salaMin = () => { ls.set(MK, pillMin() ? '0' : '1'); updPill(); };
   function updPill() {
-    let el = $('#salaPill'); const n = A.salaOn() ? A.salaWaiting().length : 0;
-    if (!n || (S.modal && S.modal.type === 'sala')) { if (el) el.remove(); return; }
+    let el = $('#salaPill'); const nw = A.salaOn() ? A.salaWaiting().length : 0, nc = A.salaOn() ? A.salaCalled().length : 0, n = nw + nc;
+    if (!n || (S.modal && S.modal.type === 'sala')) { if (el) el.remove(); const q = $('#salaPop'); if (q) q.remove(); popOpen = false; return; }
     if (!el) {
       el = document.createElement('div'); el.id = 'salaPill'; el.className = 'sala-pill'; document.body.appendChild(el); pillDrag(el);
       const pos = (ls.get(PK, '') || '').split('|'); if (pos.length === 2 && pos[0]) { el.style.left = pos[0]; el.style.top = pos[1]; el.style.bottom = 'auto'; }
     }
-    const w = A.salaWaiting()[0], p = w && A.PAT(w.pid), mn = pillMin();
+    const w = A.salaWaiting()[0], p = w && A.PAT(w.pid), mn = pillMin(), cl = A.salaCalled()[0], cp = cl && A.PAT(cl.pid);
     el.className = 'sala-pill' + (mn ? ' sp-min' : '');
     el.innerHTML = mn ? '<button class="sp-open" data-act="salaMin" aria-label="Mostrar la sala de espera" title="Mostrar la sala de espera"><span class="n">' + n + '</span></button>'
-      : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaOpen"><span class="n">' + n + '</span> en la sala de espera' + (p ? ' · ' + esc(p.name) : '') + '</button><button class="sp-voz" data-act="salaVozTog" aria-pressed="' + voiceOn() + '" aria-label="' + (voiceOn() ? 'Apagar el aviso por voz' : 'Prender el aviso por voz') + '" title="' + (voiceOn() ? 'Aviso por voz prendido: tocá para apagarlo' : 'Aviso por voz apagado: tocá para prenderlo') + '">' + (voiceOn() ? '🔊' : '🔇') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button>';
-    clamp(el);
+      : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaPop"><span class="n">' + n + '</span> ' + (nw ? 'en la sala de espera' + (p ? ' · ' + esc(p.name) : '') : 'llamado' + (nc > 1 ? 's' : '') + (cp ? ' · ' + esc(cp.name) : '')) + '</button><button class="sp-voz" data-act="salaVozTog" aria-pressed="' + voiceOn() + '" aria-label="' + (voiceOn() ? 'Apagar el aviso por voz' : 'Prender el aviso por voz') + '" title="' + (voiceOn() ? 'Aviso por voz prendido: tocá para apagarlo' : 'Aviso por voz apagado: tocá para prenderlo') + '">' + (voiceOn() ? '🔊' : '🔇') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button>';
+    clamp(el); popDraw(el, mn);
+  }
+  /* la burbuja se abre sobre sí misma: acá se pasa al paciente, se vuelve a llamar y se marca «Ya pasó» sin entrar a la configuración */
+  let popOpen = false;
+  A.acts.salaPop = () => { popOpen = !popOpen; updPill(); };
+  function popDraw(el, mn) {
+    let q = $('#salaPop');
+    if (!popOpen || mn) { if (q) q.remove(); return; }
+    const w = A.salaWaiting(), c = A.salaCalled();
+    const row = (a, called) => { const p = A.PAT(a.pid); return '<li class="sl-row' + (called ? ' sl-in' : '') + '"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>' + (called ? 'Llamado · ' + esc(roomFor(a)) + ' · todavía no entró' : 'Turno ' + mm(a.start) + ' · llegó ' + esc(a.arr || '—')) + '</span></div><div class="sl-b"><button class="btn small' + (called ? '' : ' primary') + '" data-act="salaPasar" data-id="' + esc(a.id) + '">' + (called ? 'Llamar de nuevo' : 'Pasar al ' + esc(roomFor(a))) + '</button>' + (called ? '<button class="btn small primary" data-act="salaDone" data-id="' + esc(a.id) + '">Ya pasó</button>' : '<button class="btn small" data-act="salaFicha" data-id="' + esc(a.id) + '">Ficha</button>') + '</div></li>'; };
+    const html = '<div class="sp-h"><b>Sala de espera</b><button class="sp-c" data-act="salaPop" aria-label="Cerrar">×</button></div>' + (w.length ? '<ul class="sl-ul">' + w.map(a => row(a, false)).join('') + '</ul>' : '') + (c.length ? '<p class="sl-lbl">Llamados, todavía no entraron</p><ul class="sl-ul">' + c.map(a => row(a, true)).join('') + '</ul>' : '') + '<button class="sp-cfg" data-act="salaOpen">Ajustes de SalaVoz</button>';
+    if (!q) { q = document.createElement('div'); q.id = 'salaPop'; q.className = 'sala-pop'; document.body.appendChild(q); }
+    if (q.innerHTML !== html) q.innerHTML = html;
+    const r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, below = r.top < H / 2;
+    q.style.left = Math.max(8, Math.min(W - q.offsetWidth - 8, r.left)) + 'px'; q.style.top = below ? (r.bottom + 8) + 'px' : 'auto'; q.style.bottom = below ? 'auto' : (H - r.top + 8) + 'px';
   }
   window.addEventListener('resize', () => { const el = $('#salaPill'); if (el) clamp(el); });
   const arPrev = A.afterRefresh;
@@ -332,5 +358,6 @@
     '.sl-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface-2)}' +
     '.sl-in{border-left:4px solid var(--ok)}.sl-who{display:flex;flex-direction:column;min-width:0}.sl-who span{font-size:12.5px;color:var(--ink-2)}' +
     '.sl-b{display:flex;gap:6px;flex-wrap:wrap}.sl-det{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.sl-det summary{cursor:pointer;font-weight:600}.sl-cfg{display:flex;flex-direction:column;gap:10px;margin-top:10px}';
+  css.textContent += '.sala-pop{position:fixed;z-index:8001;width:min(380px,calc(100vw - 16px));max-height:60vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.28)}.sala-pop .sp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sala-pop .sp-c{border:0;background:transparent;color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer;padding:0 6px}.sala-pop .sp-cfg{margin-top:8px;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:4px 0}';
   document.head.appendChild(css);
 })();
