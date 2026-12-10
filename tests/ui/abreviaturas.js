@@ -10,10 +10,14 @@ let mal = 0; const ok = (c, m, d) => { if (!c) { mal++; console.log('MAL  ' + m 
   const CASOS = [['op. pd 24(md)', ['Obturación compuesta (2 caras) · pieza 24 · distal + mesial']], ['Op pd 24(mod)', ['Obturación compleja (3 caras) · pieza 24 · distal + mesial + oclusal']],
     ['rest pd 36 (o)', ['Obturación simple (1 cara) · pieza 36 · oclusal']], ['rest. pza 46 (od) y pd 47 (m)', ['Obturación compuesta (2 caras) · pieza 46 · distal + oclusal', 'Obturación simple (1 cara) · pieza 47 · mesial']],
     ['operatoria pieza dentaria 24 mesial y distal', ['Obturación compuesta (2 caras) · pieza 24 · distal + mesial']], ['ext pd 18', ['Extracción · pieza 18']], ['TC pd 46', ['Endodoncia · pieza 46']],
-    ['op composite pd 24(md)', ['Composite compuesta (2 caras) · pieza 24 · distal + mesial']], ['control 12/12 pd 24', []]];
+    ['op composite pd 24(md)', ['Composite compuesta (2 caras) · pieza 24 · distal + mesial']], ['control 12/12 pd 24', []],
+    ['derivo para endodoncia de pieza dentaria 46', []], ['Derivo a endodoncia pd 46', []], ['requiere endodoncia en 46', []], ['se indica extracción de la 18', []], ['interconsulta con endodoncia pd 46', []],
+    ['composite pd 24(o) y derivo endo pd 36', ['Composite simple (1 cara) · pieza 24 · oclusal']], ['no se realizó endodoncia pd 46', []], ['se realizó endodoncia pd 46', ['Endodoncia · pieza 46']]];
   for (const [t, esp] of CASOS) { const got = await pg.evaluate(t => App.pracParse(t).map(x => x.label), t); ok(JSON.stringify(got) === JSON.stringify(esp), 'pracParse «' + t + '»', got); }
   const od = await pg.evaluate(() => App.evoOdon('op. pd 24(md)').map(m => m.cond + m.teeth[0] + m.faces.join('')));
   ok(JSON.stringify(od) === '["obturacion24MD"]', 'evoOdon «op. pd 24(md)» marca 24 mesial y distal', od);
+  const pl = await pg.evaluate(() => App.evoOdon('Derivo para endodoncia pd 46').map(m => m.cond + m.teeth[0] + m.status));
+  ok(JSON.stringify(pl) === '["endodoncia46planificado"]', 'derivar queda como plan (azul), no como realizado', pl);
   /* ¿Quién cobra?: sacar una práctica que no se hizo, sin pedir motivo */
   await pg.evaluate("App.openFicha(App.PATS[2].id,'datos')"); await pg.waitForTimeout(700);
   await pg.fill('textarea', 'Composite en pd 16 y 15');

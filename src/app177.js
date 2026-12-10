@@ -15,9 +15,12 @@
   ];
   /* «24(md)», «24 (mod)», «24-md», «24/o»: las letras de las caras justo después de la pieza */
   const FACES_RE = [/\b([1-8][1-8])\s*[\(\[]\s*([mdovlpbi]{1,5})\s*[\)\]]/gi, /\b([1-8][1-8])\s*[-\/]\s*([mdovlpbi]{1,5})\b(?![a-záéíóú])/gi];
+  /* Lo que NO se hizo en el consultorio (derivar, pedir, indicar, sugerir, «no se realizó»…) se lee como «pendiente»: queda en azul (a realizar) y no se cobra */
+  const NOHECHO = /\b(deriv(?:o|a|as|amos|an|ar|ado|ada|ados|adas|aci[oó]n|e|ando)|remit(?:o|e|imos|ir|ido|ida)|interconsultas?|enviar?|env[ií]o|env[ií]amos|mando|solicit(?:o|a|amos|ar|ado|ada|e)|pido|pedimos|pedir|pidi[oó]|sugier(?:e|en|o)|sugerimos|recomiend(?:o|a|an)|recomendamos|recomendado|requier(?:e|en)|necesit(?:a|an)|amerita|se indica|indicado|indico|a realizar|por realizar|se plane(?:a|o)|se presupuest(?:a|o)|no se (?:realiz[oó]|hizo|pudo)|no (?:realic[eé]|hice|hicimos|se hace)|a cargo de|le corresponde a)(?![a-záéíóúñ])/gi;
   A.abbrevExpand = text => {
     let t = String(text == null ? '' : text);
     FACES_RE.forEach(re => { t = t.replace(re, (all, n, l) => { const f = faces(l); return f ? n + ' ' + f + ' ' : all; }); });
+    t = t.replace(NOHECHO, 'pendiente');
     const mat = /\b(composite|resina|amalgama|ionomero|ionómero|ceramica|cerámica)\b/i.test(t);   /* si ya dice el material, «op.» y «rest.» sobran */
     WORDS.forEach(w => { t = t.replace(w[0], mat && w[1] === 'restauración' ? '' : w[1]); });
     /* «restauración restauración» o «restauración composite» no duplican: queda una sola práctica porque el lector junta por pieza */

@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 10/12/2026 · versión en la rama de trabajo **1.96.0** (compilación 1.170.0) · en `main` publicada hasta **1.96.0**.
+Última actualización: 10/12/2026 · versión en la rama de trabajo **1.96.1** (compilación 1.171.0) · en `main` publicada hasta **1.96.1**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -16,6 +16,7 @@
 
 - **1.94.0:** tótem con turnero propio (`turnos.html?kiosk=1`: letra grande, sin teléfono ni WhatsApp, pantalla final con seña/alias `D.senaInfo` y QR). Centro: administran el titular, los socios de la cuenta y los odontólogos con `ov_center_link.admin` (`ov_center_boss()`, `ov_center_admin_set`). SQL a correr: `supabase/turnero-totem.sql` y `supabase/centro-socios.sql`.
 
+- **1.96.1:** lo derivado/indicado/sugerido/«no se realizó» en la evolución no se cobra y queda azul (`app177` `NOHECHO`). Límite: la palabra clave tapa lo que sigue hasta la próxima coma o « y ».
 - **1.96.0:** abreviaturas en la evolución (`app177`: «op. pd 24(md)» → restauración pieza 24 mesial y distal; prueba `tests/ui/abreviaturas.js`) y «✕ Sacar» por práctica en «¿Quién cobra?» (`app129`). Pedido de una clienta: la «lista larga» era el desplegable de prácticas en «Corregir antes de mandar»; el «pd 12» de más no se pudo reproducir (si vuelve, pedir el texto exacto). Manual PDF en `docs/manual/` (`scripts/manual/`).
 - **1.95.0:** modo quiosco en `sala.html` (pantalla completa, reentra al tocar, 5 toques abajo-izquierda + PIN `cfg.pin` = SHA-256 de `salavoz:PIN`, `sala.webmanifest` fullscreen, token recordado en localStorage). Sin SQL nuevo. Falta: bloqueo real a nivel Android (Fijar pantalla / Fully Kiosk) lo hace el usuario en el equipo.
 

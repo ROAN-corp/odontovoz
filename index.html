@@ -8246,10 +8246,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.96.0';
+  A.VERSION = '1.96.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.170.0';
+  A.VBUILD = '1.171.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18733,6 +18733,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.96.1', b: '1.171.0', d: '2026-12-10', items: [
+      'Evolución clínica: lo que NO hiciste en el consultorio ya no se cobra. Si escribís «derivo para endodoncia pd 46», «requiere…», «se indica…», «interconsulta…», «se solicita…» o «no se realizó…», queda en el odontograma como a realizar (azul) y no aparece para cobrar.'
+    ] },
     { v: '1.96.0', b: '1.170.0', d: '2026-12-10', items: [
       'Abreviaturas de la evolución: «op. pd 24(md)» se lee como operatoria, pieza dentaria 24, mesial y distal, y se marca así en el odontograma y en el cobro. También entiende rest., pd, pza, ext., TC, prof., rap., amalg., comp. y las caras entre paréntesis (m, d, o, v, l, p, i).',
       'Cobrar desde la evolución: cada práctica de «¿Quién cobra?» tiene el botón «✕ Sacar» para quitar lo que no hiciste, sin tener que explicar por qué no se cobra.'
@@ -34098,9 +34101,12 @@ const OVMenu = (function () {
   ];
   /* «24(md)», «24 (mod)», «24-md», «24/o»: las letras de las caras justo después de la pieza */
   const FACES_RE = [/\b([1-8][1-8])\s*[\(\[]\s*([mdovlpbi]{1,5})\s*[\)\]]/gi, /\b([1-8][1-8])\s*[-\/]\s*([mdovlpbi]{1,5})\b(?![a-záéíóú])/gi];
+  /* Lo que NO se hizo en el consultorio (derivar, pedir, indicar, sugerir, «no se realizó»…) se lee como «pendiente»: queda en azul (a realizar) y no se cobra */
+  const NOHECHO = /\b(deriv(?:o|a|as|amos|an|ar|ado|ada|ados|adas|aci[oó]n|e|ando)|remit(?:o|e|imos|ir|ido|ida)|interconsultas?|enviar?|env[ií]o|env[ií]amos|mando|solicit(?:o|a|amos|ar|ado|ada|e)|pido|pedimos|pedir|pidi[oó]|sugier(?:e|en|o)|sugerimos|recomiend(?:o|a|an)|recomendamos|recomendado|requier(?:e|en)|necesit(?:a|an)|amerita|se indica|indicado|indico|a realizar|por realizar|se plane(?:a|o)|se presupuest(?:a|o)|no se (?:realiz[oó]|hizo|pudo)|no (?:realic[eé]|hice|hicimos|se hace)|a cargo de|le corresponde a)(?![a-záéíóúñ])/gi;
   A.abbrevExpand = text => {
     let t = String(text == null ? '' : text);
     FACES_RE.forEach(re => { t = t.replace(re, (all, n, l) => { const f = faces(l); return f ? n + ' ' + f + ' ' : all; }); });
+    t = t.replace(NOHECHO, 'pendiente');
     const mat = /\b(composite|resina|amalgama|ionomero|ionómero|ceramica|cerámica)\b/i.test(t);   /* si ya dice el material, «op.» y «rest.» sobran */
     WORDS.forEach(w => { t = t.replace(w[0], mat && w[1] === 'restauración' ? '' : w[1]); });
     /* «restauración restauración» o «restauración composite» no duplican: queda una sola práctica porque el lector junta por pieza */
