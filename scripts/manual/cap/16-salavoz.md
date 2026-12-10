@@ -7,6 +7,14 @@ SalaVoz es un **servicio aparte** que se suma a cualquier plan. Se habilita por 
 - **Aviso al profesional:** una burbuja y un aviso por voz que dicen quién llegó y cuántos esperan.
 - **Ficha imprimible** del paciente.
 
+## Cómo se activa y se configura
+SalaVoz **se habilita por cuenta**: lo activamos nosotros desde el panel de licencias una vez contratado el servicio. Cuando está activo, en la app aparece la sección **SalaVoz** con sus ajustes y la lista de **Equipos**.
+
+1. En **SalaVoz › Equipos** creás cada equipo (un **tótem** o un **televisor**) y la app te da un **código de equipo**.
+2. En la tablet del tótem o en el televisor, abrís la dirección de SalaVoz y escribís ese **código**. El equipo queda vinculado y se acuerda de él (no hay que volver a ponerlo).
+3. En los **Ajustes de SalaVoz** definís: cuántas veces el televisor dice el nombre (1 a 3), el **PIN** para salir del modo quiosco y cómo se cobra la seña.
+4. En el equipo de la secretaría podés activar el **aviso por voz** (viene apagado: es por equipo).
+
 ## El tótem
 - Pantalla grande, pensada para una tablet de 10 pulgadas.
 - El paciente que ya conocemos **no vuelve a cargar sus datos**.
@@ -19,6 +27,13 @@ SalaVoz es un **servicio aparte** que se suma a cualquier plan. Se habilita por 
 
 ## Llamar y pasar al paciente
 Desde la agenda, la burbuja «en la sala de espera» abre un menú con **Pasar al consultorio**, **Llamar de nuevo** y **Ya pasó**.
+
+## Flujo completo: de la llegada a la atención
+1. El paciente llega y **marca su llegada en el tótem** con su DNI (o pide un turno si no tenía).
+2. En la agenda, el turno pasa a **Llegó** y aparece la **burbuja «en la sala de espera»** (que podés arrastrar y achicar a un circulito).
+3. Cuando el consultorio está libre, tocás la burbuja y elegís **Pasar al consultorio**: el **televisor** lo llama con timbre y voz.
+4. Si no entra, **Llamar de nuevo**. Cuando entra, **Ya pasó**.
+5. El profesional recibe un **aviso por voz** corto: quién está y cuántos esperan.
 
 ## Modo quiosco
 Para que un paciente no pueda salir de la pantalla:

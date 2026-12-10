@@ -1,20 +1,35 @@
-# WhatsApp y comunicación con pacientes
-## Mensajes desde la app
-Desde el turno o la ficha tocás el ícono de **WhatsApp** y se abre la conversación con el mensaje listo. Todos los mensajes son **editables**: confirmación, recordatorio, aviso de cancelación, presupuesto, turno nuevo.
+# WhatsApp, avisos y notificaciones
+## Mensajes por WhatsApp
+Desde el turno, la ficha, la deuda o el presupuesto tocás el ícono de **WhatsApp** y se abre la conversación **con el mensaje ya escrito**. Vos solo tocás enviar.
 
-## WhatsApp o WhatsApp Business
-En Android la app te deja elegir entre **WhatsApp** y **WhatsApp Business**. En iPhone también. En la computadora podés elegir cómo se abre:
-- **Web:** una pestaña nueva por mensaje.
-- **Misma pestaña:** WhatsApp Web reemplaza a OdontoVoz y volvés con «Atrás».
-- **Aplicación de escritorio:** una sola ventana.
+## Configurar WhatsApp
+**Cómo entrar:** **☰ › Ajustes › WhatsApp para recordatorios**.
 
-## Recordatorios
-Los recordatorios de turno se arman con un toque desde la agenda. Existe además un servicio de **recordatorios automáticos** (servicio aparte, se consulta por precio).
+[[fig whatsapp | Ventana «WhatsApp para recordatorios».]]
 
-## Autogestión del paciente
-Con el enlace del turno el paciente puede **confirmar, cancelar o reprogramar** solo, sin llamarte. Los cambios se ven en tu agenda.
+- **Editar los mensajes:** cambiás el texto del recordatorio de turno y de los demás mensajes (confirmación, cancelación, presupuesto, deuda…).
+- **Cómo se abre en la computadora:**
+  - **WhatsApp Web (una pestaña por mensaje):** abre una pestaña nueva cada vez (WhatsApp no deja reutilizar la suya).
+  - **WhatsApp Web en esta misma pestaña:** WhatsApp Web reemplaza a OdontoVoz en la pestaña y volvés con la flecha **‹ Atrás** del navegador; nunca se acumulan pestañas.
+  - **App de WhatsApp de la computadora:** todos los mensajes van a la misma ventana, sin abrir pestañas. Sirve también para WhatsApp Business. Se baja gratis de whatsapp.com/download; la primera vez el navegador pregunta «¿Abrir WhatsApp?»: tildá «Permitir siempre».
+- En **Android e iPhone** podés elegir entre **WhatsApp** y **WhatsApp Business**.
 
-## Avisos a la secretaría y al profesional
-La app te avisa cuando llega un pedido de turno, una cancelación o un paciente a la sala (ver «Notificaciones»).
+## Recordatorios y confirmaciones
+- **Recordatorios del día:** desde la agenda (**Más › Recordatorios del día**) armás los mensajes de confirmación para todos los pacientes del día.
+- **Autogestión:** con el enlace del turno, el paciente puede **confirmar, cancelar o reprogramar** solo, sin llamarte. Los cambios se ven en tu agenda.
+- **Recordatorios automáticos:** servicio aparte, se consulta por precio.
+
+## Avisos y sonidos
+**Cómo entrar:** **☰ › Ajustes › Avisos y sonidos**.
+
+[[fig avisos | Ventana «Avisos y sonidos».]]
+
+- **Cuando un paciente saca turno por el turnero online:** *Avisarme* (cartel en la app con nombre, día, hora y consultorio; suena y vibra).
+- **Cuando secretaría marca que llegó un paciente:** *Sonido de aviso* (un timbre corto y suave), *Vibrar* y *Notificación del sistema* (aparece aunque estés en otra app o con la pantalla bloqueada).
+- **Avisarme de los pacientes de:** elegís de qué profesionales querés avisos.
+- **Al abrir la app:** logo animado y sonido al abrir.
+- **Probar aviso** para escuchar cómo suena.
+
+La **casilla de notificaciones** (el sobre de arriba) junta todos los avisos: pedidos de turno, cancelaciones, pacientes que llegaron y novedades. La app puede además mandarte avisos al celular aunque esté cerrada.
 
 [[indice]]

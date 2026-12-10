@@ -8,6 +8,13 @@ Los precios están en dólares y se pagan en pesos al dólar oficial. Sin perman
 
 Los valores pueden actualizarse; los vigentes están siempre en **odontovoz.com.ar/planes**.
 
+## Ver tu plan en la app
+**☰ › Tu cuenta › Mi plan** muestra los planes disponibles con su precio en dólares y su equivalente en pesos.
+
+[[fig planes | Ventana «Mi plan».]]
+
+El cambio de plan lo hacemos nosotros por WhatsApp, en el momento. Los precios incluyen IVA, el abono es mensual y sin permanencia.
+
 ## Prueba gratis
 Tenés una **prueba sin tarjeta** con todas las funciones.
 

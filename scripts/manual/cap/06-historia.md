@@ -1,33 +1,53 @@
 # Historia clínica
-## Qué es y por qué importa
-La historia clínica de OdontoVoz está pensada para cumplir con la **Ley 26.529** de Derechos del Paciente: se conserva **10 años** y cada nota queda registrada con fecha, hora y autor.
+La **historia clínica** es el registro de todo lo que le pasó al paciente en el consultorio. OdontoVoz la arma para cumplir con la **Ley 26.529** de Derechos del Paciente: se **conserva 10 años** y cada nota queda con **fecha, hora y autor**.
 
-## Evoluciones
-Cada atención se registra como una **evolución**: texto libre, dictado por voz o escrito. Podés:
-- Escribirla o dictarla, y agregarle **fotos** a la nota.
-- Cargar el **cobro** directamente desde la nota (ver capítulo de cobros).
-- Ver la **línea de tiempo** del paciente, agrupada por mes.
-- Marcar la práctica realizada para que pase a «Realizado» y descuente del plan.
+**Dónde está:** ficha del paciente › solapa **Datos e historia** › tarjeta **Evolución clínica**.
 
-## Notas que no se borran: anulación y corrección
-Una nota de historia clínica **no se borra ni se pisa**. Si te equivocaste, la **anulás** (queda visible como anulada, con quién y cuándo) y escribís la correcta. Así la historia mantiene su valor legal.
+## La evolución clínica
+[[fig ficha-datos-b | Tarjeta «Evolución clínica»: escribir una nota nueva y ver el historial.]]
+
+@7 **Evolución clínica:** el título de la tarjeta, con la cantidad de notas.
+@8 **Dictar:** tocá y hablá; lo que decís se escribe en el casillero. Es lo más rápido con las manos ocupadas.
+@9 **Agregar a la historia:** guarda la nota en la historia, con tu nombre, la fecha y la hora.
+@10 **Cargar historia anterior:** para pasar notas viejas (de papel o de otro sistema) a la historia del paciente.
+@11 **Borrar:** quita una nota, con las reglas que se explican abajo.
+
+**Cómo agregar una nota:**
+1. Entrá a la ficha del paciente y a **Datos e historia**.
+2. En el casillero «Qué se hizo, indicaciones, próxima sesión…» escribí o tocá **Dictar** y hablá.
+3. Tocá **Agregar a la historia**. La nota aparece abajo, agrupada por mes.
+
+**Para buscar notas:** hay un buscador («36», «endodoncia», «ibuprofeno») y filtros por tipo, por profesional y por fechas (**Desde / Hasta**).
+
+### Notas automáticas
+Cuando marcás algo como **realizado** en el odontograma o en el plan, la app escribe sola una nota («Se realizó: Composite · pieza 46 · distal + mesial + oclusal»). Las notas automáticas llevan el sello **🔒 sellada**.
+
+### Qué se puede borrar y qué no
+- Las notas **automáticas** (laboratorio, recetas, tratamientos) se pueden borrar siempre.
+- Las notas que escribís vos se borran **el mismo día**.
+- Las de **días anteriores no se borran**: se **anulan con un motivo**. Quedan visibles como anuladas, con quién y cuándo, y no desaparecen de la historia. Así la historia conserva su valor legal.
 
 ## Sello de integridad
-La historia clínica se **sella** con una huella digital (SHA-256) que permite comprobar que no fue alterada después. Podés ver el estado del sello y descargar la constancia.
+La historia clínica se **sella** con una huella digital (SHA-256) que permite comprobar que no fue alterada después. En **Ajustes › Datos y copia** podés **descargar todas las historias clínicas**: un PDF por paciente, con constancia y códigos para comprobar que no se tocaron.
 
-## Firma del paciente
-La firma que el paciente hace en la pantalla es una **firma electrónica** (Ley 25.506, art. 5), no una firma digital. Sirve como constancia del consentimiento y de la conformidad con el tratamiento.
+## Firma del paciente y consentimientos
+Entrá a la solapa **Documentos y firmas**.
 
-## Consentimientos informados
-En **Documentos y firmas** generás consentimientos (cirugía, anestesia, blanqueamiento, etc.) con el membrete del consultorio. El paciente **firma en la pantalla** y el documento queda guardado en su ficha y se puede imprimir o mandar en PDF.
+[[fig documentos | Solapa «Documentos y firmas».]]
+
+- **Consentimiento en papel (recomendado):** se imprime con los datos del paciente, lo firma en papel y le sacás una foto (o lo escaneás). Queda guardado en la historia con fecha y quién lo subió. Es la opción más segura ante un reclamo.
+- **Modelos:** *Extracción dental, Tratamiento de conductos, Cirugía de implante, Blanqueamiento, Tratamiento de ortodoncia, Anestesia local y procedimientos de rutina, Uso de datos personales.*
+- **Firmar con el paciente:** tocás **Anamnesis**, **Historia clínica (resumen)**, **Consentimiento informado…** o **Presupuesto / plan de tratamiento…** y el paciente **firma con el dedo o el mouse** en la pantalla. Después firma el profesional. El documento queda **sellado y no se puede modificar**.
+
+> **Ojo (legal):** la firma en pantalla es una **firma electrónica** (Ley 25.506, art. 5): sirve como prueba, pero si el paciente la desconoce, quien la invoca debe demostrar su validez. La **firma digital** con certificado tiene mayor valor legal. Por eso la app recomienda el consentimiento **en papel** para los actos más delicados.
 
 ## Informe para colegas
-Podés armar un **informe para otro profesional** (derivaciones, interconsultas) con los datos y estudios que elijas, en PDF.
+En varias solapas (Ortodoncia, Implantes, Endodoncia) hay un botón **Informe para un colega (PDF)** para armar una derivación o interconsulta con los datos y estudios que elijas.
 
 ## Imprimir y exportar
-Toda la historia se puede **exportar en PDF** con el membrete de tu consultorio, para entregar al paciente o a otra institución.
+Toda la historia se exporta en **PDF con el membrete** de tu consultorio (logo y datos), para entregar al paciente o a otra institución.
 
-## Historia clínica compartida de un centro
-Si trabajás en un centro odontológico, la historia de otros profesionales **solo se ve con el consentimiento del paciente**; todo acceso queda registrado y lo que se escribe solo se puede **agregar**, nunca modificar (ver capítulo de centros).
+## Historia compartida en un centro
+Si trabajás en un centro odontológico, la historia de otros profesionales **solo se ve con el consentimiento del paciente**, es de **solo agregar** y cada acceso queda registrado (ver capítulo de Centros).
 
 [[indice]]

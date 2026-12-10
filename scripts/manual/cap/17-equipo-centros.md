@@ -7,6 +7,9 @@ El dueño de la cuenta crea **usuarios** para su equipo (no necesitan un correo 
 - **Secretaría:** administra agenda, cobros, caja y cuentas. Solo se le bloquean lo clínico y borrar pacientes.
 - **Profesional:** su agenda, sus pacientes y su caja.
 
+## Dónde se administra
+**Ajustes › Centro, profesionales y horarios** tiene la pestaña **Profesionales** (agenda, color y horarios de cada uno, ver capítulo de Primeros pasos) y, desde **Tu cuenta**, la gestión de **usuarios del equipo**: el dueño crea el usuario y la contraseña, elige el **puesto** y el usuario entra con el **código de la cuenta**.
+
 ## Atender como profesional
 El dueño que también atiende elige «**Atendo como…**» para que su agenda, firma y notas queden a su nombre.
 
