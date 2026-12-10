@@ -16,7 +16,7 @@ fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().forEach((f, ci) => {
   let sub = [];
   lines.forEach(l => {
     let m;
-    if ((m = l.match(/^# (.+)/))) { flushP(); flushL(); const id = 'c' + (ci + 1); toc.push({ n: ci + 1, t: m[1], id, subs: [] }); sub = toc[toc.length - 1].subs; body += `<h1 id="${id}"><span class="num">Capítulo ${ci + 1}</span>${inl(m[1])}</h1>`; }
+    if ((m = l.match(/^# (.+)/))) { flushP(); flushL(); const id = 'c' + (ci + 1); toc.push({ n: ci + 1, t: m[1], id, subs: [] }); sub = toc[toc.length - 1].subs; body += `<h1 id="${id}"><span class="num">Capítulo ${ci + 1}</span>${inl(m[1])}</h1><p class="rg">@@RG${ci}@@</p>`; }
     else if ((m = l.match(/^## (.+)/))) { flushP(); flushL(); const id = `c${ci + 1}-${slug(m[1])}`; sub.push({ t: m[1], id }); body += `<h2 id="${id}">${inl(m[1])}</h2>`; }
     else if (l.trim() === '[[indice]]') { flushP(); flushL(); body += '<p class="vol"><a href="#indice">↑ Volver al índice</a></p>'; }
     else if ((m = l.match(/^> (.+)/))) { flushP(); flushL(); const t = m[1]; const k = /^\*\*Ojo/.test(t) ? 'ojo' : 'tip'; body += `<div class="nota ${k}">${inl(t)}</div>`; }
@@ -27,7 +27,10 @@ fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().forEach((f, ci) => {
   });
   flushP(); flushL();
 });
-const tocHtml = toc.map(c => `<div class="tc"><a href="#${c.id}"><b>${c.n}.</b> ${inl(c.t)}</a><div class="ts">${c.subs.map(s => `<a href="#${s.id}">${inl(s.t)}</a>`).join('')}</div></div>`).join('');
+let MAP = {};
+const pg = id => MAP[id] ? MAP[id] : '';
+const rango = (c, i) => { const a = MAP[c.id]; if (!a) return ''; const b = i + 1 < toc.length ? MAP[toc[i + 1].id] - 1 : MAP.__n; return b > a ? `páginas ${a} a ${b}` : `página ${a}`; };
+const mkToc = () => toc.map((c, i) => `<div class="tc"><a class="cap" href="#${c.id}"><span><b>${c.n}.</b> ${inl(c.t)}</span><span class="pp">${rango(c, i)}</span></a><div class="ts">${c.subs.map(s => `<a href="#${s.id}">${inl(s.t)}<span class="pp">pág. ${pg(s.id)}</span></a>`).join('')}</div></div>`).join('');
 const css = `
 @page{size:A4;margin:20mm 18mm 22mm}
 *{box-sizing:border-box}
@@ -48,20 +51,26 @@ ul,ol{margin:0 0 10px;padding-left:22px}li{margin-bottom:3px}
 .indice h1{page-break-before:always}
 .tc{margin-bottom:10px;page-break-inside:avoid}
 .tc>a{font-size:12.5pt;color:#12384a}
-.ts{display:flex;flex-wrap:wrap;gap:2px 14px;margin:2px 0 0 18px;font-size:9.5pt}
+.ts{margin:2px 0 0 18px;font-size:9.5pt;columns:2;column-gap:20px}.ts a{display:flex;justify-content:space-between;gap:6px;break-inside:avoid}.pp{color:#53606d;white-space:nowrap;font-weight:normal;font-size:9pt}.tc>a.cap{display:flex;justify-content:space-between}.rg{color:#53606d;font-size:10pt;margin:-8px 0 12px}
 `;
-const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>OdontoVoz · Manual de uso</title><style>${css}</style></head><body>
+const mkHtml = () => { let b = body; toc.forEach((c, k) => { b = b.replace('@@RG' + k + '@@', rango(c, k) ? 'Este capítulo está en las ' + rango(c, k) + '.' : ''); });
+return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>OdontoVoz · Manual de uso</title><style>${css}</style></head><body>
 <div class="portada"><h1>OdontoVoz</h1><div class="sub">Manual de uso completo</div><p>Gestión odontológica manejada por voz</p><p>Versión ${VER} · ${new Date().toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })}</p><p>ROAN corp · odontovoz.com.ar · somosroan@gmail.com</p></div>
-<div class="indice" id="indice"><h1 style="page-break-before:auto"><span class="num">Contenido</span>Índice</h1><p>Tocá cualquier título para ir directo a esa parte.</p>${tocHtml}</div>
-${body}</body></html>`;
+<div class="indice" id="indice"><h1 style="page-break-before:auto"><span class="num">Contenido</span>Índice</h1><p>Tocá cualquier título para ir directo a esa página. Los números indican en qué página está cada parte.</p>${mkToc()}</div>
+${b}</body></html>`; };
+const { execFileSync } = require('child_process');
 (async () => {
   const out = path.join(__dirname, '../../docs/manual'); fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'manual.html'), html);
-  const b = await chromium.launch(); const pg = await b.newPage();
-  await pg.setContent(html, { waitUntil: 'load' });
-  await pg.pdf({ path: path.join(out, 'OdontoVoz-Manual.pdf'), format: 'A4', printBackground: true, outline: true, tagged: true, displayHeaderFooter: true,
-    headerTemplate: '<span></span>', footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;color:#777">OdontoVoz · Manual de uso · página <span class="pageNumber"></span> de <span class="totalPages"></span></div>',
-    margin: { top: '20mm', bottom: '22mm', left: '18mm', right: '18mm' } });
-  await b.close(); fs.unlinkSync(path.join(out, 'manual.html'));
-  console.log('listo', toc.length, 'capítulos');
+  const tmp = path.join(out, '_t.pdf'), fin = path.join(out, 'OdontoVoz-Manual.pdf');
+  const b = await chromium.launch(); const pg0 = await b.newPage();
+  for (let it = 0; it < 4; it++) {
+    await pg0.setContent(mkHtml(), { waitUntil: 'load' });
+    await pg0.pdf({ path: tmp, format: 'A4', printBackground: true, outline: true, tagged: true, margin: { top: '20mm', bottom: '22mm', left: '18mm', right: '18mm' } });
+    const nm = JSON.parse(execFileSync('python3', [path.join(__dirname, 'post.py'), 'mapa', tmp]));
+    nm.__n = parseInt(execFileSync('pdfinfo', [tmp]).toString().match(/Pages:\s+(\d+)/)[1]);
+    if (JSON.stringify(nm) === JSON.stringify(MAP)) break; MAP = nm;
+  }
+  await b.close();
+  execFileSync('python3', [path.join(__dirname, 'post.py'), 'final', tmp, fin]); fs.unlinkSync(tmp);
+  console.log('listo', toc.length, 'capítulos,', MAP.__n, 'páginas');
 })();
