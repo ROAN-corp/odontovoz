@@ -1,3 +1,8 @@
+## 1.97.0 (compilación 1.172.0)
+- Solapa **Derivaciones** en la ficha (`src/app178.js`): especialidades odontológicas y médicas, tipo, piezas, motivo, qué se solicita, urgencia, estado, respuesta del colega; PDF con membrete y sello/firma; WhatsApp; nota automática en la historia (no se cobra).
+- Al escribir «derivo/remito/interconsulta…» en la evolución ofrece armar la derivación.
+- Aviso en «¿Quién cobra?» si una práctica es de otra especialidad que la del profesional (endodoncia, ortodoncia, implantes, periodoncia, cirugía).
+
 # Odonto Voz 4.1: cómo obtener el APK
 
 Este proyecto arma el APK de Odonto Voz automáticamente en GitHub (gratis). No hace falta instalar nada en tu computadora. Cada vez que subas una versión nueva de `index.html`, GitHub genera un APK nuevo y lo deja listo para descargar desde el teléfono.

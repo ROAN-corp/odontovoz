@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.97.0', b: '1.172.0', d: '2026-12-10', items: [
+      'Solapa nueva «Derivaciones» en la ficha del paciente: derivalo a cualquier especialidad (endodoncia, ortodoncia, implantes, cardiología, etc.) con un informe en PDF o por WhatsApp. Queda anotado en la historia y no se cobra.',
+      'Si escribís «derivo…» en la evolución, la app te pregunta si querés armar la derivación.',
+      'Si cobrás algo que no es de tu especialidad, te avisa por si en realidad lo derivaste.'
+    ] },
     { v: '1.96.1', b: '1.171.0', d: '2026-12-10', items: [
       'Evolución clínica: lo que NO hiciste en el consultorio ya no se cobra. Si escribís «derivo para endodoncia pd 46», «requiere…», «se indica…», «interconsulta…», «se solicita…» o «no se realizó…», queda en el odontograma como a realizar (azul) y no aparece para cobrar.'
     ] },
