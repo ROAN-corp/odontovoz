@@ -8246,10 +8246,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.95.1';
+  A.VERSION = '1.96.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.169.0';
+  A.VBUILD = '1.170.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18733,6 +18733,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.96.0', b: '1.170.0', d: '2026-12-10', items: [
+      'Abreviaturas de la evolución: «op. pd 24(md)» se lee como operatoria, pieza dentaria 24, mesial y distal, y se marca así en el odontograma y en el cobro. También entiende rest., pd, pza, ext., TC, prof., rap., amalg., comp. y las caras entre paréntesis (m, d, o, v, l, p, i).',
+      'Cobrar desde la evolución: cada práctica de «¿Quién cobra?» tiene el botón «✕ Sacar» para quitar lo que no hiciste, sin tener que explicar por qué no se cobra.'
+    ] },
     { v: '1.95.1', b: '1.169.0', d: '2026-12-08', items: [
       'Tótem y televisor: el PIN para salir de pantalla completa ya no ofrece contraseñas guardadas y ahora sí sale de pantalla completa.'
     ] },
@@ -30003,8 +30007,9 @@ const OVMenu = (function () {
         const it = x.it, ok = charged(it), os = it.os && !ok ? '' : '';
         return '<li class="pw-it' + (ok ? '' : ' pw-nc') + '"><label class="pw-ck"><input type="checkbox" data-chg="poCob" data-i="' + x.i + '"' + (ok ? ' checked' : '') + ' aria-label="Se cobra ' + esc(it.label) + '"><span>Cobrar</span></label>' +
           '<span class="pw-l">' + esc(it.label) + (ok ? '' : '<input class="pw-why" data-in="poWhy" data-i="' + x.i + '" value="' + esc(it.why || '') + '" placeholder="¿Por qué no se cobra? (lo lee la secretaría)" aria-label="Motivo por el que no se cobra ' + esc(it.label) + '">') + '</span>' +
-          '<b>' + (ok ? (it.os && !(it.pay > 0) ? '<small>' + esc(it.os.sigla || 'obra social') + '</small>' : money(it.pay)) : '<small>No se cobra</small>') + '</b></li>' + os;
-      }).join('') + '</ul><p class="po-cobhint">Tildá lo que se cobra. <b>Destildá lo que hiciste pero no querés cobrar</b> (por ejemplo la consulta): queda en la historia clínica y escribís el motivo para la secretaría.</p>';
+          '<b>' + (ok ? (it.os && !(it.pay > 0) ? '<small>' + esc(it.os.sigla || 'obra social') + '</small>' : money(it.pay)) : '<small>No se cobra</small>') + '</b>' +
+          '<button type="button" class="po-quit" data-act="poDrop" data-i="' + x.i + '" style="width:auto;padding:2px 8px;margin-left:6px" title="No la hice: sacarla de la lista" aria-label="Sacar ' + esc(it.label) + ' de la lista">✕ Sacar</button></li>' + os;
+      }).join('') + '</ul><p class="po-cobhint">Tildá lo que se cobra. <b>Destildá lo que hiciste pero no querés cobrar</b> (por ejemplo la consulta): queda en la historia clínica y escribís el motivo para la secretaría. <b>✕ Sacar</b> quita lo que no hiciste (no queda anotado).</p>';
       h = h.replace(/<ul class="pw-list">[\s\S]*?<\/ul>/, ul);
       if (on.length && !on.some(x => x.it.os) && on.every(x => !(+x.it.pay > 0))) h = h.replace(/<h3 class="pw-q">[\s\S]*?<\/button><\/div><div class="pw-more">/, '<div class="pw-btns pw-one"><button class="pw-b primary" data-act="pwFree"><b>Guardar · no se cobra nada</b><small>Queda en la historia clínica con el motivo</small></button></div><div class="pw-more">');
       return h;
@@ -30013,7 +30018,7 @@ const OVMenu = (function () {
       const it = m.items[+i]; if (!it) return all;
       if (!it.on) return '<span class="po-chk po-cob"><button type="button" class="po-back" data-act="poBack" data-i="' + i + '">Volver a sumar</button></span>';
       return '<span class="po-chk po-cob"><label><input type="checkbox" data-chg="poCob" data-i="' + i + '"' + (charged(it) ? ' checked' : '') + ' aria-label="Se cobra ' + esc(it.label) + '"><span>Cobrar</span></label>' +
-        '<button type="button" class="po-quit" data-act="poDrop" data-i="' + i + '" title="No la hice: sacarla de la lista" aria-label="Sacar ' + esc(it.label) + ' de la lista">✕</button></span>';
+        '<button type="button" class="po-quit" data-act="poDrop" data-i="' + i + '" title="No la hice: sacarla de la lista" aria-label="Sacar ' + esc(it.label) + ' de la lista">✕ Sacar</button></span>';
     });
     h = h.replace('<ul class="po-list">', '<p class="po-cobhint">Tildá lo que se cobra. <b>Destildá lo que hiciste pero no querés cobrar</b> (por ejemplo la consulta): queda registrado en la historia clínica, no se cobra y escribís el motivo para que lo lea la secretaría. La ✕ saca lo que no hiciste.</p><ul class="po-list">');
     /* si todo lo que queda es sin cobro, no tiene sentido «Cobrar $0 →» */
@@ -30037,7 +30042,7 @@ const OVMenu = (function () {
     const m = S.modal; if (!m) return; m.who = 'pro';
     A.acts.poGo({ getAttribute: x => (x === 'data-k' ? 'later' : null), dataset: { k: 'later' } });
   };
-  A.acts.poDrop = e => { const m = S.modal, it = m && m.items && m.items[+e.getAttribute('data-i')]; if (!it) return; it.on = false; A.renderModal(); };
+  A.acts.poDrop = e => { const m = S.modal, it = m && m.items && m.items[+e.getAttribute('data-i')]; if (!it) return; it.on = false; it.why = ''; if (!m.items.some(i => i.on)) { A.acts.closeModal(); A.toast('Se sacó la práctica: no queda nada para cobrar.'); return; } A.renderModal(); };
   A.acts.poBack = e => { const m = S.modal, it = m && m.items && m.items[+e.getAttribute('data-i')]; if (!it) return; it.on = true; A.renderModal(); };
 
   /* en «Para cobrar»: lo que el profesional dejó sin cobrar en esa visita, con su motivo */
@@ -34075,6 +34080,33 @@ const OVMenu = (function () {
     if (!Object.keys(c.st).length) delete c.st;
     A.save(); if (A.salaSync) A.salaSync(true); A.toast('Aspecto guardado.'); back();
   };
+})();
+/* ===== 1.96: Abreviaturas odontológicas en la evolución y en los cobros: «op. pd 24(md)» = operatoria, pieza dentaria 24, mesial y distal ===== */
+(function () {
+  'use strict';
+  const A = window.App;
+  if (!A) return;
+  const FACE = { m: 'mesial', d: 'distal', o: 'oclusal', v: 'vestibular', b: 'vestibular', l: 'lingual', p: 'palatina', i: 'incisal' };
+  const faces = letters => { const seen = {}, ws = []; String(letters).toLowerCase().split('').forEach(c => { if (FACE[c] && !seen[FACE[c]]) { seen[FACE[c]] = 1; ws.push(FACE[c]); } });
+    return ws.length > 1 ? ws.slice(0, -1).join(' ') + ' y ' + ws[ws.length - 1] : ws[0] || ''; };
+  /* palabras sueltas (solo cuando son la palabra entera; con o sin punto) */
+  const WORDS = [
+    [/\boperatoria\b|\bop\b\.?/gi, 'restauración'], [/\brest\b\.?|\bresta\b\.?|\brestau\b\.?/gi, 'restauración'], [/\bobt\b\.?/gi, 'obturación'],
+    [/\bpiezas?\s+dentarias?\b|\bp\.\s?d\.?|\bpd\b\.?|\bpza\b\.?|\bpzas\b\.?|\bpz\b\.?/gi, 'pieza'],
+    [/\bext\b\.?/gi, 'extracción'], [/\bt\.\s?c\.?(?=\s|$)|\btc\b/gi, 'tratamiento de conducto'], [/\bprof\b\.?/gi, 'profilaxis'], [/\brap\b\.?/gi, 'raspaje'],
+    [/\bamalg\b\.?/gi, 'amalgama'], [/\bcomp\b\.?/gi, 'composite'], [/\bcem\b\.?/gi, 'cementado'], [/\bsell\b\.?/gi, 'sellador']
+  ];
+  /* «24(md)», «24 (mod)», «24-md», «24/o»: las letras de las caras justo después de la pieza */
+  const FACES_RE = [/\b([1-8][1-8])\s*[\(\[]\s*([mdovlpbi]{1,5})\s*[\)\]]/gi, /\b([1-8][1-8])\s*[-\/]\s*([mdovlpbi]{1,5})\b(?![a-záéíóú])/gi];
+  A.abbrevExpand = text => {
+    let t = String(text == null ? '' : text);
+    FACES_RE.forEach(re => { t = t.replace(re, (all, n, l) => { const f = faces(l); return f ? n + ' ' + f + ' ' : all; }); });
+    const mat = /\b(composite|resina|amalgama|ionomero|ionómero|ceramica|cerámica)\b/i.test(t);   /* si ya dice el material, «op.» y «rest.» sobran */
+    WORDS.forEach(w => { t = t.replace(w[0], mat && w[1] === 'restauración' ? '' : w[1]); });
+    /* «restauración restauración» o «restauración composite» no duplican: queda una sola práctica porque el lector junta por pieza */
+    return t.replace(/(restauración)(\s+restauración)+/gi, '$1').replace(/[ \t]{2,}/g, ' ');
+  };
+  ['pracParse', 'evoOdon'].forEach(k => { const prev = A[k]; if (typeof prev === 'function') A[k] = function (txt) { const a = [].slice.call(arguments); a[0] = A.abbrevExpand(txt); return prev.apply(this, a); }; });
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

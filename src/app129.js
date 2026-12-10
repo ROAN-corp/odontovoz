@@ -16,8 +16,9 @@
         const it = x.it, ok = charged(it), os = it.os && !ok ? '' : '';
         return '<li class="pw-it' + (ok ? '' : ' pw-nc') + '"><label class="pw-ck"><input type="checkbox" data-chg="poCob" data-i="' + x.i + '"' + (ok ? ' checked' : '') + ' aria-label="Se cobra ' + esc(it.label) + '"><span>Cobrar</span></label>' +
           '<span class="pw-l">' + esc(it.label) + (ok ? '' : '<input class="pw-why" data-in="poWhy" data-i="' + x.i + '" value="' + esc(it.why || '') + '" placeholder="¿Por qué no se cobra? (lo lee la secretaría)" aria-label="Motivo por el que no se cobra ' + esc(it.label) + '">') + '</span>' +
-          '<b>' + (ok ? (it.os && !(it.pay > 0) ? '<small>' + esc(it.os.sigla || 'obra social') + '</small>' : money(it.pay)) : '<small>No se cobra</small>') + '</b></li>' + os;
-      }).join('') + '</ul><p class="po-cobhint">Tildá lo que se cobra. <b>Destildá lo que hiciste pero no querés cobrar</b> (por ejemplo la consulta): queda en la historia clínica y escribís el motivo para la secretaría.</p>';
+          '<b>' + (ok ? (it.os && !(it.pay > 0) ? '<small>' + esc(it.os.sigla || 'obra social') + '</small>' : money(it.pay)) : '<small>No se cobra</small>') + '</b>' +
+          '<button type="button" class="po-quit" data-act="poDrop" data-i="' + x.i + '" style="width:auto;padding:2px 8px;margin-left:6px" title="No la hice: sacarla de la lista" aria-label="Sacar ' + esc(it.label) + ' de la lista">✕ Sacar</button></li>' + os;
+      }).join('') + '</ul><p class="po-cobhint">Tildá lo que se cobra. <b>Destildá lo que hiciste pero no querés cobrar</b> (por ejemplo la consulta): queda en la historia clínica y escribís el motivo para la secretaría. <b>✕ Sacar</b> quita lo que no hiciste (no queda anotado).</p>';
       h = h.replace(/<ul class="pw-list">[\s\S]*?<\/ul>/, ul);
       if (on.length && !on.some(x => x.it.os) && on.every(x => !(+x.it.pay > 0))) h = h.replace(/<h3 class="pw-q">[\s\S]*?<\/button><\/div><div class="pw-more">/, '<div class="pw-btns pw-one"><button class="pw-b primary" data-act="pwFree"><b>Guardar · no se cobra nada</b><small>Queda en la historia clínica con el motivo</small></button></div><div class="pw-more">');
       return h;
@@ -26,7 +27,7 @@
       const it = m.items[+i]; if (!it) return all;
       if (!it.on) return '<span class="po-chk po-cob"><button type="button" class="po-back" data-act="poBack" data-i="' + i + '">Volver a sumar</button></span>';
       return '<span class="po-chk po-cob"><label><input type="checkbox" data-chg="poCob" data-i="' + i + '"' + (charged(it) ? ' checked' : '') + ' aria-label="Se cobra ' + esc(it.label) + '"><span>Cobrar</span></label>' +
-        '<button type="button" class="po-quit" data-act="poDrop" data-i="' + i + '" title="No la hice: sacarla de la lista" aria-label="Sacar ' + esc(it.label) + ' de la lista">✕</button></span>';
+        '<button type="button" class="po-quit" data-act="poDrop" data-i="' + i + '" title="No la hice: sacarla de la lista" aria-label="Sacar ' + esc(it.label) + ' de la lista">✕ Sacar</button></span>';
     });
     h = h.replace('<ul class="po-list">', '<p class="po-cobhint">Tildá lo que se cobra. <b>Destildá lo que hiciste pero no querés cobrar</b> (por ejemplo la consulta): queda registrado en la historia clínica, no se cobra y escribís el motivo para que lo lea la secretaría. La ✕ saca lo que no hiciste.</p><ul class="po-list">');
     /* si todo lo que queda es sin cobro, no tiene sentido «Cobrar $0 →» */
@@ -50,7 +51,7 @@
     const m = S.modal; if (!m) return; m.who = 'pro';
     A.acts.poGo({ getAttribute: x => (x === 'data-k' ? 'later' : null), dataset: { k: 'later' } });
   };
-  A.acts.poDrop = e => { const m = S.modal, it = m && m.items && m.items[+e.getAttribute('data-i')]; if (!it) return; it.on = false; A.renderModal(); };
+  A.acts.poDrop = e => { const m = S.modal, it = m && m.items && m.items[+e.getAttribute('data-i')]; if (!it) return; it.on = false; it.why = ''; if (!m.items.some(i => i.on)) { A.acts.closeModal(); A.toast('Se sacó la práctica: no queda nada para cobrar.'); return; } A.renderModal(); };
   A.acts.poBack = e => { const m = S.modal, it = m && m.items && m.items[+e.getAttribute('data-i')]; if (!it) return; it.on = true; A.renderModal(); };
 
   /* en «Para cobrar»: lo que el profesional dejó sin cobrar en esa visita, con su motivo */

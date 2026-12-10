@@ -1370,3 +1370,8 @@ Tres solapas nuevas (`TABS` de `index.html`, iconos y descripción en `app97`): 
 
 ## 1.95.1
 - Quiosco de SalaVoz: PIN sin autocompletado y salida de pantalla completa corregida (el navegador reporta display-mode fullscreen también con la API).
+
+## OdontoVoz 1.96.0 · abreviaturas odontológicas y «✕ Sacar» al cobrar (10/12/2026)
+- `src/app177.js`: `A.abbrevExpand` convierte abreviaturas antes de leer la evolución (`A.pracParse` y `A.evoOdon`): `op.`/`operatoria`/`rest.` → restauración (si ya dice composite/resina/amalgama, se omite), `pd`/`pza`/`pieza dentaria` → pieza, `ext.`, `TC`, `prof.`, `rap.`, `amalg.`, `comp.`, `cem.`, `sell.`, `obt.`; caras entre paréntesis o con guion después de la pieza: `24(md)`, `24 (mod)`, `24-o` (m mesial, d distal, o oclusal, v/b vestibular, l lingual, p palatina, i incisal). El punto de «op.» ya no corta la oración.
+- `src/app129.js`: en «¿Quién cobra?» cada práctica tiene «✕ Sacar» (quita lo que no se hizo sin pedir motivo; si no queda nada, cierra).
+- Prueba: `tests/ui/abreviaturas.js`. Manual: glosario ampliado con abreviaturas.

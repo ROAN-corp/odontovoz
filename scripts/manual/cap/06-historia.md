@@ -19,6 +19,9 @@ La **historia clínica** es el registro de todo lo que le pasó al paciente en e
 
 **Para buscar notas:** hay un buscador («36», «endodoncia», «ibuprofeno») y filtros por tipo, por profesional y por fechas (**Desde / Hasta**).
 
+### Escribir abreviado
+En la evolución podés usar las **abreviaturas de siempre**: «op. pd 24(md)» se entiende como *operatoria, pieza dentaria 24, mesial y distal*. La app lo marca en el odontograma y lo prepara para el cobro. La lista completa (op., rest., pd, ext., TC, prof., rap. y las letras de las caras m, d, o, v, l, p, i) está en el **Glosario**.
+
 ### Notas automáticas
 Cuando marcás algo como **realizado** en el odontograma o en el plan, la app escribe sola una nota («Se realizó: Composite · pieza 46 · distal + mesial + oclusal»). Las notas automáticas llevan el sello **🔒 sellada**.
 

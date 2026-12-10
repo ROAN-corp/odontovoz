@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.96.0', b: '1.170.0', d: '2026-12-10', items: [
+      'Abreviaturas de la evolución: «op. pd 24(md)» se lee como operatoria, pieza dentaria 24, mesial y distal, y se marca así en el odontograma y en el cobro. También entiende rest., pd, pza, ext., TC, prof., rap., amalg., comp. y las caras entre paréntesis (m, d, o, v, l, p, i).',
+      'Cobrar desde la evolución: cada práctica de «¿Quién cobra?» tiene el botón «✕ Sacar» para quitar lo que no hiciste, sin tener que explicar por qué no se cobra.'
+    ] },
     { v: '1.95.1', b: '1.169.0', d: '2026-12-08', items: [
       'Tótem y televisor: el PIN para salir de pantalla completa ya no ofrece contraseñas guardadas y ahora sí sale de pantalla completa.'
     ] },

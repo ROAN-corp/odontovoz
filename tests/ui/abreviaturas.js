@@ -1,0 +1,26 @@
+/* Abreviaturas de la evolución («op. pd 24(md)») y botón «✕ Sacar» en ¿Quién cobra?. Uso: NODE_PATH=$(npm root -g) node tests/ui/abreviaturas.js */
+const path = require('path'), { chromium } = require('playwright');
+let mal = 0; const ok = (c, m, d) => { if (!c) { mal++; console.log('MAL  ' + m + (d ? ' → ' + JSON.stringify(d) : '')); } };
+(async () => {
+  const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 1000, height: 900 } });
+  pg.on('pageerror', e => { mal++; console.log('JS: ' + e.message); });
+  await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await pg.goto('file://' + path.resolve(__dirname, '../../index.html')); await pg.waitForTimeout(2500);
+  await pg.evaluate(() => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); App.CFG.demo = false; });
+  const CASOS = [['op. pd 24(md)', ['Obturación compuesta (2 caras) · pieza 24 · distal + mesial']], ['Op pd 24(mod)', ['Obturación compleja (3 caras) · pieza 24 · distal + mesial + oclusal']],
+    ['rest pd 36 (o)', ['Obturación simple (1 cara) · pieza 36 · oclusal']], ['rest. pza 46 (od) y pd 47 (m)', ['Obturación compuesta (2 caras) · pieza 46 · distal + oclusal', 'Obturación simple (1 cara) · pieza 47 · mesial']],
+    ['operatoria pieza dentaria 24 mesial y distal', ['Obturación compuesta (2 caras) · pieza 24 · distal + mesial']], ['ext pd 18', ['Extracción · pieza 18']], ['TC pd 46', ['Endodoncia · pieza 46']],
+    ['op composite pd 24(md)', ['Composite compuesta (2 caras) · pieza 24 · distal + mesial']], ['control 12/12 pd 24', []]];
+  for (const [t, esp] of CASOS) { const got = await pg.evaluate(t => App.pracParse(t).map(x => x.label), t); ok(JSON.stringify(got) === JSON.stringify(esp), 'pracParse «' + t + '»', got); }
+  const od = await pg.evaluate(() => App.evoOdon('op. pd 24(md)').map(m => m.cond + m.teeth[0] + m.faces.join('')));
+  ok(JSON.stringify(od) === '["obturacion24MD"]', 'evoOdon «op. pd 24(md)» marca 24 mesial y distal', od);
+  /* ¿Quién cobra?: sacar una práctica que no se hizo, sin pedir motivo */
+  await pg.evaluate("App.openFicha(App.PATS[2].id,'datos')"); await pg.waitForTimeout(700);
+  await pg.fill('textarea', 'Composite en pd 16 y 15');
+  await pg.evaluate(() => [...document.querySelectorAll('button')].find(e => /Agregar a la historia/.test(e.textContent)).click()); await pg.waitForTimeout(800);
+  const n0 = await pg.evaluate(() => document.querySelectorAll('.modal .pw-cobl li').length); ok(n0 === 2, 'dos prácticas en ¿Quién cobra?', n0);
+  await pg.evaluate(() => document.querySelectorAll('.modal .pw-cobl [data-act=poDrop]')[1].click()); await pg.waitForTimeout(400);
+  const r = await pg.evaluate(() => ({ n: document.querySelectorAll('.modal .pw-cobl li').length, why: !!document.querySelector('.modal .pw-why'), t: (document.querySelector('.modal .pw-cobl') || {}).innerText }));
+  ok(r.n === 1 && !r.why && /16/.test(r.t) && !/15/.test(r.t), 'quedó solo la 16 y no pidió motivo', r);
+  await b.close(); console.log(mal ? mal + ' fallas' : 'todo bien');
+})();

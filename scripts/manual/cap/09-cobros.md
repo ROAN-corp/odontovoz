@@ -36,7 +36,15 @@ Al cobrar una práctica, primero se define **quién paga**, para que la plata va
 Las prácticas pueden ser **simples, compuestas o complejas** (varias en una misma visita).
 
 ## Cobrar desde la evolución
-Mientras escribís la **nota de evolución**, podés tildar las prácticas realizadas y **cobrar ahí mismo**: la app reconoce las prácticas escritas en el texto y arma el cobro.
+Mientras escribís la **nota de evolución** («Composite en pd 16 y 15», «op. pd 24(md)»), la app reconoce las prácticas del texto y arma el cobro. Al tocar **Agregar a la historia** aparece la ventana **«¿Quién cobra?»** con la lista de lo que anotaste:
+
+- **Cobrar (casilla):** tildada, la práctica se cobra. **Destildada** significa «la hice pero no la cobro» (por ejemplo, la consulta): queda en la historia clínica y **tenés que escribir el motivo** para que lo lea la secretaría.
+- **✕ Sacar:** quita de la lista una práctica **que no hiciste** (por ejemplo, si la app interpretó mal una pieza). **No pide motivo** y no queda anotada en ningún lado.
+- **Cobra secretaría:** le llega a secretaría con lo que anotaste y ella decide cómo cobrarlo. **Lo cobro yo:** elegís vos cómo se cobra.
+- **Corregir prácticas antes de mandar:** abre «Prácticas de hoy», donde podés cambiar el importe, aclarar, sacar una práctica con **✕ Sacar** o sumar otra desde **«+ Agregar otra práctica…»** (un desplegable con todo tu listado de prácticas).
+- **Solo guardar en la historia, sin cobrar:** deja la nota sin cargar nada a la cuenta.
+
+> **Tip:** si ves una pieza que no escribiste, tocá **✕ Sacar** en esa fila antes de enviar. Para no equivocarte, escribí cada pieza con su cara: «composite pd 16(o) y 15(o)».
 
 ## Medios de pago y recargos
 Antes de empezar a cobrar conviene configurar los recargos. Entrá a **Ajustes › Medios de pago y recargos**.

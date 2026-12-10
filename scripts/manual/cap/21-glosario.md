@@ -20,6 +20,62 @@
 - **Tótem:** tablet de la recepción donde el paciente marca su llegada.
 - **Turnero:** página donde el paciente pide su turno.
 
+## Abreviaturas odontológicas
+Los odontólogos escriben abreviado. OdontoVoz **las entiende en la evolución clínica**: al escribir «op. pd 24(md)» la app lo lee como *operatoria, pieza dentaria 24, mesial y distal*, lo marca en el odontograma y arma el cobro.
+
+| Abreviatura | Significa | Cómo la lee la app |
+|---|---|---|
+| **op.** / op | Operatoria (restauraciones directas) | Restauración (obturación) |
+| **rest.** / rest | Restauración | Restauración (obturación) |
+| **obt.** | Obturación | Obturación |
+| **pd** / p.d. | Pieza dentaria | «pieza» |
+| **pza.** / pz. | Pieza | «pieza» |
+| **ext.** | Extracción | Extracción |
+| **TC** / T.C. | Tratamiento de conducto | Endodoncia |
+| **endo** | Endodoncia | Endodoncia |
+| **prof.** | Profilaxis | Limpieza y control |
+| **rap.** | Raspaje y alisado radicular | Raspaje y alisado |
+| **amalg.** | Amalgama | Amalgama |
+| **comp.** | Composite (resina compuesta) | Composite |
+| **cem.** | Cementado | Cementado |
+| **sell.** | Sellador de fosas y fisuras | Sellador |
+
+**Las caras entre paréntesis** (o pegadas a la pieza con guion):
+
+| Letra | Cara | Ejemplo |
+|---|---|---|
+| **m** | Mesial | 24(m) → mesial |
+| **d** | Distal | 24(d) → distal |
+| **o** | Oclusal | 36(o) → oclusal |
+| **v** (o **b**) | Vestibular (bucal) | 13(v) → vestibular |
+| **l** | Lingual | 33(l) → lingual |
+| **p** | Palatina | 12(p) → palatina |
+| **i** | Incisal | 11(i) → incisal |
+
+Se pueden combinar: **(md)** = mesial y distal; **(mod)** = mesial, oclusal y distal; **(od)** = oclusal y distal.
+
+**Ejemplos:**
+- «op. pd 24(md)» → Obturación compuesta (2 caras) · pieza 24 · mesial y distal.
+- «rest pd 36(o)» → Obturación simple (1 cara) · pieza 36 · oclusal.
+- «op composite pd 16(mod) y 15(o)» → Composite en la 16 (3 caras) y en la 15 (oclusal).
+- «ext pd 18, TC pd 46» → Extracción de la 18 y endodoncia de la 46.
+
+> **Ojo:** la cara tiene que ir **pegada a la pieza**, entre paréntesis o con guion (24(md), 24-md). Si no decís la cara, la app elige la oclusal.
+
+## Otros términos de la odontología
+- **Caries:** lesión del diente por bacterias.
+- **Cervical:** zona del diente cerca de la encía.
+- **Cordal:** muela de juicio.
+- **Endodoncia:** tratamiento de conducto.
+- **Gingivitis / periodontitis:** inflamación de la encía / del tejido que sostiene el diente.
+- **Incisal / oclusal:** borde de los dientes del frente / cara de masticación de las muelas.
+- **Mesial / distal:** cara hacia el centro de la boca / hacia el fondo.
+- **Vestibular / lingual o palatina:** cara hacia el labio o la mejilla / hacia la lengua o el paladar.
+- **Obturación:** relleno de una cavidad (con composite, amalgama o ionómero).
+- **Sondaje:** medición de la profundidad entre diente y encía.
+- **FDI:** numeración internacional de los dientes (11 a 48).
+- **Provisorio:** restauración o corona temporal.
+
 ## Siglas y leyes
 - **DNDA:** Dirección Nacional del Derecho de Autor.
 - **FORN:** Federación Odontológica de Río Negro.
