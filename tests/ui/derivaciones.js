@@ -15,7 +15,7 @@ let mal = 0; const ok = (c, m, d) => { if (!c) { mal++; console.log('MAL  ' + m 
   const r = await pg.evaluate(() => { const pid = App.S.fichaPid, pd = App.pd(pid); return { n: (pd.derivs || []).length, note: (pd.notes[0] || {}).text, li: document.querySelectorAll('.dv-it').length }; });
   ok(r.n === 1 && /Derivación a Endodoncia/.test(r.note) && r.li === 1, 'derivación guardada y nota en la historia', r);
   /* escribir «derivo» ofrece cargarla y no cobra */
-  await pg.evaluate("App.openFicha(App.PATS[2].id,'datos')"); await pg.waitForTimeout(700);
+  await pg.evaluate("App.openFicha(App.PATS[3].id,'datos')"); await pg.waitForTimeout(700);
   await pg.fill('textarea', 'Derivo para endodoncia pd 46');
   await pg.evaluate(() => [...document.querySelectorAll('button')].find(e => /Agregar a la historia/.test(e.textContent)).click()); await pg.waitForTimeout(800);
   const q = await pg.evaluate(() => ({ t: App.S.modal && App.S.modal.type }));
@@ -26,5 +26,14 @@ let mal = 0; const ok = (c, m, d) => { if (!c) { mal++; console.log('MAL  ' + m 
   /* aviso de especialidad */
   const w = await pg.evaluate(() => { const p = App.PRO(App.PATS[2].pro) || {}; p.spec = 'Ortodoncia'; App.S.modal = null; App.renderModal(); return true; });
   await pg.fill('textarea', 'Endodoncia pd 36').catch(() => {});
+  /* futuro → ofrece dejarla planificada; negado → no ofrece nada; repetida el mismo día → no ofrece */
+  for (const [txt, esp] of [['No derivé al paciente a endodoncia', null], ['En un mes voy a derivar con el endodoncista', 'fut'], ['Derivo a ortodoncia', 'ahora']]) {
+    await pg.evaluate("App.openFicha(App.PATS[4].id,'datos')"); await pg.waitForTimeout(600);
+    await pg.fill('textarea', txt);
+    await pg.evaluate(() => [...document.querySelectorAll('button')].find(e => /Agregar a la historia/.test(e.textContent)).click()); await pg.waitForTimeout(700);
+    const m = await pg.evaluate(() => App.S.modal && App.S.modal.type === 'dvAsk' ? (App.S.modal.fut ? 'fut' : 'ahora') : null);
+    ok(m === esp, '«' + txt + '» → ' + esp, m);
+    await pg.evaluate(() => { if (App.S.modal) App.S.modal = null; App.renderModal && App.renderModal(); });
+  }
   await b.close(); console.log(mal ? mal + ' fallas' : 'todo bien');
 })();

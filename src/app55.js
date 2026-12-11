@@ -6,6 +6,12 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.99.0', b: '1.175.0', d: '2026-12-11', items: [
+      ['Evolución: letras de las caras', 'Ahora entiende «12M», «restauración en PD.24 (M O B)», «(m,o,b)» y «11M, 12D y 13B». M mesial, B vestibular, O oclusal, D distal, P palatino, L lingual.'],
+      ['Ya no inventa piezas', 'Las horas, fechas y plazos («a las 12 hs», «12/12», «en 12 meses») dejaron de leerse como el diente 12.'],
+      ['Más jergas', 'Empaste, tapadura, funda, profi, TC, exo, «primer molar inferior derecho», clase I, rx y muchas más.'],
+      ['Hecho, por hacer y no hecho', 'Lo que anotás para después («próxima sesión», «en un mes voy a…») o lo que no se pudo hacer queda en azul y no se cobra. Si escribís «voy a derivar», te ofrece dejar la derivación Planificada.']
+    ] },
     { v: '1.98.0', b: '1.174.0', d: '2026-12-11', items: [
       'Mudanza más amplia: podés elegir varios archivos juntos (pacientes, turnos y evoluciones), un ZIP, la agenda en calendario .ics, contactos .vcf o un JSON de otro sistema. Probado con miles de pacientes: 4.000 pacientes con 12.000 turnos y 20.000 evoluciones entran en pocos segundos.',
       'Videos tutoriales nuevos y por categorías (primeros pasos, agenda, pacientes, historia clínica, cobros y más), en la app (Ayuda › Videos tutoriales) y en la web.',

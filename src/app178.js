@@ -15,7 +15,7 @@
     ['psi', 'Psicología / psiquiatría', /psicolog|psiquiat/, 'med'], ['gine', 'Ginecología / obstetricia', /ginecolog|obstetr|embaraz/, 'med'], ['otra', 'Otra especialidad', /$^/, 'med']
   ];
   const KINDS = ['Interconsulta / evaluación', 'Tratamiento', 'Estudio complementario', 'Autorización o riesgo quirúrgico', 'Segunda opinión', 'Contrarreferencia (devolución al colega)'];
-  const STATES = ['Pendiente', 'Enviada', 'Atendida', 'Cerrada'];
+  const STATES = ['Planificada', 'Pendiente', 'Enviada', 'Atendida', 'Cerrada'];
   const URG = ['Normal', 'Preferente', 'Urgente'];
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const specName = k => (SPECS.filter(s => s[0] === k)[0] || SPECS[SPECS.length - 1])[1];
@@ -111,14 +111,22 @@
     const ta = $('#noteTxt'), txt = ((ta || {}).value || '').trim(), pid = S.fichaPid, was = !!S.modal;
     const r = addPrev.apply(this, arguments);
     try { if (txt && pid && DERIV.test(txt) && !was && !S.modal) {
+      const fl = txt.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      /* «no derivé», «sin derivar», «descarto derivar»: no hay nada que armar */
+      if (/\b(no|sin|nunca|descarto|evito|ya no)\s+(?:se\s+|lo\s+|la\s+|hace falta\s+|es necesario\s+|corresponde\s+)*(deriv|remit|interconsult)/.test(fl)) return r;
+      const fut = /\b(voy a|vamos a|vamos|planeo|pienso|en\s+(?:un|una|\d+|dos|tres|unos|unas)\s*(?:par de\s+)?(?:dias?|semanas?|meses|mes|semana)|proxim[oa]s?|mas adelante|a futuro|habria que|hay que|conviene|evaluar|si no mejora|queda pendiente|cuando termine|despues de)\b/.test(fl);
+      const specG = guess(txt);
+      /* ya hay una derivación de esa especialidad cargada hace poco: no se duplica */
+      const lim = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+      if (D(pid).some(i => i.spec === specG && String(i.date || '') >= lim && i.state !== 'Cerrada')) return r;
       const ex = A.abbrevExpand ? A.abbrevExpand(txt) : txt, th = (ex.match(/\b[1-8][1-8]\b/g) || []).filter((v, i, a) => a.indexOf(v) === i).join(', ');
-      S.modal = { type: 'dvAsk', pid, txt, spec: guess(txt), tooth: th }; A.renderModal();
+      S.modal = { type: 'dvAsk', pid, txt, spec: specG, tooth: th, fut }; A.renderModal();
     } } catch (e) { /* nada */ }
     return r;
   };
-  MF.dvAsk = m => A.modalShell('¿Cargar la derivación?', '<p class="m-lead">Escribiste que derivás al paciente (<b>' + esc(specName(m.spec)) + '</b>). Eso <b>no se cobra</b>. ¿Querés armar la derivación para mandarle un informe al colega?</p><div class="small-note">Queda con lo que escribiste: «' + esc(m.txt.slice(0, 160)) + (m.txt.length > 160 ? '…' : '') + '»</div>',
-    '<button class="btn" data-act="closeModal">No, solo la nota</button><button class="btn primary" data-act="dvAskGo">Sí, armar la derivación</button>');
-  A.acts.dvAskGo = () => { const m = S.modal; if (!m || m.type !== 'dvAsk') return; S.modal = { type: 'dv', pid: m.pid, isNew: true, d: blank(m.pid, { spec: m.spec, tooth: m.tooth, why: m.txt, kind: ['cardio', 'endoc', 'hema', 'clin', 'orl', 'onco', 'gine'].indexOf(m.spec) >= 0 ? KINDS[0] : KINDS[1] }) }; A.renderModal(); };
+  MF.dvAsk = m => A.modalShell(m.fut ? '¿Dejar la derivación planificada?' : '¿Cargar la derivación?', (m.fut ? '<p class="m-lead">Anotaste que más adelante vas a derivar al paciente (<b>' + esc(specName(m.spec)) + '</b>). La dejo como <b>Planificada</b> en la solapa Derivaciones, sin armar el informe todavía. No se cobra.</p>' : '<p class="m-lead">Escribiste que derivás al paciente (<b>' + esc(specName(m.spec)) + '</b>). Eso <b>no se cobra</b>. ¿Querés armar la derivación para mandarle un informe al colega?</p>') + '<div class="small-note">Queda con lo que escribiste: «' + esc(m.txt.slice(0, 160)) + (m.txt.length > 160 ? '…' : '') + '»</div>',
+    '<button class="btn" data-act="closeModal">No, solo la nota</button><button class="btn primary" data-act="dvAskGo">' + (m.fut ? 'Sí, dejarla planificada' : 'Sí, armar la derivación') + '</button>');
+  A.acts.dvAskGo = () => { const m = S.modal; if (!m || m.type !== 'dvAsk') return; S.modal = { type: 'dv', pid: m.pid, isNew: true, d: blank(m.pid, { spec: m.spec, tooth: m.tooth, why: m.txt, state: m.fut ? 'Planificada' : 'Pendiente', kind: ['cardio', 'endoc', 'hema', 'clin', 'orl', 'onco', 'gine'].indexOf(m.spec) >= 0 ? KINDS[0] : KINDS[1] }) }; A.renderModal(); };
 
   /* ---- aviso: cobrar algo de otra especialidad ---- */
   const FAM = [['endo', /endodon|conducto/], ['orto', /ortodon|bracket|aparatolog|alineador|retenedor/], ['impl', /implant/], ['perio', /periodon|raspaje|curetaje/], ['cir', /cirug|cordal|injerto|apicect/]];

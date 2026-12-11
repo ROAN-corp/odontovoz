@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 10/12/2026 · versión en la rama de trabajo **1.98.0** (compilación 1.174.0) · en `main` publicada hasta **1.98.0**.
+Última actualización: 11/12/2026 · versión en la rama de trabajo **1.99.0** (compilación 1.175.0) · en `main` publicada hasta **1.99.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -22,6 +22,8 @@
 - **1.96.1:** lo derivado/indicado/sugerido/«no se realizó» en la evolución no se cobra y queda azul (`app177` `NOHECHO`). Límite: la palabra clave tapa lo que sigue hasta la próxima coma o « y ».
 - **1.96.0:** abreviaturas en la evolución (`app177`: «op. pd 24(md)» → restauración pieza 24 mesial y distal; prueba `tests/ui/abreviaturas.js`) y «✕ Sacar» por práctica en «¿Quién cobra?» (`app129`). Pedido de una clienta: la «lista larga» era el desplegable de prácticas en «Corregir antes de mandar»; el «pd 12» de más no se pudo reproducir (si vuelve, pedir el texto exacto). Manual PDF en `docs/manual/` (`scripts/manual/`).
 - **1.95.0:** modo quiosco en `sala.html` (pantalla completa, reentra al tocar, 5 toques abajo-izquierda + PIN `cfg.pin` = SHA-256 de `salavoz:PIN`, `sala.webmanifest` fullscreen, token recordado en localStorage). Sin SQL nuevo. Falta: bloqueo real a nivel Android (Fijar pantalla / Fully Kiosk) lo hace el usuario en el equipo.
+
+- **1.99.0**: `app181` (glosario ampliado + capa de intención futuro/negado + letras de caras pegadas/en paréntesis, sin horas/fechas como piezas); `app178` ofrece derivación «Planificada» si es a futuro y no duplica. Prueba: `tests/ui/glosario.js`.
 
 ## 2. Qué se construyó en esta etapa (1.68 → 1.73)
 - **SalaVoz** (servicio aparte, se habilita por cuenta desde `admin.html`): tótem donde el paciente marca su llegada con el DNI, televisor que llama «consultorio N», botón «Pasar paciente», aviso por voz al profesional (corto: quién está y cuántos esperan), ficha imprimible. Módulo `src/app156.js`, `sitio/sala.html`, `supabase/sala.sql`.

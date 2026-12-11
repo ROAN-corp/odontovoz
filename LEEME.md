@@ -1,3 +1,11 @@
+## 1.99.0 (compilación 1.175.0)
+- Glosario ampliado de la evolución (`src/app181.js`): jergas (empaste, tapadura, funda, profi, TC, exo, rx…), nombres de dientes («primer molar inferior derecho»), clases de Black, caras abreviadas.
+- Letras de caras: «12M», «12m», «PD.24 (M O B)», «(m,o,b)», «11M, 12D y 13B» (M mesial, B vestibular, O oclusal, D distal, P palatina, L lingual).
+- Horas, fechas, plazos y dosis ya no se leen como piezas (arregla el «12» fantasma en «restauración en 14 y 15 … 12 hs»).
+- Intención: futuro («próxima sesión», «en un mes voy a…») y negado («no se pudo») → pendiente (azul, no se cobra); indicaciones no anulan lo hecho.
+- Derivaciones (`app178`): no ofrece nada si dice «no derivé»; si es a futuro ofrece dejarla **Planificada** (estado nuevo); no duplica la misma especialidad en 2 días.
+- Prueba nueva: `tests/ui/glosario.js`.
+
 ## 1.98.0 (compilación 1.174.0)
 - Mudanza: varios archivos juntos, ZIP, `.ics`, `.vcf` y JSON de otros sistemas (`src/app179.js`); importación sin trabarse con miles de registros (`src/app53.js`, índice por DNI y nombre).
 - Tutoriales por categorías en la app (`src/app180.js`, generado) y en la web; 12 videos nuevos; manual de uso en el menú.
