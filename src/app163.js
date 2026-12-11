@@ -97,21 +97,27 @@
     return h;
   };
 
+  /* de las tablas ya leídas arma la ventana de importación; devuelve false si no hay agenda ni evoluciones (y no se fuerza) */
+  A.mudFromTabs = (tabs, name, force) => {
+    const ag = tabs.filter(t => t.kind === 'agenda'), ev = tabs.filter(t => t.kind === 'evol'), pt = tabs.filter(t => t.kind === 'pac').sort((a, b) => b.body.length - a.body.length)[0];
+    if (!ag.length && !ev.length && !(force && pt)) return false;
+    const rows = pt ? [pt.head].concat(pt.body.map(r => pt.head.map((h, i) => { const v = r[i]; return v instanceof Date ? cell(v) : String(v == null ? '' : v).trim(); }))) : [['Apellido y nombre']];
+    const map = rows[0].map(h => A.impGuess(h)); map.forEach((k, i) => { if (k && map.indexOf(k) !== i) map[i] = ''; });
+    const ic = pt ? pt.ci.indexOf('ID paciente') : -1, ids = pt ? pt.body.map(r => (ic >= 0 ? String(r[ic] == null ? '' : r[ic]).trim() : '')) : [];
+    const appts = [].concat.apply([], ag.map(objects)), notes = [].concat.apply([], ev.map(objects));
+    S.modal = { type: 'importPats', step: 2, rows, map, name, extra: { appts, notes, source: 'excel', ids }, past: false, onlyActive: rows.length - 1 > 5000 };
+    A.renderModal(); return true;
+  };
+  A.mudRead = readAll; A.mudObjects = objects; A.mudCell = cell;
+
   const prev = A.chg.impFile;
   A.chg.impFile = async el => {
     const f = el.files && el.files[0]; if (!f || /\.json$/i.test(f.name)) return prev(el);
     const msg = $('#impMsg');
     try {
       if (msg) msg.textContent = 'Leyendo el archivo…';
-      const tabs = await readAll(f), ag = tabs.filter(t => t.kind === 'agenda'), ev = tabs.filter(t => t.kind === 'evol');
-      if (!ag.length && !ev.length) { if (msg) msg.textContent = ''; return prev(el); }
-      const pt = tabs.filter(t => t.kind === 'pac').sort((a, b) => b.body.length - a.body.length)[0];
-      const rows = pt ? [pt.head].concat(pt.body.map(r => pt.head.map((h, i) => { const v = r[i]; return v instanceof Date ? cell(v) : String(v == null ? '' : v).trim(); }))) : [['Apellido y nombre']];
-      const map = rows[0].map(h => A.impGuess(h)); map.forEach((k, i) => { if (k && map.indexOf(k) !== i) map[i] = ''; });
-      const ic = pt ? pt.ci.indexOf('ID paciente') : -1, ids = pt ? pt.body.map(r => (ic >= 0 ? String(r[ic] == null ? '' : r[ic]).trim() : '')) : [];
-      const appts = [].concat.apply([], ag.map(objects)), notes = [].concat.apply([], ev.map(objects));
-      S.modal = { type: 'importPats', step: 2, rows, map, name: f.name, extra: { appts, notes, source: 'excel', ids }, past: false, onlyActive: rows.length - 1 > 5000 };
-      A.renderModal();
+      const tabs = await readAll(f);
+      if (!A.mudFromTabs(tabs, f.name)) { if (msg) msg.textContent = ''; return prev(el); }
     } catch (e) { if (msg) msg.textContent = e.message || 'No se pudo leer el archivo.'; }
   };
 })();

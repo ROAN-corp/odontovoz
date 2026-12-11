@@ -1,3 +1,8 @@
+## 1.98.0 (compilación 1.174.0)
+- Mudanza: varios archivos juntos, ZIP, `.ics`, `.vcf` y JSON de otros sistemas (`src/app179.js`); importación sin trabarse con miles de registros (`src/app53.js`, índice por DNI y nombre).
+- Tutoriales por categorías en la app (`src/app180.js`, generado) y en la web; 12 videos nuevos; manual de uso en el menú.
+- ZIP de bienvenida (`scripts/bienvenida/`).
+
 ## 1.97.1 (compilación 1.173.0)
 - Corregido: varias restauraciones con letras de caras sueltas («2 restauraciones: 36 MO y 46 OB») daban prácticas de más o caras perdidas (`src/app177.js`; prueba `tests/ui/abreviaturas.js`).
 - Web: sección de alianza con la Federación Odontológica de Río Negro. Admin: mensaje de bienvenida (manual + tutoriales) por WhatsApp. Manual PDF en `sitio/manual/`.

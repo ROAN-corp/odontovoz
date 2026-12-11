@@ -1,0 +1,19 @@
+OdontoVoz · Bienvenida
+======================
+
+Dentro de esta carpeta encontrás:
+
+1 - Manual de uso
+   El manual completo en PDF, con imágenes de cada pantalla.
+   Tiene un índice en el que podés tocar cada título para ir directo.
+
+2 - Videos tutoriales
+   Videos cortos, con voz y subtítulos, ordenados por temas:
+   Primeros pasos · Agenda y turnos · Pacientes · Historia clínica ·
+   Cobros y obras sociales · Otras funciones.
+   Empezá por «Primeros pasos» (el video «Configurá tu consultorio» es el más importante).
+
+Los videos también están en la app (Ayuda › Videos tutoriales) y en
+https://odontovoz.com.ar/tutoriales/
+
+¿Dudas? Escribinos por WhatsApp o a somosroan@gmail.com.

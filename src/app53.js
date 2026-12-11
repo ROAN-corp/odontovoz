@@ -141,12 +141,18 @@
      (mismo número del sistema anterior pero otro nombre, mismo DNI pero otra persona, dos pacientes con el mismo nombre…);
      {} si no hay ninguna (ahí sí se crea el paciente). Antes, con dos pacientes del mismo nombre se elegía el primero. */
   const digits = s => String(s || '').replace(/\D/g, '');
+  /* índice por DNI y por nombre mientras dura una importación grande (antes cada turno o evolución recorría a TODOS los pacientes: con miles se volvía lentísimo) */
+  let IDX = null;
+  const idxAdd = x => { if (!IDX || x.deleted) return; const d = digits(x.dni), nk = nameKey(fullName(x)); if (d) (IDX.dni[d] = IDX.dni[d] || []).push(x); (IDX.name[nk] = IDX.name[nk] || []).push(x); };
+  const idxBuild = () => { IDX = { dni: {}, name: {} }; A.PATS.forEach(idxAdd); };
+  const byDniL = d => (IDX ? (IDX.dni[d] || []).slice() : A.PATS.filter(x => !x.deleted && digits(x.dni) === d));
+  const byNameL = k => (IDX ? (IDX.name[nameKey(k)] || []).slice() : A.PATS.filter(x => !x.deleted && nameKey(fullName(x)) === nameKey(k)));
   function match(k, byRid) {
     byRid = byRid || {};
     const ok = p => !k.name || sameName(k.name, fullName(p));
     if (k.rid && byRid[k.rid]) return ok(byRid[k.rid]) ? { p: byRid[k.rid] } : { amb: 'el número de paciente del sistema anterior es de otra persona' };
     if (k.dni && k.dni.length >= 6) {
-      const l = A.PATS.filter(x => !x.deleted && digits(x.dni) === k.dni);
+      const l = byDniL(k.dni);
       if (l.length === 1 && ok(l[0])) return { p: l[0] };
       if (l.length > 1) {
         if (!k.name) return { amb: 'hay ' + l.length + ' pacientes con ese DNI' };
@@ -156,7 +162,7 @@
       }
     }
     if (k.name) {
-      const l = A.PATS.filter(x => !x.deleted && nameKey(fullName(x)) === nameKey(k.name));
+      const l = byNameL(k.name);
       if (l.length === 1) { const d = digits(l[0].dni); return k.dni && d.length >= 6 && d !== k.dni ? {} : { p: l[0] }; } /* mismo nombre pero otro DNI: es otra persona */
       if (l.length > 1) {
         if (k.dni) { const d = l.filter(x => digits(x.dni) === k.dni); if (d.length === 1) return { p: d[0] }; }
@@ -175,7 +181,8 @@
     pros.forEach(p => { const pn = N(p.name); const s = words.filter(w => pn.includes(w)).length; if (s > score) { score = s; best = p; } });
     return best || pros[0];
   }
-  function importExtra(extra, past) {
+  function importExtra(extra, past) { idxBuild(); try { return importExtra0(extra, past); } finally { IDX = null; } }
+  function importExtra0(extra, past) {
     const today = A.today(), byRid = {};
     /* pacientes del archivo por su id del sistema anterior (para turnos que solo traen el id) */
     (extra.ridPats || []).forEach(x => { const p = findPat({ dni: digits(x.p.dni), name: x.p.last + ', ' + x.p.first }, {}); if (p) byRid[x.rid] = p; });
@@ -189,7 +196,7 @@
       if (!p && k.name) {
         const nm = k.name.indexOf(',') >= 0 ? { last: k.name.split(',')[0], first: k.name.split(',').slice(1).join(' ') } : { last: k.name.split(/\s+/).slice(-1)[0], first: k.name.split(/\s+/).slice(0, -1).join(' ') || '-' };
         const T = s => String(s || '').toLowerCase().replace(/(^|[\s'-])([a-zñáéíóúü])/g, (x, a, b) => a + b.toUpperCase()).trim();
-        p = A.addPatient({ first: T(nm.first) || '-', last: T(nm.last) || '-', dni: k.dni || '', cov: 'Particular', age: 0 }); created++;
+        p = A.addPatient({ first: T(nm.first) || '-', last: T(nm.last) || '-', dni: k.dni || '', cov: 'Particular', age: 0 }); created++; idxAdd(p);
       }
       if (p && k.rid) byRid[k.rid] = p;
       return p;

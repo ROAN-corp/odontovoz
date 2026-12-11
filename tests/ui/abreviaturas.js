@@ -12,7 +12,7 @@ let mal = 0; const ok = (c, m, d) => { if (!c) { mal++; console.log('MAL  ' + m 
     ['operatoria pieza dentaria 24 mesial y distal', ['Obturación compuesta (2 caras) · pieza 24 · distal + mesial']], ['ext pd 18', ['Extracción · pieza 18']], ['TC pd 46', ['Endodoncia · pieza 46']],
     ['op composite pd 24(md)', ['Composite compuesta (2 caras) · pieza 24 · distal + mesial']], ['control 12/12 pd 24', []],
     ['derivo para endodoncia de pieza dentaria 46', []], ['Derivo a endodoncia pd 46', []], ['requiere endodoncia en 46', []], ['se indica extracción de la 18', []], ['interconsulta con endodoncia pd 46', []],
-    ['composite pd 24(o) y derivo endo pd 36', ['Composite simple (1 cara) · pieza 24 · oclusal']], ['no se realizó endodoncia pd 46', []], ['se realizó endodoncia pd 46', ['Endodoncia · pieza 46']]];
+    ['composite pd 24(o) y derivo endo pd 36', ['Composite simple (1 cara) · pieza 24 · oclusal']], ['op. pd 24(md) y composite pd 16', ['Obturación compuesta (2 caras) · pieza 24 · distal + mesial', 'Obturación simple (1 cara) · pieza 16 · oclusal']], ['no se realizó endodoncia pd 46', []], ['se realizó endodoncia pd 46', ['Endodoncia · pieza 46']]];
   for (const [t, esp] of CASOS) { const got = await pg.evaluate(t => App.pracParse(t).map(x => x.label), t); ok(JSON.stringify(got) === JSON.stringify(esp), 'pracParse «' + t + '»', got); }
   const od = await pg.evaluate(() => App.evoOdon('op. pd 24(md)').map(m => m.cond + m.teeth[0] + m.faces.join('')));
   ok(JSON.stringify(od) === '["obturacion24MD"]', 'evoOdon «op. pd 24(md)» marca 24 mesial y distal', od);

@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 10/12/2026 · versión en la rama de trabajo **1.97.1** (compilación 1.173.0) · en `main` publicada hasta **1.97.1**.
+Última actualización: 10/12/2026 · versión en la rama de trabajo **1.98.0** (compilación 1.174.0) · en `main` publicada hasta **1.98.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -16,6 +16,7 @@
 
 - **1.94.0:** tótem con turnero propio (`turnos.html?kiosk=1`: letra grande, sin teléfono ni WhatsApp, pantalla final con seña/alias `D.senaInfo` y QR). Centro: administran el titular, los socios de la cuenta y los odontólogos con `ov_center_link.admin` (`ov_center_boss()`, `ov_center_admin_set`). SQL a correr: `supabase/turnero-totem.sql` y `supabase/centro-socios.sql`.
 
+- **1.98.0:** (1) Mudanza: `app179` (varios archivos juntos, ZIP vía JSZip de cdnjs, `.ics`, `.vcf`, JSON de otros sistemas) y `app53` con índice por DNI/nombre (la importación era cuadrática: 4.000 pacientes ~1 min → 3 s). Prueba `tests/ui/mudanza-formatos.js`. Sigue faltando probar con archivos reales de otros programas. (2) Tutoriales por categorías: `scripts/tutoriales/catalogo.json` + `node scripts/tutoriales/catalogo.js` genera `src/app180.js` (app) y la sección de `sitio/tutoriales/index.html`; guiones `t-*.js` con `scripts/tutoriales/lib.js` (`seg(dice, ir, ver)`); se graban con `rec.js` (modelo de voz en README). (3) ZIP de bienvenida para WhatsApp: `python3 scripts/bienvenida/armar-zip.py` (manual + videos + mensaje). (4) Manual PDF en `sitio/manual/` (copiar de `docs/manual/` al regenerarlo) y enlace en el menú.
 - **1.97.1:** error de restauraciones de una clienta («2 restauraciones: 36 MO y 46 OB» daba 3 prácticas): `app177` ahora entiende letras de caras sueltas («36 MO», «MO del 36»), corta por pieza repitiendo la práctica y quita los «:». Caras en parte aún sin entender: «restauraciones de 2 caras en 36 y 46» (no sabe cuáles). Web: sección de la Federación (`sitio/img/forn.jpg`, falta confirmar permiso de uso del logo). Admin: botón «Bienvenida» en el WhatsApp de cada cuenta (manual en `sitio/manual/`).
 - **1.97.0:** solapa «Derivaciones» (`app178`: `pd.derivs`, PDF con sello/firma, WhatsApp, nota automática sin cobro; al escribir «derivo…» ofrece cargarla; aviso en «¿Quién cobra?» si lo cobrado es de otra especialidad que la del profesional). Prueba `tests/ui/derivaciones.js`.
 - **1.96.1:** lo derivado/indicado/sugerido/«no se realizó» en la evolución no se cobra y queda azul (`app177` `NOHECHO`). Límite: la palabra clave tapa lo que sigue hasta la próxima coma o « y ».

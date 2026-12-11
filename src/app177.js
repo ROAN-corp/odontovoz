@@ -31,8 +31,8 @@
     t = t.replace(/([a-záéíóúñ]):\s+/gi, '$1 ');
     t = t.replace(FACES_SP, (all, n, l, off, str) => { if (NOCARAS.test(l)) return all; const f = faces(l); return f ? n + ' ' + f + sep(str, off + all.length, off) : all; });
     t = t.replace(NOHECHO, 'pendiente');
-    const mat = /\b(composite|resina|amalgama|ionomero|ionómero|ceramica|cerámica)\b/i.test(t);   /* si ya dice el material, «op.» y «rest.» sobran */
-    WORDS.forEach(w => { t = t.replace(w[0], mat && w[1] === 'restauración' ? '' : w[1]); });
+    /* si la misma frase ya dice el material, «op.» y «rest.» sobran (cada frase por separado: «op pd 24(md) y composite pd 16» son dos prácticas) */
+    t = t.split(/(;|,|\sy\s)/).map(piece => { const mat = /\b(composite|resina|amalgama|ionomero|ionómero|ceramica|cerámica)\b/i.test(piece); WORDS.forEach(w => { piece = piece.replace(w[0], mat && w[1] === 'restauración' ? '' : w[1]); }); return piece; }).join('');
     /* «restauración restauración» o «restauración composite» no duplican: queda una sola práctica porque el lector junta por pieza */
     return t.replace(/(restauración)(\s+restauración)+/gi, '$1').replace(/[ \t]{2,}/g, ' ');
   };

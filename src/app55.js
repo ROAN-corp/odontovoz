@@ -6,6 +6,12 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.98.0', b: '1.174.0', d: '2026-12-11', items: [
+      'Mudanza más amplia: podés elegir varios archivos juntos (pacientes, turnos y evoluciones), un ZIP, la agenda en calendario .ics, contactos .vcf o un JSON de otro sistema. Probado con miles de pacientes: 4.000 pacientes con 12.000 turnos y 20.000 evoluciones entran en pocos segundos.',
+      'Videos tutoriales nuevos y por categorías (primeros pasos, agenda, pacientes, historia clínica, cobros y más), en la app (Ayuda › Videos tutoriales) y en la web.',
+      'Manual de uso en PDF disponible desde el menú (Ayuda).',
+      'Evolución clínica: «op. pd 24(md) y composite pd 16» ya no pierde la primera práctica.'
+    ] },
     { v: '1.97.1', b: '1.173.0', d: '2026-12-11', items: [
       'Evolución clínica: corregido el error de las restauraciones. Si escribías «2 restauraciones: 36 MO y 46 OB» (letras de las caras sin paréntesis) la app armaba 3 prácticas o perdía las caras. Ahora cada pieza lleva sus propias caras (MO, OB, MOD, MOB…) y se cuentan bien.',
       'La página web suma la sección de la alianza con la Federación Odontológica de Río Negro.'
