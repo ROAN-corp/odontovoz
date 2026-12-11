@@ -3,8 +3,9 @@ Uso: python3 tts.py segmentos.json carpeta_salida   (segmentos.json = lista de t
 Necesita: pip install onnxruntime numpy · apt install espeak-ng · el modelo en MODELO (ver README)."""
 import json, re, subprocess, wave, numpy as np, onnxruntime as ort, sys, os
 D = os.environ.get('MODELO_TTS', 'vits-piper-es_MX-claude-high')
-J = json.load(open(D + '/es_MX-claude-high.onnx.json')); M = J['phoneme_id_map']; SR = J['audio']['sample_rate']
-sess = ort.InferenceSession(D + '/es_MX-claude-high.onnx', providers=['CPUExecutionProvider'])
+MOD = [f for f in os.listdir(D) if f.endswith('.onnx')][0]
+J = json.load(open(D + '/' + MOD + '.json')); M = J['phoneme_id_map']; SR = J['audio']['sample_rate']
+sess = ort.InferenceSession(D + '/' + MOD, providers=['CPUExecutionProvider'])
 def phon(text):
     out = []
     for part in re.findall(r'[^,.;:!?¿¡…]+|[,.;:!?]', text):
