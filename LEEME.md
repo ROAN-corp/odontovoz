@@ -1,3 +1,6 @@
+## 1.99.2 (compilación 1.177.0)
+- Tutorial en video «Activar los avisos en el iPhone» (`scripts/tutoriales/ios/rec-ios.js avisos`, pantalla de Ajustes de iOS dibujada en `ios.html`), en `sitio/video/avisos-iphone.mp4`, en el catálogo (Primeros pasos) y en la app.
+
 ## 1.99.1 (compilación 1.176.0)
 - Letras de caras sueltas con espacios: «pd 12 m», «24 m o v», «36 d, o». La V es vestibular (la B se acepta igual). Una «o» sola entre piezas («14 o 15») sigue siendo la palabra «o».
 

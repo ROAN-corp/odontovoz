@@ -17,7 +17,7 @@
     return A.modalShell('Videos tutoriales',
       '<div class="seg tv-seg tv-cats" role="group" aria-label="Categorías">' + CATS.map(c => '<button data-act="tutCat" data-c="' + esc(c.cat) + '" aria-pressed="' + (c.cat === cat.cat) + '">' + esc(c.titulo) + '</button>').join('') + '</div>' +
       '<p class="hint tv-desc">' + esc(cat.desc) + '</p>' +
-      '<div class="tv-box' + (it.id === 'instalar' ? '' : ' tv-w') + '"><video src="' + VBASE + file + '.mp4" poster="' + VBASE + poster + '.jpg" controls playsinline preload="metadata"></video></div>' +
+      '<div class="tv-box' + (/^(instalar|avisos-iphone)$/.test(it.id) ? '' : ' tv-w') + '"><video src="' + VBASE + file + '.mp4" poster="' + VBASE + poster + '.jpg" controls playsinline preload="metadata"></video></div>' +
       '<h3 class="tv-ttl">' + esc(it.titulo) + '</h3><p class="hint">' + esc(it.desc) + ' Tiene voz y subtítulos; si no carga, revisá la conexión a internet.</p>' +
       '<div class="tv-list">' + cat.items.map((x, i) => '<button class="tv-it" data-act="tutVid" data-v="' + esc(x.id) + '" aria-pressed="' + (x.id === it.id) + '"><span class="tv-n">' + (i + 1) + '</span><span><b>' + esc(x.titulo) + '</b><small>' + esc(x.desc) + '</small></span></button>').join('') + '</div>',
       '<button class="btn" data-act="tutorialOpen">Tutorial paso a paso</button>' + (nxt ? '<button class="btn primary" data-act="tutVid" data-v="' + esc(nxt.id) + '">Siguiente ›</button>' : '<button class="btn primary" data-act="closeModal">Cerrar</button>'), true);

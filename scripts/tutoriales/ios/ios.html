@@ -39,6 +39,11 @@
 #lock{background:linear-gradient(170deg,#0b2b4a,#0b6b6f 60%,#1fa39a);color:#fff;text-align:center}#lock .tm{margin-top:78px;font-size:84px;font-weight:300;letter-spacing:-2px}#lock .dt{font-size:18px;opacity:.9;margin-top:-6px}
 .nt{position:absolute;left:12px;right:12px;top:330px;background:rgba(255,255,255,.92);color:#111;border-radius:18px;padding:12px 14px;text-align:left;display:flex;gap:11px;transform:translateY(-30px) scale(.96);opacity:0;transition:all .6s cubic-bezier(.2,1.2,.3,1);box-shadow:0 10px 30px rgba(0,0,0,.3)}.nt.in{opacity:1;transform:none}
 .nt img{width:38px;height:38px;border-radius:9px;flex:none}.nt .r{display:flex;justify-content:space-between;font-size:12px;color:#556}.nt b{display:block;font-size:14.5px;margin-top:2px}.nt span{display:block;font-size:13.5px;color:#333;line-height:1.3;margin-top:1px}
+/* ajustes del iPhone */
+#aj1,#aj2{background:#f2f2f7;color:#111}.ajh{position:absolute;top:34px;left:0;right:0;height:50px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700}.ajh .bk{position:absolute;left:14px;font-weight:400;color:#1a73e8;font-size:16px}
+.ajl{position:absolute;top:96px;left:14px;right:14px;background:#fff;border-radius:12px;overflow:hidden}.ajl div{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font-size:16px;border-bottom:1px solid #e6e6ea;transition:background .3s}.ajl div:last-child{border:none}.ajl .hl{background:#dff2f2;box-shadow:inset 0 0 0 2px #0b6b6f}.ajl small{color:#999;font-size:15px}
+.ajt{position:absolute;top:96px;left:14px;right:14px;display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:14px}.ajt img{width:46px;height:46px;border-radius:11px}.ajt b{font-size:17px}
+.ajs{position:absolute;top:176px;left:14px;right:14px;background:#fff;border-radius:12px;padding:13px 14px;display:flex;justify-content:space-between;align-items:center;font-size:16px}.sw{width:51px;height:31px;border-radius:16px;background:#d8d8dc;position:relative;transition:background .4s}.sw:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .4s}.sw.on{background:#34c759}.sw.on:after{left:22px}.sw.hl{box-shadow:0 0 0 4px rgba(11,107,111,.35)}
 /* dedo, subtítulos, títulos */
 #fing{position:absolute;left:-80px;top:-80px;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.55);border:3px solid rgba(255,255,255,.95);box-shadow:0 0 0 2px rgba(0,0,0,.25),0 6px 16px rgba(0,0,0,.35);z-index:50;pointer-events:none;transition:left .75s cubic-bezier(.3,.1,.2,1),top .75s cubic-bezier(.3,.1,.2,1),transform .15s,opacity .3s}#fing.dn{transform:scale(.8)}
 .rip{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:4px solid #fff;z-index:49;pointer-events:none;animation:rip .6s ease-out forwards}@keyframes rip{to{transform:scale(3);opacity:0}}
@@ -72,6 +77,11 @@
   <div class="sc" id="app2"><img class="shot" src="scr2.png"></div>
   <div class="sc" id="app3"><img class="shot" src="scr3.png"></div>
   <div id="perm"><div class="alert"><div class="t">“OdontoVoz” quiere enviarte notificaciones</div><div class="m">Las notificaciones pueden incluir alertas, sonidos y globos en los íconos.</div><div class="b"><div>No permitir</div><div id="btnAllow">Permitir</div></div></div></div>
+  <!-- Ajustes del iPhone -->
+  <div class="sc" id="aj1"><div class="sb" style="color:#111"><span>9:41</span><i></i></div><div class="ajh">Ajustes</div>
+    <div class="ajl"><div>Wi-Fi<small>›</small></div><div>Bluetooth<small>›</small></div><div id="rowNot">Notificaciones<small>›</small></div><div>Sonidos y vibración<small>›</small></div><div>Concentración<small>›</small></div></div></div>
+  <div class="sc" id="aj2"><div class="sb" style="color:#111"><span>9:41</span><i></i></div><div class="ajh"><span class="bk">‹ Notificaciones</span>OdontoVoz</div>
+    <div class="ajt"><img src="icon.png"><b>OdontoVoz</b></div><div class="ajs"><span>Permitir notificaciones</span><div class="sw" id="sw"></div></div></div>
   <!-- 7. Pantalla bloqueada con el aviso -->
   <div class="sc" id="lock"><div class="tm">9:41</div><div class="dt">jueves 26 de noviembre</div>
     <div class="nt" id="nt"><img src="icon.png"><div style="flex:1"><div class="r"><span>OdontoVoz</span><span>ahora</span></div><b>Llegó Ana Pérez</b><span>Turno de las 10:00 · Dra. Vega · está en la sala de espera</span></div></div></div>

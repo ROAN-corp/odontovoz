@@ -1,30 +1,135 @@
 [
-  { "cat": "primeros", "titulo": "Primeros pasos", "desc": "Instalá la app, configurá tu consultorio y aprendé a moverte.", "items": [
-    { "id": "instalar", "file": "instalar-iphone", "poster": "poster-iphone", "titulo": "Instalar OdontoVoz en el celular", "desc": "Cómo ponerla en la pantalla de inicio de tu iPhone o Android.", "badge": "Primero" },
-    { "id": "configurar", "titulo": "Configurá tu consultorio", "desc": "El video más importante: datos del centro, profesionales, horarios, aranceles y medios de pago.", "badge": "Empezá acá" },
-    { "id": "inicio", "titulo": "Conocé el inicio y el menú", "desc": "Dónde está cada cosa: accesos rápidos, menú, ajustes y ayuda." },
-    { "id": "voz", "titulo": "Hablale a OdontoVoz", "desc": "Cómo darle órdenes con la voz y qué frases entiende." }
-  ] },
-  { "cat": "agenda", "titulo": "Agenda y turnos", "desc": "Dar, mover y organizar los turnos.", "items": [
-    { "id": "agenda", "titulo": "La agenda, paso a paso", "desc": "Dar turnos arrastrando, bloquear horas, vacaciones y más." },
-    { "id": "turno-nuevo", "titulo": "Turnos, sobreturnos y seña", "desc": "Todas las formas de dar un turno y cómo registrar una seña." }
-  ] },
-  { "cat": "pacientes", "titulo": "Pacientes", "desc": "Cargar pacientes, traer los de otro programa y usar la ficha.", "items": [
-    { "id": "paciente-nuevo", "titulo": "Cómo agregar pacientes", "desc": "A mano, por voz o trayendo los de otro programa." },
-    { "id": "mudanza", "titulo": "Traé tus datos de otro programa", "desc": "Mudanza: pacientes, historias clínicas y agenda desde Excel, CSV, ZIP, .ics o .vcf." },
-    { "id": "ficha", "titulo": "La ficha del paciente y la ortodoncia", "desc": "Evolución clínica, fotos, controles y planes en PDF." }
-  ] },
-  { "cat": "clinica", "titulo": "Historia clínica", "desc": "Evolución, odontograma, presupuestos y derivaciones.", "items": [
-    { "id": "cobro-evolucion", "titulo": "Anotar lo que hiciste y cobrar", "desc": "Escribís una vez y se carga la historia, el odontograma y el cobro." },
-    { "id": "odontograma", "titulo": "El odontograma", "desc": "Marcarlo a mano o dictando. Azul: a realizar. Rojo: ya hecho." },
-    { "id": "presupuesto", "titulo": "Plan de tratamiento y presupuesto", "desc": "Armarlo, mostrar costos y mandarlo en PDF." },
-    { "id": "derivaciones", "titulo": "Derivar a un paciente", "desc": "Interconsultas y derivaciones a otros profesionales, con PDF." }
-  ] },
-  { "cat": "cobros", "titulo": "Cobros y obras sociales", "desc": "La caja del consultorio y las presentaciones a obras sociales.", "items": [
-    { "id": "caja", "titulo": "La caja del consultorio", "desc": "Cobros, gastos, quién te debe y cierre de caja." },
-    { "id": "obras-sociales", "titulo": "Obras sociales y presentaciones", "desc": "Aranceles, coseguros y el cobro del mes." }
-  ] },
-  { "cat": "mas", "titulo": "Otras funciones", "desc": "Insumos y más.", "items": [
-    { "id": "stock", "titulo": "El stock de insumos", "desc": "Qué tenés, qué se gastó y qué comprar." }
-  ] }
+  {
+    "cat": "primeros",
+    "titulo": "Primeros pasos",
+    "desc": "Instalá la app, configurá tu consultorio y aprendé a moverte.",
+    "items": [
+      {
+        "id": "instalar",
+        "file": "instalar-iphone",
+        "poster": "poster-iphone",
+        "titulo": "Instalar OdontoVoz en el celular",
+        "desc": "Cómo ponerla en la pantalla de inicio de tu iPhone o Android.",
+        "badge": "Primero"
+      },
+      {
+        "id": "avisos-iphone",
+        "file": "avisos-iphone",
+        "poster": "poster-avisos-iphone",
+        "titulo": "Activar los avisos en el iPhone",
+        "desc": "Cómo recibir las notificaciones de OdontoVoz aunque la app esté cerrada."
+      },
+      {
+        "id": "configurar",
+        "titulo": "Configurá tu consultorio",
+        "desc": "El video más importante: datos del centro, profesionales, horarios, aranceles y medios de pago.",
+        "badge": "Empezá acá"
+      },
+      {
+        "id": "inicio",
+        "titulo": "Conocé el inicio y el menú",
+        "desc": "Dónde está cada cosa: accesos rápidos, menú, ajustes y ayuda."
+      },
+      {
+        "id": "voz",
+        "titulo": "Hablale a OdontoVoz",
+        "desc": "Cómo darle órdenes con la voz y qué frases entiende."
+      }
+    ]
+  },
+  {
+    "cat": "agenda",
+    "titulo": "Agenda y turnos",
+    "desc": "Dar, mover y organizar los turnos.",
+    "items": [
+      {
+        "id": "agenda",
+        "titulo": "La agenda, paso a paso",
+        "desc": "Dar turnos arrastrando, bloquear horas, vacaciones y más."
+      },
+      {
+        "id": "turno-nuevo",
+        "titulo": "Turnos, sobreturnos y seña",
+        "desc": "Todas las formas de dar un turno y cómo registrar una seña."
+      }
+    ]
+  },
+  {
+    "cat": "pacientes",
+    "titulo": "Pacientes",
+    "desc": "Cargar pacientes, traer los de otro programa y usar la ficha.",
+    "items": [
+      {
+        "id": "paciente-nuevo",
+        "titulo": "Cómo agregar pacientes",
+        "desc": "A mano, por voz o trayendo los de otro programa."
+      },
+      {
+        "id": "mudanza",
+        "titulo": "Traé tus datos de otro programa",
+        "desc": "Mudanza: pacientes, historias clínicas y agenda desde Excel, CSV, ZIP, .ics o .vcf."
+      },
+      {
+        "id": "ficha",
+        "titulo": "La ficha del paciente y la ortodoncia",
+        "desc": "Evolución clínica, fotos, controles y planes en PDF."
+      }
+    ]
+  },
+  {
+    "cat": "clinica",
+    "titulo": "Historia clínica",
+    "desc": "Evolución, odontograma, presupuestos y derivaciones.",
+    "items": [
+      {
+        "id": "cobro-evolucion",
+        "titulo": "Anotar lo que hiciste y cobrar",
+        "desc": "Escribís una vez y se carga la historia, el odontograma y el cobro."
+      },
+      {
+        "id": "odontograma",
+        "titulo": "El odontograma",
+        "desc": "Marcarlo a mano o dictando. Azul: a realizar. Rojo: ya hecho."
+      },
+      {
+        "id": "presupuesto",
+        "titulo": "Plan de tratamiento y presupuesto",
+        "desc": "Armarlo, mostrar costos y mandarlo en PDF."
+      },
+      {
+        "id": "derivaciones",
+        "titulo": "Derivar a un paciente",
+        "desc": "Interconsultas y derivaciones a otros profesionales, con PDF."
+      }
+    ]
+  },
+  {
+    "cat": "cobros",
+    "titulo": "Cobros y obras sociales",
+    "desc": "La caja del consultorio y las presentaciones a obras sociales.",
+    "items": [
+      {
+        "id": "caja",
+        "titulo": "La caja del consultorio",
+        "desc": "Cobros, gastos, quién te debe y cierre de caja."
+      },
+      {
+        "id": "obras-sociales",
+        "titulo": "Obras sociales y presentaciones",
+        "desc": "Aranceles, coseguros y el cobro del mes."
+      }
+    ]
+  },
+  {
+    "cat": "mas",
+    "titulo": "Otras funciones",
+    "desc": "Insumos y más.",
+    "items": [
+      {
+        "id": "stock",
+        "titulo": "El stock de insumos",
+        "desc": "Qué tenés, qué se gastó y qué comprar."
+      }
+    ]
+  }
 ]
