@@ -36,6 +36,13 @@
     });
     /* «12M», «12m», «11M, 12D y 13B» → «12(M)» */
     t = t.replace(/\b([1-8][1-8])([mdovlpbi]{1,5})(?![a-z0-9])/gi, (all, n, l) => n + '(' + l + ')');
+    /* letras sueltas con espacios: «pd 12 m», «24 m o v», «36 d, o» (una sola «o» sola es la palabra «o»: «12 o 13») */
+    t = t.replace(/\b([1-8][1-8])((?:[\s,]+[mdovlpb]\b\.?)+)(?![a-z0-9ñ])/gi, (all, n, c) => {
+      const tk = c.match(/[mdovlpb]/gi);
+      if (!tk || (tk.length === 1 && /^o$/i.test(tk[0]))) return all;
+      if (/^\s*[1-8][1-8]/.test(all.slice(n.length + c.length))) return all;
+      return n + '(' + tk.join('') + ')';
+    });
     /* horas, fechas, plazos y dosis no son piezas */
     t = t.replace(/\ba\s+las?\s+\d{1,2}(?::\d{2})?\s*(?:hs?|horas?)?\b/gi, ' ')
       .replace(/\b\d{1,2}(?::\d{2})?\s*(?:hs|h|horas?|am|pm)\b/gi, ' ')

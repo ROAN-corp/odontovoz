@@ -13,6 +13,8 @@ let mal = 0;
     ['restauración en 12M', ['12·mesial']], ['restauración en 12m', ['12·mesial']], ['restauración en 12 por mesial', ['12·mesial']],
     ['restauración en PD.24 (M O B)', ['24·mesial + oclusal + vestibular']], ['restauración en PD.24 (M o B corta)', ['24·mesial + oclusal + vestibular']], ['restauración en pd 24 (m,o,b)', ['24·mesial + oclusal + vestibular']],
     ['restauración en 11M, 12D y 13B', ['11·mesial', '12·distal', '13·vestibular']], ['restauración 14-15', ['14·oclusal', '15·oclusal']],
+    ['restauracion pd 12 m', ['12·mesial']], ['restauración pd 12 d', ['12·distal']], ['restauración en 12 v', ['12·vestibular']], ['restauración 12 b', ['12·vestibular']], ['restauración pd 24 p', ['24·palatino']], ['restauración 36 l', ['36·lingual']],
+    ['restauración pd 24 m o v', ['24·mesial + oclusal + vestibular']], ['restauración 12 m y 13 d', ['12·mesial', '13·distal']], ['restauración 14 o 15', ['14·oclusal', '15·oclusal']],
     ['empaste en el 36 DO', ['36·distal + oclusal']], ['obturé el primer molar inferior derecho MO', ['46·mesial + oclusal']],
     ['derivo a endodoncia el 46 en un mes', []], ['no se pudo hacer la restauración del 24', []], ['restauración 16 O hoy; próxima sesión endodoncia 36', ['16·oclusal']],
     ['extracción 18 indico ibuprofeno', ['18']]

@@ -8246,10 +8246,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.99.0';
+  A.VERSION = '1.99.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.175.0';
+  A.VBUILD = '1.176.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18740,8 +18740,8 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
-    { v: '1.99.0', b: '1.175.0', d: '2026-12-11', items: [
-      ['Evolución: letras de las caras', 'Ahora entiende «12M», «restauración en PD.24 (M O B)», «(m,o,b)» y «11M, 12D y 13B». M mesial, B vestibular, O oclusal, D distal, P palatino, L lingual.'],
+    { v: '1.99.1', b: '1.176.0', d: '2026-12-11', items: [
+      ['Evolución: letras de las caras', 'Ahora entiende «12M», «pd 12 m», «pd 24 m o v», «PD.24 (M O V)», «(m,o,v)» y «11M, 12D y 13V», pegadas o con espacios. M mesial, V vestibular (la B también), O oclusal, D distal, P palatino, L lingual.'],
       ['Ya no inventa piezas', 'Las horas, fechas y plazos («a las 12 hs», «12/12», «en 12 meses») dejaron de leerse como el diente 12.'],
       ['Más jergas', 'Empaste, tapadura, funda, profi, TC, exo, «primer molar inferior derecho», clase I, rx y muchas más.'],
       ['Hecho, por hacer y no hecho', 'Lo que anotás para después («próxima sesión», «en un mes voy a…») o lo que no se pudo hacer queda en azul y no se cobra. Si escribís «voy a derivar», te ofrece dejar la derivación Planificada.']
@@ -34485,6 +34485,13 @@ const OVMenu = (function () {
     });
     /* «12M», «12m», «11M, 12D y 13B» → «12(M)» */
     t = t.replace(/\b([1-8][1-8])([mdovlpbi]{1,5})(?![a-z0-9])/gi, (all, n, l) => n + '(' + l + ')');
+    /* letras sueltas con espacios: «pd 12 m», «24 m o v», «36 d, o» (una sola «o» sola es la palabra «o»: «12 o 13») */
+    t = t.replace(/\b([1-8][1-8])((?:[\s,]+[mdovlpb]\b\.?)+)(?![a-z0-9ñ])/gi, (all, n, c) => {
+      const tk = c.match(/[mdovlpb]/gi);
+      if (!tk || (tk.length === 1 && /^o$/i.test(tk[0]))) return all;
+      if (/^\s*[1-8][1-8]/.test(all.slice(n.length + c.length))) return all;
+      return n + '(' + tk.join('') + ')';
+    });
     /* horas, fechas, plazos y dosis no son piezas */
     t = t.replace(/\ba\s+las?\s+\d{1,2}(?::\d{2})?\s*(?:hs?|horas?)?\b/gi, ' ')
       .replace(/\b\d{1,2}(?::\d{2})?\s*(?:hs|h|horas?|am|pm)\b/gi, ' ')

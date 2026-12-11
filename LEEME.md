@@ -1,3 +1,6 @@
+## 1.99.1 (compilación 1.176.0)
+- Letras de caras sueltas con espacios: «pd 12 m», «24 m o v», «36 d, o». La V es vestibular (la B se acepta igual). Una «o» sola entre piezas («14 o 15») sigue siendo la palabra «o».
+
 ## 1.99.0 (compilación 1.175.0)
 - Glosario ampliado de la evolución (`src/app181.js`): jergas (empaste, tapadura, funda, profi, TC, exo, rx…), nombres de dientes («primer molar inferior derecho»), clases de Black, caras abreviadas.
 - Letras de caras: «12M», «12m», «PD.24 (M O B)», «(m,o,b)», «11M, 12D y 13B» (M mesial, B vestibular, O oclusal, D distal, P palatina, L lingual).

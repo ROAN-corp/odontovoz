@@ -6,8 +6,8 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
-    { v: '1.99.0', b: '1.175.0', d: '2026-12-11', items: [
-      ['Evolución: letras de las caras', 'Ahora entiende «12M», «restauración en PD.24 (M O B)», «(m,o,b)» y «11M, 12D y 13B». M mesial, B vestibular, O oclusal, D distal, P palatino, L lingual.'],
+    { v: '1.99.1', b: '1.176.0', d: '2026-12-11', items: [
+      ['Evolución: letras de las caras', 'Ahora entiende «12M», «pd 12 m», «pd 24 m o v», «PD.24 (M O V)», «(m,o,v)» y «11M, 12D y 13V», pegadas o con espacios. M mesial, V vestibular (la B también), O oclusal, D distal, P palatino, L lingual.'],
       ['Ya no inventa piezas', 'Las horas, fechas y plazos («a las 12 hs», «12/12», «en 12 meses») dejaron de leerse como el diente 12.'],
       ['Más jergas', 'Empaste, tapadura, funda, profi, TC, exo, «primer molar inferior derecho», clase I, rx y muchas más.'],
       ['Hecho, por hacer y no hecho', 'Lo que anotás para después («próxima sesión», «en un mes voy a…») o lo que no se pudo hacer queda en azul y no se cobra. Si escribís «voy a derivar», te ofrece dejar la derivación Planificada.']
