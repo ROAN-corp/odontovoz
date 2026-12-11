@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.97.1', b: '1.173.0', d: '2026-12-11', items: [
+      'Evolución clínica: corregido el error de las restauraciones. Si escribías «2 restauraciones: 36 MO y 46 OB» (letras de las caras sin paréntesis) la app armaba 3 prácticas o perdía las caras. Ahora cada pieza lleva sus propias caras (MO, OB, MOD, MOB…) y se cuentan bien.',
+      'La página web suma la sección de la alianza con la Federación Odontológica de Río Negro.'
+    ] },
     { v: '1.97.0', b: '1.172.0', d: '2026-12-10', items: [
       'Solapa nueva «Derivaciones» en la ficha del paciente: derivalo a cualquier especialidad (endodoncia, ortodoncia, implantes, cardiología, etc.) con un informe en PDF o por WhatsApp. Queda anotado en la historia y no se cobra.',
       'Si escribís «derivo…» en la evolución, la app te pregunta si querés armar la derivación.',

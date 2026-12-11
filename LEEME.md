@@ -1,3 +1,7 @@
+## 1.97.1 (compilación 1.173.0)
+- Corregido: varias restauraciones con letras de caras sueltas («2 restauraciones: 36 MO y 46 OB») daban prácticas de más o caras perdidas (`src/app177.js`; prueba `tests/ui/abreviaturas.js`).
+- Web: sección de alianza con la Federación Odontológica de Río Negro. Admin: mensaje de bienvenida (manual + tutoriales) por WhatsApp. Manual PDF en `sitio/manual/`.
+
 ## 1.97.0 (compilación 1.172.0)
 - Solapa **Derivaciones** en la ficha (`src/app178.js`): especialidades odontológicas y médicas, tipo, piezas, motivo, qué se solicita, urgencia, estado, respuesta del colega; PDF con membrete y sello/firma; WhatsApp; nota automática en la historia (no se cobra).
 - Al escribir «derivo/remito/interconsulta…» en la evolución ofrece armar la derivación.

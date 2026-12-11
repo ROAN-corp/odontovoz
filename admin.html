@@ -103,7 +103,7 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
   const diasA = f => (f ? Math.round((new Date(f + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000) : 99);
   const motivoDe = r => { const dd = diasA(until(r)); if (r.plan === 'prueba' && (r.created_at || '').slice(0, 10) >= addDays(today(), -7) && dd > 3) return 'nueva'; if (dd < 0) return 'vencio'; if (dd <= 7) return 'vence'; return 'general'; };
   const waMsg = (r, m) => { const f = until(r), t = r.paid_until && r.paid_until >= (r.trial_until || '') ? 'suscripción' : 'prueba', dd = diasA(f);
-    if (m === 'nueva') return 'Hola! Te escribo del equipo de OdontoVoz. Vi que creaste tu usuario (' + (r.email || '') + '). ¿Te puedo ayudar a configurar el consultorio o resolver alguna duda? Tu prueba está activa hasta el ' + dmy(f) + '.';
+    if (m === 'nueva' || m === 'bienvenida') return '¡Hola! Gracias por usar OdontoVoz 🦷 Te saludamos Ángel y Rodrigo, del equipo de OdontoVoz. Quedamos a tu disposición para cualquier consulta: escribinos por acá cuando quieras.\n\nPara que empieces más fácil te dejamos:\n📘 El manual de uso: https://odontovoz.com.ar/manual/OdontoVoz-Manual.pdf\n🎬 Los videos tutoriales (con voz, paso a paso): https://odontovoz.com.ar/tutoriales/\n\nTu prueba está activa hasta el ' + dmy(f) + '. ¡Éxitos!';
     if (m === 'vence') return 'Hola! Te escribo de OdontoVoz. Tu ' + t + ' vence el ' + dmy(f) + (dd === 0 ? ' (hoy)' : dd === 1 ? ' (mañana)' : ' (en ' + dd + ' días)') + '. ¿Querés que te pase los datos para ' + (t === 'prueba' ? 'elegir un plan' : 'renovarla') + '? Cualquier duda, estoy para ayudarte.';
     if (m === 'vencio') return 'Hola! Te escribo de OdontoVoz. Tu ' + t + ' venció el ' + dmy(f) + '. Tus datos están guardados y no se pierde nada: cuando la renueves seguís como antes. ¿Te ayudo?';
     return 'Hola! Te escribo de OdontoVoz. ¿Cómo te está yendo con la aplicación? Cualquier duda, estoy para ayudarte.'; };
@@ -112,8 +112,9 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
     d.innerHTML = '<div class="card"><h2 style="margin:0">WhatsApp · ' + esc(r.email) + '</h2><p class="muted" style="margin:0">' + (ph[r.owner] ? 'Teléfono que cargó en su consultorio.' : 'No cargó un teléfono en su consultorio: escribilo vos.') + '</p>' +
       '<div><label>Número (con código de área)</label><input id="wN" inputmode="tel" value="' + esc(ph[r.owner] || '') + '" placeholder="Ej.: 298 4513279"></div>' +
       '<div><label>Mensaje</label><textarea id="wM" rows="5">' + esc(waMsg(r, m || motivoDe(r))) + '</textarea></div>' +
-      '<div class="acts" style="justify-content:flex-end"><button id="wC">Cancelar</button><button id="wK">Copiar mensaje</button><button class="primary" id="wO">Abrir WhatsApp</button></div></div>';
+      '<div class="acts" style="justify-content:flex-end"><button id="wB" title="Mensaje de bienvenida con el manual y los tutoriales">Bienvenida</button><button id="wC">Cancelar</button><button id="wK">Copiar mensaje</button><button class="primary" id="wO">Abrir WhatsApp</button></div></div>';
     document.body.appendChild(d); d.onclick = e => { if (e.target === d) d.remove(); }; $('#wC').onclick = () => d.remove();
+    $('#wB').onclick = () => { $('#wM').value = waMsg(r, 'bienvenida'); };
     $('#wK').onclick = () => { try { navigator.clipboard.writeText($('#wM').value); } catch (e) { $('#wM').select(); } };
     $('#wO').onclick = () => { const n = waNum($('#wN').value); window.open('https://wa.me/' + n + '?text=' + encodeURIComponent($('#wM').value), '_blank', 'noopener'); d.remove(); };
   }

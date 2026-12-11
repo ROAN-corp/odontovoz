@@ -18,6 +18,16 @@ let mal = 0; const ok = (c, m, d) => { if (!c) { mal++; console.log('MAL  ' + m 
   ok(JSON.stringify(od) === '["obturacion24MD"]', 'evoOdon «op. pd 24(md)» marca 24 mesial y distal', od);
   const pl = await pg.evaluate(() => App.evoOdon('Derivo para endodoncia pd 46').map(m => m.cond + m.teeth[0] + m.status));
   ok(JSON.stringify(pl) === '["endodoncia46planificado"]', 'derivar queda como plan (azul), no como realizado', pl);
+  /* varias restauraciones con letras de caras sueltas («36 MO y 46 OB»): cada pieza con sus caras, sin piezas de más */
+  const NOM = { m: 'mesial', d: 'distal', o: 'oclusal', v: 'vestibular', b: 'vestibular', l: 'lingual', p: 'palatina' };
+  for (const [a, b] of [['MO', 'OB'], ['MD', 'DO'], ['MOB', 'MOD'], ['OD', 'MO'], ['MODB', 'OL'], ['mo', 'ob']]) {
+    for (const txt of ['2 restauraciones: 36 ' + a + ' y 46 ' + b, 'restauración ' + a + ' del 36 y ' + b + ' del 46', 'restauraciones en 36 ' + a + ', 46 ' + b]) {
+      const got = await pg.evaluate(t => App.pracParse(t).map(x => x.label), txt), caras = s => new Set(s.toLowerCase().split('').map(c => NOM[c])).size;
+      ok(got.length === 2 && got[0].indexOf('pieza 36') > 0 && got[1].indexOf('pieza 46') > 0, '«' + txt + '» = 2 restauraciones', got);
+      ok(got.length === 2 && got[0].indexOf('(' + caras(a) + ' cara') > 0 && got[1].indexOf('(' + caras(b) + ' cara') > 0 || (caras(a) === 1 && caras(b) === 1), '«' + txt + '» caras bien', got);
+    }
+  }
+  const nada = await pg.evaluate(() => App.pracParse('control 36 mil pesos').length); ok(nada === 0, '«36 mil pesos» no son caras', nada);
   /* ¿Quién cobra?: sacar una práctica que no se hizo, sin pedir motivo */
   await pg.evaluate("App.openFicha(App.PATS[2].id,'datos')"); await pg.waitForTimeout(700);
   await pg.fill('textarea', 'Composite en pd 16 y 15');

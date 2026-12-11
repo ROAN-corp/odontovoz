@@ -8246,10 +8246,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.97.0';
+  A.VERSION = '1.97.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.172.0';
+  A.VBUILD = '1.173.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18733,6 +18733,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.97.1', b: '1.173.0', d: '2026-12-11', items: [
+      'Evolución clínica: corregido el error de las restauraciones. Si escribías «2 restauraciones: 36 MO y 46 OB» (letras de las caras sin paréntesis) la app armaba 3 prácticas o perdía las caras. Ahora cada pieza lleva sus propias caras (MO, OB, MOD, MOB…) y se cuentan bien.',
+      'La página web suma la sección de la alianza con la Federación Odontológica de Río Negro.'
+    ] },
     { v: '1.97.0', b: '1.172.0', d: '2026-12-10', items: [
       'Solapa nueva «Derivaciones» en la ficha del paciente: derivalo a cualquier especialidad (endodoncia, ortodoncia, implantes, cardiología, etc.) con un informe en PDF o por WhatsApp. Queda anotado en la historia y no se cobra.',
       'Si escribís «derivo…» en la evolución, la app te pregunta si querés armar la derivación.',
@@ -34105,12 +34109,22 @@ const OVMenu = (function () {
     [/\bamalg\b\.?/gi, 'amalgama'], [/\bcomp\b\.?/gi, 'composite'], [/\bcem\b\.?/gi, 'cementado'], [/\bsell\b\.?/gi, 'sellador']
   ];
   /* «24(md)», «24 (mod)», «24-md», «24/o»: las letras de las caras justo después de la pieza */
+  /* letras sueltas sin paréntesis: «36 MO», «46 ob», «37 mod»; se descartan palabras comunes que casualmente usan esas letras */
+  const NOCARAS = /^(mil|dolo|bol|pol|lim|pil|lid|vil|pivo)$/i;
+  const FACES_SP = /\b([1-8][1-8])\s+([mdovlpbi]{2,5})(?![a-záéíóúñ0-9])/gi;
   const FACES_RE = [/\b([1-8][1-8])\s*[\(\[]\s*([mdovlpbi]{1,5})\s*[\)\]]/gi, /\b([1-8][1-8])\s*[-\/]\s*([mdovlpbi]{1,5})\b(?![a-záéíóú])/gi];
   /* Lo que NO se hizo en el consultorio (derivar, pedir, indicar, sugerir, «no se realizó»…) se lee como «pendiente»: queda en azul (a realizar) y no se cobra */
   const NOHECHO = /\b(deriv(?:o|a|as|amos|an|ar|ado|ada|ados|adas|aci[oó]n|e|ando)|remit(?:o|e|imos|ir|ido|ida)|interconsultas?|enviar?|env[ií]o|env[ií]amos|mando|solicit(?:o|a|amos|ar|ado|ada|e)|pido|pedimos|pedir|pidi[oó]|sugier(?:e|en|o)|sugerimos|recomiend(?:o|a|an)|recomendamos|recomendado|requier(?:e|en)|necesit(?:a|an)|amerita|se indica|indicado|indico|a realizar|por realizar|se plane(?:a|o)|se presupuest(?:a|o)|no se (?:realiz[oó]|hizo|pudo)|no (?:realic[eé]|hice|hicimos|se hace)|a cargo de|le corresponde a)(?![a-záéíóúñ])/gi;
   A.abbrevExpand = text => {
     let t = String(text == null ? '' : text);
-    FACES_RE.forEach(re => { t = t.replace(re, (all, n, l) => { const f = faces(l); return f ? n + ' ' + f + ' ' : all; }); });
+    /* si después viene OTRA pieza («36 MO y 46 OB»), se corta con «;» para que cada pieza lleve sus propias caras */
+    const PRAC = /(restauraci[oó]n(?:es)?|obturaci[oó]n(?:es)?|composite|resinas?|amalgamas?|ionomero|ionómero|operatoria|\brest\b\.?|\bop\b\.?|\bobt\b\.?|extracci[oó]n(?:es)?|\bext\b\.?|endodoncias?|coronas?|selladores?|sellador)/gi;
+    const sep = (s, at, off) => { if (!/^\s*(?:y|e|,|\+|;|&)?\s*(?:(?:la|el|pieza|piezas|pza|pd)\s+)?[1-8][1-8](?!\d)/i.test(s.slice(at))) return ' '; const m = s.slice(0, off).match(PRAC); return '; ' + (m ? m[m.length - 1].replace(/^restauraciones$/i, 'restauración').replace(/es$/i, '') : '') + ' '; };
+    FACES_RE.forEach(re => { t = t.replace(re, (all, n, l, off, str) => { const f = faces(l); return f ? n + ' ' + f + sep(str, off + all.length, off) : all; }); });
+    /* letras antes de la pieza: «MO del 36», «OB en la 46» */
+    t = t.replace(/\b([mdovlpbi]{2,5})\s+(?:del?\s+(?:la\s+)?|en\s+(?:la\s+|el\s+)?)([1-8][1-8])(?!\d)/gi, (all, l, n, off, str) => { if (NOCARAS.test(l)) return all; const f = faces(l); return f ? n + ' ' + f + sep(str, off + all.length, off) : all; });
+    t = t.replace(/([a-záéíóúñ]):\s+/gi, '$1 ');
+    t = t.replace(FACES_SP, (all, n, l, off, str) => { if (NOCARAS.test(l)) return all; const f = faces(l); return f ? n + ' ' + f + sep(str, off + all.length, off) : all; });
     t = t.replace(NOHECHO, 'pendiente');
     const mat = /\b(composite|resina|amalgama|ionomero|ionómero|ceramica|cerámica)\b/i.test(t);   /* si ya dice el material, «op.» y «rest.» sobran */
     WORDS.forEach(w => { t = t.replace(w[0], mat && w[1] === 'restauración' ? '' : w[1]); });
