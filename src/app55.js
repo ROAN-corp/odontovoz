@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.99.3', b: '1.178.0', d: '2026-12-11', items: [
+      ['Tutoriales con voz nueva', 'Regrabamos todos los videos tutoriales con una voz de mujer argentina, más natural y amable.']
+    ] },
     { v: '1.99.2', b: '1.177.0', d: '2026-12-11', items: [
       ['Video: avisos en el iPhone', 'Nuevo tutorial paso a paso para activar las notificaciones en el iPhone, también si antes tocaste «No permitir». Está en Ayuda › Tutoriales y en la web.']
     ] },

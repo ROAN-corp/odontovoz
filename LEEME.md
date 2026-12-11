@@ -1,3 +1,6 @@
+## 1.99.3 (compilación 1.178.0)
+- Los 17 videos tutoriales regrabados con la voz «Daniela» (Piper es_AR-daniela-high; `MODELO_TTS` apunta a esa carpeta, `tts.py` acepta cualquier modelo). El ZIP de bienvenida se rearmó.
+
 ## 1.99.2 (compilación 1.177.0)
 - Tutorial en video «Activar los avisos en el iPhone» (`scripts/tutoriales/ios/rec-ios.js avisos`, pantalla de Ajustes de iOS dibujada en `ios.html`), en `sitio/video/avisos-iphone.mp4`, en el catálogo (Primeros pasos) y en la app.
 
