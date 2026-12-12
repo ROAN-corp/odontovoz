@@ -4,8 +4,9 @@
 --
 -- Cómo funciona (diseño completo en docs/ODONTOLAB.md; nada de lo anterior cambia):
 --  · Un laboratorio se registra con su propia cuenta (mail y contraseña) en /lab/ y carga su perfil. ROAN lo aprueba (ov_admin_lab_set).
---  · Estados del laboratorio: pendiente (recién registrado) · invitado (lo invitó un odontólogo: funciona con hasta 3 odontólogos,
---    no sale en el directorio) · activo (sale en el directorio mientras tenga el plan al día) · suspendido.
+--  · El laboratorio SIEMPRE paga (suscripción base de referencia USD 15 por mes; la publicidad para salir primero en su ciudad se paga aparte).
+--    Estados: pendiente (recién registrado, sin plan) · activo (recibe trabajos y sale en el directorio mientras tenga el plan al día o sea «sin cargo») · suspendido.
+--    ('invitado' queda en la tabla por compatibilidad pero ya no se usa.) Los administradores de ROAN entran como laboratorio activo y sin cargo.
 --  · El odontólogo busca por ciudad, pide vincularse (el laboratorio acepta) o invita a su laboratorio de siempre (link).
 --  · Orden de trabajo: el laboratorio NO ve la historia clínica; solo lo que el odontólogo pone (por defecto iniciales y edad).
 --  · El historial de cada orden es SOLO DE AGREGAR (un trigger impide update y delete): sirve de trazabilidad.
@@ -213,7 +214,7 @@ grant execute on function public.ov_lab_stats(uuid) to authenticated;
 -- ¿el laboratorio puede recibir órdenes?
 create or replace function public.ov_lab_works(l uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce((select status in ('invitado', 'activo') from public.ov_lab where owner = l), false)
+  select coalesce((select status = 'activo' and (free or coalesce(plan_until, current_date - 1) >= current_date) from public.ov_lab where owner = l), false)
 $$;
 revoke all on function public.ov_lab_works(uuid) from public, anon, authenticated;
 
@@ -225,7 +226,7 @@ create or replace function public.ov_lab_info(l public.ov_lab) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', l.owner, 'name', l.name, 'mech', l.mech, 'city', l.city, 'zones', to_jsonb(l.zones), 'phone', l.phone, 'wa', l.wa, 'addr', l.addr, 'hours', l.hours,
     'specs', to_jsonb(l.specs), 'delivery', l.delivery, 'lead_days', l.lead_days, 'about', l.about, 'prices', l.prices, 'verified', l.verified,
-    'featured', (l.featured_until is not null and l.featured_until >= current_date), 'status', l.status, 'stats', public.ov_lab_stats(l.owner))
+    'featured', (l.featured_until is not null and l.featured_until >= current_date), 'status', l.status, 'works', public.ov_lab_works(l.owner), 'stats', public.ov_lab_stats(l.owner))
 $$;
 revoke all on function public.ov_lab_info(public.ov_lab) from public, anon, authenticated;
 
@@ -243,10 +244,10 @@ begin
   select coalesce(array_agg(left(x, 40)), '{}') into zn from (select jsonb_array_elements_text(coalesce(p->'zones', '[]'::jsonb)) x limit 12) s;
   select coalesce(jsonb_agg(jsonb_build_object('n', left(coalesce(e->>'n', ''), 80), 'p', nullif(e->>'p', ''))), '[]'::jsonb) into pr
     from (select e from jsonb_array_elements(case when jsonb_typeof(p->'prices') = 'array' then p->'prices' else '[]'::jsonb end) e limit 80) s where coalesce(e->>'n', '') <> '';
-  insert into public.ov_lab (owner, name, mech, city, zones, phone, wa, addr, hours, specs, delivery, lead_days, about, prices, cuit, hab)
+  insert into public.ov_lab (owner, name, mech, city, zones, phone, wa, addr, hours, specs, delivery, lead_days, about, prices, cuit, hab, status, free)
   values (me, nm, public.ov_lab_clean(p->>'mech', 80), public.ov_lab_clean(p->>'city', 60), zn, public.ov_lab_clean(p->>'phone', 40), public.ov_lab_clean(p->>'wa', 20), public.ov_lab_clean(p->>'addr', 120),
     public.ov_lab_clean(p->>'hours', 120), sp, coalesce((p->>'delivery')::boolean, false), nullif(p->>'lead_days', '')::int, public.ov_lab_clean(p->>'about', 600), pr,
-    public.ov_lab_clean(p->>'cuit', 20), public.ov_lab_clean(p->>'hab', 60))
+    public.ov_lab_clean(p->>'cuit', 20), public.ov_lab_clean(p->>'hab', 60), case when public.ov_is_admin() then 'activo' else 'pendiente' end, public.ov_is_admin())
   on conflict (owner) do update set name = excluded.name, mech = excluded.mech, city = excluded.city, zones = excluded.zones, phone = excluded.phone, wa = excluded.wa, addr = excluded.addr,
     hours = excluded.hours, specs = excluded.specs, delivery = excluded.delivery, lead_days = excluded.lead_days, about = excluded.about, prices = excluded.prices, cuit = excluded.cuit, hab = excluded.hab, upd = now();
   return jsonb_build_object('ok', true);
@@ -306,7 +307,7 @@ end $$;
 revoke all on function public.ov_lab_join(uuid, text, text, text, text) from public, anon;
 grant execute on function public.ov_lab_join(uuid, text, text, text, text) to authenticated;
 
--- el laboratorio acepta o bloquea (un laboratorio «invitado» admite hasta 3 odontólogos)
+-- el laboratorio acepta o bloquea (recibe trabajos recién cuando tiene el plan pago)
 create or replace function public.ov_lab_link_set(p_doc uuid, p_status text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); l public.ov_lab; n int;
@@ -315,9 +316,7 @@ begin
   if not found then return jsonb_build_object('ok', false, 'msg', 'No tenés un laboratorio.'); end if;
   if p_status not in ('activo', 'bloqueado') then return jsonb_build_object('ok', false, 'msg', 'Estado inválido.'); end if;
   if p_status = 'activo' then
-    if l.status not in ('invitado', 'activo') then return jsonb_build_object('ok', false, 'msg', 'Tu laboratorio todavía no está aprobado.'); end if;
-    select count(*) into n from public.ov_lab_link where lab = me and status = 'activo' and doc <> p_doc;
-    if l.status = 'invitado' and n >= 3 then return jsonb_build_object('ok', false, 'msg', 'En el plan gratis podés trabajar con hasta 3 odontólogos. Pedí pasar al plan completo.'); end if;
+    if l.status = 'suspendido' then return jsonb_build_object('ok', false, 'msg', 'Tu laboratorio está suspendido.'); end if;
   end if;
   update public.ov_lab_link set status = p_status, upd = now() where lab = me and doc = p_doc;
   return jsonb_build_object('ok', true);
@@ -352,7 +351,7 @@ end $$;
 revoke all on function public.ov_lab_inv_new(text, text, text, text, text) from public, anon;
 grant execute on function public.ov_lab_inv_new(text, text, text, text, text) to authenticated;
 
--- el laboratorio abre el link de invitación: queda vinculado y, si recién se registró, pasa a «invitado»
+-- el laboratorio abre el link de invitación: queda vinculado (recibe trabajos recién cuando tiene el plan pago)
 create or replace function public.ov_lab_claim(p_token text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); iv public.ov_lab_inv; l public.ov_lab; n int;
@@ -363,10 +362,7 @@ begin
   select * into iv from public.ov_lab_inv where token = upper(trim(coalesce(p_token, '')));
   if not found then return jsonb_build_object('ok', false, 'msg', 'Esa invitación no existe.'); end if;
   if iv.used_by is not null and iv.used_by <> me then return jsonb_build_object('ok', false, 'msg', 'Esa invitación ya se usó.'); end if;
-  if l.status = 'pendiente' then update public.ov_lab set status = 'invitado', upd = now() where owner = me; l.status := 'invitado'; end if;
-  if l.status not in ('invitado', 'activo') then return jsonb_build_object('ok', false, 'msg', 'Tu laboratorio no está habilitado.'); end if;
-  select count(*) into n from public.ov_lab_link where lab = me and status = 'activo' and doc <> iv.doc;
-  if l.status = 'invitado' and n >= 3 then return jsonb_build_object('ok', false, 'msg', 'En el plan gratis podés trabajar con hasta 3 odontólogos.'); end if;
+  if l.status = 'suspendido' then return jsonb_build_object('ok', false, 'msg', 'Tu laboratorio está suspendido.'); end if;
   insert into public.ov_lab_link (lab, doc, doc_name, doc_mat, doc_city, doc_phone, status, via) values (me, iv.doc, iv.doc_name, iv.doc_mat, iv.doc_city, iv.doc_phone, 'activo', 'invitacion')
   on conflict (lab, doc) do update set status = 'activo', upd = now();
   update public.ov_lab_inv set used_by = me where token = iv.token;

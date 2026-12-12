@@ -156,7 +156,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
   /* ---------- ayudas de pantalla ---------- */
   function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 3500); }
   const chip = (t, c) => '<span class="chip' + (c ? ' ' + c : '') + '">' + esc(t) + '</span>';
-  const labStatus = l => ({ pendiente: chip('Pendiente de aprobación', 'warn'), invitado: chip('Invitado por un odontólogo', 'ok'), activo: chip('Activo', 'ok'), suspendido: chip('Suspendido', 'bad') }[l.status] || '');
+  const labStatus = l => ({ pendiente: chip('Falta activar el plan', 'warn'), activo: chip('Activo', 'ok'), suspendido: chip('Suspendido', 'bad') }[l.status] || '');
   const ordOf = id => ((D && D.orders) || []).filter(o => o.id === id)[0];
 
   /* ---------- pantalla de entrada ---------- */
@@ -165,7 +165,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
     $('#who').innerHTML = '';
     app.innerHTML = '<div class="card hero"><h2 style="margin-top:0">Recibí las órdenes de los odontólogos, sin llamados ni mensajes perdidos</h2>' +
       '<p>Con <b>OdontoLAB</b> los odontólogos de la zona te mandan el trabajo con escáner, fotos y radiografías, y vos les vas avisando cada etapa: recibido, en proceso, prueba lista, listo para retirar. Todo queda registrado.</p>' +
-      '<p><a class="btn small" href="?demo=1" style="background:#fff;color:#08484b">Ver una cuenta de muestra</a></p><p>Si te invitó un odontólogo, es <b>gratis</b>. Si querés aparecer en el directorio de tu ciudad para que te encuentren más odontólogos, consultanos.</p></div>' +
+      '<p><a class="btn small" href="?demo=1" style="background:#fff;color:#08484b">Ver una cuenta de muestra</a></p><p><b>Suscripción del laboratorio: USD 15 por mes</b> (órdenes y odontólogos sin límite, lista de precios, estadísticas). Si querés aparecer <b>primero en el directorio de tu ciudad</b>, se suma la publicidad: consultanos.</p></div>' +
       '<div class="card"><h2 style="margin-top:0">' + (rec ? 'Recuperar contraseña' : reg ? 'Crear la cuenta del laboratorio' : 'Ingresar') + '</h2>' +
       '<label for="em">Correo</label><input id="em" type="email" autocomplete="email" inputmode="email">' +
       (rec ? '' : '<label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '">') +
@@ -194,7 +194,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
   function paintProfile(first) {
     view.editing = true;
     const l = (D && D.lab) || {}, pr = (l.prices || []).slice(); while (pr.length < 3) pr.push({ n: '', p: '' });
-    app.innerHTML = (first ? '<div class="card hero"><h2 style="margin-top:0">Contanos de tu laboratorio</h2><p>Estos datos los ven los odontólogos. Cuando termines, ROAN revisa tu laboratorio; si te invitó un odontólogo, ya podés trabajar con él.</p></div>' : '<div class="row"><button class="btn small" data-go="back">‹ Volver</button></div>') +
+    app.innerHTML = (first ? '<div class="card hero"><h2 style="margin-top:0">Contanos de tu laboratorio</h2><p>Estos datos los ven los odontólogos. Cuando termines, activamos tu plan (USD 15 por mes) y empezás a recibir órdenes.</p></div>' : '<div class="row"><button class="btn small" data-go="back">‹ Volver</button></div>') +
       '<div class="card"><label for="p_name">Nombre del laboratorio</label><input id="p_name" value="' + esc(l.name) + '">' +
       '<div class="grid2"><div><label for="p_mech">Mecánico dental (responsable)</label><input id="p_mech" value="' + esc(l.mech) + '"></div><div><label for="p_city">Ciudad</label><input id="p_city" value="' + esc(l.city) + '" placeholder="Ej.: Neuquén"></div></div>' +
       '<label for="p_zones">Otras ciudades o zonas que cubrís (separadas por coma)</label><input id="p_zones" value="' + esc((l.zones || []).join(', ')) + '" placeholder="Ej.: Cipolletti, Allen, Roca">' +
@@ -238,6 +238,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
     clearInterval(timer);
     load().then(async r => {
       if (r && r.role === 'lab') await claimInv();
+      else if (view.adm == null) { try { const a = await raw('/rest/v1/ov_admins?select=user_id&user_id=eq.' + sess.user.id, null, await token(), 'GET'); view.adm = !!(a && a.length); } catch (e) { view.adm = false; } }
       paint();
       timer = setInterval(async () => { if (document.hidden) return; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { load(true); return; } await load(true); if (!view.editing) paint(); }, 30000);
     });
@@ -246,7 +247,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
   /* ---------- principal ---------- */
   function paint() {
     if (!sess) return paintLogin();
-    if (!D || D.role !== 'lab') return paintProfile(true);
+    if (!D || D.role !== 'lab') { paintProfile(true); if (view.adm) app.insertAdjacentHTML('afterbegin', '<div class="card"><b>Sos administrador de OdontoVoz.</b><p class="hint">Entrá sin pagar: creá tu laboratorio de prueba (queda activo y sin cargo) o mirá la cuenta de muestra.</p><a class="btn small primary" href="?demo=1">Ver la cuenta de muestra</a></div>'); return; }
     const l = D.lab, O = D.orders || [], links = D.links || [], pend = links.filter(k => k.status === 'pendiente'), nuevas = O.filter(o => o.status === 'enviado');
     $('#who').innerHTML = labStatus(l) + (l.verified ? ' ' + chip('✓ Verificado', 'ok') : '') + ' <button class="btn small" data-go="out">Salir</button>';
     view.editing = false;
@@ -254,7 +255,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
     const Q = (D.quotes || []).filter(q => q.status !== 'descartada' && q.status !== 'elegida');
     const tabs = [['bandeja', 'Bandeja', pend.length + nuevas.length], ['ordenes', 'Órdenes', O.filter(o => LIVE.indexOf(o.status) >= 0).length], ['cot', 'Cotizaciones', Q.filter(q => q.status === 'pendiente').length], ['clientes', 'Odontólogos', links.filter(k => k.status === 'activo').length], ['plan', 'Mi laboratorio', 0]];
     let h = '<div class="tabs" role="tablist">' + tabs.map(t => '<button role="tab" data-go="tab" data-t="' + t[0] + '" aria-selected="' + (view.tab === t[0]) + '">' + t[1] + (t[2] ? ' <b>' + t[2] + '</b>' : '') + '</button>').join('') + '</div>';
-    if (l.status === 'pendiente') h += '<div class="banner warn"><b>ROAN está revisando tu laboratorio.</b> Cuando lo aprueben vas a poder recibir solicitudes de los odontólogos. Si un odontólogo te invitó con su link, ya podés trabajar con él.</div>';
+    if (l.status === 'pendiente') h += '<div class="banner warn"><b>Falta activar tu plan.</b> OdontoLAB cuesta USD 15 por mes. Apenas se acredita el pago lo activamos y empezás a recibir órdenes. Escribinos por WhatsApp desde «Mi laboratorio».</div>';
     if (l.status === 'suspendido') h += '<div class="banner warn"><b>Tu laboratorio está suspendido.</b> Escribinos para resolverlo.</div>';
     if (view.tab === 'bandeja') h += tabBandeja(pend, nuevas, O);
     else if (view.tab === 'ordenes') h += tabOrdenes(O);
@@ -288,12 +289,12 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
   function tabPlan(l) {
     const s = l.stats || {}, rows = [['Odontólogos', s.docs], ['Trabajos entregados (12 meses)', s.done], ['Entregas en fecha', s.ontime != null ? s.ontime + ' %' : '—'], ['Tiempo promedio', s.days != null ? s.days + ' días' : '—'], ['Ajustes pedidos', s.remake != null ? s.remake + ' %' : '—'], ['Calificación', s.stars != null ? '★ ' + String(s.stars).replace('.', ',') + ' (' + s.votes + ')' : 'Todavía sin calificaciones']];
     const ratings = (D.ratings || []);
-    const wa = 'https://wa.me/' + SUPPORT + '?text=' + encodeURIComponent('Hola, tengo el laboratorio ' + (l.name || '') + ' en OdontoLAB y quiero consultar por el plan para aparecer en el directorio / destacar mi laboratorio.');
+    const wa = 'https://wa.me/' + SUPPORT + '?text=' + encodeURIComponent('Hola, tengo el laboratorio ' + (l.name || '') + ' en OdontoLAB y quiero activar el plan (USD 15 por mes) / destacar mi laboratorio en ' + (l.city || 'mi ciudad') + '.');
     return '<div class="card"><div class="row"><h2 style="margin:0" class="grow">' + esc(l.name) + '</h2><button class="btn small" data-go="profile">Editar perfil y precios</button></div><div class="hint">' + esc([l.city, l.mech ? 'Mecánico: ' + l.mech : '', l.phone].filter(Boolean).join(' · ')) + '</div>' +
       '<p>' + labStatus(l) + (l.verified ? ' ' + chip('✓ Verificado', 'ok') : ' ' + chip('Sin verificar')) + (l.free ? ' ' + chip('Plan sin cargo', 'ok') : '') + (l.plan_until ? ' ' + chip('Plan hasta ' + l.plan_until.split('-').reverse().join('/')) : '') + '</p></div>' +
       '<div class="card"><h3 style="margin-top:0">Tus números (los ven los odontólogos)</h3><dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd><b>' + esc(r[1] == null ? '—' : r[1]) + '</b></dd>').join('') + '</dl><p class="small-note">Se calculan solos con las órdenes hechas por la aplicación: entregar en fecha, no tener que rehacer y la calificación de los odontólogos te hacen subir en la lista.</p></div>' +
       (ratings.length ? '<div class="card"><h3 style="margin-top:0">Comentarios recientes</h3>' + ratings.slice(-5).reverse().map(r => '<p>★ ' + r.stars + (r.comment ? ' · ' + esc(r.comment) : '') + (r.reply ? '<br><span class="hint">Tu respuesta: ' + esc(r.reply) + '</span>' : '') + '</p>').join('') + '</div>' : '') +
-      '<div class="card"><h3 style="margin-top:0">Aparecer en el directorio</h3><p>' + (l.status === 'activo' ? 'Tu laboratorio figura en el directorio de ' + esc(l.city || 'tu ciudad') + '.' : 'Para aparecer en el directorio de tu ciudad y que te encuentren odontólogos nuevos, escribinos. También podés pedir ser <b>destacado</b> en tu ciudad.') + '</p><a class="btn primary" target="_blank" rel="noopener" href="' + wa + '">Consultar por WhatsApp</a></div>' +
+      '<div class="card"><h3 style="margin-top:0">Aparecer en el directorio</h3><p>' + (l.status === 'activo' ? 'Tu laboratorio figura en el directorio de ' + esc(l.city || 'tu ciudad') + '. Si querés salir <b>primero</b> en tu ciudad, sumá la publicidad.' : 'Activá tu plan (USD 15 por mes) para recibir órdenes y aparecer en el directorio de tu ciudad. Si querés salir <b>primero</b>, se suma la publicidad.') + '</p><a class="btn primary" target="_blank" rel="noopener" href="' + wa + '">Consultar por WhatsApp</a></div>' +
       '<div class="card"><h3 style="margin-top:0">Avisos</h3><p class="hint">Dejá esta pestaña abierta y te avisamos cuando llegue una orden.</p><button class="btn small" data-go="notif">Activar avisos del navegador</button></div>';
   }
 

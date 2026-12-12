@@ -288,10 +288,12 @@ P -c "delete from public.ov_lab_event" >/dev/null 2>&1; [ $? -ne 0 ]; ok $? "ni 
 # invitación: «mi laboratorio de siempre»
 TK=$(L $DC2 "public.ov_lab_inv_new('Lab de Roca', 'Dra. Ana', '456', 'Roca', '298')")
 [ -n "$TK" ]; ok $? "el odontólogo arma la invitación"
-[ "$(L $LB2 "public.ov_lab_save('{\"name\":\"Lab Roca\",\"city\":\"Roca\"}'::jsonb)->>'ok'")" = "true" ]; ok $? "el laboratorio invitado se registra"
+[ "$(L $LB2 "public.ov_lab_save('{\"name\":\"Lab Roca\",\"city\":\"Roca\"}'::jsonb)->>'ok'")" = "true" ]; ok $? "el laboratorio invitado se registra (pendiente: todavía no pagó)"
 [ "$(L $LB2 "public.ov_lab_claim('$TK')->>'ok'")" = "true" ]; ok $? "abre la invitación y queda vinculado"
-[ "$(L $DC2 "public.ov_lab_order_new(jsonb_build_object('lab','$LB2','kind','Prótesis'))->>'ok'")" = "true" ]; ok $? "el invitado ya recibe trabajos"
-[ "$(L $DC "jsonb_array_length(public.ov_lab_cities())")" = "1" ]; ok $? "pero no aparece en el directorio mientras no esté aprobado"
+[ "$(L $DC2 "public.ov_lab_order_new(jsonb_build_object('lab','$LB2','kind','Prótesis'))->>'ok'")" = "false" ]; ok $? "sin plan pago no recibe trabajos (nadie entra gratis)"
+P -At -c "set test.uid = '$AD'; select public.ov_admin_lab_set('$LB2', jsonb_build_object('status','activo','plan_until', (current_date + 30)::text))" >/dev/null 2>&1
+[ "$(L $DC2 "public.ov_lab_order_new(jsonb_build_object('lab','$LB2','kind','Prótesis'))->>'ok'")" = "true" ]; ok $? "con el plan pago ya recibe trabajos"
+[ "$(L $DC "jsonb_array_length(public.ov_lab_cities())")" = "2" ]; ok $? "y aparece en el directorio de su ciudad"
 # cotización
 [ "$(L $DC "public.ov_lab_quote_new('{\"kind\":\"Corona\",\"who\":\"J. G.\"}'::jsonb, array['$LB']::uuid[])->>'ok'")" = "true" ]; ok $? "pide cotización"
 QID=$(L $LB "public.ov_lab_sync()->'quotes'->0->>'id'")

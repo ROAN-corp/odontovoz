@@ -1,3 +1,6 @@
+## 1.100.2 (compilación 1.181.0)
+- OdontoLAB: el laboratorio siempre paga (USD 15 por mes; publicidad aparte para salir primero en su ciudad). Sin plan pago no recibe órdenes ni sale en el directorio. Se activa desde el panel con «Pagó: +1 mes y activar». Los administradores entran a `lab.html` sin pagar (laboratorio de prueba activo y sin cargo, o cuenta de muestra). **Hay que volver a correr `supabase/lab.sql`.**
+
 ## 1.100.1 (compilación 1.180.0)
 - OdontoLAB: cuenta de muestra para mostrar a los laboratorios: `https://odontovoz.com.ar/lab.html?demo=1` (datos de ejemplo en memoria, no toca el servidor; botón «Ver una cuenta de muestra» en la portada del laboratorio). Antes se llamaba LabVoz.
 

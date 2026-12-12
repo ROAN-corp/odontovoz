@@ -95,7 +95,7 @@
   const evOf = id => ((D && D.events) || []).filter(e => e.ord === id);
   const flOf = id => ((D && D.files) || []).filter(f => f.ord === id);
   const rtOf = id => ((D && D.ratings) || []).filter(r => r.ord === id)[0] || null;
-  const linked = () => ((D && D.links) || []).filter(k => k.status === 'activo' && k.info && (k.info.status === 'activo' || k.info.status === 'invitado'));
+  const linked = () => ((D && D.links) || []).filter(k => k.status === 'activo' && k.info && k.info.works !== false && k.info.status === 'activo');
   const chip = st => '<span class="chip lv-st lv-' + st + '">' + esc(ST[st] || st) + '</span>';
 
   /* ---------- directorio por zona ---------- */
@@ -149,7 +149,7 @@
 
   /* invitar a «mi laboratorio de siempre» */
   A.acts.lvInv = () => { S.modal = { type: 'lvInv', hint: '', link: '', back: S.modal }; A.renderModal(); };
-  MF.lvInv = m => A.modalShell('Invitar a mi laboratorio', '<p class="m-lead">Si ya trabajás con un laboratorio, mandale este link: se registra gratis, queda vinculado con vos y empiezan a intercambiar órdenes digitales (hasta 3 odontólogos en el plan gratis).</p>' +
+  MF.lvInv = m => A.modalShell('Invitar a mi laboratorio', '<p class="m-lead">Si ya trabajás con un laboratorio, mandale este link: se registra, queda vinculado con vos y empiezan a intercambiar órdenes digitales. El laboratorio paga su suscripción de OdontoLAB; para vos es sin cargo.</p>' +
     '<div class="field"><label for="lviHint">Nombre del laboratorio (para vos)</label><input id="lviHint" value="' + esc(m.hint) + '" placeholder="Ej.: Laboratorio Otto"></div>' +
     (m.link ? '<div class="ctr-code"><span>Link para el laboratorio</span><b style="font-size:.9rem;word-break:break-all">' + esc(m.link) + '</b></div><div class="row-btns"><button class="btn small primary" data-act="lvCopy" data-t="' + esc(m.link) + '">Copiar el link</button><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Hola, soy ' + me().name + '. Te invito a trabajar juntos con órdenes digitales por OdontoVoz (es gratis para empezar): ' + m.link) + '">Mandar por WhatsApp</a></div>' : ''),
     '<button class="btn" data-act="lvBack">Volver</button>' + (m.link ? '' : '<button class="btn primary" data-act="lvInvGo">Crear el link</button>'));

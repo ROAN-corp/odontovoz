@@ -85,3 +85,9 @@ Orden en cada ciudad:
 3. **Primeros laboratorios** para el piloto (Allen, Roca, Neuquén, Cipolletti) y cómo los contactan.
 4. **Precios** de §6 (valores de referencia).
 5. Pasar el diseño y los términos por el **abogado** antes de abrir al público.
+
+
+## Decisión 12/12/2026: nadie entra gratis
+- El laboratorio **siempre paga**: suscripción base de referencia **USD 15 por mes**; para salir primero en el directorio de su ciudad paga **publicidad aparte** (precio a definir). El estado «invitado» y el plan gratis de 3 odontólogos ya no existen.
+- El laboratorio solo recibe órdenes y sale en el directorio con `status = activo` y el plan al día (`plan_until`) o `free` (solo ROAN y casos especiales). Se activa desde el panel con «Pagó: +1 mes y activar».
+- Los administradores de ROAN que entran a `lab.html` con su cuenta de OdontoVoz crean su laboratorio de prueba ya activo y sin cargo, o ven la cuenta de muestra (`?demo=1`).
