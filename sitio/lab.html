@@ -111,7 +111,40 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
     const d = await raw('/auth/v1/token?grant_type=refresh_token', { refresh_token: sess.refresh_token });
     save(asSess(d)); return sess.access_token;
   }
-  async function rpc(fn, body) { return raw('/rest/v1/rpc/' + fn, body || {}, await token()); }
+
+  /* ---------- cuenta de muestra (?demo=1): todo en memoria, no toca el servidor ---------- */
+  const DEMO = new URLSearchParams(location.search).get('demo') === '1';
+  const DM = (() => {
+    if (!DEMO) return null;
+    const iso = (d, h) => { const x = new Date(Date.now() - d * 864e5 - (h || 0) * 36e5); return x.toISOString(); }, day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    const st = { lab: { id: 'demo', name: 'Laboratorio Dental Patagonia', mech: 'Pedro Giménez', city: 'Allen', zones: ['Cipolletti', 'Roca'], phone: '2984 000000', wa: '5492984000000', addr: 'Av. Roca 123', hours: 'Lun a vie 8 a 17', specs: ['Zirconio', 'Cerámica', 'Prótesis removible', 'CAD/CAM'], delivery: true, lead_days: 5, about: 'Laboratorio de muestra para mostrar cómo funciona OdontoLAB.', prices: [{ n: 'Corona de zirconio', p: 80000 }, { n: 'Corona metal-cerámica', p: 55000 }, { n: 'Placa de relajación', p: 30000 }], verified: true, featured: false, status: 'activo', cuit: '30-00000000-0', hab: 'Hab. 0000', free: true, stats: { docs: 3, done: 48, ontime: 96, days: 4.2, remake: 4, stars: 4.8, votes: 21 } },
+      links: [{ doc: 'd1', name: 'Dra. Laura Pérez', mat: 'MP 1234', city: 'Allen', phone: '2984 111111', status: 'activo', via: 'directorio', at: iso(60) }, { doc: 'd2', name: 'Dr. Martín Soto', mat: 'MP 2345', city: 'Cipolletti', phone: '299 4222222', status: 'activo', via: 'invitacion', at: iso(30) }, { doc: 'd3', name: 'Dra. Ana Ríos', mat: 'MP 3456', city: 'Roca', phone: '298 4333333', status: 'pendiente', via: 'directorio', at: iso(0, 3) }],
+      orders: [
+        { id: 'o1', num: 41, doc: 'd1', doc_name: 'Dra. Laura Pérez', kind: 'Corona de zirconio', teeth: '36', material: 'Zirconio', shade: 'A2', who: 'M.G.', age: 47, due: day(5), urgent: false, price: 80000, notes: 'Hombro cerámico vestibular. Contacto firme con el 35.', status: 'enviado', created_at: iso(0, 1), upd: iso(0, 1) },
+        { id: 'o2', num: 40, doc: 'd2', doc_name: 'Dr. Martín Soto', kind: 'Placa de relajación', teeth: '', material: 'Acrílico', shade: '', who: 'J.R.', age: 33, due: day(2), urgent: true, price: 30000, notes: 'Superior. Modelo escaneado adjunto.', status: 'proceso', created_at: iso(3), upd: iso(1) },
+        { id: 'o3', num: 39, doc: 'd1', doc_name: 'Dra. Laura Pérez', kind: 'Corona metal-cerámica', teeth: '26', material: 'Metal-cerámica', shade: 'A3', who: 'C.L.', age: 58, due: day(1), urgent: false, price: 55000, notes: '', status: 'prueba', created_at: iso(6), upd: iso(1) },
+        { id: 'o4', num: 38, doc: 'd2', doc_name: 'Dr. Martín Soto', kind: 'Corona de zirconio', teeth: '11', material: 'Zirconio', shade: 'A1', who: 'S.P.', age: 29, due: day(-1), urgent: false, price: 80000, notes: '', status: 'listo', created_at: iso(8), upd: iso(0, 5) },
+        { id: 'o5', num: 37, doc: 'd1', doc_name: 'Dra. Laura Pérez', kind: 'Corona de zirconio', teeth: '46', material: 'Zirconio', shade: 'B2', who: 'R.A.', age: 52, due: day(-6), urgent: false, price: 80000, notes: '', status: 'confirmado', created_at: iso(14), upd: iso(7) }],
+      events: [], files: [{ id: 'f1', ord: 'o2', path: 'o2/modelo.stl', name: 'modelo-superior.stl', size: 4200000, role: 'doc', at: iso(3) }, { id: 'f2', ord: 'o1', path: 'o1/foto.jpg', name: 'foto-preparacion.jpg', size: 900000, role: 'doc', at: iso(0, 1) }],
+      ratings: [{ ord: 'o5', stars: 5, comment: 'Ajustó perfecto, entregaron en fecha.', reply: null }],
+      quotes: [{ id: 'q1', who: 'T.B.', age: 61, kind: 'Prótesis total superior e inferior', teeth: '', material: 'Acrílico', shade: '', due: day(12), notes: 'Con prueba de dientes en cera.', doc_name: 'Dra. Ana Ríos', status: 'pendiente', price: null, days: null, note: null, at: iso(0, 2) }] };
+    let eid = 1; const ev = (o, role, kind, status, body, d) => st.events.push({ id: eid++, ord: o, at: iso(d || 0), role, kind, status, body: body || null });
+    ev('o1', 'doc', 'estado', 'enviado', 'Orden enviada', 0); ev('o2', 'doc', 'estado', 'enviado', 'Orden enviada', 3); ev('o2', 'lab', 'estado', 'recibido', null, 2); ev('o2', 'lab', 'estado', 'proceso', null, 1); ev('o2', 'doc', 'mensaje', null, '¿Llegás para el jueves? El paciente viaja.', 1); ev('o3', 'doc', 'estado', 'enviado', 'Orden enviada', 6); ev('o3', 'lab', 'estado', 'prueba', 'Lista la estructura para probar.', 1);
+    ev('o4', 'lab', 'estado', 'listo', null, 0.2); ev('o5', 'lab', 'estado', 'entregado', null, 8); ev('o5', 'doc', 'estado', 'confirmado', null, 7);
+    const orderOf = id => st.orders.filter(o => o.id === id)[0];
+    return { st, rpc(fn, b) {
+      b = b || {};
+      if (fn === 'ov_lab_sync') return { role: 'lab', now: new Date().toISOString(), lab: st.lab, links: st.links, orders: st.orders, events: st.events, files: st.files, ratings: st.ratings, quotes: st.quotes };
+      if (fn === 'ov_lab_save') { Object.assign(st.lab, b.p || {}); return { ok: true }; }
+      if (fn === 'ov_lab_claim') return { ok: true };
+      if (fn === 'ov_lab_link_set') { const k = st.links.filter(x => x.doc === b.p_doc)[0]; if (k) k.status = b.p_status; return { ok: true }; }
+      if (fn === 'ov_lab_status') { const o = orderOf(b.p_order); if (o) { o.status = b.p_status; o.upd = new Date().toISOString(); ev(o.id, 'lab', 'estado', b.p_status, b.p_note, 0); } return { ok: true }; }
+      if (fn === 'ov_lab_msg') { ev(b.p_order, 'lab', 'mensaje', null, b.p_body, 0); return { ok: true }; }
+      if (fn === 'ov_lab_reply') { const r = st.ratings.filter(x => x.ord === b.p_order)[0]; if (r) r.reply = b.p_reply; return { ok: true }; }
+      if (fn === 'ov_lab_quote_answer') { const q = st.quotes.filter(x => x.id === b.p_quote)[0]; if (q) { q.status = 'respondida'; q.price = b.p_price; q.days = b.p_days; q.note = b.p_note; } return { ok: true }; }
+      return { ok: true }; } };
+  })();
+  async function rpc(fn, body) { if (DEMO) return DM.rpc(fn, body); return raw('/rest/v1/rpc/' + fn, body || {}, await token()); }
   function fromHash() {
     const h = location.hash.replace(/^#/, ''); if (!/access_token=/.test(h)) return false;
     const p = new URLSearchParams(h); const at = p.get('access_token'); if (!at) return false;
@@ -132,7 +165,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
     $('#who').innerHTML = '';
     app.innerHTML = '<div class="card hero"><h2 style="margin-top:0">Recibí las órdenes de los odontólogos, sin llamados ni mensajes perdidos</h2>' +
       '<p>Con <b>OdontoLAB</b> los odontólogos de la zona te mandan el trabajo con escáner, fotos y radiografías, y vos les vas avisando cada etapa: recibido, en proceso, prueba lista, listo para retirar. Todo queda registrado.</p>' +
-      '<p>Si te invitó un odontólogo, es <b>gratis</b>. Si querés aparecer en el directorio de tu ciudad para que te encuentren más odontólogos, consultanos.</p></div>' +
+      '<p><a class="btn small" href="?demo=1" style="background:#fff;color:#08484b">Ver una cuenta de muestra</a></p><p>Si te invitó un odontólogo, es <b>gratis</b>. Si querés aparecer en el directorio de tu ciudad para que te encuentren más odontólogos, consultanos.</p></div>' +
       '<div class="card"><h2 style="margin-top:0">' + (rec ? 'Recuperar contraseña' : reg ? 'Crear la cuenta del laboratorio' : 'Ingresar') + '</h2>' +
       '<label for="em">Correo</label><input id="em" type="email" autocomplete="email" inputmode="email">' +
       (rec ? '' : '<label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '">') +
@@ -280,6 +313,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
   }
   const safe = n => String(n || 'archivo').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
   async function upFiles(oid, files) {
+    if (DEMO) { toast('En la cuenta de muestra no se suben archivos.'); return; }
     for (let i = 0; i < files.length; i++) {
       const f = files[i], u = $('#up'); if (f.size > 104857600) { toast('«' + f.name + '» pesa más de 100 MB.'); continue; } if (u) u.textContent = 'Subiendo ' + (i + 1) + ' de ' + files.length + '…';
       const path = oid + '/' + Date.now() + '-' + safe(f.name);
@@ -307,6 +341,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
       if (go === 'msg') { const t = (($('#msg') || {}).value || '').trim(); if (!t) return toast('Escribí el mensaje.'); await rpc('ov_lab_msg', { p_order: b.getAttribute('data-id'), p_body: t }); await load(); return paint(); }
       if (go === 'reply') { await rpc('ov_lab_reply', { p_order: b.getAttribute('data-id'), p_reply: ($('#rep') || {}).value || '' }); toast('Guardado.'); return load().then(paint); }
       if (go === 'quote') { const q = b.getAttribute('data-q'), g = c => ((document.querySelector('.' + c + '[data-q="' + q + '"]') || {}).value || ''); const price = g('qp').replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.'); if (!price) return toast('Poné el precio.'); await rpc('ov_lab_quote_answer', { p_quote: q, p_price: +price, p_days: +g('qd').replace(/\D/g, '') || null, p_note: g('qn') }); toast('Respuesta enviada.'); return load().then(paint); }
+      if (go === 'file' && DEMO) return toast('En la cuenta de muestra no se descargan archivos.');
       if (go === 'file') { const tk = await token(), r = await fetch(SB.url + '/storage/v1/object/authenticated/ov-lab/' + b.getAttribute('data-path').split('/').map(encodeURIComponent).join('/'), { headers: { apikey: SB.key, Authorization: 'Bearer ' + tk } }); if (!r.ok) return toast('No se pudo bajar (puede haberse borrado a los 90 días).'); const u = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = u; a.download = b.getAttribute('data-name'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); return; }
       if (go === 'notif') { try { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Avisos activados.' : 'No se activaron los avisos.'); } catch (e) { toast('Tu navegador no permite avisos.'); } return; }
     } catch (e) { toast(e.message || 'Algo salió mal.'); }
@@ -316,7 +351,8 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
   const q = new URLSearchParams(location.search); if (q.get('i')) { ls.set('ovlab.inv', String(q.get('i')).toUpperCase().replace(/[^A-Z0-9]/g, '')); history.replaceState(null, '', location.pathname); }
   try { sess = JSON.parse(ls.get('ovlab.sess') || 'null'); } catch (e) { sess = null; }
   if (fromHash()) { /* volvió del mail de confirmación */ }
-  if (sess) start(); else paintLogin();
+  if (DEMO) { sess = { access_token: 'demo', refresh_token: 'demo', expires_at: Date.now() + 864e7, user: { id: 'demo', email: 'muestra@odontolab' } }; document.title = 'OdontoLAB · cuenta de muestra'; const bn = document.createElement('div'); bn.style.cssText = 'background:var(--warn);color:#1a1300;text-align:center;padding:6px 10px;font-weight:700;font-size:14px'; bn.textContent = 'Cuenta de muestra: los datos son de ejemplo y no se guardan'; document.body.insertBefore(bn, document.body.firstChild); start(); }
+  else if (sess) start(); else paintLogin();
 })();
 </script>
 </body>

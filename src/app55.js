@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.100.1', b: '1.180.0', d: '2026-12-12', items: [
+      ['OdontoLAB: cuenta de muestra', 'Los laboratorios pueden ver cómo funciona OdontoLAB con datos de ejemplo, sin registrarse.']
+    ] },
     { v: '1.100.0', b: '1.179.0', d: '2026-12-12', items: [
       ['OdontoLAB: laboratorios conectados', 'Buscá laboratorios por zona, agregalos a tu lista y mandales los trabajos con fotos, escáner o radiografías. Seguís el estado de cada trabajo, chateás con el laboratorio y lo calificás. El laboratorio no ve la historia clínica. Entrá desde Laboratorio › «Buscar por zona».']
     ] },
