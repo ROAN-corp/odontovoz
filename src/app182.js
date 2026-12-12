@@ -155,7 +155,7 @@
     '<button class="btn" data-act="lvBack">Volver</button>' + (m.link ? '' : '<button class="btn primary" data-act="lvInvGo">Crear el link</button>'));
   A.acts.lvInvGo = async () => {
     const m = S.modal, d = me(); m.hint = ($('#lviHint') || {}).value || '';
-    try { const t = await api('ov_lab_inv_new', { p_hint: m.hint, p_name: d.name, p_mat: d.mat, p_city: d.city, p_phone: d.phone }); m.link = PUBLIC + 'lab.html?i=' + encodeURIComponent(t); A.renderModal(); }
+    try { const t = await api('ov_lab_inv_new', { p_hint: m.hint, p_name: d.name, p_mat: d.mat, p_city: d.city, p_phone: d.phone }); m.link = PUBLIC + 'lab/?i=' + encodeURIComponent(t); A.renderModal(); }
     catch (e) { A.toast('No se pudo crear el link.'); }
   };
   A.acts.lvCopy = el => { const t = el.getAttribute('data-t') || ''; try { navigator.clipboard.writeText(t); A.toast('Link copiado.'); } catch (e) { A.toast('No se pudo copiar.'); } };

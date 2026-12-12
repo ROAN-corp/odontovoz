@@ -1,3 +1,6 @@
+## 1.100.3 (compilación 1.182.0)
+- **OdontoLAB, aplicación del laboratorio** (`sitio/lab/`: `index.html`, `core.js` datos/REST, `demo.js`, `vistas.js`, `app.js`, `lab.css`, `manifest.webmanifest`, `sw.js`; PWA instalable en `/lab/`; `lab.html` redirige). Secciones: Inicio, Trabajos (tablero + ficha), Entregas, Clientes (cuenta corriente), Cobranzas, Stock, Precios, Equipo, Estadísticas, Cotizaciones, Mi laboratorio. Los datos propios del laboratorio van en `ov_lab_data` (`supabase/lab.sql`: `ov_lab_data_get/set`). Demo: `/lab/?demo=1`. Pruebas: `tests/ui/lab-app.js`, `tests/ui/lab-pagina.js`.
+
 ## 1.100.2 (compilación 1.181.0)
 - OdontoLAB: el laboratorio siempre paga (USD 15 por mes; publicidad aparte para salir primero en su ciudad). Sin plan pago no recibe órdenes ni sale en el directorio. Se activa desde el panel con «Pagó: +1 mes y activar». Los administradores entran a `lab.html` sin pagar (laboratorio de prueba activo y sin cargo, o cuenta de muestra). **Hay que volver a correr `supabase/lab.sql`.**
 

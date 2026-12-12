@@ -571,6 +571,44 @@ end $$;
 revoke all on function public.ov_lab_sync(timestamptz) from public, anon;
 grant execute on function public.ov_lab_sync(timestamptz) to authenticated;
 
+
+-- ---------------------------------------------------------------------
+-- datos privados del laboratorio (su aplicación de gestión): stock, clientes propios, técnicos,
+-- trabajos manuales, cobros y gastos. Cada clave es un documento que solo ve el dueño del laboratorio.
+-- ---------------------------------------------------------------------
+create table if not exists public.ov_lab_data (
+  lab uuid not null references public.ov_lab(owner) on delete cascade,
+  k text not null check (k ~ '^[a-z_]{1,24}$'),
+  d jsonb not null default '[]'::jsonb,
+  upd timestamptz not null default now(),
+  primary key (lab, k)
+);
+alter table public.ov_lab_data enable row level security;
+revoke all on public.ov_lab_data from anon, authenticated;
+
+create or replace function public.ov_lab_data_get() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not exists (select 1 from public.ov_lab where owner = auth.uid()) then return '{}'::jsonb; end if;
+  return coalesce((select jsonb_object_agg(k, jsonb_build_object('d', d, 'upd', upd)) from public.ov_lab_data where lab = auth.uid()), '{}'::jsonb);
+end $$;
+revoke all on function public.ov_lab_data_get() from public, anon;
+grant execute on function public.ov_lab_data_get() to authenticated;
+
+create or replace function public.ov_lab_data_set(p_key text, p_data jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null or not exists (select 1 from public.ov_lab where owner = me) then return jsonb_build_object('ok', false, 'msg', 'Sin laboratorio.'); end if;
+  if p_key is null or p_key !~ '^[a-z_]{1,24}$' then return jsonb_build_object('ok', false, 'msg', 'Clave inválida.'); end if;
+  if pg_column_size(p_data) > 2000000 then return jsonb_build_object('ok', false, 'msg', 'Demasiados datos en esta sección.'); end if;
+  insert into public.ov_lab_data (lab, k, d, upd) values (me, p_key, coalesce(p_data, '[]'::jsonb), now())
+  on conflict (lab, k) do update set d = excluded.d, upd = now();
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.ov_lab_data_set(text, jsonb) from public, anon;
+grant execute on function public.ov_lab_data_set(text, jsonb) to authenticated;
+
 -- ---------------------------------------------------------------------
 -- administradores de ROAN
 -- ---------------------------------------------------------------------

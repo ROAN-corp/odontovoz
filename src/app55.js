@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.100.3', b: '1.182.0', d: '2026-12-12', items: [
+      ['OdontoLAB: aplicación completa para laboratorios', 'Ahora el laboratorio tiene su propia aplicación en odontovoz.com.ar/lab/, que se instala en el celular o la PC: inicio, tablero de trabajos, entregas, clientes con cuenta corriente, cobranzas, stock, precios, equipo y estadísticas.']
+    ] },
     { v: '1.100.2', b: '1.181.0', d: '2026-12-12', items: [
       ['OdontoLAB por suscripción', 'Los laboratorios se suman con una suscripción mensual y pueden pagar publicidad para aparecer primeros en su ciudad.']
     ] },

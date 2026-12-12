@@ -294,6 +294,12 @@ TK=$(L $DC2 "public.ov_lab_inv_new('Lab de Roca', 'Dra. Ana', '456', 'Roca', '29
 P -At -c "set test.uid = '$AD'; select public.ov_admin_lab_set('$LB2', jsonb_build_object('status','activo','plan_until', (current_date + 30)::text))" >/dev/null 2>&1
 [ "$(L $DC2 "public.ov_lab_order_new(jsonb_build_object('lab','$LB2','kind','Prótesis'))->>'ok'")" = "true" ]; ok $? "con el plan pago ya recibe trabajos"
 [ "$(L $DC "jsonb_array_length(public.ov_lab_cities())")" = "2" ]; ok $? "y aparece en el directorio de su ciudad"
+# datos privados del laboratorio (stock, clientes, cobros)
+[ "$(L $LB "public.ov_lab_data_set('stock', '[{\"n\":\"Zirconio\"}]'::jsonb)->>'ok'")" = "true" ]; ok $? "el laboratorio guarda sus datos privados"
+[ "$(L $LB "public.ov_lab_data_get()->'stock'->'d'->0->>'n'")" = "Zirconio" ]; ok $? "y los lee"
+[ "$(L $DC "public.ov_lab_data_get()::text")" = "{}" ]; ok $? "un odontólogo no ve los datos del laboratorio"
+[ "$(L $LB2 "public.ov_lab_data_get()->'stock'::text")" = "" ]; ok $? "otro laboratorio tampoco"
+[ "$(L $DC "public.ov_lab_data_set('stock', '[]'::jsonb)->>'ok'")" = "false" ]; ok $? "un odontólogo no puede escribir datos de laboratorio"
 # cotización
 [ "$(L $DC "public.ov_lab_quote_new('{\"kind\":\"Corona\",\"who\":\"J. G.\"}'::jsonb, array['$LB']::uuid[])->>'ok'")" = "true" ]; ok $? "pide cotización"
 QID=$(L $LB "public.ov_lab_sync()->'quotes'->0->>'id'")

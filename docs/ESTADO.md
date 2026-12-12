@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 11/12/2026 · versión en la rama de trabajo **1.100.2** (compilación 1.181.0) · en `main` publicada hasta **1.100.2**.
+Última actualización: 11/12/2026 · versión en la rama de trabajo **1.100.3** (compilación 1.182.0) · en `main` publicada hasta **1.100.3**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -57,6 +57,7 @@
 - Pruebas en equipos reales: tablet, televisor, impresora de SalaVoz; piloto con 2–3 odontólogos.
 - Ideas ofrecidas sin respuesta: opción «solo agenda y pacientes» en el menú inicial; mostrar en pantalla lo que va entendiendo el micrófono mientras se habla; video de instalación en Android; oscurecer el logo en la web en modo claro.
 - Lo de siempre de `CLAUDE.md › Pendiente` (INPI, Play Store, IA de historias de papel, planes OSPe).
+- **OdontoLAB** (1.100.3): app del laboratorio en `sitio/lab/` (PWA). Pendiente: correr de nuevo `supabase/lab.sql` (tabla `ov_lab_data`), piloto con un laboratorio real, precio de publicidad, APK nativo (no hecho, solo PWA), borrado de archivos a los 90 días sin automatizar, avisos push (hoy solo sondeo cada 30 s).
 
 - **Modificar turno** (1.80.0): `app167`. **Rodrigo pidió: cuando pide una actualización, publicar directo a `main` sin preguntar «dale main».**
 - **Mis ingresos** (1.82.0, `app169`): contabilidad personal de Rodrigo (5 consultorios). Local al equipo a propósito (el equipo no lo ve). Pendiente si lo pide: sincronizarlo en privado entre equipos (necesita SQL con clave solo-dueño), sueldo fijo que se repite solo cada mes.

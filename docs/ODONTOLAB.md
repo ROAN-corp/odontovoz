@@ -4,7 +4,7 @@ Idea de Rodrigo (12/12/2026). Mismo patrón que SalaVoz y Centros: **otra cuenta
 
 ## 1. Qué es
 - **Odontólogo** (app de siempre): en Laboratorio aparece una pestaña nueva, **«Buscar por zona»**: solapas por ciudad (Neuquén, Cipolletti, Roca, Allen…), ficha de cada laboratorio, botón **«Agregar a mis laboratorios»**. Desde la ficha del paciente: **«Enviar trabajo»** a ese laboratorio.
-- **Laboratorio** (cuenta nueva, página liviana `sitio/lab.html`, instalable como la de SalaVoz): bandeja con **solicitudes de odontólogos nuevos**, **trabajos nuevos / en proceso / listos**, clientes, perfil y precios, estadísticas.
+- **Laboratorio** (cuenta nueva, aplicación en `sitio/lab/` (PWA, `/lab/`; `lab.html` solo redirige), instalable como la de SalaVoz): bandeja con **solicitudes de odontólogos nuevos**, **trabajos nuevos / en proceso / listos**, clientes, perfil y precios, estadísticas.
 - **ROAN** (panel `admin.html`): aprueba laboratorios, los marca «Verificado», maneja destacados y cobros.
 
 Lo que ya existe y **no se rompe**: «Mis laboratorios» manual (`A.labDir()`, `app8`/`app9`) y los trabajos por paciente (`pd.labs`: laboratorio, práctica, costo, precio, abonó, estado). Un laboratorio que no está en la app sigue funcionando igual que hoy. El que está en la app suma «orden digital» arriba de lo mismo.

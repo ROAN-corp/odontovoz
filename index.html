@@ -8246,10 +8246,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.100.2';
+  A.VERSION = '1.100.3';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.181.0';
+  A.VBUILD = '1.182.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18740,6 +18740,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.100.3', b: '1.182.0', d: '2026-12-12', items: [
+      ['OdontoLAB: aplicación completa para laboratorios', 'Ahora el laboratorio tiene su propia aplicación en odontovoz.com.ar/lab/, que se instala en el celular o la PC: inicio, tablero de trabajos, entregas, clientes con cuenta corriente, cobranzas, stock, precios, equipo y estadísticas.']
+    ] },
     { v: '1.100.2', b: '1.181.0', d: '2026-12-12', items: [
       ['OdontoLAB por suscripción', 'Los laboratorios se suman con una suscripción mensual y pueden pagar publicidad para aparecer primeros en su ciudad.']
     ] },
@@ -34721,7 +34724,7 @@ const OVMenu = (function () {
     '<button class="btn" data-act="lvBack">Volver</button>' + (m.link ? '' : '<button class="btn primary" data-act="lvInvGo">Crear el link</button>'));
   A.acts.lvInvGo = async () => {
     const m = S.modal, d = me(); m.hint = ($('#lviHint') || {}).value || '';
-    try { const t = await api('ov_lab_inv_new', { p_hint: m.hint, p_name: d.name, p_mat: d.mat, p_city: d.city, p_phone: d.phone }); m.link = PUBLIC + 'lab.html?i=' + encodeURIComponent(t); A.renderModal(); }
+    try { const t = await api('ov_lab_inv_new', { p_hint: m.hint, p_name: d.name, p_mat: d.mat, p_city: d.city, p_phone: d.phone }); m.link = PUBLIC + 'lab/?i=' + encodeURIComponent(t); A.renderModal(); }
     catch (e) { A.toast('No se pudo crear el link.'); }
   };
   A.acts.lvCopy = el => { const t = el.getAttribute('data-t') || ''; try { navigator.clipboard.writeText(t); A.toast('Link copiado.'); } catch (e) { A.toast('No se pudo copiar.'); } };
