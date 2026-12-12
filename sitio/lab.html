@@ -165,7 +165,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
     $('#who').innerHTML = '';
     app.innerHTML = '<div class="card hero"><h2 style="margin-top:0">Recibí las órdenes de los odontólogos, sin llamados ni mensajes perdidos</h2>' +
       '<p>Con <b>OdontoLAB</b> los odontólogos de la zona te mandan el trabajo con escáner, fotos y radiografías, y vos les vas avisando cada etapa: recibido, en proceso, prueba lista, listo para retirar. Todo queda registrado.</p>' +
-      '<p><a class="btn small" href="?demo=1" style="background:#fff;color:#08484b">Ver una cuenta de muestra</a></p><p><b>Suscripción del laboratorio: USD 15 por mes</b> (órdenes y odontólogos sin límite, lista de precios, estadísticas). Si querés aparecer <b>primero en el directorio de tu ciudad</b>, se suma la publicidad: consultanos.</p></div>' +
+      '<p><a class="btn small" href="?demo=1" style="background:#fff;color:#08484b">Ver una cuenta de muestra</a> <a class="btn small" href="/laboratorios/" style="background:transparent;color:#fff;border:1px solid #fff">Conocer OdontoLAB</a></p><p><b>Suscripción del laboratorio: USD 15 por mes</b> (órdenes y odontólogos sin límite, lista de precios, estadísticas). Si querés aparecer <b>primero en el directorio de tu ciudad</b>, se suma la publicidad: consultanos.</p></div>' +
       '<div class="card"><h2 style="margin-top:0">' + (rec ? 'Recuperar contraseña' : reg ? 'Crear la cuenta del laboratorio' : 'Ingresar') + '</h2>' +
       '<label for="em">Correo</label><input id="em" type="email" autocomplete="email" inputmode="email">' +
       (rec ? '' : '<label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '">') +

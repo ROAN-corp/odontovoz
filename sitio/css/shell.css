@@ -170,3 +170,43 @@ main > section:first-child { scroll-margin-top: 76px; }
 .steps li p b, .steps3 span b, .aside p b, .dl details p b { display: inline; font: inherit; font-weight: 800; color: var(--ink); }
 .steps li p .screen-msg { display: inline; }
 @media (max-width: 640px) { .rec-btns .btn { width: 100%; } }
+
+/* ---------- página de laboratorios (OdontoLAB) ---------- */
+.lb-sec { padding: clamp(36px, 6vw, 72px) 0; }
+.lb-alt { background: var(--white); border-block: 1px solid var(--line); }
+.lb-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.lb-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(20px, 3vw, 30px); }
+.lb-alt .lb-card { background: var(--paper); }
+.lb-card h3 { margin: 0 0 12px; font: 800 24px/1.2 var(--display); color: var(--teal); }
+.lb-card ul, .lb-price ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lb-card li, .lb-price li { position: relative; padding-left: 26px; font-size: 17px; line-height: 1.5; color: var(--ink-2); }
+.lb-card li::before, .lb-price li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--teal); font-weight: 800; }
+.lb-card li b { color: var(--ink); }
+.lb-note { margin: 18px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--mint); color: var(--ink); font-size: 16.5px; line-height: 1.5; max-width: 860px; }
+.lb-steps { list-style: none; margin: 0; padding: 0; counter-reset: lbs; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lb-steps li { counter-increment: lbs; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 18px 64px; position: relative; display: grid; gap: 4px; align-content: start; }
+.lb-steps li::before { content: counter(lbs); position: absolute; left: 16px; top: 16px; width: 36px; height: 36px; border-radius: 50%; background: var(--teal); color: #fff; display: grid; place-items: center; font: 800 18px var(--display); }
+.lb-steps b { font: 800 19px/1.25 var(--display); }
+.lb-steps span { color: var(--ink-2); font-size: 16.5px; line-height: 1.5; }
+.lb-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lb-states { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.lb-states span { padding: 7px 14px; border-radius: 999px; background: var(--mint); color: var(--ink); font: 700 14.5px var(--display); }
+.lb-states span:not(:last-child)::after { content: " →"; color: var(--teal); }
+.lb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.lb-mini { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
+.lb-alt .lb-mini { background: var(--paper); }
+.lb-mini b { font: 800 18px/1.25 var(--display); }
+.lb-mini span { color: var(--ink-2); font-size: 16px; line-height: 1.5; }
+.lb-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; max-width: 900px; }
+.lb-price { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(20px, 3vw, 30px); display: grid; gap: 12px; align-content: start; }
+.lb-price.star { border: 2px solid var(--sun); }
+.lb-price h3 { margin: 0; font: 800 22px/1.2 var(--display); }
+.lb-usd { margin: 0; font: 800 42px/1 var(--display); color: var(--teal); }
+.lb-usd small { font: 700 17px var(--body); color: var(--ink-2); }
+.lb-ars { margin: 0; color: var(--ink-2); font-size: 16px; min-height: 1.3em; }
+.lb-price .btn { width: 100%; margin-top: 6px; }
+.lb-line { color: var(--teal); }
+.lb-head .cta .btn { min-height: 50px; }
+@media (max-width: 900px) { .lb-two, .lb-prices { grid-template-columns: 1fr; } .lb-steps, .lb-three, .lb-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .lb-steps, .lb-three, .lb-grid { grid-template-columns: 1fr; } }
+@media (min-width: 601px) { .lb-g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
