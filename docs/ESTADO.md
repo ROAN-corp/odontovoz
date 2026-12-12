@@ -25,6 +25,8 @@
 
 - **1.99.0**: `app181` (glosario ampliado + capa de intención futuro/negado + letras de caras pegadas/en paréntesis, sin horas/fechas como piezas); `app178` ofrece derivación «Planificada» si es a futuro y no duplica. Prueba: `tests/ui/glosario.js`.
 
+- **LabVoz** (laboratorios dentales conectados, 12/12/2026): solo diseño en `docs/LABVOZ.md` (directorio por ciudad, orden digital, estados, reputación, destacados pagos). Falta que Rodrigo y Angel decidan nombre, privacidad del paciente, primeros laboratorios y precios, y empezar la Fase 1.
+
 ## 2. Qué se construyó en esta etapa (1.68 → 1.73)
 - **SalaVoz** (servicio aparte, se habilita por cuenta desde `admin.html`): tótem donde el paciente marca su llegada con el DNI, televisor que llama «consultorio N», botón «Pasar paciente», aviso por voz al profesional (corto: quién está y cuántos esperan), ficha imprimible. Módulo `src/app156.js`, `sitio/sala.html`, `supabase/sala.sql`.
   - 1.72: el aviso por voz arranca **apagado** en el equipo de la secretaría (es por equipo). La burbuja «en la sala de espera» se arrastra y se achica a un circulito.
