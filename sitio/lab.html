@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LabVoz · Laboratorios con OdontoVoz</title>
+<meta name="description" content="Recibí órdenes digitales de odontólogos, con escáner, fotos y radiografías, y aparecé en el directorio de laboratorios de OdontoVoz.">
+<link rel="icon" href="img/icono.png">
+<style>
+:root { --bg: #f2f6f5; --surface: #fff; --surface-2: #e9f1ef; --ink: #0f2a2b; --ink-2: #4a6264; --line: #d3e0de; --accent: #0b6b6f; --accent-ink: #fff; --accent-soft: #d7efe9; --ok: #1b7a4b; --warn: #f2c14e; --red: #b3261e; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0c1a1b; --surface: #12292a; --surface-2: #17343a; --ink: #e8f3f1; --ink-2: #9fb9b7; --line: #264548; --accent: #43b5b0; --accent-ink: #04201f; --accent-soft: #123b3b; --ok: #5ccf94; --warn: #c79a22; --red: #ff8a80; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.45 Inter, 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+header.top { background: linear-gradient(180deg, #1a8a8d, #08484b); color: #fff; padding: 14px 16px; }
+header.top .in { max-width: 860px; margin: 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header.top img { width: 36px; height: 36px; border-radius: 9px; }
+header.top h1 { margin: 0; font-size: 20px; flex: 1; }
+header.top small { color: #bfe8df; display: block; font-weight: 400; font-size: 14px; }
+main { max-width: 860px; margin: 0 auto; padding: 14px 16px 70px; }
+h2 { font-size: 22px; margin: 10px 0 10px; }
+h3 { font-size: 17px; margin: 16px 0 6px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 0 0 12px; }
+.card.hero { background: linear-gradient(160deg, #1a8a8d, #08484b); color: #fff; border: 0; }
+.card.hero p { color: #e1f6f1; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > .grow { flex: 1; min-width: 0; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.danger { color: var(--red); }
+.btn.small { padding: 6px 12px; min-height: 36px; font-size: 15px; }
+.btn:disabled { opacity: .55; }
+.chip { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 14px; font-weight: 700; background: var(--surface-2); color: var(--ink); }
+.chip.ok { background: var(--accent-soft); color: var(--ok); }
+.chip.bad { color: var(--red); }
+.chip.warn { background: var(--warn); color: #1a1a1a; }
+label { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 15px; }
+input, select, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
+textarea { min-height: 70px; }
+.chk { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 6px 0; }
+.chk input { width: 20px; height: 20px; min-height: 0; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; }
+.tabs button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tabs b { margin-left: 4px; }
+.hint { color: var(--ink-2); font-size: 15px; }
+.bad { color: var(--red); }
+.empty { color: var(--ink-2); text-align: center; padding: 24px 8px; }
+.rowb { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.rowb .n { font-weight: 800; color: var(--accent); }
+.rowb .w { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rowb small { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowb.urgent { border-color: var(--red); }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0; }
+dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
+.tl { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tl li { border-left: 3px solid var(--line); padding: 2px 0 2px 10px; display: flex; flex-direction: column; }
+.tl li.lab { border-color: var(--accent); } .tl small { color: var(--ink-2); }
+.pr { display: grid; grid-template-columns: 1fr 130px 40px; gap: 6px; margin-bottom: 6px; }
+.specs { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+.banner { border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; background: var(--accent-soft); }
+.banner.warn { background: var(--warn); color: #1a1a1a; }
+.fl { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; z-index: 9; max-width: 92vw; }
+.small-note { font-size: 14px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><img src="img/icono.png" alt=""><h1>LabVoz<small>Laboratorios conectados con OdontoVoz</small></h1><span id="who"></span></div></header>
+<main id="app"><p class="hint">Cargando…</p></main>
+<div id="toast" class="toast" hidden></div>
+<script>
+(function () {
+  'use strict';
+  const SB = { url: 'https://hcppfvioiaaejayzzhpa.supabase.co', key: 'sb_publishable_N-Qc-l7kJc4A7rvX68ko7Q_CiTI2HtU' };
+  const SUPPORT = '5492984513279';
+  const app = document.getElementById('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = q => document.querySelector(q);
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* nada */ } } };
+  const ST = { enviado: 'Nueva', recibido: 'Recibida', proceso: 'En proceso', prueba: 'Prueba lista', listo: 'Lista para retirar', entregado: 'Entregada', confirmado: 'Recibida por el odontólogo', ajuste: 'Piden ajuste', cancelado: 'Cancelada', rechazado: 'Rechazada' };
+  const LIVE = ['enviado', 'recibido', 'proceso', 'prueba', 'listo', 'ajuste'];
+  const NEXT = { enviado: [['recibido', 'Recibir la orden', 1], ['rechazado', 'No puedo hacerla', 0]], recibido: [['proceso', 'Empezar a trabajar', 1]], proceso: [['prueba', 'Prueba lista (para probar en boca)', 1], ['listo', 'Terminada: lista para retirar', 0]], prueba: [['proceso', 'Vuelve a proceso', 0], ['listo', 'Terminada: lista para retirar', 1]], ajuste: [['proceso', 'Empezar el ajuste', 1]], listo: [['entregado', 'Entregada', 1]], entregado: [], confirmado: [] };
+  const SPECS = ['Prótesis fija', 'Prótesis removible', 'Cerámica', 'Zirconio', 'Metal-cerámica', 'Implantes', 'Ortodoncia', 'Férulas', 'CAD/CAM', 'Escáner / modelos digitales', 'Guías quirúrgicas', 'Provisorios'];
+  const money = v => '$' + Number(v || 0).toLocaleString('es-AR');
+  const dmy = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] : ''; };
+  let sess = null, D = null, view = { tab: 'bandeja', order: null, sub: 'curso', mode: 'in' }, timer = null, seenEv = 0, pendFiles = [];
+
+  /* ---------- sesión ---------- */
+  const save = s => { sess = s; ls.set('ovlab.sess', s ? JSON.stringify(s) : null); };
+  const asSess = d => ({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + ((d.expires_in || 3600) - 60) * 1000, user: { id: d.user && d.user.id, email: d.user && d.user.email } });
+  async function raw(path, body, tok, method) {
+    const h = { apikey: SB.key, 'Content-Type': 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok;
+    const r = await fetch(SB.url + path, { method: method || 'POST', headers: h, body: body ? JSON.stringify(body) : undefined });
+    let d = null; try { d = await r.json(); } catch (e) { d = null; }
+    if (!r.ok) { const er = new Error(msgOf(d, r.status)); er.status = r.status; throw er; }
+    return d;
+  }
+  function msgOf(d, st) {
+    const m = String((d && (d.error_description || d.msg || d.message || d.error)) || '');
+    if (/invalid login/i.test(m)) return 'El correo o la contraseña no coinciden.';
+    if (/not confirmed/i.test(m)) return 'Falta confirmar el correo: abrí el mensaje que te enviamos y tocá el enlace.';
+    if (/already registered|already exists/i.test(m)) return 'Ese correo ya tiene una cuenta. Ingresá o recuperá la contraseña.';
+    if (/password should be|weak/i.test(m)) return 'La contraseña es muy débil: usá al menos 8 caracteres con letras y números.';
+    if (/rate limit|too many/i.test(m)) return 'Demasiados intentos seguidos. Esperá unos minutos.';
+    return m || ('Error del servidor (' + st + ').');
+  }
+  async function token() {
+    if (!sess) throw new Error('Sin sesión');
+    if (Date.now() < sess.expires_at) return sess.access_token;
+    const d = await raw('/auth/v1/token?grant_type=refresh_token', { refresh_token: sess.refresh_token });
+    save(asSess(d)); return sess.access_token;
+  }
+  async function rpc(fn, body) { return raw('/rest/v1/rpc/' + fn, body || {}, await token()); }
+  function fromHash() {
+    const h = location.hash.replace(/^#/, ''); if (!/access_token=/.test(h)) return false;
+    const p = new URLSearchParams(h); const at = p.get('access_token'); if (!at) return false;
+    let uid = null, email = null; try { const j = JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); uid = j.sub; email = j.email; } catch (e) { /* nada */ }
+    save({ access_token: at, refresh_token: p.get('refresh_token'), expires_at: Date.now() + ((+p.get('expires_in') || 3600) - 60) * 1000, user: { id: uid, email } });
+    history.replaceState(null, '', location.pathname + location.search); return true;
+  }
+
+  /* ---------- ayudas de pantalla ---------- */
+  function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 3500); }
+  const chip = (t, c) => '<span class="chip' + (c ? ' ' + c : '') + '">' + esc(t) + '</span>';
+  const labStatus = l => ({ pendiente: chip('Pendiente de aprobación', 'warn'), invitado: chip('Invitado por un odontólogo', 'ok'), activo: chip('Activo', 'ok'), suspendido: chip('Suspendido', 'bad') }[l.status] || '');
+  const ordOf = id => ((D && D.orders) || []).filter(o => o.id === id)[0];
+
+  /* ---------- pantalla de entrada ---------- */
+  function paintLogin() {
+    const reg = view.mode === 'up', rec = view.mode === 'rec';
+    $('#who').innerHTML = '';
+    app.innerHTML = '<div class="card hero"><h2 style="margin-top:0">Recibí las órdenes de los odontólogos, sin llamados ni mensajes perdidos</h2>' +
+      '<p>Con <b>LabVoz</b> los odontólogos de la zona te mandan el trabajo con escáner, fotos y radiografías, y vos les vas avisando cada etapa: recibido, en proceso, prueba lista, listo para retirar. Todo queda registrado.</p>' +
+      '<p>Si te invitó un odontólogo, es <b>gratis</b>. Si querés aparecer en el directorio de tu ciudad para que te encuentren más odontólogos, consultanos.</p></div>' +
+      '<div class="card"><h2 style="margin-top:0">' + (rec ? 'Recuperar contraseña' : reg ? 'Crear la cuenta del laboratorio' : 'Ingresar') + '</h2>' +
+      '<label for="em">Correo</label><input id="em" type="email" autocomplete="email" inputmode="email">' +
+      (rec ? '' : '<label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '">') +
+      (reg ? '<p class="small-note">Usá un correo del laboratorio (no el de un consultorio). Al registrarte aceptás los <a href="terminos.html" target="_blank" rel="noopener">términos de uso</a>.</p>' : '') +
+      '<div id="lmsg" class="hint bad"></div><div class="row" style="margin-top:10px"><button class="btn primary" data-go="' + (rec ? 'recGo' : reg ? 'upGo' : 'inGo') + '">' + (rec ? 'Enviarme el mail' : reg ? 'Crear cuenta' : 'Ingresar') + '</button>' +
+      (reg || rec ? '<button class="btn" data-go="modeIn">Ya tengo cuenta</button>' : '<button class="btn" data-go="modeUp">Crear cuenta</button><button class="btn" data-go="modeRec">Olvidé la contraseña</button>') + '</div></div>' +
+      (ls.get('ovlab.inv') ? '<div class="banner">Te invitaron a trabajar con un odontólogo. Creá tu cuenta o ingresá y queda todo vinculado.</div>' : '');
+  }
+  async function doLogin() {
+    const em = $('#em').value.trim(), pw = $('#pw').value; if (!em || !pw) { $('#lmsg').textContent = 'Completá el correo y la contraseña.'; return; }
+    try { const d = await raw('/auth/v1/token?grant_type=password', { email: em, password: pw }); save(asSess(d)); start(); } catch (e) { $('#lmsg').textContent = e.message; }
+  }
+  async function doSignup() {
+    const em = $('#em').value.trim(), pw = $('#pw').value; if (!em || pw.length < 8) { $('#lmsg').textContent = 'Poné un correo y una contraseña de al menos 8 caracteres.'; return; }
+    try {
+      const d = await raw('/auth/v1/signup?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email: em, password: pw });
+      if (d && d.access_token) { save(asSess(d)); start(); } else { $('#lmsg').className = 'hint'; $('#lmsg').textContent = 'Te mandamos un mail para confirmar la cuenta. Tocá el enlace y volvés acá.'; }
+    } catch (e) { $('#lmsg').textContent = e.message; }
+  }
+  async function doRecover() {
+    const em = $('#em').value.trim(); if (!em) { $('#lmsg').textContent = 'Poné tu correo.'; return; }
+    try { await raw('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email: em }); $('#lmsg').className = 'hint'; $('#lmsg').textContent = 'Listo: te mandamos un mail con el enlace.'; } catch (e) { $('#lmsg').textContent = e.message; }
+  }
+
+  /* ---------- perfil ---------- */
+  function paintProfile(first) {
+    view.editing = true;
+    const l = (D && D.lab) || {}, pr = (l.prices || []).slice(); while (pr.length < 3) pr.push({ n: '', p: '' });
+    app.innerHTML = (first ? '<div class="card hero"><h2 style="margin-top:0">Contanos de tu laboratorio</h2><p>Estos datos los ven los odontólogos. Cuando termines, ROAN revisa tu laboratorio; si te invitó un odontólogo, ya podés trabajar con él.</p></div>' : '<div class="row"><button class="btn small" data-go="back">‹ Volver</button></div>') +
+      '<div class="card"><label for="p_name">Nombre del laboratorio</label><input id="p_name" value="' + esc(l.name) + '">' +
+      '<div class="grid2"><div><label for="p_mech">Mecánico dental (responsable)</label><input id="p_mech" value="' + esc(l.mech) + '"></div><div><label for="p_city">Ciudad</label><input id="p_city" value="' + esc(l.city) + '" placeholder="Ej.: Neuquén"></div></div>' +
+      '<label for="p_zones">Otras ciudades o zonas que cubrís (separadas por coma)</label><input id="p_zones" value="' + esc((l.zones || []).join(', ')) + '" placeholder="Ej.: Cipolletti, Allen, Roca">' +
+      '<div class="grid2"><div><label for="p_phone">Teléfono</label><input id="p_phone" inputmode="tel" value="' + esc(l.phone) + '"></div><div><label for="p_wa">WhatsApp (con código de área, sin 0 ni 15)</label><input id="p_wa" inputmode="tel" value="' + esc(l.wa) + '" placeholder="Ej.: 2994123456"></div></div>' +
+      '<div class="grid2"><div><label for="p_addr">Dirección</label><input id="p_addr" value="' + esc(l.addr) + '"></div><div><label for="p_hours">Horarios</label><input id="p_hours" value="' + esc(l.hours) + '" placeholder="Lun a vie 8 a 18"></div></div>' +
+      '<div class="grid2"><div><label for="p_lead">Plazo habitual (días)</label><input id="p_lead" inputmode="numeric" value="' + esc(l.lead_days || '') + '"></div><div><label class="chk" style="margin-top:34px"><input type="checkbox" id="p_deliv"' + (l.delivery ? ' checked' : '') + '> Retiro y entrego en los consultorios</label></div></div>' +
+      '<label>Especialidades</label><div class="specs">' + SPECS.map(s => '<label class="chk"><input type="checkbox" class="sp" value="' + esc(s) + '"' + ((l.specs || []).indexOf(s) >= 0 ? ' checked' : '') + '> ' + esc(s) + '</label>').join('') + '</div>' +
+      '<label for="p_about">Contá algo de tu laboratorio (opcional)</label><textarea id="p_about">' + esc(l.about) + '</textarea>' +
+      '<h3>Lista de precios (opcional)</h3><p class="hint">Si la cargás, el odontólogo la ve y el precio queda fijo en cada orden.</p><div id="prs">' + pr.map((x, i) => '<div class="pr"><input class="pn" placeholder="Trabajo" value="' + esc(x.n) + '"><input class="pp" inputmode="numeric" placeholder="Precio" value="' + esc(x.p || '') + '"><button class="btn small danger" data-go="prDel" data-i="' + i + '" aria-label="Quitar">✕</button></div>').join('') + '</div><button class="btn small" data-go="prAdd">+ Agregar precio</button>' +
+      '<h3>Datos para la verificación (no se muestran)</h3><div class="grid2"><div><label for="p_cuit">CUIT</label><input id="p_cuit" inputmode="numeric" value="' + esc(l.cuit) + '"></div><div><label for="p_hab">N° de habilitación del laboratorio</label><input id="p_hab" value="' + esc(l.hab) + '"></div></div><p class="small-note">Con la habilitación y el CUIT, ROAN puede darte el sello «Verificado». Las prótesis dentales son productos médicos a medida: el odontólogo confía en un laboratorio habilitado.</p>' +
+      '<div id="pmsg" class="hint bad"></div><div class="row" style="margin-top:10px"><button class="btn primary" data-go="profSave">Guardar</button></div></div>';
+  }
+  function readPrices() { return [].slice.call(document.querySelectorAll('#prs .pr')).map(r => ({ n: r.querySelector('.pn').value.trim(), p: r.querySelector('.pp').value.replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.') })).filter(x => x.n); }
+  async function profSave() {
+    const g = id => ($('#' + id) || {}).value || '', body = { name: g('p_name').trim(), mech: g('p_mech'), city: g('p_city'), zones: g('p_zones').split(',').map(s => s.trim()).filter(Boolean), phone: g('p_phone'), wa: g('p_wa').replace(/\D/g, ''), addr: g('p_addr'), hours: g('p_hours'),
+      lead_days: g('p_lead').replace(/\D/g, '') || null, delivery: $('#p_deliv').checked, specs: [].slice.call(document.querySelectorAll('.sp:checked')).map(x => x.value), about: g('p_about'), prices: readPrices(), cuit: g('p_cuit'), hab: g('p_hab') };
+    if (!body.name) { $('#pmsg').textContent = 'Poné el nombre del laboratorio.'; return; }
+    if (!body.city) { $('#pmsg').textContent = 'Poné la ciudad: así te encuentran por zona.'; return; }
+    try { const r = await rpc('ov_lab_save', { p: body }); if (!r || !r.ok) { $('#pmsg').textContent = (r && r.msg) || 'No se pudo guardar.'; return; } toast('Guardado.'); await claimInv(); await load(); view.tab = 'bandeja'; paint(); }
+    catch (e) { $('#pmsg').textContent = e.message; }
+  }
+  async function claimInv() {
+    const t = ls.get('ovlab.inv'); if (!t) return;
+    try { const r = await rpc('ov_lab_claim', { p_token: t }); if (r && r.ok) { toast('Quedaste vinculado con ' + (r.doc || 'el odontólogo') + '.'); ls.set('ovlab.inv', null); } else if (r && r.msg) { toast(r.msg); if (/ya se us|no existe/i.test(r.msg)) ls.set('ovlab.inv', null); } } catch (e) { /* se reintenta */ }
+  }
+
+  /* ---------- datos ---------- */
+  async function load(quiet) {
+    try {
+      const r = await rpc('ov_lab_sync', { p_since: null });
+      if (r && r.role === 'lab') {
+        const evs = r.events || [], top = evs.reduce((m, e) => Math.max(m, e.id), 0);
+        if (D && seenEv && top > seenEv) { const n = evs.filter(e => e.id > seenEv && e.role === 'doc' && (e.kind === 'estado' || e.kind === 'mensaje' || e.kind === 'ajuste' || e.kind === 'archivo')).length; if (n) { toast(n + ' novedad' + (n === 1 ? '' : 'es') + ' de los odontólogos'); try { if (window.Notification && Notification.permission === 'granted') new Notification('LabVoz', { body: n + ' novedades de los odontólogos' }); } catch (e) { /* nada */ } } }
+        seenEv = top; D = r; document.title = ((r.links || []).filter(k => k.status === 'pendiente').length + (r.orders || []).filter(o => o.status === 'enviado').length ? '● ' : '') + 'LabVoz · ' + (r.lab.name || '');
+        return r;
+      }
+      D = r; return r;
+    } catch (e) { if (!quiet) toast('No se pudo actualizar. Revisá tu conexión.'); if (e.status === 401) { save(null); paint(); } return D; }
+  }
+  function start() {
+    clearInterval(timer);
+    load().then(async r => {
+      if (r && r.role === 'lab') await claimInv();
+      paint();
+      timer = setInterval(async () => { if (document.hidden) return; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { load(true); return; } await load(true); if (!view.editing) paint(); }, 30000);
+    });
+  }
+
+  /* ---------- principal ---------- */
+  function paint() {
+    if (!sess) return paintLogin();
+    if (!D || D.role !== 'lab') return paintProfile(true);
+    const l = D.lab, O = D.orders || [], links = D.links || [], pend = links.filter(k => k.status === 'pendiente'), nuevas = O.filter(o => o.status === 'enviado');
+    $('#who').innerHTML = labStatus(l) + (l.verified ? ' ' + chip('✓ Verificado', 'ok') : '') + ' <button class="btn small" data-go="out">Salir</button>';
+    view.editing = false;
+    if (view.order && ordOf(view.order)) return paintOrder(ordOf(view.order));
+    const Q = (D.quotes || []).filter(q => q.status !== 'descartada' && q.status !== 'elegida');
+    const tabs = [['bandeja', 'Bandeja', pend.length + nuevas.length], ['ordenes', 'Órdenes', O.filter(o => LIVE.indexOf(o.status) >= 0).length], ['cot', 'Cotizaciones', Q.filter(q => q.status === 'pendiente').length], ['clientes', 'Odontólogos', links.filter(k => k.status === 'activo').length], ['plan', 'Mi laboratorio', 0]];
+    let h = '<div class="tabs" role="tablist">' + tabs.map(t => '<button role="tab" data-go="tab" data-t="' + t[0] + '" aria-selected="' + (view.tab === t[0]) + '">' + t[1] + (t[2] ? ' <b>' + t[2] + '</b>' : '') + '</button>').join('') + '</div>';
+    if (l.status === 'pendiente') h += '<div class="banner warn"><b>ROAN está revisando tu laboratorio.</b> Cuando lo aprueben vas a poder recibir solicitudes de los odontólogos. Si un odontólogo te invitó con su link, ya podés trabajar con él.</div>';
+    if (l.status === 'suspendido') h += '<div class="banner warn"><b>Tu laboratorio está suspendido.</b> Escribinos para resolverlo.</div>';
+    if (view.tab === 'bandeja') h += tabBandeja(pend, nuevas, O);
+    else if (view.tab === 'ordenes') h += tabOrdenes(O);
+    else if (view.tab === 'cot') h += tabCot(Q);
+    else if (view.tab === 'clientes') h += tabClientes(links);
+    else h += tabPlan(l);
+    app.innerHTML = h;
+  }
+  const orow = o => '<button class="rowb' + (o.urgent && LIVE.indexOf(o.status) >= 0 ? ' urgent' : '') + '" data-go="order" data-id="' + esc(o.id) + '"><span class="n">#' + o.num + '</span><span class="w"><b>' + esc(o.kind) + (o.teeth ? ' · ' + esc(o.teeth) : '') + (o.urgent ? ' · URGENTE' : '') + '</b><small>' + esc([o.doc_name, o.who, o.due ? 'Para el ' + dmy(o.due) : ''].filter(Boolean).join(' · ')) + '</small></span>' + chip(ST[o.status] || o.status, o.status === 'enviado' ? 'warn' : LIVE.indexOf(o.status) < 0 ? '' : 'ok') + '</button>';
+  function tabBandeja(pend, nuevas, O) {
+    let h = '';
+    if (pend.length) h += '<h2>Odontólogos que quieren trabajar con vos</h2>' + pend.map(k => '<div class="card"><b>' + esc(k.name || 'Odontólogo') + '</b><div class="hint">' + esc([k.mat ? 'Matrícula ' + k.mat : '', k.city, k.phone].filter(Boolean).join(' · ')) + '</div><div class="row" style="margin-top:8px"><button class="btn primary small" data-go="link" data-doc="' + esc(k.doc) + '" data-st="activo">Aceptar</button><button class="btn small danger" data-go="link" data-doc="' + esc(k.doc) + '" data-st="bloqueado">Rechazar</button></div></div>').join('');
+    h += '<h2>Órdenes nuevas</h2>' + (nuevas.length ? nuevas.map(orow).join('') : '<div class="empty">No hay órdenes nuevas.</div>');
+    const cur = O.filter(o => ['recibido', 'proceso', 'prueba', 'ajuste', 'listo'].indexOf(o.status) >= 0).sort((a, b) => (b.urgent - a.urgent) || String(a.due || '9') .localeCompare(String(b.due || '9')));
+    h += '<h2>En marcha</h2>' + (cur.length ? cur.map(orow).join('') : '<div class="empty">Nada en proceso.</div>');
+    return h;
+  }
+  function tabOrdenes(O) {
+    const cur = O.filter(o => LIVE.indexOf(o.status) >= 0), done = O.filter(o => LIVE.indexOf(o.status) < 0), L = view.sub === 'hechas' ? done : cur;
+    return '<div class="tabs"><button data-go="sub" data-s="curso" aria-selected="' + (view.sub !== 'hechas') + '">En curso <b>' + cur.length + '</b></button><button data-go="sub" data-s="hechas" aria-selected="' + (view.sub === 'hechas') + '">Terminadas <b>' + done.length + '</b></button></div>' + (L.length ? L.map(orow).join('') : '<div class="empty">No hay órdenes.</div>');
+  }
+  function tabCot(Q) {
+    return '<h2>Cotizaciones que te pidieron</h2>' + (Q.length ? Q.map(q => '<div class="card"><b>' + esc(q.kind) + (q.teeth ? ' · ' + esc(q.teeth) : '') + '</b> ' + chip(q.status === 'respondida' ? 'Respondida' : 'Para responder', q.status === 'respondida' ? 'ok' : 'warn') +
+      '<div class="hint">' + esc([q.doc_name, q.who, q.material, q.shade ? 'Color ' + q.shade : '', q.due ? 'Para el ' + dmy(q.due) : ''].filter(Boolean).join(' · ')) + '</div>' + (q.notes ? '<p>' + esc(q.notes) + '</p>' : '') +
+      '<div class="grid2"><div><label>Precio</label><input class="qp" data-q="' + esc(q.id) + '" inputmode="numeric" value="' + esc(q.price || '') + '"></div><div><label>Días</label><input class="qd" data-q="' + esc(q.id) + '" inputmode="numeric" value="' + esc(q.days || '') + '"></div></div><label>Aclaración</label><input class="qn" data-q="' + esc(q.id) + '" value="' + esc(q.note || '') + '"><div class="row" style="margin-top:8px"><button class="btn primary small" data-go="quote" data-q="' + esc(q.id) + '">' + (q.status === 'respondida' ? 'Actualizar respuesta' : 'Responder') + '</button></div></div>').join('') : '<div class="empty">No hay cotizaciones abiertas.</div>');
+  }
+  function tabClientes(links) {
+    const L = links.filter(k => k.status !== 'pendiente');
+    return '<h2>Odontólogos vinculados</h2>' + (L.length ? L.map(k => '<div class="card row"><div class="grow"><b>' + esc(k.name || 'Odontólogo') + '</b><div class="hint">' + esc([k.mat ? 'Matrícula ' + k.mat : '', k.city, k.phone].filter(Boolean).join(' · ')) + '</div></div>' + chip(k.status === 'activo' ? 'Vinculado' : 'Bloqueado', k.status === 'activo' ? 'ok' : 'bad') + (k.status === 'activo' ? '<button class="btn small danger" data-go="link" data-doc="' + esc(k.doc) + '" data-st="bloqueado">Bloquear</button>' : '<button class="btn small" data-go="link" data-doc="' + esc(k.doc) + '" data-st="activo">Desbloquear</button>') + '</div>').join('') : '<div class="empty">Todavía no trabajás con ningún odontólogo. Cuando uno te pida vincularse, aparece en la Bandeja.</div>');
+  }
+  function tabPlan(l) {
+    const s = l.stats || {}, rows = [['Odontólogos', s.docs], ['Trabajos entregados (12 meses)', s.done], ['Entregas en fecha', s.ontime != null ? s.ontime + ' %' : '—'], ['Tiempo promedio', s.days != null ? s.days + ' días' : '—'], ['Ajustes pedidos', s.remake != null ? s.remake + ' %' : '—'], ['Calificación', s.stars != null ? '★ ' + String(s.stars).replace('.', ',') + ' (' + s.votes + ')' : 'Todavía sin calificaciones']];
+    const ratings = (D.ratings || []);
+    const wa = 'https://wa.me/' + SUPPORT + '?text=' + encodeURIComponent('Hola, tengo el laboratorio ' + (l.name || '') + ' en LabVoz y quiero consultar por el plan para aparecer en el directorio / destacar mi laboratorio.');
+    return '<div class="card"><div class="row"><h2 style="margin:0" class="grow">' + esc(l.name) + '</h2><button class="btn small" data-go="profile">Editar perfil y precios</button></div><div class="hint">' + esc([l.city, l.mech ? 'Mecánico: ' + l.mech : '', l.phone].filter(Boolean).join(' · ')) + '</div>' +
+      '<p>' + labStatus(l) + (l.verified ? ' ' + chip('✓ Verificado', 'ok') : ' ' + chip('Sin verificar')) + (l.free ? ' ' + chip('Plan sin cargo', 'ok') : '') + (l.plan_until ? ' ' + chip('Plan hasta ' + l.plan_until.split('-').reverse().join('/')) : '') + '</p></div>' +
+      '<div class="card"><h3 style="margin-top:0">Tus números (los ven los odontólogos)</h3><dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd><b>' + esc(r[1] == null ? '—' : r[1]) + '</b></dd>').join('') + '</dl><p class="small-note">Se calculan solos con las órdenes hechas por la aplicación: entregar en fecha, no tener que rehacer y la calificación de los odontólogos te hacen subir en la lista.</p></div>' +
+      (ratings.length ? '<div class="card"><h3 style="margin-top:0">Comentarios recientes</h3>' + ratings.slice(-5).reverse().map(r => '<p>★ ' + r.stars + (r.comment ? ' · ' + esc(r.comment) : '') + (r.reply ? '<br><span class="hint">Tu respuesta: ' + esc(r.reply) + '</span>' : '') + '</p>').join('') + '</div>' : '') +
+      '<div class="card"><h3 style="margin-top:0">Aparecer en el directorio</h3><p>' + (l.status === 'activo' ? 'Tu laboratorio figura en el directorio de ' + esc(l.city || 'tu ciudad') + '.' : 'Para aparecer en el directorio de tu ciudad y que te encuentren odontólogos nuevos, escribinos. También podés pedir ser <b>destacado</b> en tu ciudad.') + '</p><a class="btn primary" target="_blank" rel="noopener" href="' + wa + '">Consultar por WhatsApp</a></div>' +
+      '<div class="card"><h3 style="margin-top:0">Avisos</h3><p class="hint">Dejá esta pestaña abierta y te avisamos cuando llegue una orden.</p><button class="btn small" data-go="notif">Activar avisos del navegador</button></div>';
+  }
+
+  /* ---------- una orden ---------- */
+  function paintOrder(o) {
+    const ev = (D.events || []).filter(e => e.ord === o.id), fl = (D.files || []).filter(f => f.ord === o.id), rt = (D.ratings || []).filter(r => r.ord === o.id)[0];
+    const facts = [['Odontólogo', o.doc_name], ['Paciente', [o.who, o.age ? o.age + ' años' : ''].filter(Boolean).join(' · ')], ['Piezas', o.teeth], ['Material', o.material], ['Color', o.shade], ['Para el día', o.due ? o.due.split('-').reverse().join('/') : ''], ['Urgente', o.urgent ? 'Sí' : ''], ['Precio acordado', o.price ? money(o.price) : ''], ['Indicaciones', o.notes]].filter(x => x[1]);
+    const acts = NEXT[o.status] || [];
+    app.innerHTML = '<div class="row"><button class="btn small" data-go="back">‹ Volver</button></div><div class="card"><div class="row"><h2 class="grow" style="margin:0">Orden #' + o.num + ' · ' + esc(o.kind) + '</h2>' + chip(ST[o.status] || o.status, o.status === 'enviado' ? 'warn' : 'ok') + '</div><dl>' + facts.map(x => '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl></div>' +
+      (acts.length ? '<div class="card"><h3 style="margin-top:0">Cambiar el estado</h3><div class="row">' + acts.map(a => '<button class="btn small' + (a[2] ? ' primary' : '') + '" data-go="st" data-id="' + esc(o.id) + '" data-st="' + a[0] + '">' + esc(a[1]) + '</button>').join('') + '</div><p class="small-note">Al cambiar el estado, el odontólogo recibe el aviso. Podés escribir una aclaración abajo antes de tocar el botón.</p></div>' : '') +
+      '<div class="card"><h3 style="margin-top:0">Archivos</h3>' + (fl.length ? '<div class="fl">' + fl.map(f => '<button class="btn small" data-go="file" data-path="' + esc(f.path) + '" data-name="' + esc(f.name || 'archivo') + '">⬇ ' + esc(f.name || 'archivo') + '</button>').join('') + '</div>' : '<p class="hint">Todavía no hay archivos.</p>') + '<label class="btn small">Adjuntar archivos<input type="file" id="fm" multiple hidden></label> <span id="up" class="hint"></span></div>' +
+      '<div class="card"><h3 style="margin-top:0">Historial y mensajes</h3><ol class="tl">' + ev.map(e => '<li class="' + e.role + '"><small>' + esc((e.at || '').slice(0, 16).replace('T', ' ')) + ' · ' + (e.role === 'doc' ? esc(o.doc_name || 'Odontólogo') : e.role === 'lab' ? 'Vos' : 'Sistema') + '</small><span>' + (e.kind === 'estado' ? '<b>' + esc(ST[e.status] || e.status) + '</b>' + (e.body && e.body !== 'Orden enviada' ? ' · ' + esc(e.body) : '') : e.kind === 'ajuste' ? '<b>Pide un ajuste:</b> ' + esc(e.body || '') : e.kind === 'archivo' ? '📎 ' + esc(e.body || '') : e.kind === 'calificacion' ? '★ ' + esc(e.status) + (e.body ? ' · ' + esc(e.body) : '') : esc(e.body || '')) + '</span></li>').join('') + '</ol>' +
+      '<label for="msg">Mensaje o aclaración</label><textarea id="msg" rows="2"></textarea><div class="row" style="margin-top:8px"><button class="btn small primary" data-go="msg" data-id="' + esc(o.id) + '">Enviar mensaje</button></div></div>' +
+      (rt ? '<div class="card"><h3 style="margin-top:0">Calificación del odontólogo: ★ ' + rt.stars + '</h3>' + (rt.comment ? '<p>' + esc(rt.comment) + '</p>' : '') + '<label for="rep">Tu respuesta (la ven los odontólogos)</label><input id="rep" value="' + esc(rt.reply || '') + '"><div class="row" style="margin-top:8px"><button class="btn small" data-go="reply" data-id="' + esc(o.id) + '">Guardar respuesta</button></div></div>' : '');
+    view.editing = false;
+    const fm = $('#fm'); if (fm) fm.onchange = async () => { const f = [].slice.call(fm.files || []); await upFiles(o.id, f); await load(); paint(); };
+  }
+  const safe = n => String(n || 'archivo').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
+  async function upFiles(oid, files) {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i], u = $('#up'); if (f.size > 104857600) { toast('«' + f.name + '» pesa más de 100 MB.'); continue; } if (u) u.textContent = 'Subiendo ' + (i + 1) + ' de ' + files.length + '…';
+      const path = oid + '/' + Date.now() + '-' + safe(f.name);
+      try { const tk = await token(); const r = await fetch(SB.url + '/storage/v1/object/ov-lab/' + path, { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + tk, 'Content-Type': f.type || 'application/octet-stream', 'x-upsert': 'true' }, body: f }); if (!r.ok) throw new Error('x'); await rpc('ov_lab_file_add', { p_order: oid, p_path: path, p_name: f.name, p_size: f.size }); } catch (e) { toast('No se pudo subir «' + f.name + '».'); }
+    }
+  }
+
+  /* ---------- clics ---------- */
+  document.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-go]'); if (!b) return; const go = b.getAttribute('data-go');
+    try {
+      if (go === 'inGo') return doLogin(); if (go === 'upGo') return doSignup(); if (go === 'recGo') return doRecover();
+      if (go === 'modeIn') { view.mode = 'in'; return paintLogin(); } if (go === 'modeUp') { view.mode = 'up'; return paintLogin(); } if (go === 'modeRec') { view.mode = 'rec'; return paintLogin(); }
+      if (go === 'out') { save(null); D = null; clearInterval(timer); return paint(); }
+      if (go === 'tab') { view.tab = b.getAttribute('data-t'); view.order = null; return paint(); }
+      if (go === 'sub') { view.sub = b.getAttribute('data-s'); return paint(); }
+      if (go === 'order') { view.order = b.getAttribute('data-id'); return paint(); }
+      if (go === 'back') { view.order = null; return paint(); }
+      if (go === 'profile') { view.editing = true; return paintProfile(false); }
+      if (go === 'prAdd') { const h = $('#prs'); h.insertAdjacentHTML('beforeend', '<div class="pr"><input class="pn" placeholder="Trabajo"><input class="pp" inputmode="numeric" placeholder="Precio"><button class="btn small danger" data-go="prDel" aria-label="Quitar">✕</button></div>'); return; }
+      if (go === 'prDel') { b.closest('.pr').remove(); return; }
+      if (go === 'profSave') return profSave();
+      if (go === 'link') { const r = await rpc('ov_lab_link_set', { p_doc: b.getAttribute('data-doc'), p_status: b.getAttribute('data-st') }); if (!r || !r.ok) toast((r && r.msg) || 'No se pudo.'); await load(); return paint(); }
+      if (go === 'st') { const id = b.getAttribute('data-id'), note = (($('#msg') || {}).value || '').trim(); const r = await rpc('ov_lab_status', { p_order: id, p_status: b.getAttribute('data-st'), p_note: note || null }); if (!r || !r.ok) toast((r && r.msg) || 'No se pudo cambiar.'); await load(); return paint(); }
+      if (go === 'msg') { const t = (($('#msg') || {}).value || '').trim(); if (!t) return toast('Escribí el mensaje.'); await rpc('ov_lab_msg', { p_order: b.getAttribute('data-id'), p_body: t }); await load(); return paint(); }
+      if (go === 'reply') { await rpc('ov_lab_reply', { p_order: b.getAttribute('data-id'), p_reply: ($('#rep') || {}).value || '' }); toast('Guardado.'); return load().then(paint); }
+      if (go === 'quote') { const q = b.getAttribute('data-q'), g = c => ((document.querySelector('.' + c + '[data-q="' + q + '"]') || {}).value || ''); const price = g('qp').replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.'); if (!price) return toast('Poné el precio.'); await rpc('ov_lab_quote_answer', { p_quote: q, p_price: +price, p_days: +g('qd').replace(/\D/g, '') || null, p_note: g('qn') }); toast('Respuesta enviada.'); return load().then(paint); }
+      if (go === 'file') { const tk = await token(), r = await fetch(SB.url + '/storage/v1/object/authenticated/ov-lab/' + b.getAttribute('data-path').split('/').map(encodeURIComponent).join('/'), { headers: { apikey: SB.key, Authorization: 'Bearer ' + tk } }); if (!r.ok) return toast('No se pudo bajar (puede haberse borrado a los 90 días).'); const u = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = u; a.download = b.getAttribute('data-name'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); return; }
+      if (go === 'notif') { try { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Avisos activados.' : 'No se activaron los avisos.'); } catch (e) { toast('Tu navegador no permite avisos.'); } return; }
+    } catch (e) { toast(e.message || 'Algo salió mal.'); }
+  });
+
+  /* ---------- arranque ---------- */
+  const q = new URLSearchParams(location.search); if (q.get('i')) { ls.set('ovlab.inv', String(q.get('i')).toUpperCase().replace(/[^A-Z0-9]/g, '')); history.replaceState(null, '', location.pathname); }
+  try { sess = JSON.parse(ls.get('ovlab.sess') || 'null'); } catch (e) { sess = null; }
+  if (fromHash()) { /* volvió del mail de confirmación */ }
+  if (sess) start(); else paintLogin();
+})();
+</script>
+</body>
+</html>

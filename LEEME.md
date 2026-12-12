@@ -1,3 +1,6 @@
+## 1.100.0 (compilación 1.179.0)
+- **LabVoz**: laboratorios dentales conectados con los odontólogos. `supabase/lab.sql` (tablas `ov_lab*`, funciones `ov_lab_*`, bucket privado `ov-lab`), `src/app182.js` (lado odontólogo: directorio por zona, vínculo, enviar trabajo o pedir cotización, estados, archivos, mensajes, calificación; el trabajo se refleja en la solapa Laboratorio del paciente), `sitio/lab.html` (página del laboratorio: alta, perfil y lista de precios, bandeja, órdenes, cotizaciones), sección «Laboratorios» en `admin.html`. El laboratorio ve iniciales y edad, nunca la historia clínica. Historial de la orden solo se agrega. Destacados (máx. 3 por ciudad, marcados «Publicidad») y verificado los maneja el panel. Pruebas: `tests/ui/lab.js`, `tests/ui/lab-pagina.js`.
+
 ## 1.99.3 (compilación 1.178.0)
 - Los 17 videos tutoriales regrabados con la voz «Daniela» (Piper es_AR-daniela-high; `MODELO_TTS` apunta a esa carpeta, `tts.py` acepta cualquier modelo). El ZIP de bienvenida se rearmó.
 

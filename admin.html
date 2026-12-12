@@ -45,7 +45,7 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
   const PLANES = { prueba: 'Prueba', basico: 'Profesional', consultorio: 'Consultorio o Centro', empresa: 'Empresa', lite: 'Profesional LITE (ya no se ofrece)', centro: 'Centro (plan anterior, 8 prof.)', red: 'Empresa (nombre viejo)' };
   const $ = s => document.querySelector(s), app = $('#app');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let ses = null, rows = [], sl = {}, slN = {}, ce = {}, fb = null, rq = null, wa = null, use = {}, ph = {}, ann = [], q = '', filt = 'todas';
+  let ses = null, labs = null, rows = [], sl = {}, slN = {}, ce = {}, fb = null, rq = null, wa = null, use = {}, ph = {}, ann = [], q = '', filt = 'todas';
   const RQK = { baja: 'Baja de servicio', arrepentimiento: 'Arrepentimiento (10 días)', eliminar: 'Eliminar cuenta y datos' };
   try { ses = JSON.parse(sessionStorage.getItem('ovadm') || 'null'); } catch (e) { ses = null; }
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -92,6 +92,7 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
       ph = {}; try { (await http('/rest/v1/rpc/ov_admin_phones', { method: 'POST', body: {} }) || []).forEach(x => { if (x.phone) ph[x.owner] = x.phone; }); } catch (e) { ph = {}; }
       ann = []; try { ann = await http('/rest/v1/rpc/ov_admin_announce_list', { method: 'POST', body: {} }) || []; } catch (e) { ann = null; }
       wa = {}; try { (await http('/rest/v1/rpc/ov_wa_admin_list', { method: 'POST', body: {} }) || []).forEach(x => { wa[x.owner] = x; }); } catch (e) { wa = null; }
+      labs = null; try { labs = await http('/rest/v1/rpc/ov_admin_labs', { method: 'POST', body: {} }) || []; } catch (e) { labs = null; }
       render();
     } catch (e) { app.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; }
   }
@@ -130,6 +131,24 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
       '<select id="anL"><option value="info">Aviso común</option><option value="importante">Importante</option></select><button class="primary" id="anSend" type="button">Enviar anuncio</button></div><div class="err" id="anE"></div>' +
       (ann.length ? '<table><thead><tr><th>Fecha</th><th>Anuncio</th><th>Estado</th><th></th></tr></thead><tbody>' + ann.slice(0, 8).map(x => '<tr><td>' + dmy((x.created_at || '').slice(0, 10)) + ' ' + esc(String(x.created_at || '').slice(11, 16)) + '</td><td>' + esc(x.text) + (x.level === 'importante' ? ' <span class="chip warn">importante</span>' : '') + '</td><td>' + (x.active ? '<span class="chip ok">activo hasta ' + esc(String(x.until || '').slice(11, 16)) + '</span>' : '<span class="muted">terminado</span>') + '</td><td>' + (x.active ? '<button class="small" data-anx="' + x.id + '">Retirar</button>' : '') + '</td></tr>').join('') + '</tbody></table>' : '') + '</div></details>';
   }
+  /* ---- LabVoz: laboratorios (aprobar, verificar, destacar) ---- */
+  function labBlock() {
+    if (labs === null) return '<div class="card" style="margin-bottom:10px"><b>Laboratorios (LabVoz)</b><div class="muted">Falta correr supabase/lab.sql en Supabase.</div></div>';
+    const pend = labs.filter(x => x.status === 'pendiente').length;
+    return '<details class="card" style="margin-bottom:10px"' + (pend ? ' open' : '') + '><summary style="cursor:pointer"><b>Laboratorios (LabVoz)</b> <span class="muted">(' + labs.length + ' en total' + (pend ? ' · ' + pend + ' por aprobar' : '') + ')</span></summary>' +
+      (labs.length ? '<table><thead><tr><th>Laboratorio</th><th>Ciudad</th><th>Estado</th><th>Trabajos</th><th></th></tr></thead><tbody>' + labs.map(x => { const st = x.stats || {}; return '<tr><td><b>' + esc(x.name) + '</b><div class="muted">' + esc(x.email || '') + (x.cuit ? ' · CUIT ' + esc(x.cuit) : '') + (x.hab ? ' · hab. ' + esc(x.hab) : '') + '</div></td><td>' + esc(x.city || '—') + '</td><td><span class="chip ' + (x.status === 'activo' ? 'ok' : x.status === 'suspendido' ? 'bad' : 'warn') + '">' + esc(x.status) + '</span>' + (x.verified ? ' <span class="chip acc">verificado</span>' : '') + (x.featured ? ' <span class="chip acc">destacado</span>' : '') + (x.free ? ' <span class="chip ok">gratis</span>' : '') + '</td><td class="muted">' + (st.done || 0) + ' hechos<br>' + (x.links || 0) + ' odontólogos</td><td><button class="small" data-lab="' + x.id + '">Editar</button></td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">Todavía no se registró ningún laboratorio.</p>') + '</details>';
+  }
+  function labEdit(x) {
+    const d = document.createElement('div'); d.className = 'drawer';
+    d.innerHTML = '<div class="card"><h2 style="margin:0">' + esc(x.name) + '</h2><p class="muted" style="margin:0">' + esc(x.email || '') + ' · ' + esc(x.city || '') + '</p>' +
+      '<div class="row2"><div><label>Estado</label><select id="lbSt">' + ['pendiente', 'invitado', 'activo', 'suspendido'].map(k => '<option' + (k === x.status ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div><div><label>Verificado</label><select id="lbVe"><option value="false">No</option><option value="true"' + (x.verified ? ' selected' : '') + '>Sí (revisamos CUIT y habilitación)</option></select></div></div>' +
+      '<div class="row2"><div><label>Sin cargo</label><select id="lbFr"><option value="false">No</option><option value="true"' + (x.free ? ' selected' : '') + '>Sí</option></select></div><div><label>Suscripción hasta</label><input id="lbPl" type="date" value="' + esc(x.plan_until || '') + '"></div></div>' +
+      '<div class="row2"><div><label>Destacado hasta</label><input id="lbFu" type="date" value="' + esc(x.featured_until || '') + '"></div><div><label>Ciudad del destacado</label><input id="lbFc" value="' + esc(x.featured_city || '') + '"></div></div>' +
+      '<div><label>Notas internas</label><textarea id="lbNo" rows="2">' + esc(x.notes || '') + '</textarea></div><div class="err" id="lbEr"></div>' +
+      '<div class="acts" style="justify-content:flex-end"><button id="lbCa">Cancelar</button><button class="primary" id="lbOk">Guardar</button></div></div>';
+    document.body.appendChild(d); d.onclick = e => { if (e.target === d) d.remove(); }; $('#lbCa').onclick = () => d.remove();
+    $('#lbOk').onclick = async () => { try { await http('/rest/v1/rpc/ov_admin_lab_set', { method: 'POST', body: { p_lab: x.id, p: { status: $('#lbSt').value, verified: $('#lbVe').value === 'true', free: $('#lbFr').value === 'true', plan_until: $('#lbPl').value, featured_until: $('#lbFu').value, featured_city: $('#lbFc').value.trim(), notes: $('#lbNo').value.trim() } } }); d.remove(); load(); } catch (e) { $('#lbEr').textContent = e.message; } };
+  }
   function alerts() {
     if (!use) return '';
     const vivos = rows.filter(r => r.status !== 'suspendida'), A1 = [], A2 = [], A3 = [], A4 = rows.filter(r => (r.created_at || '').slice(0, 10) >= addDays(today(), -7));
@@ -144,7 +163,7 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
     const list = rows.filter(r => (filt === 'todas' || state(r) === filt) && (!q || (r.email || '').toLowerCase().indexOf(q) >= 0 || (r.notes || '').toLowerCase().indexOf(q) >= 0));
     const chip = s => '<span class="chip ' + ({ activa: 'ok', prueba: 'acc', vencida: 'warn', suspendida: 'bad' }[s]) + '">' + s + '</span>';
     app.innerHTML = '<div class="stats"><div class="stat"><b>' + c.todas + '</b><span>cuentas</span></div><div class="stat"><b>' + c.activa + '</b><span>pagando</span></div><div class="stat"><b>' + c.prueba + '</b><span>en prueba</span></div><div class="stat"><b>' + soon + '</b><span>vencen en 7 días</span></div><div class="stat"><b>' + (c.vencida + c.suspendida) + '</b><span>vencidas o suspendidas</span></div></div>' +
-      annBlock() + alerts() +
+      annBlock() + labBlock() + alerts() +
       '<div class="tools"><input id="qq" placeholder="Buscar por correo o nota" value="' + esc(q) + '"><select id="ff">' + ['todas', 'activa', 'prueba', 'vencida', 'suspendida'].map(f => '<option value="' + f + '"' + (f === filt ? ' selected' : '') + '>' + (f === 'todas' ? 'Todas' : f) + ' (' + c[f] + ')</option>').join('') + '</select><button class="small" id="rl">Actualizar</button><button class="small" id="tn" title="Manda un aviso de prueba a tu teléfono o computadora">Probar aviso</button></div>' +
       '<table><thead><tr><th>Cuenta</th><th>Plan</th><th>Estado</th><th>Vence</th><th>Uso</th><th>Acciones</th></tr></thead><tbody>' +
       (list.length ? list.map(r => '<tr><td><b>' + esc(r.email) + '</b><div class="muted">Alta ' + dmy((r.created_at || '').slice(0, 10)) + (r.notes ? ' · ' + esc(r.notes) : '') + '</div></td><td>' + esc(PLANES[r.plan] || r.plan) + (r.max_locs > 1 ? '<div class="muted">' + r.max_locs + ' consultorios</div>' : '') + (wa && wa[r.owner] ? '<div><span class="chip ' + (wa[r.owner].status === 'activo' ? 'ok' : 'acc') + '" title="Autogestión por WhatsApp">WA ' + esc(wa[r.owner].status) + (wa[r.owner].rem_plan ? ' · ' + esc((WAP[wa[r.owner].rem_plan] || {}).n || wa[r.owner].rem_plan) + ' ' + (wa[r.owner].rem_used || 0) + '/' + wa[r.owner].rem_quota : '') + '</span></div>' : '') + '</td><td>' + chip(state(r)) + '</td><td>' + dmy(until(r)) + '</td>' +
@@ -158,6 +177,7 @@ th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--lin
     $('#qq').oninput = e => { q = e.target.value.toLowerCase(); const p = e.target.selectionStart; render(); const i = $('#qq'); i.focus(); i.setSelectionRange(p, p); };
     $('#ff').onchange = e => { filt = e.target.value; render(); };
     $('#rl').onclick = load;
+    app.querySelectorAll('[data-lab]').forEach(b => { b.onclick = () => { const x = (labs || []).filter(z => z.id === b.getAttribute('data-lab'))[0]; if (x) labEdit(x); }; });
     app.querySelectorAll('[data-an]').forEach(b => { b.onclick = () => { $('#anT').value = TPL[b.getAttribute('data-an')]; $('#anT').focus(); }; });
     if ($('#anSend')) $('#anSend').onclick = async () => { const t = $('#anT').value.trim(); if (t.length < 3) { $('#anE').textContent = 'Escribí el anuncio.'; return; } if (/__:__/.test(t)) { $('#anE').textContent = 'Completá la hora (donde dice __:__).'; return; } if (!confirm('¿Enviar este anuncio a todos los que tengan la app abierta?\n\n' + t)) return; try { await http('/rest/v1/rpc/ov_admin_announce', { method: 'POST', body: { p_text: t, p_hours: +$('#anH').value, p_level: $('#anL').value } }); await load(); } catch (e) { $('#anE').textContent = e.message; } };
     app.querySelectorAll('[data-anx]').forEach(b => { b.onclick = async () => { try { await http('/rest/v1/rpc/ov_admin_announce_stop', { method: 'POST', body: { p_id: b.getAttribute('data-anx') } }); await load(); } catch (e) { alert(e.message); } }; });

@@ -43,4 +43,5 @@ sala-equipos
 sala-llamado
 turnero-totem
 centro-socios
+lab
 salud

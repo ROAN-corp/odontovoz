@@ -247,4 +247,55 @@ P -c "update public.ov_booking set data = data || jsonb_build_object('slots', js
 [ "$(Q "jsonb_array_length(data->'slots'->'control'->'$DIA') from public.ov_booking where owner = '$A2'")" = "3" ]; ok $? "y no toca los horarios de su otro consultorio"
 [ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'h'" | tail -1)" = "$H" ]; ok $? "el odontólogo ve su identificador para armar el link personal (el mismo que usa el turnero del centro)"
 [ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'code'" | tail -1)" = "$CODE" ]; ok $? "y el código del centro"
+# LabVoz: laboratorios dentales conectados (lab.sql)
+LB=aaaaaaaa-0000-0000-0000-00000000000a; LB2=aaaaaaaa-0000-0000-0000-00000000000b; DC=bbbbbbbb-0000-0000-0000-00000000000a; DC2=bbbbbbbb-0000-0000-0000-00000000000b; AD=cccccccc-0000-0000-0000-00000000000a
+for u in $LB $LB2 $DC $DC2 $AD; do P -c "insert into auth.users (id, email) values ('$u', '$u@x.com') on conflict do nothing" >/dev/null 2>&1; P -c "insert into public.ov_accounts (owner, email) values ('$u', '$u@x.com') on conflict do nothing" >/dev/null 2>&1; done
+P -c "insert into public.ov_admins (user_id) values ('$AD') on conflict do nothing" >/dev/null 2>&1
+L() { P -At -c "set test.uid = '$1'; select $2" | tail -1; }
+[ "$(L $LB "public.ov_lab_save('{\"name\":\"Laboratorio Otto\",\"city\":\"Neuquén\",\"specs\":[\"Zirconio\"],\"prices\":[{\"n\":\"Corona\",\"p\":\"90000\"}]}'::jsonb)->>'ok'")" = "true" ]; ok $? "un laboratorio se registra y carga su perfil"
+[ "$(L $DC "jsonb_array_length(public.ov_lab_cities())")" = "0" ]; ok $? "un laboratorio sin aprobar no sale en el directorio"
+[ "$(L $DC "public.ov_lab_join('$LB', 'Dr. Rodrigo', '123', 'Allen', '299')->>'ok'")" = "false" ]; ok $? "no se puede pedir vínculo a un laboratorio que no está en el directorio"
+[ "$(L $DC "public.ov_admin_lab_set('$LB', '{\"status\":\"activo\"}'::jsonb)->>'ok'" 2>&1)" != "true" ]; ok $? "solo un administrador aprueba laboratorios"
+P -At -c "set test.uid = '$AD'; select public.ov_admin_lab_set('$LB', '{\"status\":\"activo\",\"free\":true,\"verified\":true}'::jsonb)" >/dev/null 2>&1
+[ "$(L $DC "public.ov_lab_cities()->0->>'city'")" = "Neuquén" ]; ok $? "aprobado, aparece en su ciudad"
+[ "$(L $DC "jsonb_array_length(public.ov_lab_dir('Neuquén'))")" = "1" ]; ok $? "el odontólogo ve la lista de la ciudad"
+[ "$(L $DC "(public.ov_lab_dir('Neuquén')->0->'stats'->>'nuevo')")" = "true" ]; ok $? "un laboratorio sin trabajos figura como «Nuevo»"
+[ "$(L $DC "public.ov_lab_order_new(jsonb_build_object('lab','$LB','kind','Corona'))->>'ok'")" = "false" ]; ok $? "sin vínculo no se puede mandar un trabajo"
+[ "$(L $DC "public.ov_lab_join('$LB', 'Dr. Rodrigo', '123', 'Allen', '299')->>'status'")" = "pendiente" ]; ok $? "el odontólogo pide vincularse y queda pendiente"
+[ "$(L $LB "jsonb_array_length(public.ov_lab_sync()->'links')")" = "1" ]; ok $? "el laboratorio ve la solicitud"
+[ "$(L $LB "public.ov_lab_link_set('$DC', 'activo')->>'ok'")" = "true" ]; ok $? "el laboratorio acepta"
+OID=$(L $DC "public.ov_lab_order_new(jsonb_build_object('lab','$LB','kind','Corona zirconio','teeth','36','who','M. P.','age','54','shade','A2','due',(current_date+5)::text))->>'id'")
+[ -n "$OID" ] && [ "$OID" != "null" ]; ok $? "el odontólogo manda una orden"
+[ "$(L $LB "public.ov_lab_status('$OID', 'recibido')->>'ok'")" = "true" ]; ok $? "el laboratorio la recibe"
+[ "$(L $DC "public.ov_lab_status('$OID', 'entregado')->>'ok'")" = "false" ]; ok $? "el odontólogo no puede marcar que el laboratorio entregó"
+[ "$(L $DC2 "public.ov_lab_status('$OID', 'cancelado')->>'ok'")" = "false" ]; ok $? "otro odontólogo no toca la orden"
+[ "$(L $DC2 "jsonb_array_length(public.ov_lab_sync()->'orders')")" = "0" ]; ok $? "otro odontólogo no ve la orden"
+[ "$(L $LB "public.ov_lab_msg('$OID', 'Necesito la guía de color')->>'ok'")" = "true" ]; ok $? "mensaje en la orden"
+[ "$(L $LB "public.ov_lab_status('$OID', 'proceso')->>'ok'")" = "true" ]; ok $? "en proceso"
+[ "$(L $LB "public.ov_lab_status('$OID', 'entregado')->>'ok'")" = "true" ]; ok $? "entregado"
+[ "$(L $DC "public.ov_lab_rate('$OID', 5, 'Muy bien')->>'ok'")" = "true" ]; ok $? "el odontólogo califica un trabajo entregado"
+[ "$(L $LB "public.ov_lab_rate('$OID', 1, 'x')->>'ok'")" = "false" ]; ok $? "el laboratorio no se califica solo"
+[ "$(L $DC "public.ov_lab_status('$OID', 'confirmado')->>'ok'")" = "true" ]; ok $? "el odontólogo confirma la recepción"
+[ "$(L $DC "public.ov_lab_status('$OID', 'ajuste', 'No ajusta')->>'ok'")" = "true" ]; ok $? "pide un ajuste con motivo"
+[ "$(L $LB "(public.ov_lab_stats('$LB')->>'docs')")" = "1" ]; ok $? "los números cuentan odontólogos vinculados"
+[ "$(L $LB "public.ov_lab_sync()->'orders'->0->>'who'")" = "M. P." ]; ok $? "el laboratorio ve las iniciales que puso el odontólogo"
+[ "$(L $LB "(public.ov_lab_sync()->'orders'->0) ? 'dni'")" = "f" ]; ok $? "y no recibe el DNI ni otros datos del paciente"
+P -c "update public.ov_lab_event set body = 'x'" >/dev/null 2>&1; [ $? -ne 0 ]; ok $? "el historial de la orden no se puede modificar"
+P -c "delete from public.ov_lab_event" >/dev/null 2>&1; [ $? -ne 0 ]; ok $? "ni borrar"
+[ "$(L $DC "public.ov_lab_can_file('$OID/a.stl')")" = "t" ]; ok $? "el odontólogo puede subir archivos a su orden"
+[ "$(L $LB "public.ov_lab_can_file('$OID/b.jpg')")" = "t" ]; ok $? "el laboratorio también"
+[ "$(L $DC2 "public.ov_lab_can_file('$OID/a.stl')")" = "f" ]; ok $? "otro odontólogo no"
+# invitación: «mi laboratorio de siempre»
+TK=$(L $DC2 "public.ov_lab_inv_new('Lab de Roca', 'Dra. Ana', '456', 'Roca', '298')")
+[ -n "$TK" ]; ok $? "el odontólogo arma la invitación"
+[ "$(L $LB2 "public.ov_lab_save('{\"name\":\"Lab Roca\",\"city\":\"Roca\"}'::jsonb)->>'ok'")" = "true" ]; ok $? "el laboratorio invitado se registra"
+[ "$(L $LB2 "public.ov_lab_claim('$TK')->>'ok'")" = "true" ]; ok $? "abre la invitación y queda vinculado"
+[ "$(L $DC2 "public.ov_lab_order_new(jsonb_build_object('lab','$LB2','kind','Prótesis'))->>'ok'")" = "true" ]; ok $? "el invitado ya recibe trabajos"
+[ "$(L $DC "jsonb_array_length(public.ov_lab_cities())")" = "1" ]; ok $? "pero no aparece en el directorio mientras no esté aprobado"
+# cotización
+[ "$(L $DC "public.ov_lab_quote_new('{\"kind\":\"Corona\",\"who\":\"J. G.\"}'::jsonb, array['$LB']::uuid[])->>'ok'")" = "true" ]; ok $? "pide cotización"
+QID=$(L $LB "public.ov_lab_sync()->'quotes'->0->>'id'")
+[ "$(L $LB "public.ov_lab_quote_answer('$QID', 85000, 6, 'Zirconio')->>'ok'")" = "true" ]; ok $? "el laboratorio responde con precio y días"
+[ "$(L $DC "public.ov_lab_quote_pick('$QID', '$LB')->>'ok'")" = "true" ]; ok $? "el odontólogo elige y se arma la orden"
+[ "$(L $LB "(select count(*) from jsonb_array_elements(public.ov_lab_sync()->'orders') o where (o->>'price')::numeric = 85000)")" = "1" ]; ok $? "la orden queda con el precio cotizado"
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

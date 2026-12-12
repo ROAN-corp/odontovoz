@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.100.0', b: '1.179.0', d: '2026-12-12', items: [
+      ['LabVoz: laboratorios conectados', 'Buscá laboratorios por zona, agregalos a tu lista y mandales los trabajos con fotos, escáner o radiografías. Seguís el estado de cada trabajo, chateás con el laboratorio y lo calificás. El laboratorio no ve la historia clínica. Entrá desde Laboratorio › «Buscar por zona».']
+    ] },
     { v: '1.99.3', b: '1.178.0', d: '2026-12-11', items: [
       ['Tutoriales con voz nueva', 'Regrabamos todos los videos tutoriales con una voz de mujer argentina, más natural y amable.']
     ] },
