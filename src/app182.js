@@ -28,6 +28,7 @@
 
   /* ---------- sincronización ---------- */
   const labDir = () => A.labDir();
+  const redraw = () => { if (S.modal) A.renderModal(); if (S.tab === 'labos' && A.render.labos) A.render.labos(); };
   function mirror(r) {
     let ch = false;
     (r.links || []).filter(k => k.status === 'activo' && k.info).forEach(k => {
@@ -80,6 +81,7 @@
       if (r && r.role === 'doc') {
         const before = D ? (D.events || []).length : -1; D = r;
         try { mirror(r); syncJobs(r); notify(r); } catch (e) { /* nada */ }
+        if (S.tab === 'labos' && !S.modal && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && A.render.labos) A.render.labos();
         const m = S.modal;
         if (m && /^lv(Orders|Order)$/.test(m.type) && !quiet && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.closest('.modal')) && before !== (r.events || []).length) A.renderModal();
       }
@@ -138,12 +140,12 @@
   A.acts.lvDir = () => { if (!real()) { A.toast('Hace falta entrar con tu cuenta y tener internet.'); return; } S.modal = { type: 'lvDir', city: '', cities: [], list: [], busy: true }; A.renderModal(); loadDir(S.modal); };
   A.acts.lvCity = el => { const m = S.modal; m.city = el.getAttribute('data-city') || ''; loadDir(m); };
   A.acts.lvJoin = async el => {
-    const m = S.modal, id = el.getAttribute('data-lab'), d = me();
+    const m = (S.modal && S.modal.type === 'lvDir') ? S.modal : (A.lvTabState ? A.lvTabState() : S.modal), id = el.getAttribute('data-lab'), d = me();
     try {
       const r = await api('ov_lab_join', { p_lab: id, p_name: d.name, p_mat: d.mat, p_city: d.city, p_phone: d.phone });
       if (!r || !r.ok) { A.toast((r && r.msg) || 'No se pudo enviar la solicitud.'); return; }
       (m.list || []).forEach(l => { if (l.id === id) l.link = r.status; });
-      A.toast('Solicitud enviada. Cuando el laboratorio la acepte te avisamos.'); A.renderModal(); sync(true);
+      A.toast('Solicitud enviada. Cuando el laboratorio la acepte te avisamos.'); redraw(); sync(true);
     } catch (e) { A.toast('No se pudo enviar la solicitud.'); }
   };
 
@@ -163,15 +165,16 @@
 
   /* ---------- órdenes ---------- */
   const row = o => '<button class="lv-row" data-act="lvOrder" data-id="' + esc(o.id) + '"><span class="lv-n">#' + o.num + '</span><span class="lv-w"><b>' + esc(o.kind) + (o.teeth ? ' · ' + esc(o.teeth) : '') + '</b><small>' + esc([o.lab_name, o.who, o.due ? 'Pedido para el ' + dmy(o.due) : ''].filter(Boolean).join(' · ')) + '</small></span>' + chip(o.status) + '</button>';
+  const quotesHTML = Q => Q.length ? '<div class="lv-list">' + Q.map(q => '<article class="lv-card"><div class="lv-top"><b>' + esc(q.kind) + (q.teeth ? ' · ' + esc(q.teeth) : '') + '</b><span class="chip">' + (q.status === 'abierta' ? 'Abierta' : 'Cerrada') + '</span></div><div class="lv-meta">' + esc([q.who, dmy(q.at)].filter(Boolean).join(' · ')) + '</div>' +
+        (q.answers || []).map(a => '<div class="lv-ans"><span><b>' + esc(a.lab_name || 'Laboratorio') + '</b> · ' + (a.status === 'pendiente' ? 'todavía no respondió' : (a.price ? money(+a.price) : 'sin precio') + (a.days ? ' · ' + a.days + ' días' : '') + (a.note ? ' · ' + esc(a.note) : '')) + (a.status === 'elegida' ? ' · <b>elegida</b>' : '') + '</span>' +
+          (q.status === 'abierta' && a.status === 'respondida' ? '<button class="btn small primary" data-act="lvPick" data-q="' + esc(q.id) + '" data-lab="' + esc(a.lab) + '">Elegir</button>' : '') + '</div>').join('') + '</article>').join('') + '</div>' : '<div class="empty">No pediste cotizaciones. En «Enviar trabajo» elegí «Pedir cotización a varios».</div>';
   MF.lvOrders = m => {
     const O = (D && D.orders) || [], tab = m.tab || 'curso';
     const curso = O.filter(o => LIVE.indexOf(o.status) >= 0), hechas = O.filter(o => LIVE.indexOf(o.status) < 0), Q = (D && D.quotes) || [];
     const tabs = [['curso', 'En curso', curso.length], ['hechas', 'Terminadas', hechas.length], ['cot', 'Cotizaciones', Q.filter(q => q.status === 'abierta').length]];
     let b = '<div class="lb2-tabs" role="tablist">' + tabs.map(t => '<button role="tab" class="lb2-t" data-act="lvTab" data-t="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + ' <b>' + t[2] + '</b></button>').join('') + '</div>';
     if (tab === 'cot') {
-      b += Q.length ? '<div class="lv-list">' + Q.map(q => '<article class="lv-card"><div class="lv-top"><b>' + esc(q.kind) + (q.teeth ? ' · ' + esc(q.teeth) : '') + '</b><span class="chip">' + (q.status === 'abierta' ? 'Abierta' : 'Cerrada') + '</span></div><div class="lv-meta">' + esc([q.who, dmy(q.at)].filter(Boolean).join(' · ')) + '</div>' +
-        (q.answers || []).map(a => '<div class="lv-ans"><span><b>' + esc(a.lab_name || 'Laboratorio') + '</b> · ' + (a.status === 'pendiente' ? 'todavía no respondió' : (a.price ? money(+a.price) : 'sin precio') + (a.days ? ' · ' + a.days + ' días' : '') + (a.note ? ' · ' + esc(a.note) : '')) + (a.status === 'elegida' ? ' · <b>elegida</b>' : '') + '</span>' +
-          (q.status === 'abierta' && a.status === 'respondida' ? '<button class="btn small primary" data-act="lvPick" data-q="' + esc(q.id) + '" data-lab="' + esc(a.lab) + '">Elegir</button>' : '') + '</div>').join('') + '</article>').join('') + '</div>' : '<div class="empty">No pediste cotizaciones. En «Enviar trabajo» elegí «Pedir cotización a varios».</div>';
+      b += quotesHTML(Q);
     } else {
       const L = tab === 'hechas' ? hechas : curso;
       b += L.length ? '<div class="lv-rows">' + L.map(row).join('') + '</div>' : '<div class="empty">' + (tab === 'hechas' ? 'Todavía no hay órdenes terminadas.' : 'No hay órdenes en curso. Mandá un trabajo desde la ficha del paciente (pestaña Laboratorio).') + '</div>';
@@ -201,7 +204,7 @@
   };
   A.acts.lvOrder = async el => {
     const id = el.getAttribute('data-id'); if (!D) await sync(true);
-    S.modal = { type: 'lvOrder', id, back: (S.modal && S.modal.type === 'lvOrders') ? S.modal : { type: 'lvOrders', tab: 'curso' } }; A.renderModal();
+    S.modal = { type: 'lvOrder', id, back: (S.modal && S.modal.type === 'lvOrders') ? S.modal : (S.tab === 'labos' ? null : { type: 'lvOrders', tab: 'curso' }) }; A.renderModal();
   };
   A.acts.lvStar = el => { S.modal.stars = +el.getAttribute('data-n'); A.renderModal(); };
   A.acts.lvMsgGo = async el => {
@@ -333,6 +336,8 @@
     return sec + h;
   };
   A.acts.lvQuick = () => A.acts.lvOrders({ getAttribute: () => 'curso' });
+
+  A.lv = { api, real, linked, card, row, chip, ST, LIVE, DONE, N, dmy, money, sync, data: () => D, ordOf, quotesHTML, me, redraw, loadCities: async () => (await api('ov_lab_cities')) || [], loadDir: async c => (await api('ov_lab_dir', { p_city: c || null })) || [] };
 
   document.head.insertAdjacentHTML('beforeend', '<style id="ovApp182">' +
     '.lv-cities{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}.lv-list{display:flex;flex-direction:column;gap:10px}' +

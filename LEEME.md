@@ -1,3 +1,6 @@
+## 1.100.4 (compilación 1.183.0)
+- **Laboratorios en OdontoVoz: pantalla propia** (`src/app183.js`, pestaña `labos` / `#view-labos`; el menú «Laboratorio» ya no abre una ventana). Solapas: Resumen, Trabajos (filtros y buscador), Mis laboratorios (OdontoLAB + propios/anexos con estadísticas, editar, invitar), Buscar en OdontoLAB (zona, especialidad, texto), Cotizaciones. `app182` expone `A.lv`. Prueba: `tests/ui/lab-pantalla.js`.
+
 ## 1.100.3 (compilación 1.182.0)
 - **OdontoLAB, aplicación del laboratorio** (`sitio/lab/`: `index.html`, `core.js` datos/REST, `demo.js`, `vistas.js`, `app.js`, `lab.css`, `manifest.webmanifest`, `sw.js`; PWA instalable en `/lab/`; `lab.html` redirige). Secciones: Inicio, Trabajos (tablero + ficha), Entregas, Clientes (cuenta corriente), Cobranzas, Stock, Precios, Equipo, Estadísticas, Cotizaciones, Mi laboratorio. Los datos propios del laboratorio van en `ov_lab_data` (`supabase/lab.sql`: `ov_lab_data_get/set`). Demo: `/lab/?demo=1`. Pruebas: `tests/ui/lab-app.js`, `tests/ui/lab-pagina.js`.
 

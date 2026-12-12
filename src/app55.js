@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.100.4', b: '1.183.0', d: '2026-12-12', items: [
+      ['Laboratorios, pantalla propia', 'Ahora «Laboratorio» del menú abre una pantalla completa: resumen del día, trabajos, mis laboratorios (los de OdontoLAB y los propios que cargues), buscador de laboratorios por zona y cotizaciones. Los laboratorios que no usan la aplicación se siguen pudiendo cargar como propios.']
+    ] },
     { v: '1.100.3', b: '1.182.0', d: '2026-12-12', items: [
       ['OdontoLAB: aplicación completa para laboratorios', 'Ahora el laboratorio tiene su propia aplicación en odontovoz.com.ar/lab/, que se instala en el celular o la PC: inicio, tablero de trabajos, entregas, clientes con cuenta corriente, cobranzas, stock, precios, equipo y estadísticas.']
     ] },

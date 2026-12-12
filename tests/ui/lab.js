@@ -24,8 +24,8 @@ const srv = { calls: [], links: [], orders: [], events: [],
     document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App, o = {}; A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false;
     A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.ownerId = 'u1'; A.cloud.lic = {};
     A.cloud.api = (p, op) => window.__srv(p.indexOf('/rpc/') >= 0 ? p.split('/rpc/')[1] : 'rest', op && op.body);
-    A.acts.lvDir(); await new Promise(r => setTimeout(r, 400)); const t = () => document.querySelector('.modal') ? document.querySelector('.modal').innerText : '';
-    o.dir = /Dental Sur/.test(t()) && /Verificado/.test(t()) && /40 trabajos/.test(t());
+    A.refresh(); await new Promise(r => setTimeout(r, 400)); A.acts.lvDir(); await new Promise(r => setTimeout(r, 600)); const t = () => document.querySelector('.modal') ? document.querySelector('.modal').innerText : '';
+    const vt = () => (document.querySelector('#view-labos') || {}).innerText || ''; o.tab = A.S.tab === 'labos'; o.dir = /Dental Sur/.test(vt()) && /Verificado/.test(vt()) && /40 trabajos/.test(vt());
     A.acts.lvJoin({ getAttribute: k => (k === 'data-lab' ? 'L1' : null) }); await new Promise(r => setTimeout(r, 400));
     o.mirror = A.labDir().some(l => l.lid === 'L1');
     const pid = A.PATS[0].id; A.S.modal = { type: 'lvSend', pid, lab: 'L1', mode: 'uno' }; A.renderModal(); await new Promise(r => setTimeout(r, 100));
