@@ -1,4 +1,4 @@
-# LabVoz (nombre de trabajo): laboratorios dentales conectados con los odontólogos
+# OdontoLAB (nombre de trabajo): laboratorios dentales conectados con los odontólogos
 
 Idea de Rodrigo (12/12/2026). Mismo patrón que SalaVoz y Centros: **otra cuenta, otra pantalla, enlazada con la app del odontólogo**. Esto es el diseño; todavía no hay código.
 
@@ -80,7 +80,7 @@ Orden en cada ciudad:
 4. **Fase 4**: pedir **cotización a varios laboratorios**, repetir trabajos, reportes para el laboratorio, pago dentro de la app (si hace falta).
 
 ## 9. Decisiones que necesitamos de Rodrigo y Angel
-1. **Nombre** (LabVoz o el que elijan) y si el laboratorio entra desde `odontovoz.com.ar/lab/`.
+1. **Nombre** (OdontoLAB o el que elijan) y si el laboratorio entra desde `odontovoz.com.ar/lab/`.
 2. **Qué ve el laboratorio del paciente** (propuesta: iniciales + edad por defecto, nombre solo si el odontólogo lo pone).
 3. **Primeros laboratorios** para el piloto (Allen, Roca, Neuquén, Cipolletti) y cómo los contactan.
 4. **Precios** de §6 (valores de referencia).

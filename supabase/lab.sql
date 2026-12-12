@@ -1,8 +1,8 @@
 -- =====================================================================
--- OdontoVoz 1.100 · LabVoz: laboratorios dentales conectados con los odontólogos
+-- OdontoVoz 1.100 · OdontoLAB: laboratorios dentales conectados con los odontólogos
 -- Correr una vez en Supabase › SQL Editor (después de los demás). Se puede volver a correr sin problema.
 --
--- Cómo funciona (diseño completo en docs/LABVOZ.md; nada de lo anterior cambia):
+-- Cómo funciona (diseño completo en docs/ODONTOLAB.md; nada de lo anterior cambia):
 --  · Un laboratorio se registra con su propia cuenta (mail y contraseña) en /lab/ y carga su perfil. ROAN lo aprueba (ov_admin_lab_set).
 --  · Estados del laboratorio: pendiente (recién registrado) · invitado (lo invitó un odontólogo: funciona con hasta 3 odontólogos,
 --    no sale en el directorio) · activo (sale en el directorio mientras tenga el plan al día) · suspendido.

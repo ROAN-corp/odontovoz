@@ -247,7 +247,7 @@ P -c "update public.ov_booking set data = data || jsonb_build_object('slots', js
 [ "$(Q "jsonb_array_length(data->'slots'->'control'->'$DIA') from public.ov_booking where owner = '$A2'")" = "3" ]; ok $? "y no toca los horarios de su otro consultorio"
 [ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'h'" | tail -1)" = "$H" ]; ok $? "el odontólogo ve su identificador para armar el link personal (el mismo que usa el turnero del centro)"
 [ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'code'" | tail -1)" = "$CODE" ]; ok $? "y el código del centro"
-# LabVoz: laboratorios dentales conectados (lab.sql)
+# OdontoLAB: laboratorios dentales conectados (lab.sql)
 LB=aaaaaaaa-0000-0000-0000-00000000000a; LB2=aaaaaaaa-0000-0000-0000-00000000000b; DC=bbbbbbbb-0000-0000-0000-00000000000a; DC2=bbbbbbbb-0000-0000-0000-00000000000b; AD=cccccccc-0000-0000-0000-00000000000a
 for u in $LB $LB2 $DC $DC2 $AD; do P -c "insert into auth.users (id, email) values ('$u', '$u@x.com') on conflict do nothing" >/dev/null 2>&1; P -c "insert into public.ov_accounts (owner, email) values ('$u', '$u@x.com') on conflict do nothing" >/dev/null 2>&1; done
 P -c "insert into public.ov_admins (user_id) values ('$AD') on conflict do nothing" >/dev/null 2>&1

@@ -1,4 +1,4 @@
-/* Prueba de LabVoz en la app del odontólogo: directorio por zona, vincular, enviar un trabajo, ver el estado y calificar.
+/* Prueba de OdontoLAB en la app del odontólogo: directorio por zona, vincular, enviar un trabajo, ver el estado y calificar.
    El servidor se simula.   Uso: node tests/ui/lab.js */
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p));

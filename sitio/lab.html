@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LabVoz · Laboratorios con OdontoVoz</title>
+<title>OdontoLAB · Laboratorios con OdontoVoz</title>
 <meta name="description" content="Recibí órdenes digitales de odontólogos, con escáner, fotos y radiografías, y aparecé en el directorio de laboratorios de OdontoVoz.">
 <link rel="icon" href="img/icono.png">
 <style>
@@ -66,7 +66,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><img src="img/icono.png" alt=""><h1>LabVoz<small>Laboratorios conectados con OdontoVoz</small></h1><span id="who"></span></div></header>
+<header class="top"><div class="in"><img src="img/icono.png" alt=""><h1>OdontoLAB<small>Laboratorios conectados con OdontoVoz</small></h1><span id="who"></span></div></header>
 <main id="app"><p class="hint">Cargando…</p></main>
 <div id="toast" class="toast" hidden></div>
 <script>
@@ -131,7 +131,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
     const reg = view.mode === 'up', rec = view.mode === 'rec';
     $('#who').innerHTML = '';
     app.innerHTML = '<div class="card hero"><h2 style="margin-top:0">Recibí las órdenes de los odontólogos, sin llamados ni mensajes perdidos</h2>' +
-      '<p>Con <b>LabVoz</b> los odontólogos de la zona te mandan el trabajo con escáner, fotos y radiografías, y vos les vas avisando cada etapa: recibido, en proceso, prueba lista, listo para retirar. Todo queda registrado.</p>' +
+      '<p>Con <b>OdontoLAB</b> los odontólogos de la zona te mandan el trabajo con escáner, fotos y radiografías, y vos les vas avisando cada etapa: recibido, en proceso, prueba lista, listo para retirar. Todo queda registrado.</p>' +
       '<p>Si te invitó un odontólogo, es <b>gratis</b>. Si querés aparecer en el directorio de tu ciudad para que te encuentren más odontólogos, consultanos.</p></div>' +
       '<div class="card"><h2 style="margin-top:0">' + (rec ? 'Recuperar contraseña' : reg ? 'Crear la cuenta del laboratorio' : 'Ingresar') + '</h2>' +
       '<label for="em">Correo</label><input id="em" type="email" autocomplete="email" inputmode="email">' +
@@ -194,8 +194,8 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
       const r = await rpc('ov_lab_sync', { p_since: null });
       if (r && r.role === 'lab') {
         const evs = r.events || [], top = evs.reduce((m, e) => Math.max(m, e.id), 0);
-        if (D && seenEv && top > seenEv) { const n = evs.filter(e => e.id > seenEv && e.role === 'doc' && (e.kind === 'estado' || e.kind === 'mensaje' || e.kind === 'ajuste' || e.kind === 'archivo')).length; if (n) { toast(n + ' novedad' + (n === 1 ? '' : 'es') + ' de los odontólogos'); try { if (window.Notification && Notification.permission === 'granted') new Notification('LabVoz', { body: n + ' novedades de los odontólogos' }); } catch (e) { /* nada */ } } }
-        seenEv = top; D = r; document.title = ((r.links || []).filter(k => k.status === 'pendiente').length + (r.orders || []).filter(o => o.status === 'enviado').length ? '● ' : '') + 'LabVoz · ' + (r.lab.name || '');
+        if (D && seenEv && top > seenEv) { const n = evs.filter(e => e.id > seenEv && e.role === 'doc' && (e.kind === 'estado' || e.kind === 'mensaje' || e.kind === 'ajuste' || e.kind === 'archivo')).length; if (n) { toast(n + ' novedad' + (n === 1 ? '' : 'es') + ' de los odontólogos'); try { if (window.Notification && Notification.permission === 'granted') new Notification('OdontoLAB', { body: n + ' novedades de los odontólogos' }); } catch (e) { /* nada */ } } }
+        seenEv = top; D = r; document.title = ((r.links || []).filter(k => k.status === 'pendiente').length + (r.orders || []).filter(o => o.status === 'enviado').length ? '● ' : '') + 'OdontoLAB · ' + (r.lab.name || '');
         return r;
       }
       D = r; return r;
@@ -255,7 +255,7 @@ dt { color: var(--ink-2); font-size: 15px; } dd { margin: 0; }
   function tabPlan(l) {
     const s = l.stats || {}, rows = [['Odontólogos', s.docs], ['Trabajos entregados (12 meses)', s.done], ['Entregas en fecha', s.ontime != null ? s.ontime + ' %' : '—'], ['Tiempo promedio', s.days != null ? s.days + ' días' : '—'], ['Ajustes pedidos', s.remake != null ? s.remake + ' %' : '—'], ['Calificación', s.stars != null ? '★ ' + String(s.stars).replace('.', ',') + ' (' + s.votes + ')' : 'Todavía sin calificaciones']];
     const ratings = (D.ratings || []);
-    const wa = 'https://wa.me/' + SUPPORT + '?text=' + encodeURIComponent('Hola, tengo el laboratorio ' + (l.name || '') + ' en LabVoz y quiero consultar por el plan para aparecer en el directorio / destacar mi laboratorio.');
+    const wa = 'https://wa.me/' + SUPPORT + '?text=' + encodeURIComponent('Hola, tengo el laboratorio ' + (l.name || '') + ' en OdontoLAB y quiero consultar por el plan para aparecer en el directorio / destacar mi laboratorio.');
     return '<div class="card"><div class="row"><h2 style="margin:0" class="grow">' + esc(l.name) + '</h2><button class="btn small" data-go="profile">Editar perfil y precios</button></div><div class="hint">' + esc([l.city, l.mech ? 'Mecánico: ' + l.mech : '', l.phone].filter(Boolean).join(' · ')) + '</div>' +
       '<p>' + labStatus(l) + (l.verified ? ' ' + chip('✓ Verificado', 'ok') : ' ' + chip('Sin verificar')) + (l.free ? ' ' + chip('Plan sin cargo', 'ok') : '') + (l.plan_until ? ' ' + chip('Plan hasta ' + l.plan_until.split('-').reverse().join('/')) : '') + '</p></div>' +
       '<div class="card"><h3 style="margin-top:0">Tus números (los ven los odontólogos)</h3><dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd><b>' + esc(r[1] == null ? '—' : r[1]) + '</b></dd>').join('') + '</dl><p class="small-note">Se calculan solos con las órdenes hechas por la aplicación: entregar en fecha, no tener que rehacer y la calificación de los odontólogos te hacen subir en la lista.</p></div>' +

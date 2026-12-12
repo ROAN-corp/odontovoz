@@ -1,4 +1,4 @@
-/* ===== 1.100: LabVoz · laboratorios dentales conectados (directorio por zona, órdenes digitales con archivos, estados, cotizaciones, calificaciones). Diseño en docs/LABVOZ.md, SQL en supabase/lab.sql, lado del laboratorio en sitio/lab.html ===== */
+/* ===== 1.100: OdontoLAB · laboratorios dentales conectados (directorio por zona, órdenes digitales con archivos, estados, cotizaciones, calificaciones). Diseño en docs/ODONTOLAB.md, SQL en supabase/lab.sql, lado del laboratorio en sitio/lab.html ===== */
 (function () {
   'use strict';
   const A = window.App, S = A.S, MF = A.modalFns, CL = A.cloud, esc = A.esc, $ = q => document.querySelector(q);
@@ -249,7 +249,7 @@
     const L = linked(), lab = L.filter(k => k.lab === m.lab)[0] || null, items = (lab && lab.info.prices) || [];
     const p = A.PAT(m.pid) || {};
     let b = '<div class="hint">' + esc(p.name || '') + ' · <b>el laboratorio no ve tu historia clínica</b>: solo recibe lo que pongas acá (por defecto, iniciales y edad).</div>';
-    if (!L.length) return A.modalShell('Enviar trabajo a un laboratorio', b + '<div class="empty">Todavía no tenés laboratorios vinculados en LabVoz. Buscá uno por zona o invitá al tuyo.</div>', '<button class="btn" data-act="closeModal">Cerrar</button><button class="btn" data-act="lvInv">Invitar a mi laboratorio</button><button class="btn primary" data-act="lvDir">Buscar por zona</button>');
+    if (!L.length) return A.modalShell('Enviar trabajo a un laboratorio', b + '<div class="empty">Todavía no tenés laboratorios vinculados en OdontoLAB. Buscá uno por zona o invitá al tuyo.</div>', '<button class="btn" data-act="closeModal">Cerrar</button><button class="btn" data-act="lvInv">Invitar a mi laboratorio</button><button class="btn primary" data-act="lvDir">Buscar por zona</button>');
     b += '<div class="row2"><label class="chk"><input type="radio" name="lvmode" data-chg="lvMode" value="uno"' + (m.mode === 'cot' ? '' : ' checked') + '> Enviar a un laboratorio</label><label class="chk"><input type="radio" name="lvmode" data-chg="lvMode" value="cot"' + (m.mode === 'cot' ? ' checked' : '') + '> Pedir cotización a varios</label></div>';
     if (m.mode === 'cot') b += '<div class="field"><label>Laboratorios (hasta 5)</label>' + L.map(k => '<label class="chk"><input type="checkbox" class="lvs-cot" value="' + esc(k.lab) + '"' + ((m.cot || []).indexOf(k.lab) >= 0 ? ' checked' : '') + '> ' + esc(k.info.name) + (k.info.city ? ' · ' + esc(k.info.city) : '') + '</label>').join('') + '</div>';
     else b += '<div class="field"><label for="lvs_lab">Laboratorio</label><select id="lvs_lab" data-chg="lvLab">' + L.map(k => '<option value="' + esc(k.lab) + '"' + (k.lab === m.lab ? ' selected' : '') + '>' + esc(k.info.name) + (k.info.city ? ' · ' + esc(k.info.city) : '') + '</option>').join('') + '</select></div>';
@@ -321,14 +321,14 @@
     let h = prevAll.apply(this, arguments);
     if (!real()) return h;
     const n = ((D && D.orders) || []).filter(o => LIVE.indexOf(o.status) >= 0).length;
-    return h.replace('<div class="lb2-btns">', '<div class="lb2-btns"><button class="btn small" data-act="lvDir">Buscar por zona</button><button class="btn small" data-act="lvOrders">LabVoz' + (n ? ' · ' + n : '') + '</button>');
+    return h.replace('<div class="lb2-btns">', '<div class="lb2-btns"><button class="btn small" data-act="lvDir">Buscar por zona</button><button class="btn small" data-act="lvOrders">OdontoLAB' + (n ? ' · ' + n : '') + '</button>');
   };
   const prevTab = A.render.labTab;
   A.render.labTab = function (pid) {
     let h = prevTab ? prevTab.apply(this, arguments) : '';
     if (!real()) return h;
     const jobs = ((A.pd(pid) || {}).labs || []).filter(j => j.ord), os = jobs.map(j => ordOf(j.ord)).filter(Boolean);
-    const sec = '<section class="card lv-pat"><h2>LabVoz <span class="count">laboratorios conectados</span></h2><div class="row-btns" style="margin-bottom:8px"><button class="btn primary" data-act="lvSend" data-pid="' + pid + '">Enviar trabajo a un laboratorio</button><button class="btn" data-act="lvDir">Buscar por zona</button></div>' +
+    const sec = '<section class="card lv-pat"><h2>OdontoLAB <span class="count">laboratorios conectados</span></h2><div class="row-btns" style="margin-bottom:8px"><button class="btn primary" data-act="lvSend" data-pid="' + pid + '">Enviar trabajo a un laboratorio</button><button class="btn" data-act="lvDir">Buscar por zona</button></div>' +
       (os.length ? '<div class="lv-rows">' + os.map(row).join('') + '</div>' : '<p class="hint">Mandá la orden con escáner, fotos y radiografías, y seguí cada etapa desde acá. El laboratorio no ve la historia clínica.</p>') + '</section>';
     return sec + h;
   };
