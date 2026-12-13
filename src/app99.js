@@ -67,7 +67,7 @@
       const al = A.ANAM.filter(x => conds[x[0]] && x[2]), an = A.ANAM.filter(x => conds[x[0]] && !x[2]);
       const chips = (L, cls) => L.map(x => '<span class="ov-ch ' + cls + '">' + esc(x[1]) + '</span>').join('');
       const txt = (l, v) => v ? '<div class="ov-tx"><small>' + l + '</small><p>' + esc(v) + '</p></div>' : '';
-      const html = (al.length || an.length ? '<div class="ov-chs">' + chips(al, 'al') + chips(an, 'an') + '</div>' : '<p class="ov-none">Sin antecedentes marcados.</p>') +
+      const html = (al.length || an.length ? '<div class="ov-chs">' + chips(al, 'al') + chips(an, 'an') + '</div>' : (hc.none ? '<div class="ov-chs"><span class="ov-ch an">Sin particularidades (S/P)</span></div><p class="ov-none">Anamnesis realizada' + (hc.saved ? ' el ' + A.fmtDMY(hc.saved) : '') + ': no refiere ninguno de los antecedentes consultados.</p>' : '<p class="ov-none">Sin antecedentes marcados.</p>')) +
         txt('Medicación actual', hc.meds) + txt('Antecedentes odontológicos y hábitos', hc.ant) + txt('Alerta adicional', hc.alertExtra) +
         '<div class="ov-sum-b"><button class="btn small" data-act="roEdit" data-k="anam">✎ Editar anamnesis</button></div>';
       if (!sum) { sum = document.createElement('div'); sum.className = 'ov-sum'; c.querySelector(':scope > h2').after(sum); }

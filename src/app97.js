@@ -34,6 +34,7 @@
       if (gr.getAttribute('data-grp')) return;
       const inputs = gr.querySelectorAll('input[data-k], input.np-cond'); if (inputs.length < 20) return;
       gr.setAttribute('data-grp', '1'); gr.classList.add('anam-grid');
+      { const pg = pidFor(gr), none = !!(pg && (A.pd(pg).hc || {}).none); gr.insertAdjacentHTML('afterbegin', '<label class="anam-sp"><input type="checkbox" ' + (pg ? 'data-chg="hcNone"' : 'class="np-none"') + (none ? ' checked' : '') + '> <b>Sin particularidades (S/P)</b> · se interrogó y no refiere ninguno de estos antecedentes</label>'); }
       inputs.forEach(i => { const k = i.getAttribute('data-k') || i.value, lb = i.closest('label'); if (!lb) return; if (isAlert(k)) lb.classList.add('anam-al'); if (FIRST[k]) lb.insertAdjacentHTML('beforebegin', '<h4 class="anam-g">' + esc(FIRST[k]) + '</h4>'); });
     });
   }

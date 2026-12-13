@@ -121,6 +121,8 @@
     if (osOn) { if (v('npAfil')) extra.afil = v('npAfil'); if (v('npPlan')) extra.plan = v('npPlan'); }
     A.setProfile(p.id, extra);
     const pd = A.pd(p.id), conds = Array.prototype.slice.call(document.querySelectorAll('.np-cond:checked')).map(x => x.value);
+    const npNone = !!document.querySelector('.np-none:checked');
+    if (npNone && !conds.length) { pd.hc.none = true; pd.hc.saved = A.today(); A.touchPd(p.id); }
     if (conds.length || v('npMeds') || v('npAnt') || v('npAl')) {
       conds.forEach(c => { pd.hc.conds[c] = true; });
       if (v('npMeds')) pd.hc.meds = v('npMeds'); if (v('npAnt')) pd.hc.ant = v('npAnt'); if (v('npAl')) pd.hc.alertExtra = v('npAl');

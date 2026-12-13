@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.100.5', b: '1.184.0', d: '2026-12-13', items: [
+      ['Anamnesis: «Sin particularidades (S/P)»', 'Si el paciente no tiene ninguno de los antecedentes, tildás «Sin particularidades (S/P)» (o guardás sin marcar nada y se asienta solo) y la anamnesis queda como hecha, en la ficha y en los PDF, en vez de quedar en blanco.']
+    ] },
     { v: '1.100.4', b: '1.183.0', d: '2026-12-12', items: [
       ['Laboratorios, pantalla propia', 'Ahora «Laboratorio» del menú abre una pantalla completa: resumen del día, trabajos, mis laboratorios (los de OdontoLAB y los propios que cargues), buscador de laboratorios por zona y cotizaciones. Los laboratorios que no usan la aplicación se siguen pudiendo cargar como propios.']
     ] },

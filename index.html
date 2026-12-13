@@ -4082,7 +4082,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.anamBody = pid => {
     const pd = A.pd(pid), hc = pd.hc, yes = A.ANAM.filter(a => hc.conds[a[0]]).map(a => a[1]);
     return { title: 'Anamnesis · historia clínica odontológica', lead: 'Declaración de antecedentes de salud del paciente.', sections: [
-      { h: 'Antecedentes declarados', list: yes.length ? yes : ['El paciente no declara antecedentes de los consultados.'] },
+      { h: 'Antecedentes declarados', list: yes.length ? yes : [hc.none ? 'Sin particularidades (S/P): el paciente fue interrogado y no refiere ninguno de los antecedentes consultados.' : 'El paciente no declara antecedentes de los consultados.'] },
       { h: 'Medicación actual', p: hc.meds || 'No declara.' }, { h: 'Antecedentes odontológicos y hábitos', p: hc.ant || 'Sin datos.' },
       { h: 'Declaración', p: 'Declaro que los datos son verdaderos y completos, y me comprometo a informar cualquier cambio en mi salud o medicación antes de cada atención.' }] };
   };
@@ -4601,7 +4601,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     o.head('Historia clínica odontológica', 'Emitida el ' + A.fmtDMY(A.today()) + ' · a pedido del paciente o del profesional', pat, '');
     o.h('Datos del paciente'); o.rows([['Nombre y apellido', pat.name], ['DNI', String(pat.dni)], ['Edad', pat.age + ' años'], ['Teléfono', pat.phone || '-'], ['Cobertura', pat.cov + (pat.afil ? ' · afiliado ' + pat.afil : '')], ['Domicilio', pat.addr || '-'], ['Profesional de cabecera', A.PRO(pat.pro).name]]);
     const al = A.alertsOf(pid); o.h('Alertas clínicas'); o.p(al.length ? al.join(' · ') : 'Sin alertas registradas.');
-    const yes = A.ANAM.filter(a => pd.hc.conds[a[0]]).map(a => a[1]); o.h('Anamnesis'); o.list([yes.length ? 'Antecedentes marcados: ' + yes.join(', ') + '.' : 'Sin antecedentes marcados.', 'Medicación actual: ' + (pd.hc.meds || 'no refiere') + '.', 'Antecedentes odontológicos y hábitos: ' + (pd.hc.ant || 'sin datos') + '.'].concat(pd.hc.alertExtra ? ['Alerta adicional: ' + pd.hc.alertExtra + '.'] : []).concat(pd.hc.reviewedAt ? ['Datos confirmados con el paciente el ' + A.fmtDMY(pd.hc.reviewedAt) + '.'] : []));
+    const yes = A.ANAM.filter(a => pd.hc.conds[a[0]]).map(a => a[1]); o.h('Anamnesis'); o.list([yes.length ? 'Antecedentes marcados: ' + yes.join(', ') + '.' : (pd.hc.none ? 'Sin particularidades (S/P): anamnesis realizada, no refiere antecedentes.' : 'Sin antecedentes marcados.'), 'Medicación actual: ' + (pd.hc.meds || 'no refiere') + '.', 'Antecedentes odontológicos y hábitos: ' + (pd.hc.ant || 'sin datos') + '.'].concat(pd.hc.alertExtra ? ['Alerta adicional: ' + pd.hc.alertExtra + '.'] : []).concat(pd.hc.reviewedAt ? ['Datos confirmados con el paciente el ' + A.fmtDMY(pd.hc.reviewedAt) + '.'] : []));
     o.h('Odontograma' + (pd.odonDate ? ' · último registro ' + A.fmtDMY(pd.odonDate) : '')); if (Object.keys(pd.odon).length) { drawOdon(o, pd.odon); const wl = wholeList(pd.odon); if (wl.length) { o.p('Detalle por pieza: ' + wl.join(' · '), 8.5, MUT); } } else o.p('Todavía no hay odontograma realizado.');
     const done = pd.tx.filter(t => t.status === 'hecho').sort((a, b) => ((a.doneDate || '') < (b.doneDate || '') ? -1 : 1)), plan = pd.tx.filter(t => t.status === 'plan');
     o.h('Tratamientos realizados'); if (done.length) o.table([{ h: 'Fecha', w: 22 }, { h: 'Práctica', w: 100 }, { h: 'Profesional', w: 44 }], done.map(t => [A.fmtDMY(t.doneDate || t.planDate), t.label, A.PRO(t.pro).name])); else o.p('Ninguno registrado.');
@@ -8247,10 +8247,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.100.4';
+  A.VERSION = '1.100.5';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.183.0';
+  A.VBUILD = '1.184.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -8594,6 +8594,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (osOn) { if (v('npAfil')) extra.afil = v('npAfil'); if (v('npPlan')) extra.plan = v('npPlan'); }
     A.setProfile(p.id, extra);
     const pd = A.pd(p.id), conds = Array.prototype.slice.call(document.querySelectorAll('.np-cond:checked')).map(x => x.value);
+    const npNone = !!document.querySelector('.np-none:checked');
+    if (npNone && !conds.length) { pd.hc.none = true; pd.hc.saved = A.today(); A.touchPd(p.id); }
     if (conds.length || v('npMeds') || v('npAnt') || v('npAl')) {
       conds.forEach(c => { pd.hc.conds[c] = true; });
       if (v('npMeds')) pd.hc.meds = v('npMeds'); if (v('npAnt')) pd.hc.ant = v('npAnt'); if (v('npAl')) pd.hc.alertExtra = v('npAl');
@@ -18741,6 +18743,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.100.5', b: '1.184.0', d: '2026-12-13', items: [
+      ['Anamnesis: «Sin particularidades (S/P)»', 'Si el paciente no tiene ninguno de los antecedentes, tildás «Sin particularidades (S/P)» (o guardás sin marcar nada y se asienta solo) y la anamnesis queda como hecha, en la ficha y en los PDF, en vez de quedar en blanco.']
+    ] },
     { v: '1.100.4', b: '1.183.0', d: '2026-12-12', items: [
       ['Laboratorios, pantalla propia', 'Ahora «Laboratorio» del menú abre una pantalla completa: resumen del día, trabajos, mis laboratorios (los de OdontoLAB y los propios que cargues), buscador de laboratorios por zona y cotizaciones. Los laboratorios que no usan la aplicación se siguen pudiendo cargar como propios.']
     ] },
@@ -26369,6 +26374,7 @@ const OVMenu = (function () {
       if (gr.getAttribute('data-grp')) return;
       const inputs = gr.querySelectorAll('input[data-k], input.np-cond'); if (inputs.length < 20) return;
       gr.setAttribute('data-grp', '1'); gr.classList.add('anam-grid');
+      { const pg = pidFor(gr), none = !!(pg && (A.pd(pg).hc || {}).none); gr.insertAdjacentHTML('afterbegin', '<label class="anam-sp"><input type="checkbox" ' + (pg ? 'data-chg="hcNone"' : 'class="np-none"') + (none ? ' checked' : '') + '> <b>Sin particularidades (S/P)</b> · se interrogó y no refiere ninguno de estos antecedentes</label>'); }
       inputs.forEach(i => { const k = i.getAttribute('data-k') || i.value, lb = i.closest('label'); if (!lb) return; if (isAlert(k)) lb.classList.add('anam-al'); if (FIRST[k]) lb.insertAdjacentHTML('beforebegin', '<h4 class="anam-g">' + esc(FIRST[k]) + '</h4>'); });
     });
   }
@@ -26702,7 +26708,7 @@ const OVMenu = (function () {
       const al = A.ANAM.filter(x => conds[x[0]] && x[2]), an = A.ANAM.filter(x => conds[x[0]] && !x[2]);
       const chips = (L, cls) => L.map(x => '<span class="ov-ch ' + cls + '">' + esc(x[1]) + '</span>').join('');
       const txt = (l, v) => v ? '<div class="ov-tx"><small>' + l + '</small><p>' + esc(v) + '</p></div>' : '';
-      const html = (al.length || an.length ? '<div class="ov-chs">' + chips(al, 'al') + chips(an, 'an') + '</div>' : '<p class="ov-none">Sin antecedentes marcados.</p>') +
+      const html = (al.length || an.length ? '<div class="ov-chs">' + chips(al, 'al') + chips(an, 'an') + '</div>' : (hc.none ? '<div class="ov-chs"><span class="ov-ch an">Sin particularidades (S/P)</span></div><p class="ov-none">Anamnesis realizada' + (hc.saved ? ' el ' + A.fmtDMY(hc.saved) : '') + ': no refiere ninguno de los antecedentes consultados.</p>' : '<p class="ov-none">Sin antecedentes marcados.</p>')) +
         txt('Medicación actual', hc.meds) + txt('Antecedentes odontológicos y hábitos', hc.ant) + txt('Alerta adicional', hc.alertExtra) +
         '<div class="ov-sum-b"><button class="btn small" data-act="roEdit" data-k="anam">✎ Editar anamnesis</button></div>';
       if (!sum) { sum = document.createElement('div'); sum.className = 'ov-sum'; c.querySelector(':scope > h2').after(sum); }
@@ -35125,6 +35131,44 @@ const OVMenu = (function () {
     '.lbp-promo{border-color:var(--accent);background:var(--accent-soft)}.lbp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lbp-bar input[type=search]{flex:1;min-width:180px}' +
     '.lbp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.lbp-stats{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem;color:var(--ink-2)}.lbp-stats b{color:var(--ink)}.lbp-ord{margin:-4px 0 8px}' +
     '</style>');
+})();
+/* ===== 1.100.5: Anamnesis «Sin particularidades (S/P)»: se aclara que la anamnesis se hizo aunque el paciente no tenga ningún antecedente ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, $ = q => document.querySelector(q);
+  const grid = el => (el.closest && el.closest('.check-grid')) || document;
+  const hcPrev = A.chg.hcCond;
+  /* al tildar S/P se destildan los antecedentes; al tildar un antecedente se destilda S/P */
+  A.chg.hcNone = el => {
+    const pid = S.fichaPid; if (!pid) return; const hc = A.pd(pid).hc;
+    hc.none = !!el.checked;
+    if (hc.none) { Object.keys(hc.conds || {}).forEach(k => { hc.conds[k] = false; }); grid(el).querySelectorAll('input[data-k]').forEach(i => { i.checked = false; }); }
+    A.touchPd(pid); const s = $('#savedH'); if (s) s.textContent = 'Guardado ✓'; hcPrev({ getAttribute: () => '__none', checked: false });
+  };
+  A.chg.hcCond = function (el) {
+    if (el.checked && S.fichaPid) { const hc = A.pd(S.fichaPid).hc; if (hc.none) { hc.none = false; const sp = grid(el).querySelector('.anam-sp input'); if (sp) sp.checked = false; } }
+    return hcPrev.apply(this, arguments);
+  };
+  /* ficha de paciente nuevo: misma lógica */
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t || !t.classList) return;
+    if (t.classList.contains('np-none') && t.checked) grid(t).querySelectorAll('.np-cond').forEach(i => { i.checked = false; });
+    else if (t.classList.contains('np-cond') && t.checked) { const sp = grid(t).querySelector('.np-none'); if (sp) sp.checked = false; }
+  });
+  /* «Guardar anamnesis» sin nada marcado: queda asentado como S/P y no en blanco */
+  const ssPrev = A.acts.secSave;
+  if (ssPrev) A.acts.secSave = async function (el) {
+    const pid = S.fichaPid, isAnam = /anam/.test((el && el.getAttribute && el.getAttribute('data-sec')) || '');
+    const r = await ssPrev.apply(this, arguments);
+    try {
+      if (pid && isAnam) {
+        const hc = A.pd(pid).hc || {}, any = Object.keys(hc.conds || {}).some(k => hc.conds[k]) || hc.meds || hc.ant || hc.alertExtra;
+        const want = !any; if (!!hc.none !== want) { hc.none = want; A.touchPd(pid); A.refresh(); }
+      }
+    } catch (x) { /* nada */ }
+    return r;
+  };
+  document.head.insertAdjacentHTML('beforeend', '<style id="ovApp184">.anam-grid .anam-sp{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft);color:var(--ink);margin-bottom:6px}.anam-grid .anam-sp:has(input:checked){border-style:solid;font-weight:600}</style>');
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

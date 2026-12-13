@@ -1,3 +1,6 @@
+## 1.100.5 (compilación 1.184.0)
+- **Anamnesis «Sin particularidades (S/P)»** (`src/app184.js`, casilla en `groupGrid` de `app97`; `hc.none`): guardar sin nada marcado asienta S/P y se ve en el resumen (`app99`) y en los PDF. Prueba: `tests/ui/anamnesis.js`.
+
 ## 1.100.4 (compilación 1.183.0)
 - **Laboratorios en OdontoVoz: pantalla propia** (`src/app183.js`, pestaña `labos` / `#view-labos`; el menú «Laboratorio» ya no abre una ventana). Solapas: Resumen, Trabajos (filtros y buscador), Mis laboratorios (OdontoLAB + propios/anexos con estadísticas, editar, invitar), Buscar en OdontoLAB (zona, especialidad, texto), Cotizaciones. `app182` expone `A.lv`. Prueba: `tests/ui/lab-pantalla.js`.
 
