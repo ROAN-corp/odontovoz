@@ -230,7 +230,10 @@
 
   A.pcHTML = (where) => {
     if (role() === 'asistente') return '';
-    const L = A.pcList(), paid = paidToday(today()), r = role(), proOnly = r === 'profesional';
+    const r = role(), proOnly = r === 'profesional';
+    /* 1.100.6: el profesional solo ve lo que le toca cobrar a él; lo que cobra la secretaría no le aparece (ni en el inicio) */
+    const L = A.pcList().filter(it => !proOnly || canCobrar(it)), paid = paidToday(today());
+    if (proOnly && !L.length && where === 'inicio') return '';
     if (!L.length && !paid.length && where === 'inicio') return '';
     const cob = paid.reduce((s, x) => s + x.e.amount, 0), nP = {}; paid.forEach(x => { nP[x.p.id] = 1; });
     let h = '<section class="card pc-card"><div class="pc-h"><h2>' + (proOnly ? 'Mis pacientes por cobrar' : 'Para cobrar') + (L.length ? ' <span class="pc-n">' + L.length + '</span>' : '') + '</h2>' +

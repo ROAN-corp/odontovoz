@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.100.6', b: '1.185.0', d: '2026-12-14', items: [
+      ['Inicio del odontólogo sin cobros ajenos', 'A un profesional que trabaja para un consultorio ya no le aparece «Mis pacientes por cobrar» con lo que cobra la secretaría. Solo ve lo que le toca cobrar a él. La secretaría y el dueño siguen viendo «Para cobrar» como siempre.']
+    ] },
     { v: '1.100.5', b: '1.184.0', d: '2026-12-13', items: [
       ['Anamnesis: «Sin particularidades (S/P)»', 'Si el paciente no tiene ninguno de los antecedentes, tildás «Sin particularidades (S/P)» (o guardás sin marcar nada y se asienta solo) y la anamnesis queda como hecha, en la ficha y en los PDF, en vez de quedar en blanco.']
     ] },

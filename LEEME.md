@@ -1,3 +1,6 @@
+## 1.100.6 (compilación 1.185.0)
+- «Mis pacientes por cobrar» (`app40` `A.pcHTML`): el profesional solo ve lo que cobra él (`canCobrar`); si no tiene nada propio, no aparece en el inicio.
+
 ## 1.100.5 (compilación 1.184.0)
 - **Anamnesis «Sin particularidades (S/P)»** (`src/app184.js`, casilla en `groupGrid` de `app97`; `hc.none`): guardar sin nada marcado asienta S/P y se ve en el resumen (`app99`) y en los PDF. Prueba: `tests/ui/anamnesis.js`.
 
