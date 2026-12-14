@@ -1,3 +1,6 @@
+## 1.102.0 (compilación 1.189.0)
+- **Agenda del centro** (`src/app188.js`, `supabase/centro-agenda.sql`, prueba `tests/ui/centro-agenda.js`): cada odontólogo vinculado publica sus turnos (`ov_cag_put`: hora, paciente, motivo, estado; nunca cobros); quienes administran el centro y la secretaría de la cuenta del centro (`ov_cag_who`) los ven todos (`ov_cag_list`, incluye pedidos nuevos todavía sin bajar) y dan turnos por el camino del turnero del centro (`ov_cbook_slots` / `ov_cbook_request`: le llega al odontólogo como pedido online). Menú › «Agenda del centro». Falta: mover/cancelar desde el centro, importación del sistema viejo, arancel base.
+
 ## 1.101.1 (compilación 1.188.0)
 - **Restauración filtrada** (core `index.html`): cond `filtrada` (`COND_META`/`COND_WORDS`, «restauración/arreglo filtrado», «filtración»); cara roja con borde azul (`.f-fil`). En la evolución se cobra como restauración con aclaración «(reemplaza una filtrada)».
 - `src/app187.js`: `A.pracParse` suma «Apertura / pulpectomía (urgencia)» y «Protección pulpar (hidróxido de calcio)» como prácticas aparte (se agregan una vez a los aranceles, `CFG.cat187`); endodoncia completa no se parte. Botón «💲 Cobrar una práctica» en la evolución (`A.acts.pracFrom`). Prueba: `tests/ui/practicas.js`.

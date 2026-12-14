@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.0', b: '1.189.0', d: '2026-12-15', items: [
+      ['Agenda del centro', 'Para centros con varios odontólogos: los socios, quienes administran el centro y la secretaría ven las agendas de todos en una sola pantalla y pueden dar turnos. Cada odontólogo sigue viendo solo la suya, y nadie ve cobros ni aranceles de otro.']
+    ] },
     { v: '1.101.1', b: '1.188.0', d: '2026-12-14', items: [
       ['Restauración filtrada', 'Nueva marca en el odontograma: la cara sale roja con borde azul. Decí «restauración filtrada oclusal del 36» o «arreglo filtrado» y lo entiende. En la evolución se cobra como restauración y queda aclarado que reemplaza una filtrada.'],
       ['Apertura y protección pulpar aparte', 'Escribir «apertura 46», «pulpectomía 25» o «con protección pulpar» ahora arma una práctica propia para cobrar, sin abrir la sección de conductos.'],
