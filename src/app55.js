@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.1', b: '1.190.0', d: '2026-12-15', items: [
+      ['El centro, en una pantalla entera', 'Menú › «Centro: agenda y odontólogos». Dos solapas grandes y simples: la agenda de todos (con «+ Dar turno») y los odontólogos (ver quiénes están, aprobar pedidos y crear invitaciones para mandar por WhatsApp).']
+    ] },
     { v: '1.102.0', b: '1.189.0', d: '2026-12-15', items: [
       ['Agenda del centro', 'Para centros con varios odontólogos: los socios, quienes administran el centro y la secretaría ven las agendas de todos en una sola pantalla y pueden dar turnos. Cada odontólogo sigue viendo solo la suya, y nadie ve cobros ni aranceles de otro.']
     ] },

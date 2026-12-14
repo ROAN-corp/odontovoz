@@ -21,9 +21,11 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.lic = {};
     A.cloud.api = (p, opt) => window.__srv(p.indexOf('/rpc/') >= 0 ? p.split('/rpc/')[1] : 'rest', opt && opt.body);
     A.refresh(); await w(300);
-    A.acts.cagOpen(); await w(500); const t = () => (q('.modal, #modal') || document.body).innerText;
+    A.acts.cagOpen(); await w(600); const t = () => document.body.innerText; o.vista = A.S.tab === 'ctrpan' && !q('#view-ctrpan').hidden;
     o.grid = /Dra Ana/.test(t()) && /Dr Beto/.test(t()) && /Paciente Uno/.test(t()) && /Paciente Dos/.test(t()) && /Pedido nuevo/.test(t());
-    q('#cag_never') ; document.querySelector('[data-act="cagNew"][data-h]').click(); await w(300);
+    A.centroInfo = () => ({ center: { code: 'CTEST', links: [{ member: 'm9', name: 'Dr Nuevo', room: '9', status: 'pendiente' }] } }); document.querySelector('[data-act="cagTab"][data-t="odon"]').click(); await w(200); o.odon = /Dr Nuevo/.test(t()) && /Aprobar/.test(t()) && /Crear invitaciones/.test(t());
+    document.querySelector('[data-act="cagTab"][data-t="agenda"]').click(); await w(100);
+    document.querySelector('[data-act="cagNew"][data-h]').click(); await w(300);
     const k = q('#cgK'); k.value = 'control'; A.chg.cagK(k); await w(300); o.slots = /Dra Ana/.test(t()) && !!document.querySelector('[data-act="cagPick"]');
     document.querySelector('[data-act="cagPick"]').click(); await w(200);
     ['first', 'last', 'dni', 'phone'].forEach((id, i) => { q('#cg_' + id).value = ['Luz', 'Gómez', '30111222', '2984111111'][i]; });
@@ -36,6 +38,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   const put = calls.filter(c => c[0] === 'ov_cag_put')[0];
   ok('el odontólogo vinculado publica sus turnos sin cobros', put && JSON.stringify(put[1]).indexOf('zz1') > 0 && !/price|pay|cargo/i.test(JSON.stringify(put[1])), JSON.stringify(put));
   const req = calls.filter(c => c[0] === 'ov_cbook_request')[0];
+  ok('el centro es una pantalla entera con solapas Agenda y Odontólogos', r.vista && r.odon, JSON.stringify(r));
   ok('la agenda del centro muestra a todos los odontólogos con sus turnos', r.grid, JSON.stringify(r));
   ok('se pueden ver los horarios libres y elegir uno', r.slots, JSON.stringify(r));
   ok('dar el turno manda el pedido al odontólogo elegido', req && req[1].p_h === 'h1' && req[1].p_req.dni === '30111222' && req[1].p_req.start === 540, JSON.stringify(req));

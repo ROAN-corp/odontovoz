@@ -1,3 +1,6 @@
+## 1.102.1 (compilación 1.190.0)
+- El centro pasa de ventana a **pantalla entera** (`#view-ctrpan`, `S.tab='ctrpan'`, `src/app188.js`): solapas «Agenda de todos» y «Odontólogos» (lista, aprobar pendientes, invitar con links por WhatsApp, link del turnero). «Dar turno» sigue siendo ventana. Prueba `tests/ui/centro-agenda.js`.
+
 ## 1.102.0 (compilación 1.189.0)
 - **Agenda del centro** (`src/app188.js`, `supabase/centro-agenda.sql`, prueba `tests/ui/centro-agenda.js`): cada odontólogo vinculado publica sus turnos (`ov_cag_put`: hora, paciente, motivo, estado; nunca cobros); quienes administran el centro y la secretaría de la cuenta del centro (`ov_cag_who`) los ven todos (`ov_cag_list`, incluye pedidos nuevos todavía sin bajar) y dan turnos por el camino del turnero del centro (`ov_cbook_slots` / `ov_cbook_request`: le llega al odontólogo como pedido online). Menú › «Agenda del centro». Falta: mover/cancelar desde el centro, importación del sistema viejo, arancel base.
 
