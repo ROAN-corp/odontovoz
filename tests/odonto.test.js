@@ -24,6 +24,9 @@ n++; { const r = P.parse('caries del 35, 36, 37 y 48'); if (r.issues.length || t
 exp('caries oclusal del 24, 25, 26 y mesial del 36', 'caries:24/O caries:25/O caries:26/O caries:36/M');
 exp('caries oclusal del 24, 25 y 26 y mesial del 36 y distal del 37', 'caries:24/O caries:25,26/O caries:36/M caries:37/D');
 exp('caries del 24 por mesial y del 35 por mesial y vestibular', 'caries:24/M caries:35/MV');
+/* restauración filtrada */
+exp('restauración filtrada oclusal del 36', 'filtrada:36/O'); exp('arreglo filtrado mesial del 24', 'filtrada:24/M'); exp('filtración distal 15', 'filtrada:15/D');
+exp('restauración de resina filtrada oclusal 46', 'filtrada:46/O'); exp('caries oclusal 35 y restauración filtrada mesial 36', 'caries:35/O filtrada:36/M');
 /* entre frases (con pausa): sigue la acción anterior */
 n++; const r1 = P.parse('ausencia del 14', {}), r2 = P.parse('del 26 y del 27', { sticky: r1.sticky });
 if (!(r2.issues.length === 0 && r2.actions.every(x => x.cond === 'ausente') && r2.actions.map(x => x.teeth).join() === '26,27')) { fail++; console.log('FALLA continuidad entre frases', JSON.stringify(r2)); }

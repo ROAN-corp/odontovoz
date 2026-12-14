@@ -324,6 +324,7 @@ h1, h2, h3 { font-family: var(--f-display); margin: 0; letter-spacing: -.01em; t
 .odon .num.sel { fill: var(--accent-ink); font-weight: 700; } .odon .numbg { fill: var(--accent); }
 .odon .face { stroke: var(--ink-2); stroke-width: .8; fill: var(--surface); }
 .odon .face.f-todo { fill: var(--m-todo); } .odon .face.f-done { fill: var(--m-done); }
+.odon .face.f-fil { stroke: var(--m-todo); stroke-width: 2.4; }
 .odon .face.f-plan { stroke: var(--m-todo); stroke-dasharray: 3 2; stroke-width: 1.4; }
 .odon.armed .face { cursor: pointer; } .odon.armed .face:hover { stroke: var(--accent); stroke-width: 2; }
 .odon .dim { opacity: .35; }
@@ -1114,6 +1115,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     amalgama:     { label: 'Amalgama',          scope: 'face',  def: 'realizado' },
     ionomero:     { label: 'Ionómero',          scope: 'face',  def: 'realizado' },
     obturacion:   { label: 'Obturación',        scope: 'face',  def: 'realizado' },
+    filtrada:     { label: 'Restauración filtrada', scope: 'face', def: 'realizado' },
     sellador:     { label: 'Sellador',          scope: 'face',  def: 'realizado' },
     fractura:     { label: 'Fractura',          scope: 'face',  def: 'patologia' },
     manchablanca: { label: 'Mancha blanca',     scope: 'face',  def: 'patologia' },
@@ -1144,6 +1146,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     incluido: 'incluido', incluida: 'incluido', incluidos: 'incluido', retenido: 'incluido', retenida: 'incluido',
     sano: 'sano', sanos: 'sano', sana: 'sano', sanas: 'sano',
     /* forma coloquial: «arreglo», «empaste», «tapadura» = restauración; con material («de resina») se precisa */
+    filtrada: 'filtrada', filtrado: 'filtrada', filtradas: 'filtrada', filtrados: 'filtrada', filtracion: 'filtrada', filtraciones: 'filtrada', filtrante: 'filtrada', desfiltrada: 'filtrada', desfiltrado: 'filtrada', infiltrada: 'filtrada', infiltrado: 'filtrada',
     arreglo: 'obturacion', arreglos: 'obturacion', arreglado: 'obturacion', arreglada: 'obturacion', empaste: 'obturacion', empastes: 'obturacion',
     empastado: 'obturacion', empastada: 'obturacion', tapadura: 'obturacion', tapaduras: 'obturacion', relleno: 'obturacion', restauraciones: 'obturacion', obturaciones: 'obturacion',
     composites: 'composite', composit: 'composite', resinas: 'composite', amalgamas: 'amalgama', ionomeros: 'ionomero', vidrio: 'ionomero',
@@ -1376,6 +1379,9 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       if (COND_WORDS[tok]) {
         var c = COND_WORDS[tok];
         /* «arreglo de resina» o «resina, un arreglo»: el material precisa la restauración en vez de empezar otra */
+        /* «restauración filtrada» / «arreglo filtrado»: la restauración que ya estaba y tiene caries por debajo */
+        if ((seg.cond === 'obturacion' || MATERIAL[seg.cond]) && c === 'filtrada') { seg.cond = 'filtrada'; seg.raw.push(tok); continue; }
+        if (seg.cond === 'filtrada' && (c === 'obturacion' || MATERIAL[c])) { seg.raw.push(tok); continue; }
         if (seg.cond === 'obturacion' && MATERIAL[c] && !seg.closedMat) { seg.cond = c; seg.raw.push(tok); continue; }
         if (MATERIAL[seg.cond] && c === 'obturacion') { seg.raw.push(tok); continue; }
         if (hasAction(seg) || (seg.cont && seg.teeth.length)) push();
@@ -2653,7 +2659,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       const f = p[1], mk = d && d.faces && d.faces[f];
       const st = mk && mk.status === 'planificado' ? ' style="fill:url(#h' + uid + ')"' : '';
       const tip = 'Pieza ' + n + ' · ' + A.faceName(f, n) + (mk ? ' · ' + P.COND_META[mk.cond].label + ' (' + A.STATUS_TXT[mk.status] + ')' : '');
-      s.push('<polygon class="face' + (mk ? ' ' + FC[mk.status] : '') + '"' + st + (opt.mini || opt.static ? '' : ' data-act="odTouch" data-t="' + n + '" data-f="' + f + '"') + ' points="' + p[0] + '"><title>' + esc(tip) + '</title></polygon>');
+      s.push('<polygon class="face' + (mk ? ' ' + FC[mk.status] + (mk.cond === 'filtrada' ? ' f-fil' : '') : '') + '"' + st + (opt.mini || opt.static ? '' : ' data-act="odTouch" data-t="' + n + '" data-f="' + f + '"') + ' points="' + p[0] + '"><title>' + esc(tip) + '</title></polygon>');
     });
     s.push('</g>');
     if (gone) s.push('<path class="xmark ' + (gone.cond === 'ausente' ? 'neutral' : KC[gone.status]) + '" d="M2 2 L36 36 M36 2 L2 36"/>');
@@ -3627,7 +3633,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       '<div class="field"><label for="pf_pro">Profesional de cabecera</label><select id="pf_pro" data-chg="profField" data-k="pro">' + A.PROS.map(x => '<option value="' + x.id + '"' + (x.id === p.pro ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div></div>' +
       '<div class="small-note">Los cambios se guardan al salir de cada campo.</div></section>';
     if (pro) {
-      h += '<section class="card"><h2>Evolución clínica <span class="count">' + pd.notes.length + ' notas</span></h2><div class="field"><label for="noteTxt" class="sr">Nueva nota</label><textarea id="noteTxt" placeholder="Qué se hizo, indicaciones, próxima sesión…"></textarea></div><div class="row-btns" style="margin:8px 0 12px"><button class="btn small" data-act="dictate" data-target="#noteTxt">' + A.MIC + ' Dictar</button><button class="btn primary small" data-act="addNote">Agregar a la historia</button><button class="btn small" data-act="hxOpen" title="Pasar prestaciones viejas de una historia de papel">📜 Cargar historia anterior</button></div>' +
+      h += '<section class="card"><h2>Evolución clínica <span class="count">' + pd.notes.length + ' notas</span></h2><div class="field"><label for="noteTxt" class="sr">Nueva nota</label><textarea id="noteTxt" placeholder="Qué se hizo, indicaciones, próxima sesión…"></textarea></div><div class="row-btns" style="margin:8px 0 12px"><button class="btn small" data-act="dictate" data-target="#noteTxt">' + A.MIC + ' Dictar</button><button class="btn primary small" data-act="addNote">Agregar a la historia</button><button class="btn small" data-act="hxOpen" title="Pasar prestaciones viejas de una historia de papel">📜 Cargar historia anterior</button>' + ('<button class="btn small" data-act="pracFrom" data-pid="' + esc(pid) + '" title="Elegir una práctica de tu lista de aranceles y cobrarla o mandarla a secretaría, sin escribirla en la evolución">💲 Cobrar una práctica</button>') + '</div>' +
         (pd.notes.length ? '<ul class="timeline">' + pd.notes.slice(0, 40).map(n => '<li' + (n.auto ? ' class="done"' : '') + '><div class="meta"><span>' + A.fmtDMY(n.date) + '</span><span>' + esc(A.PRO(n.pro).short) + '</span>' + (n.auto ? '<span>automática</span>' : '') + '</div>' + esc(n.text) + '</li>').join('') + '</ul>' : '<div class="empty">Todavía no hay notas.</div>') +
         '<div class="small-note">Las notas automáticas salen del odontograma y del plan cuando algo pasa a «realizado». Una nota firmada o cerrada no se edita: se agrega otra que la corrige (Ley 26.529, art. 13).</div></section>';
     }
@@ -8248,10 +8254,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.101.0';
+  A.VERSION = '1.101.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.187.0';
+  A.VBUILD = '1.188.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18747,6 +18753,11 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.101.1', b: '1.188.0', d: '2026-12-14', items: [
+      ['Restauración filtrada', 'Nueva marca en el odontograma: la cara sale roja con borde azul. Decí «restauración filtrada oclusal del 36» o «arreglo filtrado» y lo entiende. En la evolución se cobra como restauración y queda aclarado que reemplaza una filtrada.'],
+      ['Apertura y protección pulpar aparte', 'Escribir «apertura 46», «pulpectomía 25» o «con protección pulpar» ahora arma una práctica propia para cobrar, sin abrir la sección de conductos.'],
+      ['Cobrar una práctica a mano', 'En la ficha, botón «Cobrar una práctica»: elegís de tus aranceles y la mandás a secretaría o la cobrás vos, si la evolución no la armó sola.']
+    ] },
     { v: '1.101.0', b: '1.187.0', d: '2026-12-14', items: [
       ['Caja reorganizada: lo primero es «Este mes»', 'Al abrir la caja ves cómo viene el mes: cuánto atendiste (con las obras sociales aunque todavía no hayan pagado), cuánto ya cobraste y cuánto te deben, con la ganancia. Abajo, el detalle por obra social y particulares: tocás una fila y ves los pacientes y los importes.'],
       ['«Te deben», mes por mes', 'Lista por mes (diciembre, noviembre…) con lo que te debe cada obra social y los pacientes, y el total al final.']
@@ -35322,6 +35333,71 @@ const OVMenu = (function () {
   };
 
   document.head.insertAdjacentHTML('beforeend', '<style id="ovApp186">.cj-pay{width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}.cj-mes{padding:8px 0}.cj-mes-h{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:1.02rem}.cj-mes-t{border-top:2px solid var(--line);margin-top:6px;padding-top:10px;font-size:1.1rem}.cj-trow{cursor:pointer}.cj-trow:hover{background:var(--accent-soft)}.cj-tp .neg{color:var(--red)}.linklike{background:none;border:0;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline}</style>');
+})();
+/* ===== 1.101.1: restauración filtrada, apertura / pulpectomía y protección pulpar como prácticas aparte en la evolución + «Cobrar una práctica» a mano ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S;
+  if (!A || !A.pracParse) return;
+  const norm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const TOOTH = /\b(?:[1-4][1-8]|[5-8][1-5])\b/g;
+  const L_AP = 'Apertura / pulpectomía (urgencia)', L_PP = 'Protección pulpar (hidróxido de calcio)';
+  const EXTRA = [[L_AP, 'Endodoncia', 60000], [L_PP, 'Restauraciones', 15000]];
+  /* se suman una sola vez a la lista de aranceles de cada consultorio (después cada uno les pone su precio o las borra) */
+  const ensureCat = () => {
+    if (!A.CAT || !A.CFG || A.CFG.cat187) return;
+    EXTRA.forEach(x => { if (!A.CAT.some(c => c.label === x[0])) A.CAT.push({ k: A.uid(), label: x[0], price: x[2], cat: x[1] }); });
+    A.CFG.cat187 = 1; if (A.save) A.save();
+  };
+  const segsOf = t => String(t || '').split(/[.;\n,]/).map(x => x.trim()).filter(Boolean);
+  const FIL = /\b(filtrad[oa]s?|filtracion(?:es)?|infiltrad[oa]s?|desfiltrad[oa]s?)\b/;
+  const AP = /\b(apertura(?: cameral| de conductos?| endodontica)?|pulpectom\w*|biopulpectom\w*|necropulpectom\w*|pulpotom\w*|trepanacion)\b/;
+  const ENDO = /endodoncia|tratamiento de conducto|conductometr|obturacion de conducto|retratamiento|instrumentacion|tcr\b/;
+  const PP = /protecci\w*\s+pulpar\w*|recubrimiento\s+pulpar|hidroxido\s+de\s+calcio|capping/;
+  const teethOf = t => (t.match(TOOTH) || []).map(Number);
+  /* arma el ítem completo (obra social, coseguro…) con el mismo camino que «+ Agregar otra práctica» */
+  const build = (label, pid) => {
+    const c = (A.CAT || []).filter(x => x.label === label)[0]; if (!c) return null;
+    const sm = S.modal, sr = A.renderModal; let it = null;
+    try { S.modal = { type: 'pracOk', pid, items: [] }; A.renderModal = () => {}; A.chg.poAdd({ value: c.k }); it = S.modal.items[0] || null; }
+    catch (e) { it = null; } finally { S.modal = sm; A.renderModal = sr; }
+    return it;
+  };
+  const prev = A.pracParse;
+  A.pracParse = function (text, pid) {
+    ensureCat();
+    const raw = String(text || ''), n = norm(raw);
+    const a1 = [].slice.call(arguments); a1[0] = raw.replace(/\b(filtrad[oa]s?|filtraci[oó]n(?:es)?|infiltrad[oa]s?|desfiltrad[oa]s?)\b/gi, ' ');
+    const out = prev.apply(this, a1) || [];
+    try {
+      const segs = segsOf(n);
+      /* restauración filtrada: se cobra como restauración y se aclara que reemplaza la que tenía filtración */
+      const fil = {}; segs.forEach(sg => { if (FIL.test(sg)) teethOf(sg).forEach(t => { fil[t] = 1; }); });
+      out.forEach(it => { const t = it.a && it.a.teeth && it.a.teeth[0]; if (it.kind === 'odon' && t && fil[t] && /obturacion|composite|amalgama|ionomero/.test(it.a.cond) && !it.fil) { it.fil = true; it.label = it.label + ' (reemplaza una filtrada)'; } });
+      let last = [];
+      segs.forEach(sg => {
+        const ts = teethOf(sg), here = ts.length ? ts : last;
+        if (ts.length) last = ts;
+        if (AP.test(sg) && !ENDO.test(sg)) {
+          const tt = ts.length ? ts : (here.length ? here : [0]);
+          tt.forEach(t => {
+            for (let i = out.length - 1; i >= 0; i--) if (out[i].a && out[i].a.cond === 'endodoncia' && t && out[i].a.teeth[0] === t) out.splice(i, 1);
+            const it = build(L_AP, pid); if (!it) return;
+            it.key = 'ap' + t; if (t) it.label = L_AP + ' · pieza ' + t;
+            if (!out.some(x => x.key === it.key)) out.push(it);
+          });
+        }
+        if (PP.test(sg)) {
+          (here.length ? here : [0]).forEach(t => {
+            const it = build(L_PP, pid); if (!it) return;
+            it.key = 'pp' + t; if (t) it.label = L_PP + ' · pieza ' + t;
+            if (!out.some(x => x.key === it.key)) out.push(it);
+          });
+        }
+      });
+    } catch (e) { /* nada */ }
+    return out;
+  };
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

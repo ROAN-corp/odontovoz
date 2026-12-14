@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 11/12/2026 · versión en la rama de trabajo **1.101.0** (compilación 1.187.0) · en `main` publicada hasta **1.101.0**.
+Última actualización: 11/12/2026 · versión en la rama de trabajo **1.101.1** (compilación 1.188.0) · en `main` publicada hasta **1.101.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -10,6 +10,7 @@
 - El SQL de Supabase lo corre el usuario a mano (se le da el archivo, en orden, que se pueda repetir). Nunca pedir claves secretas.
 - Antes de hacer un diseño grande: mostrar una imagen y preguntar. **Pero no cambiar la estética** (colores, formas, íconos): solo orden, tamaño y claridad.
 
+- **1.101.1:** restauración filtrada (odontograma + evolución), apertura/pulpectomía y protección pulpar como prácticas aparte, botón «Cobrar una práctica» (`app187`).
 - **1.92.0:** plan SalaVoz en la web (USD 154 con 1 tótem + 1 televisor; +USD 10 por equipo de más); Profesional USD 24,80. SQL `supabase/sala-equipos.sql` (`sala_tot`/`sala_tv`, `ov_sala_limits`, `ov_admin_sala_equipos`): el usuario lo corre a mano. Admin: campos Tótems/Televisores en la tarjeta SalaVoz.
 
 - **1.93.0:** SalaVoz: burbuja con popover (`#salaPop`: Pasar / Llamar de nuevo / Ya pasó; `a.sc` = llamado que no entró), televisor con cola de llamados y lista «Ya llamados» (`sala.html`, `cfg.rp` = veces que dice el nombre). SQL `supabase/sala-llamado.sql` (`ov_sala_done`, `ov_sala_tv` con 6 h): lo corre el usuario.

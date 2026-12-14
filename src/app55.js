@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.101.1', b: '1.188.0', d: '2026-12-14', items: [
+      ['Restauración filtrada', 'Nueva marca en el odontograma: la cara sale roja con borde azul. Decí «restauración filtrada oclusal del 36» o «arreglo filtrado» y lo entiende. En la evolución se cobra como restauración y queda aclarado que reemplaza una filtrada.'],
+      ['Apertura y protección pulpar aparte', 'Escribir «apertura 46», «pulpectomía 25» o «con protección pulpar» ahora arma una práctica propia para cobrar, sin abrir la sección de conductos.'],
+      ['Cobrar una práctica a mano', 'En la ficha, botón «Cobrar una práctica»: elegís de tus aranceles y la mandás a secretaría o la cobrás vos, si la evolución no la armó sola.']
+    ] },
     { v: '1.101.0', b: '1.187.0', d: '2026-12-14', items: [
       ['Caja reorganizada: lo primero es «Este mes»', 'Al abrir la caja ves cómo viene el mes: cuánto atendiste (con las obras sociales aunque todavía no hayan pagado), cuánto ya cobraste y cuánto te deben, con la ganancia. Abajo, el detalle por obra social y particulares: tocás una fila y ves los pacientes y los importes.'],
       ['«Te deben», mes por mes', 'Lista por mes (diciembre, noviembre…) con lo que te debe cada obra social y los pacientes, y el total al final.']

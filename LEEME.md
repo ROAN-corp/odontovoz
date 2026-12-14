@@ -1,3 +1,7 @@
+## 1.101.1 (compilación 1.188.0)
+- **Restauración filtrada** (core `index.html`): cond `filtrada` (`COND_META`/`COND_WORDS`, «restauración/arreglo filtrado», «filtración»); cara roja con borde azul (`.f-fil`). En la evolución se cobra como restauración con aclaración «(reemplaza una filtrada)».
+- `src/app187.js`: `A.pracParse` suma «Apertura / pulpectomía (urgencia)» y «Protección pulpar (hidróxido de calcio)» como prácticas aparte (se agregan una vez a los aranceles, `CFG.cat187`); endodoncia completa no se parte. Botón «💲 Cobrar una práctica» en la evolución (`A.acts.pracFrom`). Prueba: `tests/ui/practicas.js`.
+
 ## 1.101.0 (compilación 1.187.0)
 - **Caja reorganizada** (`src/app186.js` + `app86`): la primera solapa es «Este mes» (`A.cjMesTop`: ganancia = atendido − gastos, atendido/cobrado/te deben, «Lo que te deben de este mes», tabla por obra social y particular con detalle `cjPayer`); «Te deben» arranca con `A.cjDebenMeses` (por mes, con total). Prueba: `tests/ui/caja-mes.js`.
 
