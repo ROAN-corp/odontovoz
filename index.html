@@ -8248,10 +8248,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.100.7';
+  A.VERSION = '1.101.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.186.0';
+  A.VBUILD = '1.187.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18747,6 +18747,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.101.0', b: '1.187.0', d: '2026-12-14', items: [
+      ['Caja reorganizada: lo primero es «Este mes»', 'Al abrir la caja ves cómo viene el mes: cuánto atendiste (con las obras sociales aunque todavía no hayan pagado), cuánto ya cobraste y cuánto te deben, con la ganancia. Abajo, el detalle por obra social y particulares: tocás una fila y ves los pacientes y los importes.'],
+      ['«Te deben», mes por mes', 'Lista por mes (diciembre, noviembre…) con lo que te debe cada obra social y los pacientes, y el total al final.']
+    ] },
     { v: '1.100.7', b: '1.186.0', d: '2026-12-14', items: [
       ['Mi producción del mes', 'Cada odontólogo con su usuario tiene en el menú «Mi producción del mes»: lo que atendió, por práctica y paciente, con el total del mes, para llevar su contabilidad. Es solo lectura, no muestra lo de otros profesionales y se puede bajar en CSV.']
     ] },
@@ -24410,6 +24414,7 @@ const OVMenu = (function () {
     let cu = []; try { cu = (A.upcomingCuotas ? A.upcomingCuotas(0) : []).filter(x => x.late); } catch (e) { /* nada */ }
     let h = H('¿Quién te debe plata?', 'Pacientes con saldo, cuotas vencidas y lo que te tienen que pagar las obras sociales.');
     h += big3([['Te deben en total', money(totP + osOw), '', 'acc'], ['Pacientes', money(totP), plural(D.length, 'paciente')], ['Obras sociales', money(osOw), 'liquidaciones por cobrar']]);
+    if (A.cjDebenMeses) h += A.cjDebenMeses();
     const lvlTxt = { ok: 'reciente', warn: 'hace más de un mes', bad: 'hace más de 3 meses' };
     h += card('Pacientes que deben <span class="count">' + D.length + '</span>', D.length ? '<p class="small-note">Los más viejos arriba. Verde: menos de un mes · amarillo: más de un mes · rojo: más de 3 meses.</p><div class="cj-rows">' + D.slice(0, S._cjAllDeb ? 999 : 40).map(d => '<div class="cj-row"><i class="cj-dot ' + d.lvl + '" title="' + lvlTxt[d.lvl] + '"></i><button class="cj-who" data-act="openFicha" data-pid="' + d.pid + '" data-tab="cuenta"><b>' + esc(d.name) + '</b><small>debe desde el ' + A.fmtDMY(d.since) + ' (' + plural(d.days, 'día') + ')' + (d.dun ? ' · le avisaste el ' + A.fmtDMY(d.dun.at.slice(0, 10)) : '') + '</small></button><b class="cj-amt">' + money(d.sal) + '</b><button class="btn small" data-act="cjDun" data-pid="' + d.pid + '"' + (d.phone ? '' : ' disabled title="Sin celular cargado"') + '>Recordarle</button></div>').join('') + '</div>' + (D.length > 40 && !S._cjAllDeb ? '<button class="btn small ghost" data-act="cjAllDeb">Ver los ' + D.length + '</button>' : '') : empty('Nadie te debe plata. 🎉'));
     if (cu.length) h += card('Cuotas vencidas <span class="count">' + cu.length + '</span>', '<div class="cj-rows">' + cu.map(x => '<div class="cj-row"><i class="cj-dot bad"></i><button class="cj-who" data-act="openFicha" data-pid="' + x.p.id + '" data-tab="cuenta"><b>' + esc(x.p.name) + '</b><small>' + esc(x.l.label) + ' · venció el ' + A.fmtDMY(x.l.due) + '</small></button><b class="cj-amt">' + money(x.rest) + '</b></div>').join('') + '</div>');
@@ -24454,8 +24459,9 @@ const OVMenu = (function () {
   function mesHTML() {
     const t = T(), mk = S.caja.mk || t.slice(0, 7), r = monthRange(mk), n = periodNums(r[0], r[1]);
     const pm = A.addMonths(mk + '-01', -1).slice(0, 7), nm = A.addMonths(mk + '-01', 1).slice(0, 7), pn = periodNums(pm + '-01', pm + '-31');
-    let h = '<div class="cj-q cj-qm"><div><h1>¿Cómo te fue en ' + monName(mk) + '?</h1><p>Lo que entró, lo que salió y lo que quedó. Sin vueltas.</p></div><div class="cj-mnav"><button class="btn small" data-act="cjMk" data-m="' + pm + '" aria-label="Mes anterior">‹</button>' + (mk !== t.slice(0, 7) ? '<button class="btn small" data-act="cjMk" data-m="' + t.slice(0, 7) + '">Este mes</button>' : '') + (nm <= t.slice(0, 7) ? '<button class="btn small" data-act="cjMk" data-m="' + nm + '" aria-label="Mes siguiente">›</button>' : '') + '</div></div>';
-    h += '<div class="cj-res ' + (n.gano >= 0 ? 'ok' : 'bad') + '"><small>' + (n.gano >= 0 ? 'Ganaste' : 'Perdiste') + '</small><b>' + money(Math.abs(n.gano)) + '</b><span>' + (pn.entro ? (n.gano >= pn.gano ? '▲ ' : '▼ ') + money(Math.abs(n.gano - pn.gano)) + ' ' + (n.gano >= pn.gano ? 'más' : 'menos') + ' que en ' + MON[+pm.slice(5) - 1] : '') + '</span></div>';
+    let h = '<div class="cj-q cj-qm"><div><h1>' + (mk === t.slice(0, 7) ? 'Este mes: ' : '') + monName(mk) + '</h1><p>Lo que atendiste, lo que te deben, lo que entró y lo que salió. Sin vueltas.</p></div><div class="cj-mnav"><button class="btn small" data-act="cjMk" data-m="' + pm + '" aria-label="Mes anterior">‹</button>' + (mk !== t.slice(0, 7) ? '<button class="btn small" data-act="cjMk" data-m="' + t.slice(0, 7) + '">Este mes</button>' : '') + (nm <= t.slice(0, 7) ? '<button class="btn small" data-act="cjMk" data-m="' + nm + '" aria-label="Mes siguiente">›</button>' : '') + '</div></div>';
+    if (A.cjMesTop) h += A.cjMesTop(mk, n);
+    else h += '<div class="cj-res ' + (n.gano >= 0 ? 'ok' : 'bad') + '"><small>' + (n.gano >= 0 ? 'Ganaste' : 'Perdiste') + '</small><b>' + money(Math.abs(n.gano)) + '</b><span>' + (pn.entro ? (n.gano >= pn.gano ? '▲ ' : '▼ ') + money(Math.abs(n.gano - pn.gano)) + ' ' + (n.gano >= pn.gano ? 'más' : 'menos') + ' que en ' + MON[+pm.slice(5) - 1] : '') + '</span></div>';
     h += big3([['Entró', money(n.entro), 'pacientes ' + money(n.cob) + (n.os ? ' · obras sociales ' + money(n.os) : '') + (n.ing ? ' · otros ' + money(n.ing) : '')], ['Salió', money(n.salio), 'gastos y comisiones'], ['Te llevaste', money(n.ret), 'retiros del dueño']]);
     const ks = Object.keys(n.byCat).sort((a, b) => n.byCat[b] - n.byCat[a]), mx = Math.max.apply(null, ks.map(k => n.byCat[k]).concat([1]));
     h += card('¿En qué se fue la plata?', ks.length ? ks.map(k => '<div class="bar-row"><span>' + esc(A.cashCatName(k)) + '</span><div class="bar"><i style="width:' + Math.round(n.byCat[k] / mx * 100) + '%"></i></div><span class="mono right">' + money(n.byCat[k]) + '</span></div>').join('') : empty('No hay gastos anotados este mes.'));
@@ -24505,7 +24511,7 @@ const OVMenu = (function () {
   A.acts.cjHf = el => { S.caja.hf = el.getAttribute('data-v'); A.refresh(); };
 
   /* ---------------- navegación de la caja ---------------- */
-  const NAV = [['hoy', 'Hoy'], ['deben', 'Te deben'], ['pagar', 'Tenés que pagar'], ['plata', 'Tu plata'], ['mes', 'El mes'], ['hist', 'Historial']];
+  const NAV = [['mes', 'Este mes'], ['hoy', 'Hoy'], ['deben', 'Te deben'], ['pagar', 'Tenés que pagar'], ['plata', 'Tu plata'], ['hist', 'Historial']];
   const OLD = { resumen: 'mes', control: 'hoy', mov: 'hist', pend: 'pagar', cierre: 'hoy', os: 'deben', cuentas: 'plata' };
   const RENDER = { hoy: hoyHTML, deben: debenHTML, pagar: pagarHTML, plata: plataHTML, mes: mesHTML, hist: histHTML };
   A.acts.cjSub = el => { S.caja.sub = el.getAttribute('data-s'); A.refresh(); const v = $('#view-caja'); if (v) window.scrollTo({ top: 0 }); };
@@ -24515,7 +24521,7 @@ const OVMenu = (function () {
     if (A.CFG.cajaOld === true || (isEmp() && !S.cajaGral)) return cr.apply(this, arguments);
     if (A.cashSeed) A.cashSeed();
     S.caja = S.caja || {}; S._cjInit = 1;
-    let sub = S.caja.sub || 'hoy'; if (OLD[sub]) sub = OLD[sub]; if (!RENDER[sub]) sub = 'hoy'; S.caja.sub = sub;
+    let sub = S.caja.sub || 'mes'; if (OLD[sub]) sub = OLD[sub]; if (!RENDER[sub]) sub = 'mes'; S.caja.sub = sub;
     const host = $('#view-caja'); if (!host) return;
     let body = ''; try { body = RENDER[sub](); } catch (e) { if (A.logError) A.logError('caja86', e); body = '<div class="card"><div class="empty">No se pudo mostrar esta parte de la caja.</div></div>'; }
     S.caja.sub = sub;
@@ -35226,6 +35232,96 @@ const OVMenu = (function () {
   const arPrev = A.afterRefresh;
   A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); const b = $('#mpNav'); if (b) b.hidden = !me(); };
   document.head.insertAdjacentHTML('beforeend', '<style id="ovApp185">.mp{display:flex;flex-direction:column;gap:12px;padding-bottom:40px}.mp-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mp-k{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:2px}.mp-k b{font-size:1.4rem}.mp-k span{color:var(--ink-2);font-size:.85rem}.mp-k.acc b{color:var(--accent)}.mp-r{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.mp-r small{color:var(--ink-2)}</style>');
+})();
+/* ===== 1.101.0: Caja reorganizada · «Este mes» primero (lo atendido, lo que te deben, por obra social y particulares) y «Te deben» por mes ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, MF = A.modalFns, esc = A.esc, money = v => A.money(v || 0);
+  const MON = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const mname = mk => A.cap(MON[+mk.slice(5) - 1]) + ' ' + mk.slice(0, 4);
+  const pl = (n, s, p) => n + ' ' + (n === 1 ? s : (p || s + 's'));
+  const hide = pro => !!(A.privFrom && A.privFrom(pro));
+
+  /* lo atendido en un mes: la parte del paciente (particular o coseguro) y la parte de la obra social */
+  function monthData(mk) {
+    const pats = [];
+    (A.allPids ? A.allPids() : A.PATS.map(p => p.id)).forEach(id => {
+      const pd = A.pd(id); if (!pd || !pd.ledger) return; const p = A.PAT(id); if (p && p.test) return;
+      let ch = 0, n = 0; const descs = [];
+      pd.ledger.forEach(e => {
+        if (e.type !== 'cargo' || e.voided || e.anula || String(e.date).slice(0, 7) !== mk || hide(e.pro)) return;
+        const a = Math.max(0, +e.amount || 0); ch += a; n++; descs.push({ d: String(e.desc || '').split(' · ').slice(0, 2).join(' · '), a, date: e.date, os: e.os || '' });
+      });
+      if (!n || !ch) return;
+      const sal = Math.max(0, +A.saldo(id) || 0), pend = Math.min(sal, ch);
+      pats.push({ pid: id, name: (p && p.name) || (pd.prof && pd.prof.name) || 'Paciente', ch, pend, paid: ch - pend, n, descs });
+    });
+    pats.sort((a, b) => b.pend - a.pend || b.ch - a.ch);
+    const os = (A.osDue ? A.osDue() : []).filter(r => r.month === mk && !(r.items || []).every(i => hide(i.pro)));
+    const sum = (L, f) => L.reduce((s, x) => s + f(x), 0);
+    const pt = { ch: sum(pats, x => x.ch), pend: sum(pats, x => x.pend), n: pats.length, pr: sum(pats, x => x.n) };
+    const ot = { amt: sum(os, r => r.amt), pend: sum(os, r => r.pay ? 0 : r.amt), n: sum(os, r => r.n), pac: 0 };
+    return { pats, os, pt, ot, prod: pt.ch + ot.amt, owed: pt.pend + ot.pend };
+  }
+
+  /* ---------- arriba de «Este mes» ---------- */
+  A.cjMesTop = (mk, n) => {
+    const d = monthData(mk), gan = d.prod - n.salio, cob = d.prod - d.owed;
+    let h = '<div class="cj-res ' + (gan >= 0 ? 'ok' : 'bad') + '"><small>' + (mk === A.today().slice(0, 7) ? 'Este mes llevás' : 'Ese mes quedó') + ' una ganancia de</small><b>' + money(gan) + '</b><span>Lo que atendiste (' + money(d.prod) + ', con lo que te deben las obras sociales y los pacientes) menos los gastos del mes (' + money(n.salio) + ').</span></div>';
+    h += '<div class="cj-big3"><div class="cj-b acc"><small>Atendiste por</small><b>' + money(d.prod) + '</b><span>' + pl(d.pt.pr + d.ot.n, 'práctica') + ' · ' + pl(d.pats.length, 'paciente') + '</span></div>' +
+      '<div class="cj-b"><small>Ya lo cobraste</small><b>' + money(cob) + '</b><span>de lo atendido este mes</span></div>' +
+      '<div class="cj-b ' + (d.owed ? 'bad' : '') + '"><small>Te deben de este mes</small><b>' + money(d.owed) + '</b><span>obras sociales ' + money(d.ot.pend) + ' · pacientes ' + money(d.pt.pend) + '</span></div></div>';
+    /* 1) lo que te deben, primero */
+    const owedRows = [];
+    d.os.filter(r => !r.pay).forEach(r => owedRows.push({ k: 'os:' + r.os, t: r.sigla, s: pl(r.n, 'práctica') + (r.miss ? ' · falta cargar importe en ' + r.miss : ''), a: r.amt }));
+    if (d.pt.pend) owedRows.push({ k: 'pac:debe', t: 'Pacientes', s: pl(d.pats.filter(x => x.pend).length, 'paciente') + ' con saldo', a: d.pt.pend });
+    h += '<section class="card cj-card cj-hl"><h2>Lo que te deben de este mes <span class="count">' + money(d.owed) + '</span></h2>' + (owedRows.length ? '<div class="cj-rows">' + owedRows.map(r => '<button class="cj-row cj-pay" data-act="cjPayer" data-k="' + esc(r.k) + '" data-m="' + mk + '"><span class="cj-who"><b>' + esc(r.t) + '</b><small>' + esc(r.s) + '</small></span><b class="cj-amt">' + money(r.a) + '</b><span aria-hidden="true">›</span></button>').join('') + '</div>' : '<div class="cj-empty">Nadie te debe nada de este mes. 👌</div>') + '</section>';
+    /* 2) por pagador: obras sociales y particulares */
+    const rows = d.os.map(r => ({ k: 'os:' + r.os, t: r.sigla, pac: new Set(r.items.map(i => i.pid)).size, n: r.n, prod: r.amt, falta: r.pay ? 0 : r.amt, note: r.pay ? 'pagó ' + money(r.paid) : '' }));
+    rows.push({ k: 'pac:todos', t: 'Pacientes (particulares y coseguros)', pac: d.pats.length, n: d.pt.pr, prod: d.pt.ch, falta: d.pt.pend, note: '' });
+    rows.sort((a, b) => b.prod - a.prod);
+    h += '<section class="card cj-card"><h2>Lo que atendiste, por obra social y particular <span class="count">' + money(d.prod) + '</span></h2>' + (d.prod || rows.length > 1 ? '<div class="tbl-scroll"><table class="tbl cj-tp"><thead><tr><th>Quién paga</th><th class="num">Pacientes</th><th class="num">Prácticas</th><th class="num">Atendido</th><th class="num">Falta cobrar</th></tr></thead><tbody>' +
+      rows.filter(r => r.prod || r.n).map(r => '<tr class="cj-trow" data-act="cjPayer" data-k="' + esc(r.k) + '" data-m="' + mk + '" tabindex="0" role="button"><td><b>' + esc(r.t) + '</b>' + (r.note ? '<small> · ' + esc(r.note) + '</small>' : '') + '</td><td class="num">' + r.pac + '</td><td class="num">' + r.n + '</td><td class="num mono">' + money(r.prod) + '</td><td class="num mono' + (r.falta ? ' neg' : '') + '">' + (r.falta ? money(r.falta) : '—') + '</td></tr>').join('') + '</tbody><tfoot><tr><th>Total</th><th></th><th></th><th class="num mono">' + money(d.prod) + '</th><th class="num mono">' + money(d.owed) + '</th></tr></tfoot></table></div><p class="small-note">Tocá una fila para ver los pacientes y los importes.</p>' : '<div class="cj-empty">Todavía no hay prácticas cargadas este mes.</div>') + '</section>';
+    return h;
+  };
+
+  /* ---------- detalle de un pagador ---------- */
+  A.acts.cjPayer = el => { S.modal = { type: 'cjPayer', k: el.getAttribute('data-k'), m: el.getAttribute('data-m') }; A.renderModal(); };
+  MF.cjPayer = m => {
+    const k = m.k || '', mk = m.m;
+    if (/^os:/.test(k)) {
+      const r = (A.osDue ? A.osDue() : []).filter(x => x.os === k.slice(3) && x.month === mk)[0];
+      if (!r) return A.modalShell('Obra social', '<div class="empty">Sin prácticas.</div>', '<button class="btn" data-act="closeModal">Cerrar</button>');
+      const b = '<p class="m-lead">' + (r.pay ? 'Pagó ' + money(r.paid) + ' el ' + esc(A.fmtDMY(r.pay.date)) + '.' : 'Todavía no pagó: te debe <b>' + money(r.amt) + '</b>.') + '</p><div class="tbl-scroll"><table class="tbl"><thead><tr><th>Fecha</th><th>Paciente</th><th>Práctica</th><th class="num">Paga la O.S.</th></tr></thead><tbody>' +
+        r.items.slice().sort((x, y) => (x.date < y.date ? -1 : 1)).map(i => '<tr><td class="mono">' + esc(A.fmtShort ? A.fmtShort(i.date) : i.date) + '</td><td><button class="linklike" data-act="openFicha" data-pid="' + i.pid + '" data-tab="cuenta">' + esc(i.name) + '</button></td><td>' + esc(i.desc) + '</td><td class="num">' + money(i.amt) + '</td></tr>').join('') + '</tbody><tfoot><tr><td colspan="3"><b>Total</b></td><td class="num"><b>' + money(r.amt) + '</b></td></tr></tfoot></table></div>';
+      return A.modalShell(esc(r.sigla) + ' · ' + mname(mk), b, (!r.pay && A.acts.osPayNew ? '<button class="btn primary" data-act="osPayNew" data-os="' + esc(r.os) + '" data-m="' + mk + '">Llegó el pago</button>' : '') + '<button class="btn" data-act="closeModal">Cerrar</button>', true);
+    }
+    const d = monthData(mk), only = k === 'pac:debe', L = d.pats.filter(x => !only || x.pend);
+    const b = L.length ? '<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Paciente</th><th>Qué se le hizo</th><th class="num">Atendido</th><th class="num">Debe</th></tr></thead><tbody>' + L.map(x => '<tr><td><button class="linklike" data-act="openFicha" data-pid="' + x.pid + '" data-tab="cuenta">' + esc(x.name) + '</button></td><td>' + esc(x.descs.slice(0, 3).map(y => y.d).join(' · ') + (x.descs.length > 3 ? ' y ' + (x.descs.length - 3) + ' más' : '')) + '</td><td class="num mono">' + money(x.ch) + '</td><td class="num mono' + (x.pend ? ' neg' : '') + '">' + (x.pend ? money(x.pend) : '—') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">Sin pacientes.</div>';
+    return A.modalShell((only ? 'Pacientes que deben · ' : 'Pacientes · ') + mname(mk), b, '<button class="btn" data-act="closeModal">Cerrar</button>', true);
+  };
+
+  /* ---------- «Te deben», mes por mes ---------- */
+  A.cjDebenMeses = () => {
+    const by = {}, M = mk => by[mk] || (by[mk] = { os: [], pac: [], tot: 0 });
+    (A.osDue ? A.osDue() : []).filter(r => !r.pay && r.amt > 0).forEach(r => { const o = M(r.month); o.os.push(r); o.tot += r.amt; });
+    (A.cjDebtors ? A.cjDebtors() : []).forEach(x => { const o = M(String(x.since).slice(0, 7)); o.pac.push(x); o.tot += x.sal; });
+    const ms = Object.keys(by).sort().reverse(), gt = ms.reduce((s, k) => s + by[k].tot, 0);
+    if (!ms.length) return '<section class="card cj-card"><h2>Lo que te deben, mes por mes</h2><div class="cj-empty">Nadie te debe nada. 👌</div></section>';
+    return '<section class="card cj-card cj-hl"><h2>Lo que te deben, mes por mes <span class="count">' + money(gt) + '</span></h2><p class="small-note">Cada mes con lo que te debe cada obra social y los pacientes. Tocá una línea para ver el detalle.</p>' +
+      ms.map(mk => { const o = by[mk]; return '<div class="cj-mes"><div class="cj-mes-h"><b>' + esc(mname(mk)) + '</b><b class="cj-amt">' + money(o.tot) + '</b></div>' +
+        o.os.sort((a, b) => b.amt - a.amt).map(r => '<button class="cj-row cj-pay" data-act="cjPayer" data-k="os:' + esc(r.os) + '" data-m="' + mk + '"><span class="cj-who"><b>' + esc(r.sigla) + '</b><small>' + pl(r.n, 'práctica') + '</small></span><b class="cj-amt">' + money(r.amt) + '</b><span aria-hidden="true">›</span></button>').join('') +
+        (o.pac.length ? '<button class="cj-row cj-pay" data-act="cjDebM" data-m="' + mk + '"><span class="cj-who"><b>Pacientes</b><small>' + pl(o.pac.length, 'paciente') + ' · deuda que empezó ese mes</small></span><b class="cj-amt">' + money(o.pac.reduce((s, x) => s + x.sal, 0)) + '</b><span aria-hidden="true">›</span></button>' : '') + '</div>'; }).join('') +
+      '<div class="cj-mes-h cj-mes-t"><b>Total que te deben</b><b class="cj-amt">' + money(gt) + '</b></div></section>';
+  };
+  A.acts.cjDebM = el => { S.modal = { type: 'cjDebM', m: el.getAttribute('data-m') }; A.renderModal(); };
+  MF.cjDebM = m => {
+    const L = (A.cjDebtors ? A.cjDebtors() : []).filter(x => String(x.since).slice(0, 7) === m.m);
+    const b = L.length ? '<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Paciente</th><th>Debe desde</th><th class="num">Debe</th></tr></thead><tbody>' + L.map(x => '<tr><td><button class="linklike" data-act="openFicha" data-pid="' + x.pid + '" data-tab="cuenta">' + esc(x.name) + '</button></td><td class="mono">' + esc(A.fmtDMY(x.since)) + '</td><td class="num mono">' + money(x.sal) + '</td></tr>').join('') + '</tbody><tfoot><tr><td colspan="2"><b>Total</b></td><td class="num"><b>' + money(L.reduce((s, x) => s + x.sal, 0)) + '</b></td></tr></tfoot></table></div>' : '<div class="empty">Sin pacientes.</div>';
+    return A.modalShell('Pacientes que deben · ' + mname(m.m), b, '<button class="btn" data-act="closeModal">Cerrar</button>', true);
+  };
+
+  document.head.insertAdjacentHTML('beforeend', '<style id="ovApp186">.cj-pay{width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}.cj-mes{padding:8px 0}.cj-mes-h{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:1.02rem}.cj-mes-t{border-top:2px solid var(--line);margin-top:6px;padding-top:10px;font-size:1.1rem}.cj-trow{cursor:pointer}.cj-trow:hover{background:var(--accent-soft)}.cj-tp .neg{color:var(--red)}.linklike{background:none;border:0;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline}</style>');
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

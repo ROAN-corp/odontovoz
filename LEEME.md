@@ -1,3 +1,6 @@
+## 1.101.0 (compilación 1.187.0)
+- **Caja reorganizada** (`src/app186.js` + `app86`): la primera solapa es «Este mes» (`A.cjMesTop`: ganancia = atendido − gastos, atendido/cobrado/te deben, «Lo que te deben de este mes», tabla por obra social y particular con detalle `cjPayer`); «Te deben» arranca con `A.cjDebenMeses` (por mes, con total). Prueba: `tests/ui/caja-mes.js`.
+
 ## 1.100.7 (compilación 1.186.0)
 - **Mi producción del mes** (`src/app185.js`, pestaña `miprod`, botón `#mpNav` del menú visible si `A.myProId()`): cargos del profesional logueado por mes, por práctica y detalle, CSV; solo lectura. Prueba: `tests/ui/miprod.js`.
 

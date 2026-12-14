@@ -449,6 +449,7 @@
     let cu = []; try { cu = (A.upcomingCuotas ? A.upcomingCuotas(0) : []).filter(x => x.late); } catch (e) { /* nada */ }
     let h = H('¿Quién te debe plata?', 'Pacientes con saldo, cuotas vencidas y lo que te tienen que pagar las obras sociales.');
     h += big3([['Te deben en total', money(totP + osOw), '', 'acc'], ['Pacientes', money(totP), plural(D.length, 'paciente')], ['Obras sociales', money(osOw), 'liquidaciones por cobrar']]);
+    if (A.cjDebenMeses) h += A.cjDebenMeses();
     const lvlTxt = { ok: 'reciente', warn: 'hace más de un mes', bad: 'hace más de 3 meses' };
     h += card('Pacientes que deben <span class="count">' + D.length + '</span>', D.length ? '<p class="small-note">Los más viejos arriba. Verde: menos de un mes · amarillo: más de un mes · rojo: más de 3 meses.</p><div class="cj-rows">' + D.slice(0, S._cjAllDeb ? 999 : 40).map(d => '<div class="cj-row"><i class="cj-dot ' + d.lvl + '" title="' + lvlTxt[d.lvl] + '"></i><button class="cj-who" data-act="openFicha" data-pid="' + d.pid + '" data-tab="cuenta"><b>' + esc(d.name) + '</b><small>debe desde el ' + A.fmtDMY(d.since) + ' (' + plural(d.days, 'día') + ')' + (d.dun ? ' · le avisaste el ' + A.fmtDMY(d.dun.at.slice(0, 10)) : '') + '</small></button><b class="cj-amt">' + money(d.sal) + '</b><button class="btn small" data-act="cjDun" data-pid="' + d.pid + '"' + (d.phone ? '' : ' disabled title="Sin celular cargado"') + '>Recordarle</button></div>').join('') + '</div>' + (D.length > 40 && !S._cjAllDeb ? '<button class="btn small ghost" data-act="cjAllDeb">Ver los ' + D.length + '</button>' : '') : empty('Nadie te debe plata. 🎉'));
     if (cu.length) h += card('Cuotas vencidas <span class="count">' + cu.length + '</span>', '<div class="cj-rows">' + cu.map(x => '<div class="cj-row"><i class="cj-dot bad"></i><button class="cj-who" data-act="openFicha" data-pid="' + x.p.id + '" data-tab="cuenta"><b>' + esc(x.p.name) + '</b><small>' + esc(x.l.label) + ' · venció el ' + A.fmtDMY(x.l.due) + '</small></button><b class="cj-amt">' + money(x.rest) + '</b></div>').join('') + '</div>');
@@ -493,8 +494,9 @@
   function mesHTML() {
     const t = T(), mk = S.caja.mk || t.slice(0, 7), r = monthRange(mk), n = periodNums(r[0], r[1]);
     const pm = A.addMonths(mk + '-01', -1).slice(0, 7), nm = A.addMonths(mk + '-01', 1).slice(0, 7), pn = periodNums(pm + '-01', pm + '-31');
-    let h = '<div class="cj-q cj-qm"><div><h1>¿Cómo te fue en ' + monName(mk) + '?</h1><p>Lo que entró, lo que salió y lo que quedó. Sin vueltas.</p></div><div class="cj-mnav"><button class="btn small" data-act="cjMk" data-m="' + pm + '" aria-label="Mes anterior">‹</button>' + (mk !== t.slice(0, 7) ? '<button class="btn small" data-act="cjMk" data-m="' + t.slice(0, 7) + '">Este mes</button>' : '') + (nm <= t.slice(0, 7) ? '<button class="btn small" data-act="cjMk" data-m="' + nm + '" aria-label="Mes siguiente">›</button>' : '') + '</div></div>';
-    h += '<div class="cj-res ' + (n.gano >= 0 ? 'ok' : 'bad') + '"><small>' + (n.gano >= 0 ? 'Ganaste' : 'Perdiste') + '</small><b>' + money(Math.abs(n.gano)) + '</b><span>' + (pn.entro ? (n.gano >= pn.gano ? '▲ ' : '▼ ') + money(Math.abs(n.gano - pn.gano)) + ' ' + (n.gano >= pn.gano ? 'más' : 'menos') + ' que en ' + MON[+pm.slice(5) - 1] : '') + '</span></div>';
+    let h = '<div class="cj-q cj-qm"><div><h1>' + (mk === t.slice(0, 7) ? 'Este mes: ' : '') + monName(mk) + '</h1><p>Lo que atendiste, lo que te deben, lo que entró y lo que salió. Sin vueltas.</p></div><div class="cj-mnav"><button class="btn small" data-act="cjMk" data-m="' + pm + '" aria-label="Mes anterior">‹</button>' + (mk !== t.slice(0, 7) ? '<button class="btn small" data-act="cjMk" data-m="' + t.slice(0, 7) + '">Este mes</button>' : '') + (nm <= t.slice(0, 7) ? '<button class="btn small" data-act="cjMk" data-m="' + nm + '" aria-label="Mes siguiente">›</button>' : '') + '</div></div>';
+    if (A.cjMesTop) h += A.cjMesTop(mk, n);
+    else h += '<div class="cj-res ' + (n.gano >= 0 ? 'ok' : 'bad') + '"><small>' + (n.gano >= 0 ? 'Ganaste' : 'Perdiste') + '</small><b>' + money(Math.abs(n.gano)) + '</b><span>' + (pn.entro ? (n.gano >= pn.gano ? '▲ ' : '▼ ') + money(Math.abs(n.gano - pn.gano)) + ' ' + (n.gano >= pn.gano ? 'más' : 'menos') + ' que en ' + MON[+pm.slice(5) - 1] : '') + '</span></div>';
     h += big3([['Entró', money(n.entro), 'pacientes ' + money(n.cob) + (n.os ? ' · obras sociales ' + money(n.os) : '') + (n.ing ? ' · otros ' + money(n.ing) : '')], ['Salió', money(n.salio), 'gastos y comisiones'], ['Te llevaste', money(n.ret), 'retiros del dueño']]);
     const ks = Object.keys(n.byCat).sort((a, b) => n.byCat[b] - n.byCat[a]), mx = Math.max.apply(null, ks.map(k => n.byCat[k]).concat([1]));
     h += card('¿En qué se fue la plata?', ks.length ? ks.map(k => '<div class="bar-row"><span>' + esc(A.cashCatName(k)) + '</span><div class="bar"><i style="width:' + Math.round(n.byCat[k] / mx * 100) + '%"></i></div><span class="mono right">' + money(n.byCat[k]) + '</span></div>').join('') : empty('No hay gastos anotados este mes.'));
@@ -544,7 +546,7 @@
   A.acts.cjHf = el => { S.caja.hf = el.getAttribute('data-v'); A.refresh(); };
 
   /* ---------------- navegación de la caja ---------------- */
-  const NAV = [['hoy', 'Hoy'], ['deben', 'Te deben'], ['pagar', 'Tenés que pagar'], ['plata', 'Tu plata'], ['mes', 'El mes'], ['hist', 'Historial']];
+  const NAV = [['mes', 'Este mes'], ['hoy', 'Hoy'], ['deben', 'Te deben'], ['pagar', 'Tenés que pagar'], ['plata', 'Tu plata'], ['hist', 'Historial']];
   const OLD = { resumen: 'mes', control: 'hoy', mov: 'hist', pend: 'pagar', cierre: 'hoy', os: 'deben', cuentas: 'plata' };
   const RENDER = { hoy: hoyHTML, deben: debenHTML, pagar: pagarHTML, plata: plataHTML, mes: mesHTML, hist: histHTML };
   A.acts.cjSub = el => { S.caja.sub = el.getAttribute('data-s'); A.refresh(); const v = $('#view-caja'); if (v) window.scrollTo({ top: 0 }); };
@@ -554,7 +556,7 @@
     if (A.CFG.cajaOld === true || (isEmp() && !S.cajaGral)) return cr.apply(this, arguments);
     if (A.cashSeed) A.cashSeed();
     S.caja = S.caja || {}; S._cjInit = 1;
-    let sub = S.caja.sub || 'hoy'; if (OLD[sub]) sub = OLD[sub]; if (!RENDER[sub]) sub = 'hoy'; S.caja.sub = sub;
+    let sub = S.caja.sub || 'mes'; if (OLD[sub]) sub = OLD[sub]; if (!RENDER[sub]) sub = 'mes'; S.caja.sub = sub;
     const host = $('#view-caja'); if (!host) return;
     let body = ''; try { body = RENDER[sub](); } catch (e) { if (A.logError) A.logError('caja86', e); body = '<div class="card"><div class="empty">No se pudo mostrar esta parte de la caja.</div></div>'; }
     S.caja.sub = sub;

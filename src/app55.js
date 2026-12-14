@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.101.0', b: '1.187.0', d: '2026-12-14', items: [
+      ['Caja reorganizada: lo primero es «Este mes»', 'Al abrir la caja ves cómo viene el mes: cuánto atendiste (con las obras sociales aunque todavía no hayan pagado), cuánto ya cobraste y cuánto te deben, con la ganancia. Abajo, el detalle por obra social y particulares: tocás una fila y ves los pacientes y los importes.'],
+      ['«Te deben», mes por mes', 'Lista por mes (diciembre, noviembre…) con lo que te debe cada obra social y los pacientes, y el total al final.']
+    ] },
     { v: '1.100.7', b: '1.186.0', d: '2026-12-14', items: [
       ['Mi producción del mes', 'Cada odontólogo con su usuario tiene en el menú «Mi producción del mes»: lo que atendió, por práctica y paciente, con el total del mes, para llevar su contabilidad. Es solo lectura, no muestra lo de otros profesionales y se puede bajar en CSV.']
     ] },
