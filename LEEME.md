@@ -1,3 +1,6 @@
+## 1.100.7 (compilación 1.186.0)
+- **Mi producción del mes** (`src/app185.js`, pestaña `miprod`, botón `#mpNav` del menú visible si `A.myProId()`): cargos del profesional logueado por mes, por práctica y detalle, CSV; solo lectura. Prueba: `tests/ui/miprod.js`.
+
 ## 1.100.6 (compilación 1.185.0)
 - «Mis pacientes por cobrar» (`app40` `A.pcHTML`): el profesional solo ve lo que cobra él (`canCobrar`); si no tiene nada propio, no aparece en el inicio.
 
