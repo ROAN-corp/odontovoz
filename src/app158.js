@@ -93,7 +93,7 @@
       b = joinHTML();
     }
     if (c || (lk && lk.status === 'activo')) b += A.ctrExtra.map(f => { try { return f(); } catch (e) { return ''; } }).join('');
-    return A.modalShell('Centro odontológico', b + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : ''), '<button class="btn primary" data-act="closeModal">Listo</button>', true);
+    return A.modalShell('Centro en red', b + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : ''), '<button class="btn primary" data-act="closeModal">Listo</button>', true);
   };
   A.acts.ctrToPanel = () => { S.modal = null; A.renderModal(); if (A.acts.cagOpen) A.acts.cagOpen(); };
   A.acts.ctrOpen = async () => { msg = ''; if (!real()) { A.toast('Entrá con tu cuenta para unirte a un centro.'); return; } S.modal = { type: 'ctr' }; A.renderModal(); await load(); };
@@ -143,7 +143,7 @@
     const nav = $('#gearMenu .dr-nav'); if (!nav) return; const ex = $('#drCentro');
     if (!shown()) { if (ex) ex.remove(); return; }
     if (ex) return;
-    nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drCentro" data-act="ctrOpen">' + ICO + '<span class="t">Centro odontológico</span></button>');
+    nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drCentro" data-act="ctrOpen">' + ICO + '<span class="t">Centro en red</span></button>');
   }
   const arPrev = A.afterRefresh; A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); } catch (e) { /* nada */ } };
   setTimeout(load, 4000); setInterval(() => { if (shown() && !document.hidden) load(); }, 5 * 60000);

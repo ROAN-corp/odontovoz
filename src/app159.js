@@ -106,7 +106,7 @@
     const pd0 = A.S.pd && A.S.pd[pid];
     if (!pd0 || !pd0.ctr) {                                   /* paciente solo mío: no se consulta ni se publica nada */
       const old = $('#ctrHc'); if (old) old.remove(); const w = document.createElement('section'); w.id = 'ctrHc'; w.className = 'card ctr-hc-card';
-      w.innerHTML = '<details class="ctr-hc"><summary><b>Centro odontológico</b> <span class="ctr-pill">paciente solo tuyo</span></summary><p class="small-note">' + (pd0 && pd0.ctrOut ? 'Dejó de ser paciente del centro el ' + esc(dmy(String(pd0.ctrOut.at).slice(0, 10))) + '. Lo que hagas ahora queda solo en tu cuenta.' : 'Esta ficha no está compartida con el centro: lo que cargues queda solo en tu cuenta.') + '</p><div class="row-btns"><button class="btn small" data-act="ctrShare" data-pid="' + esc(pid) + '">Compartir con el centro</button></div></details>';
+      w.innerHTML = '<details class="ctr-hc"><summary><b>Centro en red</b> <span class="ctr-pill">paciente solo tuyo</span></summary><p class="small-note">' + (pd0 && pd0.ctrOut ? 'Dejó de ser paciente del centro el ' + esc(dmy(String(pd0.ctrOut.at).slice(0, 10))) + '. Lo que hagas ahora queda solo en tu cuenta.' : 'Esta ficha no está compartida con el centro: lo que cargues queda solo en tu cuenta.') + '</p><div class="row-btns"><button class="btn small" data-act="ctrShare" data-pid="' + esc(pid) + '">Compartir con el centro</button></div></details>';
       view.insertAdjacentElement('afterbegin', w); return;
     }
     let c = cache[pid]; const fresh = c && Date.now() - c.at < 60000;

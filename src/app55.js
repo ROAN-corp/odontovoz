@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.106.0', b: '1.207.0', d: '2026-12-15', items: [
+      ['«Centro odontológico» pasa a llamarse «Centro en red»', 'Así se distingue del consultorio o centro de una sola cuenta con usuarios. Es el que une a odontólogos que tienen su propia cuenta, por invitación.'],
+      ['Marcar que llegó el paciente desde la agenda de todos', 'La secretaría toca el turno de un odontólogo del centro y marca «Llegó»: le avisa al odontólogo y aparece en la sala de espera y en los televisores. También «Confirmado» y «No vino».'],
+      ['¿Por qué no aparece un odontólogo?', 'En «Centro en red › Odontólogos» hay un botón «Revisar ahora» que dice qué le falta a cada uno (licencia, turnero, horarios, agenda).']
+    ] },
     { v: '1.105.1', b: '1.206.0', d: '2026-12-15', items: [
       ['Televisores viejos', 'Con el código corto, los televisores con navegador viejo ahora abren una pantalla más simple (llamado, lista de espera y aviso sonoro) que sí pueden mostrar.']
     ] },

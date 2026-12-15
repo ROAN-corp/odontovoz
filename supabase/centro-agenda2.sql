@@ -17,6 +17,9 @@ create table if not exists public.ov_center_agenda_acts (
 );
 create index if not exists ov_center_agenda_acts_m on public.ov_center_agenda_acts (member, status);
 create index if not exists ov_center_agenda_acts_c on public.ov_center_agenda_acts (center, created desc);
+-- 1.106: también «estado» (llegó, confirmado, no vino) para que la secretaría marque la llegada desde la agenda del centro
+alter table public.ov_center_agenda_acts drop constraint if exists ov_center_agenda_acts_act_check;
+alter table public.ov_center_agenda_acts add constraint ov_center_agenda_acts_act_check check (act in ('mover', 'cancelar', 'motivo', 'estado'));
 alter table public.ov_center_agenda_acts enable row level security;   -- sin reglas: solo por las funciones de abajo
 
 -- el centro deja un pedido sobre un turno publicado de un odontólogo (p_h = su código en la agenda del centro)
@@ -25,7 +28,8 @@ language plpgsql security definer set search_path = public as $$
 declare c uuid := public.ov_cag_who(); ce public.ov_center; l public.ov_center_link; nid uuid; d jsonb := coalesce(p_data, '{}'::jsonb);
 begin
   if c is null then raise exception 'Sin permiso'; end if;
-  if p_act not in ('mover', 'cancelar', 'motivo') or coalesce(p_appt, '') = '' then raise exception 'Datos inválidos'; end if;
+  if p_act not in ('mover', 'cancelar', 'motivo', 'estado') or coalesce(p_appt, '') = '' then raise exception 'Datos inválidos'; end if;
+  if p_act = 'estado' and coalesce(d->>'st', '') not in ('llego', 'confirmado', 'ausente', 'pendiente') then raise exception 'Datos inválidos'; end if;
   if p_act = 'mover' and (coalesce(d->>'date', '') !~ '^\d{4}-\d\d-\d\d$' or coalesce(d->>'start', '') !~ '^\d{1,4}$') then raise exception 'Datos inválidos'; end if;
   select * into ce from public.ov_center where owner = c;
   select * into l from public.ov_center_link k where k.center = c and k.status = 'activo' and public.ov_cbook_handle(k.member, ce.code) = p_h limit 1;
@@ -33,7 +37,7 @@ begin
   update public.ov_center_agenda_acts set status = 'rechazado', note = 'Reemplazado por un pedido más nuevo', done = now()
     where member = l.member and appt = left(p_appt, 40) and status = 'pendiente';
   insert into public.ov_center_agenda_acts (center, member, appt, act, data, by_user)
-    values (c, l.member, left(p_appt, 40), p_act, jsonb_build_object('date', d->>'date', 'start', d->>'start', 'what', left(coalesce(d->>'what', ''), 120)), auth.uid())
+    values (c, l.member, left(p_appt, 40), p_act, jsonb_build_object('date', d->>'date', 'start', d->>'start', 'what', left(coalesce(d->>'what', ''), 120), 'st', d->>'st'), auth.uid())
     returning ov_center_agenda_acts.id into nid;
   return nid;
 end $$;
@@ -76,3 +80,27 @@ begin
 end $$;
 revoke all on function public.ov_cag_acts_list() from public, anon;
 grant execute on function public.ov_cag_acts_list() to authenticated;
+
+-- 1.106: revisar por qué un odontólogo vinculado no aparece (agenda del centro o turnero online del centro)
+create or replace function public.ov_center_diag() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare c uuid := public.ov_cag_who(); ce public.ov_center; R jsonb;
+begin
+  if c is null then raise exception 'Sin permiso'; end if;
+  select * into ce from public.ov_center where owner = c;
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'name', l.name, 'room', l.room, 'status', l.status,
+      'es_centro', public.ov_center_on(l.member),
+      'activa', public.ov_is_active(l.member),
+      'turnero', exists (select 1 from public.ov_booking b where b.owner = l.member and b.enabled),
+      'dias_centro', coalesce((select count(distinct s.key) from public.ov_booking b,
+            jsonb_each(coalesce(b.data->'cslots', '{}'::jsonb)) t,
+            jsonb_each(case when jsonb_typeof(t.value) = 'object' then t.value else '{}'::jsonb end) s
+          where b.owner = l.member and b.enabled), 0),
+      'agenda', (select max(a.upd)::text from public.ov_center_agenda a where a.member = l.member)
+    ) order by l.name), '[]'::jsonb) into R
+    from public.ov_center_link l where l.center = c;
+  return R;
+end $$;
+revoke all on function public.ov_center_diag() from public, anon;
+grant execute on function public.ov_center_diag() to authenticated;

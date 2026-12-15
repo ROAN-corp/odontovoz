@@ -21,7 +21,7 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   const t = () => pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
   await pg.evaluate(() => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App; A.DEMO = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.ownerId = 'u1'; A.cloud.lic = {}; A.cloud.api = (p, op) => window.__srv(p.split('/rpc/')[1], op && op.body); A.afterRefresh(); });
   await pg.waitForTimeout(300);
-  ok('una cuenta común no ve «Centro odontológico» en el menú', !(await pg.$('#drCentro')));
+  ok('una cuenta común no ve «Centro en red» en el menú', !(await pg.$('#drCentro')));
   await pg.waitForTimeout(2500); await pg.waitForTimeout(1600);
   let s = await t(); ok('el link de invitación abre «Unirme» con el código puesto', /Unite al centro/.test(s) && (await pg.inputValue('#ctrCode')) === 'C7K2M9QX', s.slice(0, 160));
   await pg.fill('#ctrCode', 'MALCODIGO'); await pg.fill('#ctrRoom', '5'); await pg.click('[data-act="ctrJoin"]'); await pg.waitForTimeout(400); s = await t();
@@ -29,7 +29,7 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   await pg.fill('#ctrCode', 'c7k2m9qx'); await pg.click('[data-act="ctrJoin"]'); await pg.waitForTimeout(500); s = await t();
   ok('con el código bueno queda esperando aprobación, con su consultorio', /Esperando aprobación/.test(s) && /Centro de prueba/.test(s) && /\b5\b/.test(s), s.slice(0, 220));
   ok('le aclara que su agenda, caja, stock e historias siguen siendo suyos', /solo tuyos/.test(s));
-  await pg.evaluate(() => window.App.afterRefresh()); ok('después de unirse aparece «Centro odontológico» en el menú', !!(await pg.$('#drCentro')));
+  await pg.evaluate(() => window.App.afterRefresh()); ok('después de unirse aparece «Centro en red» en el menú', !!(await pg.$('#drCentro')));
   await pg.evaluate(() => window.App.acts.ctrOpen()); await pg.waitForTimeout(500);
   await pg.click('[data-act="ctrLeave"]'); await pg.waitForTimeout(400); ok('puede salir del centro', srv.calls.some(c => /ov_center_leave/.test(c)));
   /* cuenta del centro */

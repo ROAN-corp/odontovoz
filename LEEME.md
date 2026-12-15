@@ -1,3 +1,8 @@
+## 1.106.0 (compilación 1.207.0)
+- Nombre: en pantalla el sistema de odontólogos vinculados pasa a «Centro en red» (menú, título, panel de licencias). El de una sola cuenta con usuarios sigue «Consultorio o centro».
+- `app188`: la secretaría marca el estado de un turno de un vinculado (`estado`: llegó / confirmado / no vino) desde `MF.cagAppt`; el odontólogo lo aplica en `claimActs` (cada 20 s), lo que dispara su salaSync (sala de espera y televisores del centro) y el aviso de llegada. Revisor «¿Por qué no aparece un odontólogo?» (`cagDiag`, `ov_center_diag`).
+- `supabase/centro-agenda2.sql` actualizado (acepta `estado` y suma `ov_center_diag`): **hay que volver a correrlo en Supabase.** Pruebas: `tests/ui/centro-acciones.js`.
+
 ## 1.105.1 (compilación 1.206.0)
 - `sitio/tv/sala.html`: pantalla de televisor en JavaScript viejo (ES5, XHR, sin `const`/flechas/`async`) para televisores con navegador antiguo, donde `sala.html` quedaba en blanco. `sitio/tv/index.html` (código corto) lleva ahí; si el equipo es un tótem, manda a `sala.html`. Prueba: `tests/ui/tv-viejo.js`.
 
