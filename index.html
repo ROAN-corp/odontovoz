@@ -8255,10 +8255,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.102.1';
+  A.VERSION = '1.102.2';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.190.0';
+  A.VBUILD = '1.191.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -15485,7 +15485,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (!items.length) return addNotePrev.apply(this, arguments);
     const m = mb(), ap = (A.S.days[today()] || []).filter(x => x.pid === pid && x.type !== 'block' && x.status !== 'cancelado')[0];
     const pro = (m && m.pro) || (ap && ap.pro) || (S.uimode === 'atencion' && S.me) || (A.PAT(pid) || {}).pro || (A.PROS[0] || {}).id;
-    if (ta) ta.value = '';
+    /* el texto queda en el cuadro hasta que se guarda: si cierran la ventana sin guardar, no se pierde lo que escribieron */
     S.modal = { type: 'pracOk', pid, txt, items, apptId: ap ? ap.id : null, pro, done: true };
     A.renderModal();
   };
@@ -18754,6 +18754,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.2', b: '1.191.0', d: '2026-12-15', items: [
+      ['La evolución no pierde lo que escribiste', 'Si anotabas prácticas en la evolución y cerrabas la ventana de cobro sin guardar, el texto se borraba. Ahora queda en el cuadro hasta que lo guardás.']
+    ] },
     { v: '1.102.1', b: '1.190.0', d: '2026-12-15', items: [
       ['El centro, en una pantalla entera', 'Menú › «Centro: agenda y odontólogos». Dos solapas grandes y simples: la agenda de todos (con «+ Dar turno») y los odontólogos (ver quiénes están, aprobar pedidos y crear invitaciones para mandar por WhatsApp).']
     ] },
@@ -35405,6 +35408,16 @@ const OVMenu = (function () {
     } catch (e) { /* nada */ }
     return out;
   };
+  /* la nota escrita en la evolución se borra del cuadro recién cuando se guardó (antes se borraba al abrir la ventana de prácticas y, si la cerraban, se perdía) */
+  ['poGo', 'pwGo'].forEach(k => {
+    const goPrev = A.acts[k]; if (!goPrev) return;
+    A.acts[k] = function (el) {
+      const m = S.modal, txt = m && m.type === 'pracOk' ? String(m.txt || '').trim() : '';
+      const r = goPrev.apply(this, arguments);
+      if (txt) setTimeout(() => { const ta = document.querySelector('#noteTxt'); if (ta && ta.value.trim() === txt && !(S.modal && S.modal.type === 'pracOk')) ta.value = ''; }, 500);
+      return r;
+    };
+  });
 })();
 /* ===== 1.102: Agenda del centro: quienes administran el centro y la secretaría ven las agendas de todos los odontólogos vinculados y dan turnos; cada odontólogo ve solo la suya ===== */
 (function () {

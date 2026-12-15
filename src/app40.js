@@ -124,7 +124,7 @@
     if (!items.length) return addNotePrev.apply(this, arguments);
     const m = mb(), ap = (A.S.days[today()] || []).filter(x => x.pid === pid && x.type !== 'block' && x.status !== 'cancelado')[0];
     const pro = (m && m.pro) || (ap && ap.pro) || (S.uimode === 'atencion' && S.me) || (A.PAT(pid) || {}).pro || (A.PROS[0] || {}).id;
-    if (ta) ta.value = '';
+    /* el texto queda en el cuadro hasta que se guarda: si cierran la ventana sin guardar, no se pierde lo que escribieron */
     S.modal = { type: 'pracOk', pid, txt, items, apptId: ap ? ap.id : null, pro, done: true };
     A.renderModal();
   };

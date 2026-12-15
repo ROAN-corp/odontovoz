@@ -62,4 +62,14 @@
     } catch (e) { /* nada */ }
     return out;
   };
+  /* la nota escrita en la evolución se borra del cuadro recién cuando se guardó (antes se borraba al abrir la ventana de prácticas y, si la cerraban, se perdía) */
+  ['poGo', 'pwGo'].forEach(k => {
+    const goPrev = A.acts[k]; if (!goPrev) return;
+    A.acts[k] = function (el) {
+      const m = S.modal, txt = m && m.type === 'pracOk' ? String(m.txt || '').trim() : '';
+      const r = goPrev.apply(this, arguments);
+      if (txt) setTimeout(() => { const ta = document.querySelector('#noteTxt'); if (ta && ta.value.trim() === txt && !(S.modal && S.modal.type === 'pracOk')) ta.value = ''; }, 500);
+      return r;
+    };
+  });
 })();

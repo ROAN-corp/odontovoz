@@ -8,7 +8,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
   await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
   const r = await pg.evaluate(async () => {
-    document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App, o = {}, w = ms => new Promise(r => setTimeout(r, ms));
+    document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App, o = {}, w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s);
     const pid = A.PATS[0].id, lab = t => (A.pracParse(t, pid) || []).map(i => i.label);
     o.fil = lab('restauración filtrada oclusal 36'); o.ap = lab('apertura por dolor 46'); o.pul = lab('pulpectomía 25');
     o.pp = lab('restauración oclusal 36, con protección pulpar'); o.endo = lab('endodoncia 26 con apertura y conductometría');
@@ -20,7 +20,13 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.openFicha(pid, 'datos', {}); await w(400);
     const bt = document.querySelector('[data-act="pracFrom"]'); o.btn = !!bt; if (bt) { bt.click(); await w(300); }
     o.modal = A.S.modal && A.S.modal.type === 'pracOk' && !!document.querySelector('[data-chg="poAdd"]');
+    /* la nota escrita no se pierde si cierran la ventana de cobro; se borra del cuadro recién cuando se guarda */
+    A.openFicha(pid, 'datos', {}); await w(400); const T = 'restauracion oclusal en 24 y 26'; q('#noteTxt').value = T; const n0 = A.pd(pid).notes.length;
+    A.acts.addNote(); await w(400); A.acts.closeModal(); await w(300); o.keep = q('#noteTxt').value === T;
+    A.acts.addNote(); await w(400); const bn = document.querySelector('[data-act="pwGo"][data-k="nota"]'); if (bn) { bn.click(); await w(900); }
+    o.saved = A.pd(pid).notes.length - n0 === 1 && (!q('#noteTxt') || q('#noteTxt').value === '');
     return o; });
+  ok('el texto de la evolución no se pierde al cerrar la ventana de cobro', r.keep && r.saved, JSON.stringify(r));
   ok('restauración filtrada se cobra como restauración y se aclara', r.fil.some(x => /filtrada/.test(x)), JSON.stringify(r.fil));
   ok('apertura sola es una práctica aparte', r.ap.some(x => /Apertura/.test(x)) && r.pul.some(x => /Apertura/.test(x)) && !r.ap.some(x => /Endodoncia/.test(x)), JSON.stringify([r.ap, r.pul]));
   ok('restauración con protección pulpar son 2 prácticas', r.pp.length >= 2 && r.pp.some(x => /Protección pulpar/.test(x)), JSON.stringify(r.pp));

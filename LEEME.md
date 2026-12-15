@@ -1,3 +1,6 @@
+## 1.102.2 (compilación 1.191.0)
+- Evolución clínica (`app40` `addNote` + `app187`): el texto ya no se borra al abrir la ventana de prácticas; se limpia recién cuando se guarda (`poGo`/`pwGo`). Antes, cerrar la ventana sin guardar perdía la nota. Prueba en `tests/ui/practicas.js`.
+
 ## 1.102.1 (compilación 1.190.0)
 - El centro pasa de ventana a **pantalla entera** (`#view-ctrpan`, `S.tab='ctrpan'`, `src/app188.js`): solapas «Agenda de todos» y «Odontólogos» (lista, aprobar pendientes, invitar con links por WhatsApp, link del turnero). «Dar turno» sigue siendo ventana. Prueba `tests/ui/centro-agenda.js`.
 
