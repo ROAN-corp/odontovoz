@@ -6,6 +6,12 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.7', b: '1.196.0', d: '2026-12-15', items: [
+      ['Cobrar antes de atender, a la vista', 'Ahora hay un botón grande «Cobrar antes de atender» arriba de la ficha del paciente.'],
+      ['Paciente nuevo: elegís el odontólogo', 'Si hay varios odontólogos, al crear un paciente tenés que elegir el de cabecera (ya no queda siempre el primero).'],
+      ['Odontograma: pellizcá para agrandar', 'Con dos dedos podés agrandar o achicar el odontograma para marcar mejor.'],
+      ['Dictado más tolerante', 'Si el micrófono entiende mal («calles» en vez de «caries»), la app lo corrige sola.']
+    ] },
     { v: '1.102.6', b: '1.195.0', d: '2026-12-15', items: [
       ['«Registrar cobro»: ¿qué es?', 'Al registrar un cobro elegís si es la consulta, otro servicio o un adelanto. Si es consulta o servicio, se carga el cargo y la cuenta queda en cero (antes quedaba como saldo a favor).']
     ] },

@@ -73,7 +73,7 @@
       '<div class="field"><label for="npA">Edad</label><input id="npA" type="number" min="0" max="120" value="' + esc(d.age || '') + '" placeholder="sale de la fecha"><div class="hint" id="npAgeHint"></div></div></div>' +
       '<div class="row2">' + fld('npT', 'Teléfono (WhatsApp)', d.phone, ' inputmode="tel"') + fld('npE', 'Email', d.email, ' type="email"') + '</div>' +
       '<div class="row2">' + fld('npAddr', 'Domicilio', d.addr) + fld('npLoc', 'Localidad', d.loc) + '</div>' +
-      '<div class="field"><label for="npPro">Profesional de cabecera</label><select id="npPro">' + A.PROS.map(x => '<option value="' + x.id + '"' + (x.id === (d.pro || (A.PROS[0] || {}).id) ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div></section>';
+      '<div class="field"><label for="npPro">Profesional de cabecera' + (A.PROS.length > 1 ? ' *' : '') + '</label><select id="npPro">' + (A.PROS.length > 1 ? '<option value="">Elegí el odontólogo…</option>' : '') + A.PROS.map(x => '<option value="' + x.id + '"' + (x.id === (d.pro || (A.PROS.length > 1 ? ((A.myProId && A.myProId()) || '') : (A.PROS[0] || {}).id)) ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div></section>';
     const hasOs = d.cov && !/^particular$/i.test(d.cov);
     b += '<section class="np-sec"><h3>Obra social</h3><div class="row-btns np-os-tg" role="radiogroup" aria-label="¿Tiene obra social?">' +
       '<button class="pill" data-act="npOs" data-v="0" aria-pressed="' + !hasOs + '">Particular (sin obra social)</button><button class="pill" data-act="npOs" data-v="1" aria-pressed="' + !!hasOs + '">Tiene obra social o prepaga</button></div>' +
@@ -111,6 +111,7 @@
     const v = id => (($('#' + id) || {}).value || '').trim(), msg = t => { const e = $('#npMsg'); if (e) e.textContent = t; };
     const first = cap(v('npF')), last = cap(v('npL'));
     if (!first && !last) { msg('Escribí al menos el nombre. El resto lo podés completar después.'); ($('#npF') || {}).focus && $('#npF').focus(); return; }
+    if (A.PROS.length > 1 && !v('npPro')) { msg('Elegí el odontólogo de cabecera.'); ($('#npPro') || {}).focus && $('#npPro').focus(); return; }
     const dni = v('npD').replace(/\D/g, '');
     if (dni && A.PATS.some(p => String(p.dni) === dni)) { msg('Ya existe un paciente con ese DNI.'); return; }
     const birth = v('npB'), age = A.ageFrom(birth);

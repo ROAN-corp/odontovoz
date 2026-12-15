@@ -31,4 +31,8 @@ exp('restauración de resina filtrada oclusal 46', 'filtrada:46/O'); exp('caries
 n++; const r1 = P.parse('ausencia del 14', {}), r2 = P.parse('del 26 y del 27', { sticky: r1.sticky });
 if (!(r2.issues.length === 0 && r2.actions.every(x => x.cond === 'ausente') && r2.actions.map(x => x.teeth).join() === '26,27')) { fail++; console.log('FALLA continuidad entre frases', JSON.stringify(r2)); }
 n++; const r3 = P.parse('del 26'); if (!(r3.actions.length === 0 && r3.issues.length)) { fail++; console.log('FALLA: sin acción previa no debe inventar', JSON.stringify(r3)); }
+/* palabras que el micrófono confunde */
+exp('calles del 35', 'caries:35/O'); exp('carries oclusal del 35', 'caries:35/O'); exp('caries mecial del 24', 'caries:24/M'); exp('esteraccion del 18', 'extraccion:18');
+exp('fracturra del 11', 'fractura:11/O'); exp('caries oclusal del 35 y selador del 36', 'caries:35/O sellador:36/O');
+
 console.log((n - fail) + ' de ' + n + ' bien'); process.exit(fail ? 1 : 0);

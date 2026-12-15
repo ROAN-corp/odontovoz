@@ -1222,6 +1222,37 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     return t;
   }
 
+  /* palabras que el micrófono confunde: «calles» por «caries», «carries», etc. (se corrigen antes de interpretar) */
+  var HEARD = {
+    calles: 'caries', calle: 'caries', carries: 'caries', carrie: 'caries', carias: 'caries', cares: 'caries', caris: 'caries', cariez: 'caries', cadies: 'caries', garies: 'caries', karies: 'caries', carines: 'caries', carriles: 'caries', carrillo: 'caries', carriel: 'caries',
+    mecial: 'mesial', mezial: 'mesial', mesia: 'mesial', distan: 'distal', oclusar: 'oclusal', oclusa: 'oclusal', ocluzal: 'oclusal', oclucal: 'oclusal', vestibulares: 'vestibular',
+    celador: 'sellador', cellador: 'sellador', selador: 'sellador', malgama: 'amalgama', amalgana: 'amalgama', obstruccion: 'obturacion', obturasion: 'obturacion', esteraccion: 'extraccion', estraccion: 'extraccion', extrasion: 'extraccion', extracion: 'extraccion', exodonsia: 'exodoncia', ausentes: 'ausente', auzente: 'ausente', ionomeros: 'ionomero', ionometro: 'ionomero', conducta: 'conducto'
+  };
+  function lev(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  var VOCAB = null;
+  function fixHeard(t) {
+    if (!VOCAB) VOCAB = Object.keys(COND_WORDS).concat(Object.keys(FACE_WORDS)).filter(function (w) { return w.length >= 6; });
+    return t.split(' ').map(function (w) {
+      if (!w || /^\d|^\|$/.test(w)) return w;
+      if (HEARD[w] && !COND_WORDS[w] && !FACE_WORDS[w]) return HEARD[w];
+      if (w.length < 6 || COND_WORDS[w] || FACE_WORDS[w] || STATUS_WORDS[w] || STOP[w] || SPECIAL[w] || FACE_PREFIX[w]) return w;
+      var best = null, bd = w.length >= 9 ? 2 : 1, tie = false;
+      for (var k = 0; k < VOCAB.length; k++) {
+        var v = VOCAB[k]; if (Math.abs(v.length - w.length) > bd) continue;
+        var dd = lev(w, v);
+        if (dd < bd || (dd === bd && best === null)) { if (dd < bd) { bd = dd; best = v; tie = false; } else best = v; }
+        else if (dd === bd && best !== v && COND_WORDS[best] !== COND_WORDS[v] && FACE_WORDS[best] !== FACE_WORDS[v]) tie = true;
+      }
+      return best && !tie ? best : w;
+    }).join(' ');
+  }
+
   function prepare(text) {
     var t = normalize(text);
     t = convertNumbers(t);
@@ -1229,7 +1260,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     t = t.replace(/-/g, ' ');
     PHRASES.forEach(function (p) { t = t.replace(p[0], ' ' + p[1] + ' '); });
     t = t.replace(/[,;.]+/g, ' | ');
-    return t.replace(/\s+/g, ' ').trim();
+    t = t.replace(/\s+/g, ' ').trim();
+    return fixHeard(t);
   }
 
   function validTooth(n) { return ALL.indexOf(n) !== -1; }
@@ -8255,10 +8287,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.102.6';
+  A.VERSION = '1.102.7';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.195.0';
+  A.VBUILD = '1.196.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -8554,7 +8586,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       '<div class="field"><label for="npA">Edad</label><input id="npA" type="number" min="0" max="120" value="' + esc(d.age || '') + '" placeholder="sale de la fecha"><div class="hint" id="npAgeHint"></div></div></div>' +
       '<div class="row2">' + fld('npT', 'Teléfono (WhatsApp)', d.phone, ' inputmode="tel"') + fld('npE', 'Email', d.email, ' type="email"') + '</div>' +
       '<div class="row2">' + fld('npAddr', 'Domicilio', d.addr) + fld('npLoc', 'Localidad', d.loc) + '</div>' +
-      '<div class="field"><label for="npPro">Profesional de cabecera</label><select id="npPro">' + A.PROS.map(x => '<option value="' + x.id + '"' + (x.id === (d.pro || (A.PROS[0] || {}).id) ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div></section>';
+      '<div class="field"><label for="npPro">Profesional de cabecera' + (A.PROS.length > 1 ? ' *' : '') + '</label><select id="npPro">' + (A.PROS.length > 1 ? '<option value="">Elegí el odontólogo…</option>' : '') + A.PROS.map(x => '<option value="' + x.id + '"' + (x.id === (d.pro || (A.PROS.length > 1 ? ((A.myProId && A.myProId()) || '') : (A.PROS[0] || {}).id)) ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div></section>';
     const hasOs = d.cov && !/^particular$/i.test(d.cov);
     b += '<section class="np-sec"><h3>Obra social</h3><div class="row-btns np-os-tg" role="radiogroup" aria-label="¿Tiene obra social?">' +
       '<button class="pill" data-act="npOs" data-v="0" aria-pressed="' + !hasOs + '">Particular (sin obra social)</button><button class="pill" data-act="npOs" data-v="1" aria-pressed="' + !!hasOs + '">Tiene obra social o prepaga</button></div>' +
@@ -8592,6 +8624,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     const v = id => (($('#' + id) || {}).value || '').trim(), msg = t => { const e = $('#npMsg'); if (e) e.textContent = t; };
     const first = cap(v('npF')), last = cap(v('npL'));
     if (!first && !last) { msg('Escribí al menos el nombre. El resto lo podés completar después.'); ($('#npF') || {}).focus && $('#npF').focus(); return; }
+    if (A.PROS.length > 1 && !v('npPro')) { msg('Elegí el odontólogo de cabecera.'); ($('#npPro') || {}).focus && $('#npPro').focus(); return; }
     const dni = v('npD').replace(/\D/g, '');
     if (dni && A.PATS.some(p => String(p.dni) === dni)) { msg('Ya existe un paciente con ese DNI.'); return; }
     const birth = v('npB'), age = A.ageFrom(birth);
@@ -18757,6 +18790,12 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.7', b: '1.196.0', d: '2026-12-15', items: [
+      ['Cobrar antes de atender, a la vista', 'Ahora hay un botón grande «Cobrar antes de atender» arriba de la ficha del paciente.'],
+      ['Paciente nuevo: elegís el odontólogo', 'Si hay varios odontólogos, al crear un paciente tenés que elegir el de cabecera (ya no queda siempre el primero).'],
+      ['Odontograma: pellizcá para agrandar', 'Con dos dedos podés agrandar o achicar el odontograma para marcar mejor.'],
+      ['Dictado más tolerante', 'Si el micrófono entiende mal («calles» en vez de «caries»), la app lo corrige sola.']
+    ] },
     { v: '1.102.6', b: '1.195.0', d: '2026-12-15', items: [
       ['«Registrar cobro»: ¿qué es?', 'Al registrar un cobro elegís si es la consulta, otro servicio o un adelanto. Si es consulta o servicio, se carga el cargo y la cuenta queda en cero (antes quedaba como saldo a favor).']
     ] },
@@ -23451,6 +23490,8 @@ const OVMenu = (function () {
       const html = '<div class="pre-fbnr" role="status"><span>Cobrado en secretaría, falta hacer: <b>' + esc(sumTxt(pend.map(x => x.u))) + '</b>' + (pend[0].r.auth ? ' · aut. ' + esc(pend[0].r.auth) : '') + '</span><button class="btn small" data-act="preList" data-pid="' + pid + '">Ver</button></div>';
       if (old) old.outerHTML = html; else { const h1 = v.querySelector('h1'); const at = h1 ? (h1.closest('.ag-bar') || h1) : v.firstElementChild; if (at) at.insertAdjacentHTML('afterend', html); }
     }
+    /* 1.102.7: botón bien a la vista arriba de la ficha (antes solo estaba adentro de «Movimientos») */
+    if (canCob() && !v.querySelector('.pre-top')) { const h1 = v.querySelector('h1'), at = h1 ? (h1.closest('.ag-bar') || h1) : v.firstElementChild; if (at) at.insertAdjacentHTML('afterend', '<div class="pre-top"><button class="btn primary" data-act="preOpen" data-pid="' + pid + '">💳 Cobrar antes de atender</button></div>'); }
     const cb = v.querySelector('[data-act="cobroNew"]');
     if (cb && canCob() && !v.querySelector('.row-btns [data-act="preOpen"]')) cb.insertAdjacentHTML('afterend', '<button class="btn" data-act="preOpen" data-pid="' + pid + '">Cobrar antes de atender</button>' + (preOf(pid).length ? '<button class="btn ghost" data-act="preList" data-pid="' + pid + '">Autorizaciones</button>' : ''));
   };
@@ -23470,7 +23511,7 @@ const OVMenu = (function () {
   /* la cuenta del paciente: lo cobrado antes que no se hizo es saldo a favor (ya sale solo del pago) */
 
   const css = document.createElement('style');
-  css.textContent = '.pc-lead{font-size:.88rem;margin:4px 0 10px}.pre-had{padding:8px 10px;border-radius:10px;background:#fff4e0;font-size:.86rem;margin-bottom:8px}' +
+  css.textContent = '.pre-top{margin:8px 0}.pre-top .btn{width:100%;max-width:420px}.pc-lead{font-size:.88rem;margin:4px 0 10px}.pre-had{padding:8px 10px;border-radius:10px;background:#fff4e0;font-size:.86rem;margin-bottom:8px}' +
     '.pc-lines{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.pc-ln{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line,#d5e2e1);border-radius:12px}' +
     '.pc-q{display:flex;align-items:center;gap:4px}.pc-q b{min-width:18px;text-align:center}.pc-qb{width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit;font:inherit;font-size:1.05rem;cursor:pointer}' +
     '.pc-what{display:grid;gap:5px;min-width:0}.pc-what select,.pc-what input{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line,#ccd);border-radius:9px;font:inherit;font-size:.92rem;background:var(--card,#fff);color:inherit}.pc-what .pc-tooth{max-width:150px}' +
@@ -35720,6 +35761,38 @@ const OVMenu = (function () {
     '.cag-t{display:grid;grid-template-columns:auto 1fr;gap:0 8px;border-left:3px solid var(--accent);background:var(--surface);border-radius:6px;padding:4px 6px}.cag-t b{grid-row:span 2;font-family:var(--f-mono);font-size:13px}.cag-t .cag-n{font-size:13px;font-weight:600}.cag-t small{color:var(--ink-2);font-size:11px}' +
     '.cag-t.ok{border-left-color:var(--ok)}.cag-t.bad{border-left-color:var(--red)}.cag-t.warn{border-left-color:var(--warn)}.cag-e{margin:0;font-size:12px;color:var(--ink-2)}.cag-sl{display:flex;gap:6px;flex-wrap:wrap}';
   document.head.appendChild(css);
+})();
+/* ===== 1.102.7: pellizcar el odontograma para agrandarlo o achicarlo (dos dedos) ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S;
+  if (!A) return;
+  const MIN = 320, MAX = 1800;
+  let st = null;
+  const css = document.createElement('style'); css.id = 'odwStyle'; document.head.appendChild(css);
+  const apply = w => { css.textContent = '.odon-scroll.zoom .odon{min-width:' + Math.round(w) + 'px !important}.odon-scroll{touch-action:pan-x pan-y}'; };
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const hostOf = e => { const t = e.target && e.target.closest ? e.target.closest('#odonHost') : null; return t; };
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2) return; const h = hostOf(e); if (!h) return;
+    const od = h.querySelector('.odon'); if (!od) return;
+    st = { h, d0: dist(e.touches), w0: S.odW || od.getBoundingClientRect().width, sl0: h.scrollLeft, cx: ((e.touches[0].clientX + e.touches[1].clientX) / 2) - h.getBoundingClientRect().left, w: 0 };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!st || e.touches.length !== 2) return;
+    e.preventDefault();
+    const w = Math.max(MIN, Math.min(MAX, st.w0 * dist(e.touches) / st.d0));
+    if (!S.odZoom) { S.odZoom = true; st.h.classList.add('zoom'); const b = document.querySelector('.od-zoom'); if (b) { b.setAttribute('aria-pressed', 'true'); b.textContent = '− Achicar'; } }
+    S.odW = w; apply(w);
+    st.h.scrollLeft = (st.sl0 + st.cx) * (w / st.w0) - st.cx;
+  }, { passive: false });
+  const end = e => { if (st && (!e.touches || e.touches.length < 2)) st = null; };
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', end, { passive: true });
+  /* el botón «+ Agrandar / − Achicar» vuelve al tamaño de siempre */
+  const prevZoom = A.acts.odZoom;
+  if (prevZoom) A.acts.odZoom = function () { S.odW = 0; apply(640); return prevZoom.apply(this, arguments); };
+  apply(640);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

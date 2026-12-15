@@ -1,3 +1,6 @@
+## 1.102.7 (compilación 1.196.0)
+- `app80`: botón `.pre-top` «Cobrar antes de atender» arriba de la ficha. `app11`: paciente nuevo con varios profesionales exige elegir el de cabecera (por defecto, el propio). `app189`: pellizco de dos dedos en `#odonHost` (`S.odW`, estilo `#odwStyle`). Núcleo (`prepare` del parser): `fixHeard` corrige palabras mal oídas (`HEARD` + distancia de edición ≤1 contra el vocabulario). Pruebas en `tests/odonto.test.js`.
+
 ## 1.102.6 (compilación 1.195.0)
 - `app187`: «Registrar cobro» (`MF.cobro`) suma «¿Qué es este cobro?» (`#mvKind`): consulta / otro servicio agregan un cargo igual al pago antes de guardarlo; adelanto y «lo que debe» no cambian nada. El aviso de saldo a favor de «Cobrar» ahora dice que se descuente solo si era un adelanto.
 

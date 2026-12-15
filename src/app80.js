@@ -369,6 +369,8 @@
       const html = '<div class="pre-fbnr" role="status"><span>Cobrado en secretaría, falta hacer: <b>' + esc(sumTxt(pend.map(x => x.u))) + '</b>' + (pend[0].r.auth ? ' · aut. ' + esc(pend[0].r.auth) : '') + '</span><button class="btn small" data-act="preList" data-pid="' + pid + '">Ver</button></div>';
       if (old) old.outerHTML = html; else { const h1 = v.querySelector('h1'); const at = h1 ? (h1.closest('.ag-bar') || h1) : v.firstElementChild; if (at) at.insertAdjacentHTML('afterend', html); }
     }
+    /* 1.102.7: botón bien a la vista arriba de la ficha (antes solo estaba adentro de «Movimientos») */
+    if (canCob() && !v.querySelector('.pre-top')) { const h1 = v.querySelector('h1'), at = h1 ? (h1.closest('.ag-bar') || h1) : v.firstElementChild; if (at) at.insertAdjacentHTML('afterend', '<div class="pre-top"><button class="btn primary" data-act="preOpen" data-pid="' + pid + '">💳 Cobrar antes de atender</button></div>'); }
     const cb = v.querySelector('[data-act="cobroNew"]');
     if (cb && canCob() && !v.querySelector('.row-btns [data-act="preOpen"]')) cb.insertAdjacentHTML('afterend', '<button class="btn" data-act="preOpen" data-pid="' + pid + '">Cobrar antes de atender</button>' + (preOf(pid).length ? '<button class="btn ghost" data-act="preList" data-pid="' + pid + '">Autorizaciones</button>' : ''));
   };
@@ -388,7 +390,7 @@
   /* la cuenta del paciente: lo cobrado antes que no se hizo es saldo a favor (ya sale solo del pago) */
 
   const css = document.createElement('style');
-  css.textContent = '.pc-lead{font-size:.88rem;margin:4px 0 10px}.pre-had{padding:8px 10px;border-radius:10px;background:#fff4e0;font-size:.86rem;margin-bottom:8px}' +
+  css.textContent = '.pre-top{margin:8px 0}.pre-top .btn{width:100%;max-width:420px}.pc-lead{font-size:.88rem;margin:4px 0 10px}.pre-had{padding:8px 10px;border-radius:10px;background:#fff4e0;font-size:.86rem;margin-bottom:8px}' +
     '.pc-lines{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.pc-ln{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line,#d5e2e1);border-radius:12px}' +
     '.pc-q{display:flex;align-items:center;gap:4px}.pc-q b{min-width:18px;text-align:center}.pc-qb{width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit;font:inherit;font-size:1.05rem;cursor:pointer}' +
     '.pc-what{display:grid;gap:5px;min-width:0}.pc-what select,.pc-what input{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line,#ccd);border-radius:9px;font:inherit;font-size:.92rem;background:var(--card,#fff);color:inherit}.pc-what .pc-tooth{max-width:150px}' +
