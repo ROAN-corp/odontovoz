@@ -130,7 +130,7 @@
     if (m.fav) return h.replace('<div class="po-tot">', '<div class="hint" style="margin:6px 0">Se descontaron ' + money(m.fav) + ' que ya había dejado a favor.</div><div class="po-tot">');
     if (!fav) return h;
     const full = fav >= m.tot;
-    const box = '<div class="hint warn" style="margin:6px 0;padding:8px 10px;border-radius:10px">Ojo: este paciente ya dejó <b>' + money(fav) + '</b> a favor (un cobro de antes). ' + (full ? 'Ya cubre todo lo de hoy.' : 'Si cobrás todo, le queda ese dinero de más.') + (full ? '' : ' <button class="btn small" data-act="ppFav">Descontar ' + money(fav) + '</button>') + '</div>';
+    const box = '<div class="hint warn" style="margin:6px 0;padding:8px 10px;border-radius:10px">Este paciente tiene <b>' + money(fav) + '</b> a favor en su cuenta (un pago sin cargo). ' + (full ? 'Si era un adelanto, ya cubre todo lo de hoy.' : 'Descontalo <b>solo si era un adelanto</b> de estas prácticas; si era otra cosa (por ejemplo la consulta), no.') + (full ? '' : ' <button class="btn small" data-act="ppFav">Descontar ' + money(fav) + '</button>') + '</div>';
     return h.replace('<div class="po-tot">', box + '<div class="po-tot">');
   };
   A.acts.ppFav = () => {
@@ -145,5 +145,29 @@
       const want = m.tot + (m.addPrev ? m.prev : 0) - m.fav, got = (m.a1 || 0) + (m.split ? m.a2 || 0 : 0), o = document.querySelector('#ppMsg'); if (!o) return;
       o.className = 'hint' + (got < want ? ' warn' : ''); o.textContent = got < want ? 'Faltan ' + money(want - got) + ': queda como deuda en su cuenta.' : got > want ? 'Paga ' + money(got - want) + ' de más: queda a favor.' : '';
     } catch (e) { /* nada */ }
+  };
+
+  /* 1.102.6: «Registrar cobro» pregunta qué es: si es la consulta (u otro servicio) se carga también el cargo y la cuenta queda en cero */
+  const MFcb = A.modalFns && A.modalFns.cobro;
+  if (MFcb) A.modalFns.cobro = function (m) {
+    const h = MFcb.apply(this, arguments);
+    const sel = '<div class="field"><label for="mvKind">¿Qué es este cobro?</label><select id="mvKind"><option value="">Pago de lo que debe (ya está cargado)</option><option value="consulta">Consulta (se carga y se cobra)</option><option value="otro">Otro servicio ya hecho (se carga y se cobra)</option><option value="adelanto">Adelanto de un tratamiento</option></select></div>';
+    return h.replace(/<label class="chk"><input type="checkbox" id="mvSign">/, sel + '$&');
+  };
+  const cbPrev = A.acts.cobroSave;
+  A.acts.cobroSave = function (el, ev) {
+    try {
+      const k = document.querySelector('#mvKind'), kind = k ? k.value : '', m = S.modal;
+      if (m && m.type === 'cobro' && (kind === 'consulta' || kind === 'otro')) {
+        const amt = A.parseMoney(document.querySelector('#mvAmt').value);
+        if (amt > 0) {
+          const note = document.querySelector('#mvNote'), pd = A.pd(m.pid), d = (document.querySelector('#mvDate') || {}).value || A.today();
+          const desc = kind === 'consulta' ? 'Consulta' : (note && note.value && note.value !== 'Cobro' ? note.value : 'Servicio');
+          pd.ledger.push({ id: A.uid(), date: d, type: 'cargo', amount: amt, desc, pro: A.PAT(m.pid).pro });
+          if (note && (!note.value || note.value === 'Cobro')) note.value = 'Cobro de ' + desc.toLowerCase();
+        }
+      }
+    } catch (e) { /* sigue como siempre */ }
+    return cbPrev.apply(this, arguments);
   };
 })();

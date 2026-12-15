@@ -1,3 +1,6 @@
+## 1.102.6 (compilación 1.195.0)
+- `app187`: «Registrar cobro» (`MF.cobro`) suma «¿Qué es este cobro?» (`#mvKind`): consulta / otro servicio agregan un cargo igual al pago antes de guardarlo; adelanto y «lo que debe» no cambian nada. El aviso de saldo a favor de «Cobrar» ahora dice que se descuente solo si era un adelanto.
+
 ## 1.102.5 (compilación 1.194.0)
 - Ventana «Cobrar» (`pcPay`, `app187`): si `A.saldo` es menor que lo a cobrar, avisa cuánto dejó a favor el paciente y ofrece «Descontar» (`ppFav`, `m.fav`). Antes se cobraba todo y el cobro previo quedaba de más.
 

@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.6', b: '1.195.0', d: '2026-12-15', items: [
+      ['«Registrar cobro»: ¿qué es?', 'Al registrar un cobro elegís si es la consulta, otro servicio o un adelanto. Si es consulta o servicio, se carga el cargo y la cuenta queda en cero (antes quedaba como saldo a favor).']
+    ] },
     { v: '1.102.5', b: '1.194.0', d: '2026-12-15', items: [
       ['Cobrar: avisa si ya dejó plata a favor', 'Si el paciente había pagado antes (por ejemplo un cobro previo), la ventana «Cobrar» te lo muestra y con un toque descontás ese dinero, para no cobrarle dos veces.']
     ] },
