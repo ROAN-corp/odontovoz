@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 11/12/2026 · versión en la rama de trabajo **1.102.4** (compilación 1.193.0) · en `main` publicada hasta **1.101.0**.
+Última actualización: 11/12/2026 · versión en la rama de trabajo **1.102.5** (compilación 1.194.0) · en `main` publicada hasta **1.101.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -10,6 +10,7 @@
 - El SQL de Supabase lo corre el usuario a mano (se le da el archivo, en orden, que se pueda repetir). Nunca pedir claves secretas.
 - Antes de hacer un diseño grande: mostrar una imagen y preguntar. **Pero no cambiar la estética** (colores, formas, íconos): solo orden, tamaño y claridad.
 
+- **1.102.5:** la ventana «Cobrar» avisa si el paciente ya dejó plata a favor (cobro previo) y deja descontarla.
 - **1.102.4:** «Cobrar una práctica» a mano ya se puede mandar a secretaría.
 - **1.102.3:** anular una nota deshace sus prácticas y cobros (caso Castelli 15/12: la anulada quedaba para cobrar y como realizada). Notas viejas no tienen el vínculo `nid`.
 - **1.102.2:** la nota de la evolución no se pierde si cierran la ventana de cobro. Caso Castelli 15/12: «restauracion oclusal en 24 y 26» no se cobró; en las pruebas el parser sí arma las prácticas, pendiente confirmar con el usuario qué botón tocó (el X/Volver perdía el texto).

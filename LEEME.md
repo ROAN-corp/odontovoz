@@ -1,3 +1,6 @@
+## 1.102.5 (compilación 1.194.0)
+- Ventana «Cobrar» (`pcPay`, `app187`): si `A.saldo` es menor que lo a cobrar, avisa cuánto dejó a favor el paciente y ofrece «Descontar» (`ppFav`, `m.fav`). Antes se cobraba todo y el cobro previo quedaba de más.
+
 ## 1.102.4 (compilación 1.193.0)
 - «Cobrar una práctica» (`pracFrom`, modo `only`): `app187` agrega «Mandar a secretaría →» al pie (antes solo «Cobrar ahora» o «Listo · pendiente de la obra social»). Prueba en `tests/ui/practicas.js`.
 

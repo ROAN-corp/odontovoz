@@ -119,4 +119,31 @@
       const primary = foot.querySelectorAll('.btn.primary'); if (primary.length > 1) primary[0].classList.remove('primary');
     } catch (e) { /* nada */ }
   };
+
+  /* 1.102.5: si el paciente ya había dejado plata a favor (por ejemplo un cobro previo), la ventana «Cobrar» lo avisa y deja descontarlo */
+  const money = n => A.money(n);
+  const favOf = m => { try { const sal = A.saldo(m.pid); return sal < m.tot ? Math.min(m.tot, m.tot - sal) : 0; } catch (e) { return 0; } };
+  const MFpc = A.modalFns && A.modalFns.pcPay;
+  if (MFpc) A.modalFns.pcPay = function (m) {
+    const h = MFpc.apply(this, arguments); let fav = 0;
+    try { fav = m.fav ? 0 : favOf(m); } catch (e) { /* nada */ }
+    if (m.fav) return h.replace('<div class="po-tot">', '<div class="hint" style="margin:6px 0">Se descontaron ' + money(m.fav) + ' que ya había dejado a favor.</div><div class="po-tot">');
+    if (!fav) return h;
+    const full = fav >= m.tot;
+    const box = '<div class="hint warn" style="margin:6px 0;padding:8px 10px;border-radius:10px">Ojo: este paciente ya dejó <b>' + money(fav) + '</b> a favor (un cobro de antes). ' + (full ? 'Ya cubre todo lo de hoy.' : 'Si cobrás todo, le queda ese dinero de más.') + (full ? '' : ' <button class="btn small" data-act="ppFav">Descontar ' + money(fav) + '</button>') + '</div>';
+    return h.replace('<div class="po-tot">', box + '<div class="po-tot">');
+  };
+  A.acts.ppFav = () => {
+    const m = S.modal; if (!m || m.type !== 'pcPay') return; const fav = favOf(m); if (!fav || fav >= m.tot) return;
+    m.fav = fav; const k = m.split ? 'a2' : 'a1', v = Math.max(0, m[k] - fav); m[k] = v; A.renderModal(); m[k] = v; const i = document.querySelector('[data-in="ppAmt"][data-k="' + k + '"]'); if (i) i.value = v;
+  };
+  const insPrev = A.ins.ppAmt;
+  A.ins.ppAmt = function (el) {
+    if (insPrev) insPrev.apply(this, arguments);
+    try {
+      const m = S.modal; if (!m || !m.fav || m.type !== 'pcPay' || (m.adj && m.adj.k && m.adj.k !== 'none')) return;
+      const want = m.tot + (m.addPrev ? m.prev : 0) - m.fav, got = (m.a1 || 0) + (m.split ? m.a2 || 0 : 0), o = document.querySelector('#ppMsg'); if (!o) return;
+      o.className = 'hint' + (got < want ? ' warn' : ''); o.textContent = got < want ? 'Faltan ' + money(want - got) + ': queda como deuda en su cuenta.' : got > want ? 'Paga ' + money(got - want) + ' de más: queda a favor.' : '';
+    } catch (e) { /* nada */ }
+  };
 })();
