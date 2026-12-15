@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.12', b: '1.201.0', d: '2026-12-15', items: [
+      ['Cuenta de centro: tu nombre es opcional', 'Al crear una cuenta «Consultorio o centro», si vos solo administrás no hace falta que pongas tu nombre como profesional.']
+    ] },
     { v: '1.102.11', b: '1.200.0', d: '2026-12-15', items: [
       ['Centro odontológico: pantalla nueva', 'Ahora es una pantalla entera con solapas: Inicio, Agenda de todos, Odontólogos, Invitaciones y Pacientes. En Inicio ves en claro si ya estás dentro del centro o si falta algo.'],
       ['Mis horarios en el centro', 'Si te uniste a un centro, en Inicio cargás los días y horarios en que atendés ahí. Con eso la secretaría y los pacientes te dan turnos, y los administradores ven tu agenda.']

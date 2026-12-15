@@ -1,3 +1,6 @@
+## 1.102.12 (compilación 1.201.0)
+- Pantalla de bienvenida (`MF.setup`, núcleo): en «Consultorio o centro» el campo del nombre propio pasa a ser opcional y se aclara que quien solo administra lo deja vacío.
+
 ## 1.102.11 (compilación 1.200.0)
 - `app188`: la pantalla `view-ctrpan` pasa a ser «Centro odontológico» con solapas Inicio / Agenda de todos / Odontólogos / Invitaciones / Pacientes (`tabsFor`), banners de estado (`inicioHTML`: dentro, esperando aprobación, esta cuenta ya es un centro) y `cagHrs`/`cagHrsSave` («Mis horarios en el centro»: escribe franjas con el consultorio del centro en `pr.sched`). `A.acts.ctrOpen` ahora abre esta pantalla (alias de `cagOpen`); un solo ítem de menú. `app158` expone `ctrJoinHTML`, `ctrLinkedHTML`, `ctrLinksHTML`.
 

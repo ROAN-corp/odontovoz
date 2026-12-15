@@ -4949,7 +4949,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       card('solo', 'Soy un odontólogo', 'Consultorio individual', ['Agenda, odontograma e historias clínicas', 'Caja y presupuestos propios', 'Sin pestañas de centro ni de otros profesionales']) +
       card('centro', 'Somos un centro odontológico', 'Dos o más odontólogos', ['Agenda por profesional y vista de todo el centro', 'Secretaría con acceso limitado', 'Caja del centro y liquidaciones por porcentaje']) + '</div>';
     if (solo) h += '<div class="row2"><div class="field"><label for="suName">Tu nombre (como figura en indicaciones y firmas)</label><input id="suName" value="' + esc(f.proName != null ? f.proName : (A.DEMO ? 'Dra. Carolina Vega' : '')) + '" placeholder="Ej.: Dra. Ana López"></div><div class="field"><label for="suClin">Nombre del consultorio</label><input id="suClin" value="' + esc(f.clinic != null ? f.clinic : (A.DEMO ? 'Consultorio Odontológico' : '')) + '" placeholder="Ej.: Consultorio Dental López"></div></div>';
-    if (cen) h += '<div class="row2"><div class="field"><label for="suClin">Nombre del centro</label><input id="suClin" value="' + esc(f.clinic != null ? f.clinic : (A.DEMO ? 'Centro Odontológico Ejemplo' : '')) + '" placeholder="Ej.: Centro Dental Norte"></div>' + (A.DEMO ? '<div class="field"><label>Profesionales</label><div class="hint" style="margin:0">Se cargan 3 profesionales de ejemplo. En Ajustes podés sumar o quitar profesionales y editar sus días y horarios.</div></div>' : '<div class="field"><label for="suName">Tu nombre (primer profesional)</label><input id="suName" value="' + esc(f.proName || '') + '" placeholder="Ej.: Dr. Pablo Sosa"><div class="hint" style="margin:0">Los demás profesionales se suman después en Ajustes.</div></div>') + '</div>';
+    if (cen) h += '<div class="row2"><div class="field"><label for="suClin">Nombre del centro</label><input id="suClin" value="' + esc(f.clinic != null ? f.clinic : (A.DEMO ? 'Centro Odontológico Ejemplo' : '')) + '" placeholder="Ej.: Centro Dental Norte"></div>' + (A.DEMO ? '<div class="field"><label>Profesionales</label><div class="hint" style="margin:0">Se cargan 3 profesionales de ejemplo. En Ajustes podés sumar o quitar profesionales y editar sus días y horarios.</div></div>' : '<div class="field"><label for="suName">Tu nombre, si también atendés (opcional)</label><input id="suName" value="' + esc(f.proName || '') + '" placeholder="Ej.: Dr. Pablo Sosa"><div class="hint" style="margin:0">Si vos solo administrás el centro, dejalo vacío. Los odontólogos y socios se suman después como usuarios, desde Ajustes.</div></div>') + '</div>';
     h += '<div id="suMsg" class="hint bad"></div><div class="hint">Todos los pacientes y turnos de esta versión son ficticios y quedan solo en este navegador.</div>';
     return '<div class="modal-scrim"><div class="modal wide" role="dialog" aria-modal="true" aria-label="Bienvenida"><div class="m-head"><h2>Bienvenido a OdontoVoz</h2></div><div class="m-body">' + h + '</div><div class="m-foot"><button class="btn primary" data-act="setupGo">Empezar</button></div></div></div>';
   };
@@ -8287,10 +8287,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.102.11';
+  A.VERSION = '1.102.12';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.200.0';
+  A.VBUILD = '1.201.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18790,6 +18790,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.12', b: '1.201.0', d: '2026-12-15', items: [
+      ['Cuenta de centro: tu nombre es opcional', 'Al crear una cuenta «Consultorio o centro», si vos solo administrás no hace falta que pongas tu nombre como profesional.']
+    ] },
     { v: '1.102.11', b: '1.200.0', d: '2026-12-15', items: [
       ['Centro odontológico: pantalla nueva', 'Ahora es una pantalla entera con solapas: Inicio, Agenda de todos, Odontólogos, Invitaciones y Pacientes. En Inicio ves en claro si ya estás dentro del centro o si falta algo.'],
       ['Mis horarios en el centro', 'Si te uniste a un centro, en Inicio cargás los días y horarios en que atendés ahí. Con eso la secretaría y los pacientes te dan turnos, y los administradores ven tu agenda.']
