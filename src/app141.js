@@ -123,6 +123,6 @@
   A.cfgLogoHTML = () => { const lg = A.CFG && A.CFG.logo; return '<div class="tp-logo cf-logo">' + (lg && lg.src ? '<img src="' + esc(lg.src) + '" alt="Logo del consultorio">' : '<span class="tp-nologo">Sin logo</span>') + '<div><b>Logo del consultorio</b><span class="hint" style="margin:0">Sale arriba en todos los PDF: informes para colegas, presupuestos, recetas e historia clínica.</span><div class="row-btns"><label class="btn small filebtn">' + (lg && lg.src ? 'Cambiar logo' : 'Subir logo') + '<input type="file" accept="image/*" data-chg="cfgLogo"></label>' + (lg && lg.src ? '<button class="btn small ghost" data-act="cfgLogoDel">Quitar</button>' : '') + '</div></div></div>'; };
 
   const css = document.createElement('style'); css.id = 'ovApp141';
-  css.textContent = '.rp-top{margin:0 0 10px}.rp-secs{display:flex;flex-direction:column;gap:6px;margin-top:4px}.cf-logo{margin:10px 0}';
+  css.textContent = '.rp-top{margin:0 0 10px}.rp-secs{display:flex;flex-direction:column;gap:6px;margin-top:4px}.cf-logo{margin:10px 0}.filebtn{position:relative;overflow:hidden}.filebtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}.tp-logo>div{min-width:0}.tp-logo .hint{overflow-wrap:anywhere}@media (max-width:640px){.tp-logo{flex-wrap:wrap}.tp-logo>div{flex:1 1 200px}}';
   document.head.appendChild(css);
 })();

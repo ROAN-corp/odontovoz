@@ -1,3 +1,6 @@
+## 1.108.0 (compilación 1.209.0)
+- Centro en red: «Agenda de todos» usa las mismas clases y el mismo aspecto que la agenda general (`ag-head`, `ag-tools`, `daystrip`, `grid`, `blk`, `month`); solapas en una tira deslizable. «Mis horarios en el centro»: horario propio por día, varios tramos, copiar, traer los del consultorio. Arreglo del botón de logo (`.filebtn input[type=file]` oculto) en app141.
+
 ## 1.107.0 (compilación 1.208.0)
 - SalaVoz: «Solo los datos sobre la ficha FORN de papel» (`src/app192.js`): PDF A4 apaisado solo con texto en las posiciones de la ficha (nombre, domicilio, localidad, tel., DNI, nacimiento, edad, obra social, afiliado en casilleros, odontólogo, matrícula, lugar). Ajuste fino en mm + «Imprimir prueba» (con regla). Hace falta calibrar con una impresión real.
 

@@ -24,10 +24,10 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.refresh(); await w(300);
     A.centroInfo = () => ({ center: { code: 'CT', name: 'Centro T', links: [] } }); A.isSolo = () => true;
     A.acts.cagOpen(); await w(800); A.acts.cagTab({ getAttribute: () => 'agenda' }); await w(400);
-    o.chips = /Dra Ana/.test(q('.cag-chips').innerText) && /Dr Beto/.test(q('.cag-chips').innerText);
-    q('[data-act="cagSel"][data-k="l:h2"]').click(); await w(100); o.filtro = !/Dra Ana\b[\s\S]*Dra Ana/.test(q('.cgg').innerText) && /Dr Beto/.test(q('.cgg').innerText) && !/Paciente Uno/.test(q('.cgg').innerText);
+    o.chips = /Dra Ana/.test(q('.pro-filter').textContent) && /Dr Beto/.test(q('.pro-filter').textContent);
+    q('[data-act="cagSel"][data-k="l:h2"]').click(); await w(100); o.filtro = !/Dra Ana\b[\s\S]*Dra Ana/.test(q('.cag-gw').innerText) && /Dr Beto/.test(q('.cag-gw').innerText) && !/Paciente Uno/.test(q('.cag-gw').innerText);
     q('[data-act="cagSel"][data-k=""]').click(); await w(100);
-    q('[data-act="cagView"][data-v="semana"]').click(); await w(500); o.semana = !!q('.cgg') && q('.cgg').querySelectorAll('.cgg-c').length === 7;
+    q('[data-act="cagView"][data-v="semana"]').click(); await w(500); o.semana = !!q('.cag-gw') && q('.cag-gw').querySelectorAll('.gcol').length === 7;
     q('[data-act="cagView"][data-v="grilla"]').click(); await w(500);
     q('[data-act="cagApptOpen"]').click(); await w(200); o.modal = /Paciente Uno/.test(t()) && !!q('#caW');
     q('#caW').value = 'Limpieza'; q('[data-act="cagApptAct"][data-a="motivo"]').click(); await w(400);

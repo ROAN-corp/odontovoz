@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.108.0', b: '1.209.0', d: '2026-12-15', items: [
+      ['Centro en red: agenda como la de siempre', 'La agenda de todos ahora se ve igual que tu agenda: barra con flechas, tira de días, grilla por horas, semana y mes. En el celular se lee y se maneja mucho mejor.', 'top'],
+      ['Mis horarios en el centro, completos', 'Elegís cada día con su propio horario, con más de un tramo (mañana y tarde), y podés traer los horarios de tu consultorio.'],
+      ['Arreglo del logo del consultorio', 'En «Mi consultorio» el botón de subir el logo ya no se superpone en el celular.']
+    ] },
     { v: '1.107.0', b: '1.208.0', d: '2026-12-15', items: [
       ['SalaVoz: imprimir solo los datos sobre la ficha FORN de papel', 'Poné la ficha de la Federación en la impresora y se imprimen arriba los datos del paciente y del odontólogo. Se elige en SalaVoz, y hay un botón «Datos en ficha FORN» por paciente y un ajuste fino para calibrar.', 'top']
     ] },
