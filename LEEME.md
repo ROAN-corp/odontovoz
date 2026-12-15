@@ -1,3 +1,6 @@
+## 1.110.0 (compilación 1.211.0)
+- Centro en red «al revés»: cada odontólogo vinculado recibe de entrada todos los pacientes del directorio del centro (`src/app194.js`, `A.ctrSyncAll`, por tandas de 500 con `ov_cpat_list`; marca `p.ctrAuto`; se sacan de la lista con `ctrHideMe`, guardado en `CFG.ctrHide`, y no vuelven). La administración los pasa en bloque con «Pasar todos los pacientes de esta cuenta al centro» (`cpPubAll` en app193). SQL `supabase/centro-todos.sql` (**correr en Supabase**). Prueba `tests/ui/centro-todos.js`.
+
 ## 1.109.0 (compilación 1.210.0)
 - Centro en red: sala de espera en «Agenda de todos» (`app188`, `waitHTML`; el odontólogo vinculado publica también la hora de llegada `a`). Alta, corrección y baja de pacientes del directorio por la administración (`src/app193.js`, `supabase/centro-pac.sql`: `ov_cpat_del`; **hay que correrlo en Supabase**). Prueba `tests/ui/centro-pac.js`.
 

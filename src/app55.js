@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.110.0', b: '1.211.0', d: '2026-12-15', items: [
+      ['Centro en red: los pacientes del centro llegan solos', 'Al unirte a un centro, todos sus pacientes aparecen en tu lista, sin pasarlos uno por uno. Si no vas a atender a alguno, abrís su ficha y lo sacás de tu lista.', 'top'],
+      ['Pasar los pacientes de la cuenta al centro', 'La administración del centro puede pasar todos los pacientes de su cuenta (por ejemplo, los de la mudanza) al directorio con un botón.']
+    ] },
     { v: '1.109.0', b: '1.210.0', d: '2026-12-15', items: [
       ['Centro en red: sala de espera', 'En «Agenda de todos», arriba de la grilla, ves quién llegó hoy, con qué odontólogo y cuántos minutos espera.', 'top'],
       ['Centro en red: pacientes', 'La administración del centro da de alta, corrige y da de baja pacientes del directorio desde la solapa «Pacientes».']

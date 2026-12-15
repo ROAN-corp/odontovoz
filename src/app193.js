@@ -10,7 +10,7 @@
   const nm = p => ((p.first || '') + ' ' + (p.last || '')).trim() || 'Paciente';
   const resHTML = () => list.length ? '<ul class="sl-ul">' + list.map((p, i) => '<li class="sl-row"><div class="sl-who"><b>' + esc(nm(p)) + '</b><span>DNI ' + esc(p.dni) + (p.cov ? ' · ' + esc(p.cov) : '') + (p.phone ? ' · ' + esc(p.phone) : '') + '</span></div><div class="sl-b"><button class="btn small" data-act="cpAdm" data-i="' + i + '">Editar</button><button class="btn small ghost" data-act="cpBaja" data-i="' + i + '">Dar de baja</button></div></li>').join('') + '</ul>' : (q.length >= 2 ? '<p class="small-note">No hay pacientes con ese nombre o DNI.</p>' : '');
   A.ctrExtra.unshift(() => !boss() ? '' : '<div class="cag-sec"><h3 class="sl-h">Administrar pacientes del centro</h3><p class="small-note">Los odontólogos del centro buscan a estos pacientes y los traen a su consultorio. Acá los das de alta, corregís sus datos o los das de baja del directorio.</p>' +
-    '<div class="row-btns"><button class="btn primary" data-act="cpAdm" data-i="-1">+ Alta de paciente</button></div>' +
+    '<div class="row-btns"><button class="btn primary" data-act="cpAdm" data-i="-1">+ Alta de paciente</button><button class="btn" data-act="cpPubAll">Pasar todos los pacientes de esta cuenta al centro</button></div><p class="small-note">Con «Pasar todos…» los pacientes que ya tenés cargados (por ejemplo, los de la mudanza) quedan en el directorio y les llegan solos a todos los odontólogos del centro.</p>' +
     '<div class="field"><label for="cpQ">Buscar para corregir o dar de baja</label><input id="cpQ" data-in="cpFind" autocomplete="off" value="' + esc(q) + '" placeholder="Nombre o DNI"></div><div id="cpRes">' + resHTML() + '</div>' + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : '') + '</div>');
   const refind = async () => { if (q.length < 2) { list = []; } else { try { list = (await api('ov_cpat_search', { p_q: q })) || []; } catch (e) { list = []; } } const h = $('#cpRes'); if (h) h.innerHTML = resHTML(); };
   A.ins.cpFind = el => { clearTimeout(qT); q = el.value.trim(); qT = setTimeout(refind, 300); };
@@ -28,6 +28,15 @@
     try { const n = await api('ov_cpat_put', { p_list: [{ dni: digits(v.dni), first: v.first, last: v.last, phone: digits(v.phone), email: v.email, cov: v.cov }] }); if (!n) { err('No se pudo guardar. Revisá que el centro esté activo.'); return; } }
     catch (e) { err('No se pudo guardar. Revisá la conexión.'); return; }
     S.modal = null; A.renderModal(); A.toast(m.edit ? 'Datos corregidos.' : 'Paciente dado de alta en el centro.'); q = digits(v.dni); const i = $('#cpQ'); if (i) i.value = q; await refind();
+  };
+  A.acts.cpPubAll = async () => {
+    const L = (A.PATS || []).filter(p => digits(p.dni).length >= 6 && digits(p.dni).length <= 9 && !p.seedDemo && p.custom !== false);
+    if (!L.length) { A.toast('No hay pacientes con DNI cargado para pasar.'); return; }
+    if (!window.confirm('¿Pasar ' + L.length + ' pacientes (nombre, DNI, teléfono, correo y obra social) al directorio del centro? Les van a llegar a todos los odontólogos del centro. No se pasa la historia clínica.')) return;
+    let n = 0; A.toast('Pasando pacientes…');
+    try { for (let i = 0; i < L.length; i += 200) { n += +(await api('ov_cpat_put', { p_list: L.slice(i, i + 200).map(p => ({ dni: digits(p.dni), first: p.first, last: p.last, phone: digits(p.phone), email: p.email || '', cov: p.cov || '', age: p.age || null })) })) || 0; } }
+    catch (e) { A.toast('Se cortó la conexión: pasé ' + n + ' de ' + L.length + '. Probá de nuevo, no se duplican.'); return; }
+    A.toast('Listo: ' + n + ' pacientes pasados al directorio del centro.');
   };
   A.acts.cpBaja = async el => {
     const p = list[+el.getAttribute('data-i')]; if (!p) return;

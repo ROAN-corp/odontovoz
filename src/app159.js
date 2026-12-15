@@ -98,13 +98,14 @@
     h += others.length ? '<ul class="ctr-ul">' + others.map(e => '<li' + (e.kind === 'anulacion' ? ' class="ctr-an"' : '') + '><div class="meta"><span>' + esc(dmy(e.date)) + '</span><span>' + esc(e.name || 'Odontólogo') + (e.mat ? ' · ' + esc(e.mat) : '') + (e.room ? ' · Cons. ' + esc(e.room) : '') + '</span></div><div class="ev-txt">' + esc(e.text) + '</div></li>').join('') + '</ul>'
       : '<p class="small-note">' + (r.cons ? 'Ningún otro odontólogo cargó asientos de este paciente.' : '') + '</p>';
     h += '<p class="small-note">Solo lectura. Los asientos no se modifican ni se borran: las correcciones se agregan. Cada consulta de esta historia queda registrada.' + (isCenter ? ' <button class="btn small" data-act="ctrLog" data-pid="' + esc(pid) + '">¿Quién la consultó?</button>' : '') + '</p><div class="row-btns"><button class="btn small" data-act="ctrDetach" data-pid="' + esc(pid) + '">Ya no es paciente del centro (me lo llevo)</button></div><div id="ctrLogBox"></div></details>';
+    { const pp = A.PAT(pid); if (pp && pp.ctrAuto) h += '<p class="small-note">Este paciente te llegó del directorio del centro. Si no lo vas a atender, <button class="btn small ghost" data-act="ctrHideMe" data-pid="' + esc(pid) + '">Sacarlo de mi lista</button></p>'; }
     return h;
   }
   async function paintCard() {
     const pid = S.fichaPid, view = $('#view-ficha'); if (!pid || !view || view.hidden || !active()) return;
     const p = A.PAT(pid), dni = p && digits(p.dni); if (!dni || dni.length < 6) return;
     const pd0 = A.S.pd && A.S.pd[pid];
-    if (!pd0 || !pd0.ctr) {                                   /* paciente solo mío: no se consulta ni se publica nada */
+    if ((!pd0 || !pd0.ctr) && !p.ctrAuto) {                  /* paciente solo mío: no se consulta ni se publica nada */
       const old = $('#ctrHc'); if (old) old.remove(); const w = document.createElement('section'); w.id = 'ctrHc'; w.className = 'card ctr-hc-card';
       w.innerHTML = '<details class="ctr-hc"><summary><b>Centro en red</b> <span class="ctr-pill">paciente solo tuyo</span></summary><p class="small-note">' + (pd0 && pd0.ctrOut ? 'Dejó de ser paciente del centro el ' + esc(dmy(String(pd0.ctrOut.at).slice(0, 10))) + '. Lo que hagas ahora queda solo en tu cuenta.' : 'Esta ficha no está compartida con el centro: lo que cargues queda solo en tu cuenta.') + '</p><div class="row-btns"><button class="btn small" data-act="ctrShare" data-pid="' + esc(pid) + '">Compartir con el centro</button></div></details>';
       view.insertAdjacentElement('afterbegin', w); return;
