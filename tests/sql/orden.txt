@@ -51,3 +51,4 @@ centro-agenda2
 sala-corto
 centro-pac
 centro-todos
+centro-perfil

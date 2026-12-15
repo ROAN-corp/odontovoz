@@ -1,3 +1,6 @@
+## 1.111.0 (compilación 1.212.0)
+- Centro en red: solapa «Datos del centro» (`src/app195.js`) para toda la administración (`ov_center_boss`): nombre, teléfono, WhatsApp, correo, dirección, web, horarios, bienvenida, color y logo (achicado a 256 px). SQL `supabase/centro-perfil.sql` (`ov_center.profile`, `ov_center_profile_get/set`, `ov_cbook_profile`; **correr en Supabase**). `sitio/centro.html` aplica logo, color, bienvenida y datos de contacto. Pruebas `tests/ui/centro-perfil.js` y `turnero-centro.js`.
+
 ## 1.110.0 (compilación 1.211.0)
 - Centro en red «al revés»: cada odontólogo vinculado recibe de entrada todos los pacientes del directorio del centro (`src/app194.js`, `A.ctrSyncAll`, por tandas de 500 con `ov_cpat_list`; marca `p.ctrAuto`; se sacan de la lista con `ctrHideMe`, guardado en `CFG.ctrHide`, y no vuelven). La administración los pasa en bloque con «Pasar todos los pacientes de esta cuenta al centro» (`cpPubAll` en app193). SQL `supabase/centro-todos.sql` (**correr en Supabase**). Prueba `tests/ui/centro-todos.js`.
 

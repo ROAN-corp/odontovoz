@@ -335,7 +335,7 @@
   const tabsFor = () => {
     const t = [['inicio', 'Inicio']];
     if (can || boss()) t.push(['agenda', 'Agenda de todos']);
-    if (boss()) t.push(['odon', 'Odontólogos'], ['invit', 'Invitaciones']);
+    if (boss()) t.push(['odon', 'Odontólogos'], ['invit', 'Invitaciones'], ['perfil', 'Datos del centro']);
     const cb = A.ccobTab && A.ccobTab(); if (cb) t.push(['cob', cb]);
     if (A.centroActive && A.centroActive()) t.push(['pac', 'Pacientes']);
     return t;
@@ -345,14 +345,14 @@
     const I = A.centroInfo && A.centroInfo(), nm = (I && I.center && I.center.name) || (I && I.link && I.link.name) || (G.data && G.data.name) || '';
     const np = boss() ? (A.centroInfo().center.links || []).filter(l => l.status === 'pendiente').length : 0, T = tabsFor();
     if (!T.some(x => x[0] === G.tab)) G.tab = 'inicio';
-    const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
+    const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'perfil' ? (A.ctrPerfilHTML ? A.ctrPerfilHTML() : '') : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
     host.innerHTML = '<div class="cag"><div class="ag-bar"><h1 class="ag-title">Centro en red<small>' + esc(nm) + '</small></h1></div>' +
       '<div class="seg cag-seg" role="tablist" aria-label="Secciones">' + T.map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0]) + '">' + x[1] + (x[0] === 'odon' && np ? ' (' + np + ')' : '') + '</button>').join('') + '</div>' +
       body + '</div>';
     const st = $('#cagStrip'), sb = st && st.querySelector('.wk[aria-pressed="true"]');
     if (st && sb) { st.style.scrollBehavior = 'auto'; st.scrollLeft = Math.max(0, sb.offsetLeft - st.clientWidth / 2 + sb.offsetWidth / 2); st.style.scrollBehavior = ''; }
   };
-  A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'cob' && A.ccobLoad) A.ccobLoad(); if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
+  A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'perfil' && A.ctrPerfilLoad) A.ctrPerfilLoad(); if (G.tab === 'cob' && A.ccobLoad) A.ccobLoad(); if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
   A.acts.cagApr = async el => { try { await api('ov_center_set', { p_member: el.getAttribute('data-m'), p_status: 'activo', p_room: null }); G.msg = ''; A.toast('Odontólogo aprobado.'); } catch (e) { G.msg = 'No se pudo aprobar.'; } if (A.centroLoad) await A.centroLoad(); await load(); };
   A.acts.cagInvite = async () => {
     const txt = (($('#cagInv') || {}).value || ''); G.invTxt = txt;

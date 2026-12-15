@@ -14,6 +14,7 @@ const srv = (fn, b) => {
     const L = all.filter(s => !b.p_h || s.h === b.p_h); const days = {}; if (L.length) days[DIA] = L; return { ok: true, days };
   }
   if (fn === 'ov_cbook_mine') { if (String(b.p_tel).replace(/\D/g, '').slice(-4) !== '1234') return { ok: false, msg: 'No encontramos tus datos con ese DNI y celular. Probá como paciente nuevo.' }; return { ok: true, first: 'María', dentists: [{ h: 'h1', name: 'Dra. Pérez', room: '5' }] }; }
+  if (fn === 'ov_cbook_profile') return { phone: '299 4123456', address: 'San Martín 100, Cipolletti', color: '#aa3322', welcome: 'Bienvenido a Sensa', hours: 'Lunes a viernes de 8 a 20', logo: 'data:image/png;base64,iVBORw0KGgo=' };
   if (fn === 'ov_cbook_request') return { ok: true, code: 'OV-ABCD' };
   return null;
 };
@@ -23,6 +24,7 @@ const srv = (fn, b) => {
   await pg.route('**/*', r => { const u = r.request().url(); if (u.startsWith('file:')) return r.continue(); const m = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(u); if (!m) return r.abort(); const body = r.request().postData(); return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(srv(m[1], body ? JSON.parse(body) : {})) }); });
   const t = () => pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
   await pg.goto('file://' + path.join(ROOT, 'sitio', 'centro.html') + '?c=c7k2m9qx'); await pg.waitForTimeout(500);
+  { const s0 = await t(), c0 = await pg.evaluate(() => ({ teal: getComputedStyle(document.documentElement).getPropertyValue('--teal').trim(), logo: !!document.querySelector('header img') })); ok('el turnero muestra los datos que cargó la administración', /Bienvenido a Sensa/.test(s0) && /299 4123456/.test(s0) && /San Martín 100/.test(s0) && /Lunes a viernes/.test(s0) && c0.teal === '#aa3322' && c0.logo, s0.slice(0, 200) + JSON.stringify(c0)); }
   let s = await t(); ok('abre con el nombre del centro y las dos ramas', /Centro de prueba/.test(s) && /Soy paciente nuevo/.test(s) && /Ya me atendí en el centro/.test(s));
   /* paciente nuevo */
   await pg.click('[data-go="newMot"]'); s = await t(); ok('paciente nuevo: primero el motivo', /¿Para qué querés el turno\?/.test(s) && /Control/.test(s) && /Endodoncia/.test(s));

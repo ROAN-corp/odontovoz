@@ -154,10 +154,25 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
     if (b.hasAttribute('data-s')) { F.slot = F.cur[+b.getAttribute('data-s')]; return form(); }
     if (b.hasAttribute('data-md')) { F.h = F.mine.dentists[+b.getAttribute('data-md')].h; return oldMot(); }
   });
+  /* datos y aspecto del centro (los carga la administración desde OdontoVoz) */
+  function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k))); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, '0')).join(''); }
+  function brand(p) {
+    if (/^#[0-9a-fA-F]{6}$/.test(p.color || '')) { const r = document.documentElement.style; r.setProperty('--teal', p.color); r.setProperty('--deep', shade(p.color, -0.35)); r.setProperty('--lite', shade(p.color, 0.12)); }
+    const in_ = document.querySelector('header .in'); if (!in_) return;
+    if (/^data:image\//.test(p.logo || '')) { const im = document.createElement('img'); im.src = p.logo; im.alt = ''; im.style.cssText = 'max-height:56px;max-width:160px;object-fit:contain;background:#fff;border-radius:10px;padding:4px;margin-bottom:8px;display:block'; in_.insertBefore(im, in_.firstChild); }
+    if (p.welcome) { const sp = in_.querySelector('p'); if (sp) sp.textContent = p.welcome; }
+    const rows = []; if (p.hours) rows.push(['Horarios', esc(p.hours)]); if (p.address) rows.push(['Dirección', esc(p.address)]);
+    if (p.phone) rows.push(['Teléfono', '<a href="tel:' + esc(String(p.phone).replace(/[^0-9+]/g, '')) + '">' + esc(p.phone) + '</a>']);
+    if (p.wa) rows.push(['WhatsApp', '<a href="https://wa.me/' + esc(String(p.wa).replace(/\D/g, '')) + '" rel="noopener">' + esc(p.wa) + '</a>']);
+    if (p.email) rows.push(['Correo', '<a href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a>']);
+    if (p.web) rows.push(['Web', esc(p.web)]);
+    if (rows.length) { const d = document.createElement('div'); d.className = 'note'; d.style.cssText = 'margin-top:28px;border-top:1px solid var(--line);padding-top:14px'; d.innerHTML = rows.map(r => '<div><b>' + r[0] + ':</b> ' + r[1] + '</div>').join(''); document.querySelector('main').appendChild(d); }
+  }
   if (!CODE) { app.innerHTML = '<p>Falta el código del centro. Abrí el link que te dio el centro.</p>'; return; }
   rpc('ov_cbook_get', { p_code: CODE }).then(g => {
     if (!g || !g.ok) { app.innerHTML = '<p>' + esc((g && g.msg) || 'Este turnero no está disponible.') + '</p>'; return; }
     G = g; document.getElementById('ttl').textContent = g.name || 'Pedí tu turno'; document.title = (g.name ? g.name + ' · ' : '') + 'Pedir turno'; home();
+    rpc('ov_cbook_profile', { p_code: CODE }).then(pf => { try { brand(pf || {}); } catch (e) { /* nada */ } }).catch(() => {});
   }).catch(() => { app.innerHTML = '<p>No hay conexión. Revisá internet y recargá la página.</p>'; });
 })();
 </script>

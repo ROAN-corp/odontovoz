@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.111.0', b: '1.212.0', d: '2026-12-15', items: [
+      ['Centro en red: datos del centro', 'Quienes administran el centro (titular, socios y odontólogos con permiso) pueden poner el nombre, logo, teléfono, WhatsApp, dirección, correo, web, horarios, mensaje de bienvenida y color. Se ve en el turnero online del centro.', 'top']
+    ] },
     { v: '1.110.0', b: '1.211.0', d: '2026-12-15', items: [
       ['Centro en red: los pacientes del centro llegan solos', 'Al unirte a un centro, todos sus pacientes aparecen en tu lista, sin pasarlos uno por uno. Si no vas a atender a alguno, abrís su ficha y lo sacás de tu lista.', 'top'],
       ['Pasar los pacientes de la cuenta al centro', 'La administración del centro puede pasar todos los pacientes de su cuenta (por ejemplo, los de la mudanza) al directorio con un botón.']
