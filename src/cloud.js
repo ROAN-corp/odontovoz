@@ -509,13 +509,27 @@
     CL._onErr = null;
     busy('Guardando…', async () => { await CL.setPassword(p); A.toast('Listo: contraseña cambiada. Ya podés entrar con la nueva en todos tus equipos.'); afterLogin(); });
   };
+  /* ¿hay algo cargado a mano en este equipo? (pacientes nuevos, turnos propios o más de un consultorio) */
+  function localHasData() {
+    try { return !!((S.newPats || []).length || Object.keys(S.days || {}).some(d => (S.days[d] || []).some(a => a && a.type !== 'block')) || ((A.CFG && A.CFG.locs) || []).length > 1); } catch (e) { return false; }
+  }
+  A.localHasData = localHasData;
   function afterLogin() {
     const uid = CL.session.user.id, prev = LS.get('odontovoz.cloud.uid', '');
     let clr = Promise.resolve();
-    if (prev && prev !== uid) { /* otra cuenta en este equipo: se empieza de cero para no mezclar consultorios */ LS.set('odontovoz.real.v1', null); LS.set('odontovoz.cloud.since', null); clr = baseClear(); }
+    /* 1.112: un equipo con datos cargados sin cuenta (nunca ingresó nadie) no los mezcla a ciegas con la cuenta que entra: se pregunta */
+    let fresh = false;
+    if (!prev && !A.DEMO && localHasData()) {
+      const n = (S.newPats || []).length;
+      if (!window.confirm('En este equipo hay datos cargados que no son de ninguna cuenta' + (n ? ' (' + n + ' paciente' + (n === 1 ? '' : 's') + ')' : '') + '.\n\n¿Son tuyos y querés pasarlos a la cuenta ' + CL.who(CL.session.user.email) + '?\n\nAceptar: se suben a esta cuenta.\nCancelar: esta cuenta empieza de cero y esos datos se guardan aparte, sin mezclarse.')) {
+        try { const raw = localStorage.getItem('odontovoz.real.v1'); if (raw) localStorage.setItem('odontovoz.backup.sinCuenta', raw); } catch (e) { /* nada */ }
+        fresh = true;
+      }
+    }
+    if ((prev && prev !== uid) || fresh) { /* otra cuenta en este equipo: se empieza de cero para no mezclar consultorios */ LS.set('odontovoz.real.v1', null); LS.set('odontovoz.cloud.since', null); clr = baseClear(); }
     LS.set('odontovoz.cloud.uid', uid); LS.set('odontovoz.localOnly', null); deadShown = false;
     CL.hideLogin();
-    if (A.DEMO || (prev && prev !== uid)) { LS.set('odontovoz.mode', 'real'); A.noSave = true; clr.then(() => setTimeout(() => location.reload(), 60)); return; }
+    if (A.DEMO || fresh || (prev && prev !== uid)) { LS.set('odontovoz.mode', 'real'); A.noSave = true; clr.then(() => setTimeout(() => location.reload(), 60)); return; }
     A.toast('Ingresaste como ' + CL.who(CL.session.user.email) + '. Sincronizando…'); startLoop(); A.afterRefresh();
   }
   CL.afterLogin = afterLogin;

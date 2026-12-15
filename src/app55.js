@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.112.0', b: '1.213.0', d: '2026-12-15', items: [
+      ['Entrar con otra cuenta ya no mezcla datos', 'Si en el equipo hay datos cargados que no son de ninguna cuenta, al ingresar te pregunta si son tuyos. Si decís que no, la cuenta empieza de cero y esos datos se guardan aparte.', 'top']
+    ] },
     { v: '1.111.0', b: '1.212.0', d: '2026-12-15', items: [
       ['Centro en red: datos del centro', 'Quienes administran el centro (titular, socios y odontólogos con permiso) pueden poner el nombre, logo, teléfono, WhatsApp, dirección, correo, web, horarios, mensaje de bienvenida y color. Se ve en el turnero online del centro.', 'top']
     ] },

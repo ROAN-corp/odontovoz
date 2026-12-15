@@ -1,3 +1,6 @@
+## 1.112.0 (compilación 1.213.0)
+- Arreglo: al ingresar en un equipo que tenía datos locales sin cuenta (`odontovoz.cloud.uid` vacío), esos datos se mezclaban con la cuenta que entraba (a Garritano le aparecieron los consultorios de Ángel). Ahora `afterLogin` (cloud.js) pregunta; si no son de esa cuenta se guardan en `odontovoz.backup.sinCuenta` y la cuenta empieza de cero. Prueba `tests/ui/cuenta-nueva.js`.
+
 ## 1.111.0 (compilación 1.212.0)
 - Centro en red: solapa «Datos del centro» (`src/app195.js`) para toda la administración (`ov_center_boss`): nombre, teléfono, WhatsApp, correo, dirección, web, horarios, bienvenida, color y logo (achicado a 256 px). SQL `supabase/centro-perfil.sql` (`ov_center.profile`, `ov_center_profile_get/set`, `ov_cbook_profile`; **correr en Supabase**). `sitio/centro.html` aplica logo, color, bienvenida y datos de contacto. Pruebas `tests/ui/centro-perfil.js` y `turnero-centro.js`.
 
