@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.103.0', b: '1.203.0', d: '2026-12-15', items: [
+      ['Agenda de todos, como una agenda de verdad', 'En «Centro odontológico › Agenda de todos» elegís Día por horas (una columna por odontólogo, con Fabián y Gustavo), Día en lista o Mes. En el mes tocás un día y lo abrís.'],
+      ['Cobros a rendir', 'Si la secretaría cobra una práctica de un odontólogo del centro, la anota en la solapa «Cobros a rendir»: queda pendiente hasta que se la entreguen, con rendición en PDF. El odontólogo lo ve en su pantalla del centro y confirma «Recibí la plata».']
+    ] },
     { v: '1.102.13', b: '1.202.0', d: '2026-12-15', items: [
       ['Agenda de todos incluye a los de la cuenta', 'En «Centro odontológico › Agenda de todos» ahora también aparecen los profesionales de la propia cuenta del centro, con sus turnos, «+ Turno» y «Cuenta y cobro». La secretaría maneja todo desde ahí.']
     ] },

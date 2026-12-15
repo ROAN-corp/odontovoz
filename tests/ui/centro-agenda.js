@@ -23,11 +23,11 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.refresh(); await w(300);
     A.acts.cagOpen(); await w(800); const t = () => document.body.innerText; A.acts.cagTab({ getAttribute: () => 'agenda' }); await w(300); o.vista = A.S.tab === 'ctrpan' && !q('#view-ctrpan').hidden;
     o.grid = /Dra Ana/.test(t()) && /Dr Beto/.test(t()) && /Paciente Uno/.test(t()) && /Paciente Dos/.test(t()) && /Pedido nuevo/.test(t());
-    A.isSolo = () => false; A.render.ctrpan(); o.own = /De la cuenta del centro/.test(t()) && !!q('[data-act="cagNewOwn"]');
+    A.isSolo = () => false; A.acts.cagView({ getAttribute: () => 'grilla' }); await w(200); o.grilla = !!q('.cgg') && /Cuenta del centro/.test(t()); A.acts.cagView({ getAttribute: () => 'mes' }); await w(200); o.mes = !!q('.cgm-d') && !!q('.cgm-d.hoy'); A.acts.cagView({ getAttribute: () => 'lista' }); await w(200); A.render.ctrpan(); o.own = /De la cuenta del centro/.test(t()) && !!q('[data-act="cagNewOwn"]');
     A.centroInfo = () => ({ center: { code: 'CTEST', links: [{ member: 'm9', name: 'Dr Nuevo', room: '9', status: 'pendiente' }] } }); A.render.ctrpan(); document.querySelector('[data-act="cagTab"][data-t="odon"]').click(); await w(200); o.odon = /Dr Nuevo/.test(t()) && /Aprobar/.test(t()); document.querySelector('[data-act="cagTab"][data-t="invit"]').click(); await w(200); o.odon = o.odon && /Crear invitaciones/.test(t());
     document.querySelector('[data-act="cagTab"][data-t="agenda"]').click(); await w(100);
     document.querySelector('[data-act="cagNew"][data-h]').click(); await w(300);
-    const k = q('#cgK'); k.value = 'control'; A.chg.cagK(k); await w(300); o.slots = /Dra Ana/.test(t()) && !!document.querySelector('[data-act="cagPick"]');
+    const k = q('#cgK'); k.value = 'control'; A.chg.cagK(k); await w(300);  o.slots = /Dra Ana/.test(t()) && !!document.querySelector('[data-act="cagPick"]');
     document.querySelector('[data-act="cagPick"]').click(); await w(200);
     ['first', 'last', 'dni', 'phone'].forEach((id, i) => { q('#cg_' + id).value = ['Luz', 'Gómez', '30111222', '2984111111'][i]; });
     await A.acts.cagSave(); await w(400); o.done = !A.S.modal || A.S.modal.type === 'cag';

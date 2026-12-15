@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 11/12/2026 · versión en la rama de trabajo **1.102.13** (compilación 1.202.0) · en `main` publicada hasta **1.101.0**.
+Última actualización: 11/12/2026 · versión en la rama de trabajo **1.103.0** (compilación 1.203.0) · en `main` publicada hasta **1.101.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -10,6 +10,7 @@
 - El SQL de Supabase lo corre el usuario a mano (se le da el archivo, en orden, que se pueda repetir). Nunca pedir claves secretas.
 - Antes de hacer un diseño grande: mostrar una imagen y preguntar. **Pero no cambiar la estética** (colores, formas, íconos): solo orden, tamaño y claridad.
 
+- **1.103.0:** «Agenda de todos» con vista por horas / lista / mes; solapa «Cobros a rendir» (`app191`, `supabase/centro-cobros.sql`, falta correrlo en Supabase). Pendiente: preguntar si el centro retiene un porcentaje de lo que cobra la secretaría.
 - **1.102.13:** «Agenda de todos» muestra también a los profesionales de la propia cuenta del centro (ej. Fabián y Gustavo), con turnos, «+ Turno» y «Cuenta y cobro» (`ownCols` en `app188`).
 - **1.102.12:** al crear una cuenta «Consultorio o centro», el nombre propio es opcional (quien solo administra no tiene que figurar como profesional).
 - **1.102.11:** «Centro odontológico» es una pantalla entera con solapas (Inicio, Agenda de todos, Odontólogos, Invitaciones, Pacientes), avisos claros de estado y «Mis horarios en el centro» para el odontólogo vinculado (`app188`/`app158`).

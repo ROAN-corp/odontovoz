@@ -46,3 +46,4 @@ centro-socios
 lab
 salud
 centro-agenda
+centro-cobros
