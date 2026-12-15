@@ -1,3 +1,6 @@
+## 1.102.3 (compilación 1.192.0)
+- Anular una nota de la evolución deshace lo que cargó: `app40` `poGo` marca cada tx con `nid` (id de la nota) y `nidNew` (si la creó la nota o ya estaba en el plan); `app187` envuelve `evVoidGo` y anula los cargos sin cobrar (`voided`, sale de la cola de secretaría), la práctica (`anulado` o vuelve a `plan`), la nota automática «Se realizó» y la marca del odontograma. Si el cargo ya se cobró (`cobOk`), no lo toca y avisa. Solo vale para notas hechas desde esta versión. Prueba en `tests/ui/practicas.js`.
+
 ## 1.102.2 (compilación 1.191.0)
 - Evolución clínica (`app40` `addNote` + `app187`): el texto ya no se borra al abrir la ventana de prácticas; se limpia recién cuando se guarda (`poGo`/`pwGo`). Antes, cerrar la ventana sin guardar perdía la nota. Prueba en `tests/ui/practicas.js`.
 

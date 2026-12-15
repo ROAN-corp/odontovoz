@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.3', b: '1.192.0', d: '2026-12-15', items: [
+      ['Anular una nota deshace lo que cargó', 'Si te equivocás, anulás la nota y se anulan también las prácticas que había cargado: sale de «Para cobrar» de la secretaría, no queda como realizado y se limpia la marca del odontograma. Si ya se cobró, te avisa para anularlo desde la cuenta del paciente.']
+    ] },
     { v: '1.102.2', b: '1.191.0', d: '2026-12-15', items: [
       ['La evolución no pierde lo que escribiste', 'Si anotabas prácticas en la evolución y cerrabas la ventana de cobro sin guardar, el texto se borraba. Ahora queda en el cuadro hasta que lo guardás.']
     ] },

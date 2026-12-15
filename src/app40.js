@@ -176,7 +176,8 @@
     if (noWhy) { const o = $('#poMsg'); if (o) o.textContent = 'Contá por qué no se le cobra «' + noWhy.label + '» (queda anotado).'; else A.toast('Falta el motivo de lo que no se cobra.'); return; }
     const a = m.apptId ? A.apptById(m.apptId) : null;
     /* nota en la historia clínica: el texto tal cual lo escribió */
-    if (m.txt) pd.notes.unshift({ id: A.uid(), date: d, pro: m.pro, text: m.txt, quick: true });
+    const nid = A.uid(), txBefore = {}; pd.tx.forEach(x => { txBefore[x.id] = 1; });
+    if (m.txt) pd.notes.unshift({ id: nid, date: d, pro: m.pro, text: m.txt, quick: true });
     const made = [];
     if (k !== 'nota') items.forEach(it => {
       const before = pd.ledger.length;
@@ -188,6 +189,8 @@
         if (a) e.apptId = a.id; if (curSede() && !e.loc) e.loc = curSede();
       });
     });
+    /* la nota recuerda qué prácticas armó: si después se anula, se deshacen (cobro, plan y odontograma) */
+    if (m.txt) made.forEach(t => { t.nid = nid; t.nidNew = !txBefore[t.id]; });
     if (k !== 'nota' && items.length) pd.odonDate = pd.odonDate || d;
     A.touchPd(pid);
     if (a && (m.done || k !== 'nota') && a.status !== 'atendido') A.setStatus(a.id, 'atendido');

@@ -25,7 +25,15 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.acts.addNote(); await w(400); A.acts.closeModal(); await w(300); o.keep = q('#noteTxt').value === T;
     A.acts.addNote(); await w(400); const bn = document.querySelector('[data-act="pwGo"][data-k="nota"]'); if (bn) { bn.click(); await w(900); }
     o.saved = A.pd(pid).notes.length - n0 === 1 && (!q('#noteTxt') || q('#noteTxt').value === '');
+    /* anular la nota deshace lo que cargó */
+    const pid2 = A.PATS[1].id; A.openFicha(pid2, 'datos', {}); await w(400); q('#noteTxt').value = 'restauracion en 36'; const L0 = (A.pd(pid2).ledger || []).length;
+    A.acts.addNote(); await w(400); const bk = document.querySelector('[data-act="pwGo"][data-k="rcp"]') || document.querySelector('[data-act="pwGo"][data-k="pro"]'); if (bk) { bk.click(); await w(900); }
+    const pd2 = A.pd(pid2), nt = pd2.notes.filter(n => /restauracion en 36/.test(n.text))[0], tx = pd2.tx.filter(t => t.nid && nt && t.nid === nt.id)[0];
+    o.armo = !!(nt && tx && (pd2.ledger || []).some(e => e.txId === tx.id && e.type === 'cargo' && !e.voided));
+    if (nt) { A.acts.evVoidAsk({ getAttribute: () => nt.id }); await w(200); const wy = q('#evWhy'); if (wy) wy.value = 'me equivoqué'; A.acts.evVoidGo({ getAttribute: () => nt.id }); await w(300); }
+    o.limpio = !!(tx && tx.status === 'anulado' && !(pd2.ledger || []).some(e => e.txId === tx.id && !e.voided) && !(((pd2.odon || {})[36] || { faces: {} }).faces.O && pd2.odon[36].faces.O.status === 'realizado'));
     return o; });
+  ok('anular la nota anula la práctica, el cobro y la marca del odontograma', r.armo && r.limpio, JSON.stringify(r));
   ok('el texto de la evolución no se pierde al cerrar la ventana de cobro', r.keep && r.saved, JSON.stringify(r));
   ok('restauración filtrada se cobra como restauración y se aclara', r.fil.some(x => /filtrada/.test(x)), JSON.stringify(r.fil));
   ok('apertura sola es una práctica aparte', r.ap.some(x => /Apertura/.test(x)) && r.pul.some(x => /Apertura/.test(x)) && !r.ap.some(x => /Endodoncia/.test(x)), JSON.stringify([r.ap, r.pul]));

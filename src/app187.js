@@ -72,4 +72,37 @@
       return r;
     };
   });
+
+  /* ---------- anular una nota deshace lo que esa nota cargó: el cobro que le llegó a la secretaría, la práctica «realizada» y la marca del odontograma ---------- */
+  const undoTx = (pd, t) => {
+    const paid = [];
+    (pd.ledger || []).forEach(e => { if (e.txId !== t.id || e.voided || e.type !== 'cargo') return; if (e.cobOk) { paid.push(e); return; } e.voided = true; e.voidedAt = A.today(); e.voidWhy = 'Nota anulada'; });
+    if (paid.length) return false;                                   /* ya se cobró: eso se anula a mano desde la cuenta del paciente */
+    pd.notes = (pd.notes || []).filter(n => !(n.auto && n.text === 'Se realizó: ' + t.label + '.' && n.date === t.doneDate));
+    const d = t.tooth && pd.odon && pd.odon[t.tooth];
+    if (d) {
+      const c = t.cond === 'extraido' ? 'extraccion' : t.cond;
+      Object.keys(d.faces || {}).forEach(f => { const x = d.faces[f]; if (x && x.cond === t.cond && x.status === 'realizado' && (t.faces || '').indexOf(f) >= 0) { if (t.nidNew) delete d.faces[f]; else x.status = 'planificado'; } });
+      if (t.cond === 'extraido') { d.whole = (d.whole || []).filter(w => !(w.cond === 'extraido' && t.nidNew)); if (!t.nidNew) { d.whole = d.whole.filter(w => w.cond !== 'extraido'); d.whole.push({ cond: 'extraccion', status: 'planificado' }); } }
+      else (d.whole || []).forEach(w => { if (w.cond === c && w.status === 'realizado' && !t.nidNew) w.status = 'planificado'; });
+      if (t.nidNew && t.cond !== 'extraido') d.whole = (d.whole || []).filter(w => !(w.cond === c && w.status === 'realizado'));
+    }
+    if (t.nidNew) t.status = 'anulado'; else { t.status = 'plan'; t.doneDate = null; }
+    delete t.nid; delete t.nidNew;
+    return true;
+  };
+  const voidGo = A.acts.evVoidGo;
+  if (voidGo) A.acts.evVoidGo = function (el) {
+    const id = el.getAttribute('data-id'), pid = S.fichaPid, pd = A.pd(pid);
+    const r = voidGo.apply(this, arguments);
+    try {
+      const n = (pd.notes || []).filter(x => x.id === id)[0];
+      if (n && n.void) {
+        const L = (pd.tx || []).filter(t => t.nid === id && t.status === 'hecho'); let ok = 0, paid = 0;
+        L.forEach(t => { if (undoTx(pd, t)) ok++; else paid++; });
+        if (ok || paid) { A.touchPd(pid); A.refresh(); A.toast('Nota anulada.' + (ok ? ' También se deshicieron ' + ok + ' práctica' + (ok > 1 ? 's' : '') + ' y su cobro.' : '') + (paid ? ' ' + paid + ' ya tenía' + (paid > 1 ? 'n' : '') + ' un cobro: anulalo desde la cuenta del paciente.' : '')); }
+      }
+    } catch (e) { /* la nota ya quedó anulada */ }
+    return r;
+  };
 })();
