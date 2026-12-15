@@ -1,3 +1,6 @@
+## 1.102.13 (compilación 1.202.0)
+- `app188` `ownCols`: la solapa «Agenda de todos» suma una columna por cada profesional de la propia cuenta (`A.visPros`, no en cuentas `isSolo`), leída de `A.day()` local; `cagNewOwn` abre `A.openNewAppt` con ese profesional y `cagCuenta` abre la ficha en «Cuenta». Los odontólogos vinculados siguen igual (agenda publicada).
+
 ## 1.102.12 (compilación 1.201.0)
 - Pantalla de bienvenida (`MF.setup`, núcleo): en «Consultorio o centro» el campo del nombre propio pasa a ser opcional y se aclara que quien solo administra lo deja vacío.
 

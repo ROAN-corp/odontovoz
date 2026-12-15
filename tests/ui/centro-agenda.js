@@ -23,6 +23,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.refresh(); await w(300);
     A.acts.cagOpen(); await w(800); const t = () => document.body.innerText; A.acts.cagTab({ getAttribute: () => 'agenda' }); await w(300); o.vista = A.S.tab === 'ctrpan' && !q('#view-ctrpan').hidden;
     o.grid = /Dra Ana/.test(t()) && /Dr Beto/.test(t()) && /Paciente Uno/.test(t()) && /Paciente Dos/.test(t()) && /Pedido nuevo/.test(t());
+    A.isSolo = () => false; A.render.ctrpan(); o.own = /De la cuenta del centro/.test(t()) && !!q('[data-act="cagNewOwn"]');
     A.centroInfo = () => ({ center: { code: 'CTEST', links: [{ member: 'm9', name: 'Dr Nuevo', room: '9', status: 'pendiente' }] } }); A.render.ctrpan(); document.querySelector('[data-act="cagTab"][data-t="odon"]').click(); await w(200); o.odon = /Dr Nuevo/.test(t()) && /Aprobar/.test(t()); document.querySelector('[data-act="cagTab"][data-t="invit"]').click(); await w(200); o.odon = o.odon && /Crear invitaciones/.test(t());
     document.querySelector('[data-act="cagTab"][data-t="agenda"]').click(); await w(100);
     document.querySelector('[data-act="cagNew"][data-h]').click(); await w(300);
@@ -39,6 +40,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   ok('el odontólogo vinculado publica sus turnos sin cobros', put && JSON.stringify(put[1]).indexOf('zz1') > 0 && !/price|pay|cargo/i.test(JSON.stringify(put[1])), JSON.stringify(put));
   const req = calls.filter(c => c[0] === 'ov_cbook_request')[0];
   ok('el centro es una pantalla entera con solapas Agenda y Odontólogos', r.vista && r.odon, JSON.stringify(r));
+  ok('la agenda del centro también muestra a los profesionales de la propia cuenta', r.own, JSON.stringify(r));
   ok('la agenda del centro muestra a todos los odontólogos con sus turnos', r.grid, JSON.stringify(r));
   ok('se pueden ver los horarios libres y elegir uno', r.slots, JSON.stringify(r));
   ok('dar el turno manda el pedido al odontólogo elegido', req && req[1].p_h === 'h1' && req[1].p_req.dni === '30111222' && req[1].p_req.start === 540, JSON.stringify(req));
