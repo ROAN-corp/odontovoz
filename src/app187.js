@@ -27,11 +27,13 @@
     catch (e) { it = null; } finally { S.modal = sm; A.renderModal = sr; }
     return it;
   };
+  /* «control de la extracción del 45»: es un control de algo ya hecho, no se cobra esa práctica */
+  const CTRL = /\b(?:control(?:es)?|revisi[oó]n|seguimiento|chequeo|revis[eé]|control[eé]|veo|vi|post[\s-]?(?:operatorio|op)?)\s+(?:de\s+|del\s+)?(?:la\s+|el\s+|las\s+|los\s+)?(?:extracci[oó]n(?:es)?|exodoncia|endodoncia|conductos?|coronas?|implantes?|obturaci[oó]n(?:es)?|restauraci[oó]n(?:es)?|composites?|selladores?|pernos?|arreglos?|empastes?|cirug[ií]a|pr[oó]tesis|puntos?)\b/gi;
   const prev = A.pracParse;
   A.pracParse = function (text, pid) {
     ensureCat();
     const raw = String(text || ''), n = norm(raw);
-    const a1 = [].slice.call(arguments); a1[0] = raw.replace(/\b(filtrad[oa]s?|filtraci[oó]n(?:es)?|infiltrad[oa]s?|desfiltrad[oa]s?)\b/gi, ' ');
+    const a1 = [].slice.call(arguments); a1[0] = raw.replace(/\b(filtrad[oa]s?|filtraci[oó]n(?:es)?|infiltrad[oa]s?|desfiltrad[oa]s?)\b/gi, ' ').replace(CTRL, ' control ');
     const out = prev.apply(this, a1) || [];
     try {
       const segs = segsOf(n);

@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.8', b: '1.197.0', d: '2026-12-15', items: [
+      ['Anuladas ocultas', 'Los movimientos y las notas anuladas ya no se ven de entrada. Si querés verlas, tocá «Mostrar anuladas».'],
+      ['«Control de la extracción» no cobra', 'Si anotás «control de la extracción del 45», es un control de algo ya hecho y no se carga la extracción.']
+    ] },
     { v: '1.102.7', b: '1.196.0', d: '2026-12-15', items: [
       ['Cobrar antes de atender, a la vista', 'Ahora hay un botón grande «Cobrar antes de atender» arriba de la ficha del paciente.'],
       ['Paciente nuevo: elegís el odontólogo', 'Si hay varios odontólogos, al crear un paciente tenés que elegir el de cabecera (ya no queda siempre el primero).'],

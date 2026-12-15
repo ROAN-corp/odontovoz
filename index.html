@@ -8287,10 +8287,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.102.7';
+  A.VERSION = '1.102.8';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.196.0';
+  A.VBUILD = '1.197.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18790,6 +18790,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.8', b: '1.197.0', d: '2026-12-15', items: [
+      ['Anuladas ocultas', 'Los movimientos y las notas anuladas ya no se ven de entrada. Si querés verlas, tocá «Mostrar anuladas».'],
+      ['«Control de la extracción» no cobra', 'Si anotás «control de la extracción del 45», es un control de algo ya hecho y no se carga la extracción.']
+    ] },
     { v: '1.102.7', b: '1.196.0', d: '2026-12-15', items: [
       ['Cobrar antes de atender, a la vista', 'Ahora hay un botón grande «Cobrar antes de atender» arriba de la ficha del paciente.'],
       ['Paciente nuevo: elegís el odontólogo', 'Si hay varios odontólogos, al crear un paciente tenés que elegir el de cabecera (ya no queda siempre el primero).'],
@@ -35429,11 +35433,13 @@ const OVMenu = (function () {
     catch (e) { it = null; } finally { S.modal = sm; A.renderModal = sr; }
     return it;
   };
+  /* «control de la extracción del 45»: es un control de algo ya hecho, no se cobra esa práctica */
+  const CTRL = /\b(?:control(?:es)?|revisi[oó]n|seguimiento|chequeo|revis[eé]|control[eé]|veo|vi|post[\s-]?(?:operatorio|op)?)\s+(?:de\s+|del\s+)?(?:la\s+|el\s+|las\s+|los\s+)?(?:extracci[oó]n(?:es)?|exodoncia|endodoncia|conductos?|coronas?|implantes?|obturaci[oó]n(?:es)?|restauraci[oó]n(?:es)?|composites?|selladores?|pernos?|arreglos?|empastes?|cirug[ií]a|pr[oó]tesis|puntos?)\b/gi;
   const prev = A.pracParse;
   A.pracParse = function (text, pid) {
     ensureCat();
     const raw = String(text || ''), n = norm(raw);
-    const a1 = [].slice.call(arguments); a1[0] = raw.replace(/\b(filtrad[oa]s?|filtraci[oó]n(?:es)?|infiltrad[oa]s?|desfiltrad[oa]s?)\b/gi, ' ');
+    const a1 = [].slice.call(arguments); a1[0] = raw.replace(/\b(filtrad[oa]s?|filtraci[oó]n(?:es)?|infiltrad[oa]s?|desfiltrad[oa]s?)\b/gi, ' ').replace(CTRL, ' control ');
     const out = prev.apply(this, a1) || [];
     try {
       const segs = segsOf(n);
@@ -35793,6 +35799,34 @@ const OVMenu = (function () {
   const prevZoom = A.acts.odZoom;
   if (prevZoom) A.acts.odZoom = function () { S.odW = 0; apply(640); return prevZoom.apply(this, arguments); };
   apply(640);
+})();
+/* ===== 1.102.8: las cosas anuladas (movimientos de la cuenta y notas de la evolución) se ocultan de entrada; botón para mostrarlas ===== */
+(function () {
+  'use strict';
+  const A = window.App;
+  if (!A) return;
+  const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* nada */ } } };
+  let show = LS.get('odontovoz.showVoid') === '1';
+  const css = document.createElement('style');
+  css.textContent = 'body:not(.show-void) .tbl tr[style*="line-through"], body:not(.show-void) li.ev-n.void{display:none}.voidtg{margin-left:10px;border:0;background:none;color:var(--accent);font:inherit;font-size:.78rem;font-weight:600;text-decoration:underline;cursor:pointer;padding:2px 4px}';
+  document.head.appendChild(css);
+  const apply = () => document.body.classList.toggle('show-void', show);
+  apply();
+  const sync = () => {
+    document.querySelectorAll('section.card > h2, .card > h2').forEach(h => {
+      if (h.closest('#modalHost')) return;
+      if (!/^(Movimientos|Evoluci[oó]n cl[ií]nica)/i.test(h.textContent.trim())) return;
+      const card = h.closest('.card'), n = card ? card.querySelectorAll('tr[style*="line-through"], li.ev-n.void').length : 0, b = h.querySelector('.voidtg');
+      if (!n) { if (b) b.remove(); return; }
+      const txt = (show ? 'Ocultar' : 'Mostrar') + ' anuladas (' + n + ')';
+      if (!b) h.insertAdjacentHTML('beforeend', '<button class="voidtg" data-act="voidShow">' + txt + '</button>'); else if (b.textContent !== txt) b.textContent = txt;
+    });
+  };
+  A.acts.voidShow = () => { show = !show; LS.set('odontovoz.showVoid', show ? '1' : '0'); apply(); sync(); };
+  let q = 0;
+  const later = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; try { sync(); } catch (e) { /* nada */ } }); };
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  later();
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

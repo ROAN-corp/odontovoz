@@ -1,3 +1,6 @@
+## 1.102.8 (compilación 1.197.0)
+- `app190`: movimientos anulados de la cuenta (`tr` tachadas) y notas anuladas (`li.ev-n.void`) quedan ocultos por CSS (`body:not(.show-void)`); botón `.voidtg` «Mostrar anuladas (n)» en las tarjetas Movimientos y Evolución clínica, preferencia en `odontovoz.showVoid`. `app187`: `CTRL` saca «control de/revisión de + práctica» antes de interpretar la nota, así no se cobra lo ya hecho.
+
 ## 1.102.7 (compilación 1.196.0)
 - `app80`: botón `.pre-top` «Cobrar antes de atender» arriba de la ficha. `app11`: paciente nuevo con varios profesionales exige elegir el de cabecera (por defecto, el propio). `app189`: pellizco de dos dedos en `#odonHost` (`S.odW`, estilo `#odwStyle`). Núcleo (`prepare` del parser): `fixHeard` corrige palabras mal oídas (`HEARD` + distancia de edición ≤1 contra el vocabulario). Pruebas en `tests/odonto.test.js`.
 
