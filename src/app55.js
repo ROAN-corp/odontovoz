@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.105.1', b: '1.206.0', d: '2026-12-15', items: [
+      ['Televisores viejos', 'Con el código corto, los televisores con navegador viejo ahora abren una pantalla más simple (llamado, lista de espera y aviso sonoro) que sí pueden mostrar.']
+    ] },
     { v: '1.105.0', b: '1.205.0', d: '2026-12-15', items: [
       ['SalaVoz: código corto para el televisor', 'Cada equipo tiene un código de 7 letras y números. En un televisor viejo abrí odontovoz.com.ar/tv y escribí el código: ya no hace falta copiar el link largo.']
     ] },

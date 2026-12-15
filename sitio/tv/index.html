@@ -37,7 +37,7 @@ function go() {
     var t = null; try { t = JSON.parse(x.responseText); } catch (e) { t = null; }
     if (x.status === 200 && typeof t === 'string' && t) {
       try { localStorage.setItem('odontovoz.salaTok', t); } catch (e) { /* nada */ }
-      location.href = '../sala.html?t=' + encodeURIComponent(t);
+      location.href = 'sala.html?t=' + encodeURIComponent(t);
     } else show(x.status === 200 ? 'Ese código no existe. Revisalo.' : 'No hay conexión. Probá de nuevo.');
   };
   x.send(JSON.stringify({ p_c: c }));

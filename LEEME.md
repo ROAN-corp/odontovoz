@@ -1,3 +1,6 @@
+## 1.105.1 (compilación 1.206.0)
+- `sitio/tv/sala.html`: pantalla de televisor en JavaScript viejo (ES5, XHR, sin `const`/flechas/`async`) para televisores con navegador antiguo, donde `sala.html` quedaba en blanco. `sitio/tv/index.html` (código corto) lleva ahí; si el equipo es un tótem, manda a `sala.html`. Prueba: `tests/ui/tv-viejo.js`.
+
 ## 1.105.0 (compilación 1.205.0)
 - SalaVoz: código corto de 7 caracteres por equipo (`ov_sala_dev.short`, trigger, `ov_sala_dev_codes`, `ov_sala_resolve` en `supabase/sala-corto.sql`, al final de `tests/sql/orden.txt`; **hay que correrlo en Supabase**). Página `sitio/tv/index.html` (JS simple, XHR, para televisores viejos) cambia el código por el equipo y abre `sala.html?t=…`. `app156` lo muestra en cada equipo.
 
