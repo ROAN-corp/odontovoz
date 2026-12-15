@@ -1,3 +1,6 @@
+## 1.107.0 (compilación 1.208.0)
+- SalaVoz: «Solo los datos sobre la ficha FORN de papel» (`src/app192.js`): PDF A4 apaisado solo con texto en las posiciones de la ficha (nombre, domicilio, localidad, tel., DNI, nacimiento, edad, obra social, afiliado en casilleros, odontólogo, matrícula, lugar). Ajuste fino en mm + «Imprimir prueba» (con regla). Hace falta calibrar con una impresión real.
+
 ## 1.106.0 (compilación 1.207.0)
 - Nombre: en pantalla el sistema de odontólogos vinculados pasa a «Centro en red» (menú, título, panel de licencias). El de una sola cuenta con usuarios sigue «Consultorio o centro».
 - `app188`: la secretaría marca el estado de un turno de un vinculado (`estado`: llegó / confirmado / no vino) desde `MF.cagAppt`; el odontólogo lo aplica en `claimActs` (cada 20 s), lo que dispara su salaSync (sala de espera y televisores del centro) y el aviso de llegada. Revisor «¿Por qué no aparece un odontólogo?» (`cagDiag`, `ov_center_diag`).

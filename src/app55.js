@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.107.0', b: '1.208.0', d: '2026-12-15', items: [
+      ['SalaVoz: imprimir solo los datos sobre la ficha FORN de papel', 'Poné la ficha de la Federación en la impresora y se imprimen arriba los datos del paciente y del odontólogo. Se elige en SalaVoz, y hay un botón «Datos en ficha FORN» por paciente y un ajuste fino para calibrar.', 'top']
+    ] },
     { v: '1.106.0', b: '1.207.0', d: '2026-12-15', items: [
       ['«Centro odontológico» pasa a llamarse «Centro en red»', 'Así se distingue del consultorio o centro de una sola cuenta con usuarios. Es el que une a odontólogos que tienen su propia cuenta, por invitación.'],
       ['Marcar que llegó el paciente desde la agenda de todos', 'La secretaría toca el turno de un odontólogo del centro y marca «Llegó»: le avisa al odontólogo y aparece en la sala de espera y en los televisores. También «Confirmado» y «No vino».'],
