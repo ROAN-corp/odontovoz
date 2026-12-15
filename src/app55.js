@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.11', b: '1.200.0', d: '2026-12-15', items: [
+      ['Centro odontológico: pantalla nueva', 'Ahora es una pantalla entera con solapas: Inicio, Agenda de todos, Odontólogos, Invitaciones y Pacientes. En Inicio ves en claro si ya estás dentro del centro o si falta algo.'],
+      ['Mis horarios en el centro', 'Si te uniste a un centro, en Inicio cargás los días y horarios en que atendés ahí. Con eso la secretaría y los pacientes te dan turnos, y los administradores ven tu agenda.']
+    ] },
     { v: '1.102.10', b: '1.199.0', d: '2026-12-15', items: [
       ['Invitación al centro más segura', 'El link de invitación queda guardado hasta que la persona entre con su cuenta y ahí se abre «Unirme al centro».'],
       ['Agenda del centro a un toque', 'En la ventana «Centro odontológico» hay un botón «Abrir la agenda del centro».']

@@ -21,9 +21,9 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.lic = {};
     A.cloud.api = (p, opt) => window.__srv(p.indexOf('/rpc/') >= 0 ? p.split('/rpc/')[1] : 'rest', opt && opt.body);
     A.refresh(); await w(300);
-    A.acts.cagOpen(); await w(600); const t = () => document.body.innerText; o.vista = A.S.tab === 'ctrpan' && !q('#view-ctrpan').hidden;
+    A.acts.cagOpen(); await w(800); const t = () => document.body.innerText; A.acts.cagTab({ getAttribute: () => 'agenda' }); await w(300); o.vista = A.S.tab === 'ctrpan' && !q('#view-ctrpan').hidden;
     o.grid = /Dra Ana/.test(t()) && /Dr Beto/.test(t()) && /Paciente Uno/.test(t()) && /Paciente Dos/.test(t()) && /Pedido nuevo/.test(t());
-    A.centroInfo = () => ({ center: { code: 'CTEST', links: [{ member: 'm9', name: 'Dr Nuevo', room: '9', status: 'pendiente' }] } }); document.querySelector('[data-act="cagTab"][data-t="odon"]').click(); await w(200); o.odon = /Dr Nuevo/.test(t()) && /Aprobar/.test(t()) && /Crear invitaciones/.test(t());
+    A.centroInfo = () => ({ center: { code: 'CTEST', links: [{ member: 'm9', name: 'Dr Nuevo', room: '9', status: 'pendiente' }] } }); A.render.ctrpan(); document.querySelector('[data-act="cagTab"][data-t="odon"]').click(); await w(200); o.odon = /Dr Nuevo/.test(t()) && /Aprobar/.test(t()); document.querySelector('[data-act="cagTab"][data-t="invit"]').click(); await w(200); o.odon = o.odon && /Crear invitaciones/.test(t());
     document.querySelector('[data-act="cagTab"][data-t="agenda"]').click(); await w(100);
     document.querySelector('[data-act="cagNew"][data-h]').click(); await w(300);
     const k = q('#cgK'); k.value = 'control'; A.chg.cagK(k); await w(300); o.slots = /Dra Ana/.test(t()) && !!document.querySelector('[data-act="cagPick"]');

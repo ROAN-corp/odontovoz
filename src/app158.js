@@ -43,13 +43,33 @@
       if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios ahí (Agenda › Horarios): son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
       if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
     } catch (e) { /* nada */ }
-    menu(); if (S.modal && S.modal.type === 'ctr') A.renderModal(); return info;
+    menu(); if (S.modal && S.modal.type === 'ctr') A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); return info;
   }
   A.centroLoad = load;
 
   /* ---------- ventana ---------- */
   const stTxt = s => (s === 'activo' ? 'Aprobado' : s === 'pendiente' ? 'Esperando aprobación' : s);
   const linkOf = (code, t) => PUBLIC + 'app/?centro=' + encodeURIComponent(code) + (t ? '&i=' + encodeURIComponent(t) : '');
+  /* 1.102.11: las dos vistas de «quién sos» se comparten con la pantalla nueva del centro */
+  const linksHTML = c => ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + (l.admin ? ' · <b>Administra el centro</b>' : '') + '</span></div><div class="sl-b"><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' +
+          '<button class="btn small primary" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="activo">' + (l.status === 'activo' ? 'Guardar' : 'Aprobar') + '</button>' + (l.status === 'activo' ? '<button class="btn small" data-act="ctrAdm" data-m="' + esc(l.member) + '" data-on="' + (l.admin ? '0' : '1') + '">' + (l.admin ? 'Quitar rol de administrador' : 'Hacer administrador') + '</button>' : '') + '<button class="btn small danger" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="baja">Quitar</button></div></li>').join('') + '</ul>'
+          : '<p class="small-note">Todavía no se unió nadie.</p>');
+  A.ctrLinksHTML = () => (info && info.center ? linksHTML(info.center) : '');
+  const linkedHTML = lk => '<p class="m-lead">Estás vinculado a <b>' + esc(lk.name || 'un centro odontológico') + '</b>.</p>' +
+        '<div class="ctr-code"><span>Tu consultorio</span><b>' + esc(lk.room || '—') + '</b></div>' +
+        '<p class="small-note">Estado: <b>' + esc(stTxt(lk.status)) + '</b>. Tu agenda, tu caja, tu stock y tus notas privadas siguen siendo solo tuyos.</p>' +
+        (lk.status === 'activo' && lk.code && lk.h ? '<h3 class="sl-h">Tu link personal para el centro</h3><p class="small-note">Mandáselo a tus pacientes: ven solo tus horarios del consultorio del centro y piden turno con vos.</p><div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Copiar mi link personal</button><button class="btn small" data-act="ctrWa" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Mandar por WhatsApp</button></div>' : '') +
+        '<div class="row-btns"><button class="btn small danger" data-act="ctrLeave">Salir del centro</button></div>';
+  const joinHTML = () => '<p class="m-lead">Unite al centro donde atendés con el código que te dio el centro.</p>' +
+        '<div class="field"><label for="ctrCode">Código del centro</label><input id="ctrCode" value="' + esc(draft.code || pre) + '" maxlength="12" autocapitalize="characters" placeholder="Ej.: C7K2M9QX"></div>' +
+        '<div class="field"><label for="ctrName">Tu nombre (como te ve el centro)</label><input id="ctrName" value="' + esc(draft.name || myName() || '') + '" maxlength="60"></div>' +
+        '<div class="field"><label for="ctrRoom">Tu número de consultorio</label><input id="ctrRoom" value="' + esc(draft.room || '') + '" maxlength="30" placeholder="Ej.: 5"></div>' +
+        (tok ? '<p class="small-note">Tenés una invitación personal del centro: si dejás nombre y consultorio vacíos, se usan los que el centro puso.</p>' : '') +
+        '<div class="row-btns"><button class="btn primary" data-act="ctrJoin">' + (tok ? 'Unirme al centro' : 'Enviar solicitud') + '</button></div>';
+  A.ctrLinkedHTML = () => (info && info.link ? linkedHTML(info.link) : '');
+  A.ctrJoinHTML = joinHTML;
+  A.ctrPre = () => pre;
+  A.ctrMsg = () => msg;
   MF.ctr = () => {
     let b = '';
     const c = info && info.center, lk = info && info.link;
@@ -60,9 +80,7 @@
         '<div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(url) + '">Copiar el link para invitar</button><button class="btn small" data-act="ctrCopy" data-t="' + esc(PUBLIC + 'centro.html?c=' + c.code) + '">Copiar el link del turnero del centro</button></div>' +
         '<p class="small-note">El link del turnero es el que ven los pacientes para pedir turno con cualquier odontólogo del centro (nuevo o ya atendido).</p>' +
         '<h3 class="sl-h">Odontólogos del centro</h3>' +
-        ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + (l.admin ? ' · <b>Administra el centro</b>' : '') + '</span></div><div class="sl-b"><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' +
-          '<button class="btn small primary" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="activo">' + (l.status === 'activo' ? 'Guardar' : 'Aprobar') + '</button>' + (l.status === 'activo' ? '<button class="btn small" data-act="ctrAdm" data-m="' + esc(l.member) + '" data-on="' + (l.admin ? '0' : '1') + '">' + (l.admin ? 'Quitar rol de administrador' : 'Hacer administrador') + '</button>' : '') + '<button class="btn small danger" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="baja">Quitar</button></div></li>').join('') + '</ul>'
-          : '<p class="small-note">Todavía no se unió nadie.</p>') +
+        linksHTML(c) +
         '<p class="small-note"><b>Quiénes administran el centro:</b> la cuenta del centro, sus usuarios socios (Menú › Usuarios del equipo › «Dueño/a (socio/a)») y los odontólogos con el rol de administrador. Todos ven y manejan esta ventana por igual.</p>' +
         '<h3 class="sl-h">Invitar a todos de una vez</h3>' +
         '<div class="field"><label for="ctrInv">Una línea por odontólogo: nombre y consultorio</label><textarea id="ctrInv" rows="4" placeholder="Dra. Pérez, 5&#10;Dr. Ruiz, 7">' + esc(draft.inv || '') + '</textarea></div>' +
@@ -70,18 +88,9 @@
         '<div class="row-btns"><button class="btn small primary" data-act="ctrInvite">Crear invitaciones</button>' + (invs && invs.length ? '<button class="btn small" data-act="ctrCopyAll">Copiar todas para WhatsApp</button>' : '') + '</div>' +
         (invs && invs.length ? '<ul class="sl-ul">' + invs.map(i => '<li class="sl-row"><div class="sl-who"><b>' + esc(i.name) + '</b><span>Consultorio ' + esc(i.room || '—') + '</span></div><div class="sl-b"><button class="btn small" data-act="ctrCopy" data-t="' + esc(linkOf(c.code, i.token)) + '">Copiar link personal</button></div></li>').join('') + '</ul><p class="small-note">Cada link es personal: quien lo abre, entra con su cuenta y queda aprobado con ese nombre y consultorio.</p>' : '');
     } else if (lk) {
-      b = '<p class="m-lead">Estás vinculado a <b>' + esc(lk.name || 'un centro odontológico') + '</b>.</p>' +
-        '<div class="ctr-code"><span>Tu consultorio</span><b>' + esc(lk.room || '—') + '</b></div>' +
-        '<p class="small-note">Estado: <b>' + esc(stTxt(lk.status)) + '</b>. Tu agenda, tu caja, tu stock y tus notas privadas siguen siendo solo tuyos.</p>' +
-        (lk.status === 'activo' && lk.code && lk.h ? '<h3 class="sl-h">Tu link personal para el centro</h3><p class="small-note">Mandáselo a tus pacientes: ven solo tus horarios del consultorio del centro y piden turno con vos.</p><div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Copiar mi link personal</button><button class="btn small" data-act="ctrWa" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Mandar por WhatsApp</button></div>' : '') +
-        '<div class="row-btns"><button class="btn small danger" data-act="ctrLeave">Salir del centro</button></div>';
+      b = linkedHTML(lk);
     } else {
-      b = '<p class="m-lead">Unite al centro donde atendés con el código que te dio el centro.</p>' +
-        '<div class="field"><label for="ctrCode">Código del centro</label><input id="ctrCode" value="' + esc(draft.code || pre) + '" maxlength="12" autocapitalize="characters" placeholder="Ej.: C7K2M9QX"></div>' +
-        '<div class="field"><label for="ctrName">Tu nombre (como te ve el centro)</label><input id="ctrName" value="' + esc(draft.name || myName() || '') + '" maxlength="60"></div>' +
-        '<div class="field"><label for="ctrRoom">Tu número de consultorio</label><input id="ctrRoom" value="' + esc(draft.room || '') + '" maxlength="30" placeholder="Ej.: 5"></div>' +
-        (tok ? '<p class="small-note">Tenés una invitación personal del centro: si dejás nombre y consultorio vacíos, se usan los que el centro puso.</p>' : '') +
-        '<div class="row-btns"><button class="btn primary" data-act="ctrJoin">' + (tok ? 'Unirme al centro' : 'Enviar solicitud') + '</button></div>';
+      b = joinHTML();
     }
     if (c || (lk && lk.status === 'activo')) b += A.ctrExtra.map(f => { try { return f(); } catch (e) { return ''; } }).join('');
     return A.modalShell('Centro odontológico', b + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : ''), '<button class="btn primary" data-act="closeModal">Listo</button>', true);
@@ -91,11 +100,11 @@
   A.acts.ctrJoin = async () => {
     const code = (($('#ctrCode') || {}).value || '').trim(), name = (($('#ctrName') || {}).value || '').trim(), room = (($('#ctrRoom') || {}).value || '').trim();
     draft = { code, name, room };
-    if (!code) { msg = 'Escribí el código del centro.'; A.renderModal(); return; }
-    if (!room && !tok) { msg = 'Escribí tu número de consultorio.'; A.renderModal(); return; }
+    if (!code) { msg = 'Escribí el código del centro.'; A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); return; }
+    if (!room && !tok) { msg = 'Escribí tu número de consultorio.'; A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); return; }
     try { const r = await api('ov_center_join', { p_code: code, p_name: name, p_room: room, p_token: tok || null }); if (r && r.ok) { ls.set('odontovoz.centroLink', '1'); try { localStorage.removeItem('odontovoz.ctrPend'); } catch (e) { /* nada */ } msg = ''; pre = ''; tok = ''; draft = {}; A.toast(r.status === 'activo' ? 'Listo: ya sos parte del centro.' : 'Solicitud enviada. El centro tiene que aprobarla.'); } else msg = (r && r.msg) || 'No se pudo enviar.'; }
     catch (e) { msg = 'No se pudo enviar. Revisá la conexión.'; }
-    await load(); A.renderModal();
+    await load(); A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan();
   };
   A.acts.ctrSet = async el => {
     const m = el.getAttribute('data-m'), st = el.getAttribute('data-st'), room = (($('#ctrR' + m) || {}).value || '').trim();

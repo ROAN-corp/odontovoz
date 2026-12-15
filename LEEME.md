@@ -1,3 +1,6 @@
+## 1.102.11 (compilación 1.200.0)
+- `app188`: la pantalla `view-ctrpan` pasa a ser «Centro odontológico» con solapas Inicio / Agenda de todos / Odontólogos / Invitaciones / Pacientes (`tabsFor`), banners de estado (`inicioHTML`: dentro, esperando aprobación, esta cuenta ya es un centro) y `cagHrs`/`cagHrsSave` («Mis horarios en el centro»: escribe franjas con el consultorio del centro en `pr.sched`). `A.acts.ctrOpen` ahora abre esta pantalla (alias de `cagOpen`); un solo ítem de menú. `app158` expone `ctrJoinHTML`, `ctrLinkedHTML`, `ctrLinksHTML`.
+
 ## 1.102.10 (compilación 1.199.0)
 - `app158`: el link `/app/?centro=…&i=…` guarda la invitación en `odontovoz.ctrPend` (14 días) y espera sin límite a que haya sesión real; después abre «Unirme» siempre (antes se perdía a los 60 s y no abría si la cuenta tenía `centro`). Si la cuenta ya es un centro, avisa que no puede unirse a otro. Botón `ctrToPanel` «Abrir la agenda del centro».
 

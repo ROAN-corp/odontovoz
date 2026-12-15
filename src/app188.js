@@ -47,16 +47,51 @@
   }
   const ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14h2M12 14h2M16 14h2M8 18h2M12 18h2"/></svg>';
   function menu() {
-    const nav = $('#gearMenu .dr-nav'); if (!nav) return; const ex = $('#drCag');
-    if (!(real() && can)) { if (ex) ex.remove(); return; }
+    const nav = $('#gearMenu .dr-nav'); if (!nav) return; const ex = $('#drCag'), oth = $('#drCentro');
+    if (oth) oth.querySelector('.t').textContent = 'Centro odontológico';
+    if (!(real() && can) || oth) { if (ex) ex.remove(); return; }
     if (ex) return;
-    nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drCag" data-act="cagOpen">' + ICO + '<span class="t">Agenda del centro</span></button>');
+    nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drCag" data-act="cagOpen">' + ICO + '<span class="t">Centro odontológico</span></button>');
   }
   const arPrev = A.afterRefresh; A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); } catch (e) { /* nada */ } };
   setTimeout(who, 5000); setInterval(() => { if (!document.hidden) who(); }, 10 * 60000);
 
+
+  /* ---------- 1.102.11: el odontólogo vinculado arma sus días y horarios en el centro (de ahí salen los turnos que da la secretaría y el turnero del centro) ---------- */
+  const DAYN = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']];
+  const myPro = () => (A.myProId && A.PRO && A.PRO(A.myProId())) || A.PROS[0];
+  const cLoc = () => (A.centroLocId && A.centroLocId()) || null;
+  const myHrs = () => { const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; if (!id) return o; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] === id) o[d] = r; })); return o; };
+  const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const toMin = v => { const m = /^(\d{1,2}):(\d\d)$/.exec(v || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  const hrsTxt = () => { const h = myHrs(); return DAYN.filter(d => h[d[0]]).map(d => d[1] + ' ' + A.mm(h[d[0]][0]) + '–' + A.mm(h[d[0]][1])).join(' · '); };
+  A.acts.cagHrs = () => {
+    const h = myHrs(), first = Object.keys(h).map(k => h[k])[0] || [540, 780];
+    S.modal = { type: 'cagHrs', days: Object.keys(h).map(Number), from: first[0], to: first[1], msg: '' }; A.renderModal();
+  };
+  MF.cagHrs = m => A.modalShell('Mis horarios en el centro',
+    '<p class="m-lead">Elegí qué días y en qué horario atendés en el centro. Con esto la secretaría y el turnero del centro pueden darte turnos.</p>' +
+    '<div class="row-btns" role="group" aria-label="Días">' + DAYN.map(d => '<label class="chk"><input type="checkbox" class="cgD" value="' + d[0] + '"' + (m.days.indexOf(d[0]) >= 0 ? ' checked' : '') + '> ' + d[1] + '</label>').join('') + '</div>' +
+    '<div class="row2"><div class="field"><label for="cgFrom">Desde</label><input id="cgFrom" type="time" value="' + hhmm(m.from) + '"></div><div class="field"><label for="cgTo">Hasta</label><input id="cgTo" type="time" value="' + hhmm(m.to) + '"></div></div>' +
+    '<p class="small-note">Los horarios de tu otro consultorio no se tocan. Si un día ya estás en otro consultorio a esa hora, te avisa.</p><div class="m-msg" id="cgMsg">' + esc(m.msg || '') + '</div>',
+    '<button class="btn" data-act="closeModal">Cancelar</button><button class="btn primary" data-act="cagHrsSave">Guardar</button>');
+  A.acts.cagHrsSave = () => {
+    const m = S.modal; if (!m || m.type !== 'cagHrs') return; const pr = myPro(), id = cLoc(), msg = t => { const e = $('#cgMsg'); if (e) e.textContent = t; };
+    if (!pr || !id) { msg('Todavía no está listo tu consultorio del centro. Probá en un minuto.'); return; }
+    const from = toMin(($('#cgFrom') || {}).value), to = toMin(($('#cgTo') || {}).value), days = [].slice.call(document.querySelectorAll('.cgD:checked')).map(x => +x.value);
+    if (from == null || to == null || to <= from) { msg('Poné una hora de inicio y una de fin (el fin después del inicio).'); return; }
+    const sc = pr.sched || (pr.sched = {});
+    for (let i = 0; i < days.length; i++) { const d = days[i], clash = (sc[d] || []).filter(r => r[2] !== id && r[0] < to && from < r[1])[0]; if (clash) { msg('El ' + DAYN.filter(x => x[0] === d)[0][1] + ' ya estás en otro consultorio de ' + A.mm(clash[0]) + ' a ' + A.mm(clash[1]) + '.'); return; } }
+    Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).filter(r => r[2] !== id); });
+    days.forEach(d => { const rs = sc[d] || []; rs.push([from, to, id]); rs.sort((x, y) => x[0] - y[0]); sc[d] = rs; });
+    const ks = Object.keys(sc).filter(k => (sc[k] || []).length).map(Number).sort(); if (ks.length) A.CFG.days = ks;
+    (A.saveNow || A.save)(); S.modal = null; A.renderModal(); A.refresh(); A.toast(days.length ? 'Listo: ya figurás en el centro esos días.' : 'Quitaste tus horarios del centro.');
+    try { if (A.tnPublish) A.tnPublish(true); if (A.cagPublish) A.cagPublish(true); } catch (e) { /* nada */ }
+    if (S.tab === 'ctrpan') A.render.ctrpan();
+  };
+
   /* ---------- 3. la pantalla ---------- */
-  const G = { day: today(), data: null, err: '', busy: false, q: '', only: '', book: null, tab: 'agenda', inv: null, msg: '' };
+  const G = { day: today(), data: null, err: '', busy: false, q: '', only: '', book: null, tab: 'inicio', inv: null, msg: '' };
   const stCls = s => (s === 'atendido' ? 'ok' : s === 'confirmado' ? 'ok' : s === 'ausente' || s === 'cancelado' ? 'bad' : s === 'pedido' ? 'warn' : '');
   const stTxt = s => s === 'pedido' ? 'Pedido nuevo' : (A.STATUS_LABEL && A.STATUS_LABEL[s]) || s;
   async function load() {
@@ -92,36 +127,80 @@
   const PUB = 'https://odontovoz.com.ar/app/?centro=';
   function odonHTML() {
     const D = G.data, c = boss() ? A.centroInfo().center : null, dl = (D && D.dentists) || [];
-    let b = '<div class="cag-sec"><h2>Odontólogos del centro <span class="count">' + dl.length + '</span></h2>' +
-      (dl.length ? '<ul class="cag-ul">' + dl.map(x => '<li><b>' + esc(x.name || 'Odontólogo') + '</b><span>Consultorio ' + esc(x.room || '—') + '</span></li>').join('') + '</ul>' : '<p class="small-note">Todavía no hay nadie vinculado.</p>') + '</div>';
+    let b = '<div class="cag-sec"><h2>Odontólogos del centro <span class="count">' + ((c && c.links) || dl).length + '</span></h2>' + (c && A.ctrLinksHTML && A.ctrLinksHTML() ? A.ctrLinksHTML() : c ? ((c.links || []).length ? '<ul class="cag-ul">' + c.links.map(l => '<li><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>Consultorio ' + esc(l.room || '—') + ' · ' + (l.status === 'pendiente' ? 'Esperando aprobación' : 'Aprobado') + '</span>' + (l.status === 'pendiente' ? '<button class="btn small primary" data-act="cagApr" data-m="' + esc(l.member) + '">Aprobar</button>' : '') + '</li>').join('') + '</ul>' : '<p class="small-note">Todavía no hay nadie vinculado.</p>') : (dl.length ? '<ul class="cag-ul">' + dl.map(x => '<li><b>' + esc(x.name || 'Odontólogo') + '</b><span>Consultorio ' + esc(x.room || '—') + '</span></li>').join('') + '</ul>' : '<p class="small-note">Todavía no hay nadie vinculado.</p>')) + '</div>';
     if (!c) return b + '<p class="small-note">Los socios del centro son quienes invitan y aprueban odontólogos.</p>';
-    const pend = (c.links || []).filter(l => l.status === 'pendiente');
-    if (pend.length) b += '<div class="cag-sec"><h2>Esperan tu aprobación <span class="count">' + pend.length + '</span></h2><ul class="cag-ul">' + pend.map(l => '<li><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>Consultorio ' + esc(l.room || '—') + '</span><button class="btn primary" data-act="cagApr" data-m="' + esc(l.member) + '">Aprobar</button></li>').join('') + '</ul></div>';
+    return b;
+  }
+  function invitHTML() {
+    const c = boss() ? A.centroInfo().center : null; if (!c) return '<p class="small-note">Solo los socios del centro invitan odontólogos.</p>';
+    let b = '';
     b += '<div class="cag-sec"><h2>Invitar odontólogos</h2><p class="small-note">Escribí una línea por odontólogo: nombre, coma y número de consultorio. Después copiás los links y se los mandás por WhatsApp a cada uno.</p>' +
-      '<textarea id="cagInv" rows="5" placeholder="Dra. Pérez, 5&#10;Dr. Ruiz, 7">' + esc(G.invTxt || '') + '</textarea><div class="row-btns"><button class="btn primary" data-act="cagInvite">Crear invitaciones</button>' + (G.inv && G.inv.length ? '<button class="btn" data-act="cagInvCopy">Copiar todos los links</button>' : '') + '</div>' +
+      '<textarea id="cagInv" rows="5" placeholder="Dra. Pérez, 5&#10;Dr. Ruiz, 7">' + esc(G.invTxt || '') + '</textarea><label class="chk"><input type="checkbox" id="cagInvAdm"> Estas invitaciones son para socios: van a poder administrar el centro</label><div class="row-btns"><button class="btn primary" data-act="cagInvite">Crear invitaciones</button>' + (G.inv && G.inv.length ? '<button class="btn" data-act="cagInvCopy">Copiar todos los links</button>' : '') + '</div>' +
       (G.inv && G.inv.length ? '<ul class="cag-ul">' + G.inv.map(i => '<li><b>' + esc(i.name) + '</b><span>Consultorio ' + esc(i.room || '—') + '</span><button class="btn small" data-act="cagCopy" data-t="' + esc(PUB + encodeURIComponent(c.code) + '&i=' + encodeURIComponent(i.token)) + '">Copiar link</button></li>').join('') + '</ul>' : '') + '</div>' +
       '<div class="cag-sec"><h2>Link general</h2><p class="small-note">Para que los pacientes pidan turno con cualquier odontólogo del centro.</p><div class="row-btns"><button class="btn" data-act="cagCopy" data-t="https://odontovoz.com.ar/centro.html?c=' + esc(c.code) + '">Copiar link del turnero</button></div></div>';
     return b + (G.msg ? '<p class="m-msg">' + esc(G.msg) + '</p>' : '');
   }
+  /* «Inicio»: quién sos en el centro y si todo anduvo bien, en claro */
+  function inicioHTML() {
+    const I = A.centroInfo && A.centroInfo(), c = I && I.center, lk = I && I.link, pre = A.ctrPre ? A.ctrPre() : '';
+    const ban = (cls, t, d) => '<div class="cag-ban ' + cls + '"><b>' + t + '</b>' + (d ? '<span>' + d + '</span>' : '') + '</div>';
+    let b = '';
+    if (!I) return '<p class="small-note">Cargando…</p>';
+    if (c) {
+      const act = (c.links || []).filter(l => l.status === 'activo').length, pend = (c.links || []).filter(l => l.status === 'pendiente').length;
+      if (pre) b += ban('bad', 'Esta cuenta es un centro y no puede unirse a otro', 'Para entrar como odontólogo a otro centro, usá una cuenta de odontólogo común (que no tenga habilitado «Centro odontológico»).');
+      b += ban('ok', '✔ Estás en tu centro: ' + esc(c.name || 'Centro odontológico'), act + ' odontólogo' + (act === 1 ? '' : 's') + ' activo' + (act === 1 ? '' : 's') + (pend ? ' · ' + pend + ' esperando tu aprobación (solapa «Odontólogos»)' : ''));
+      b += '<div class="ctr-code"><span>Código del centro</span><b>' + esc(c.code) + '</b></div>' +
+        '<div class="row-btns"><button class="btn primary" data-act="cagTab" data-t="agenda">Ver la agenda de todos</button><button class="btn" data-act="cagTab" data-t="invit">Invitar odontólogos</button><button class="btn" data-act="cagCopy" data-t="' + esc(PUB + encodeURIComponent(c.code)) + '">Copiar el link para invitar</button><button class="btn" data-act="cagTab" data-t="odon">Ver odontólogos</button></div>' +
+        '<h3 class="sl-h">Cómo funciona</h3><ol class="cag-how"><li><b>Invitaciones:</b> creás un link por odontólogo y se lo mandás por WhatsApp.</li><li><b>Cada uno entra</b> con su propia cuenta de OdontoVoz y queda en el centro. Después, en esta misma pantalla, carga <b>sus días y horarios en el centro</b>.</li><li><b>Agenda:</b> ustedes ven y dan turnos a todos; cada odontólogo ve solo la suya.</li><li><b>Pacientes y turnero:</b> los pacientes piden turno con el link del centro.</li></ol>';
+      return b;
+    }
+    if (lk) {
+      if (lk.status === 'activo') b += ban('ok', '✔ Ya estás dentro del centro ' + esc(lk.name || ''), 'Consultorio ' + esc(lk.room || '—') + '. Tu agenda, tu caja y tu stock siguen siendo solo tuyos.');
+      else b += ban('warn', '⏳ Pediste entrar a ' + esc(lk.name || 'un centro') + ': esperando aprobación', 'Cuando el centro te apruebe, acá te va a aparecer «Ya estás dentro».');
+      if (lk.status === 'activo') {
+        const ht = hrsTxt();
+        b += '<div class="cag-sec"><h2>Tu agenda en el centro</h2>' +
+          (ht ? '<p class="small-note">Atendés en el centro: <b>' + esc(ht) + '</b>.</p>' : '<div class="cag-ban warn"><b>Todavía no cargaste tus días y horarios en el centro</b><span>Sin eso, la secretaría y los pacientes no pueden darte turnos.</span></div>') +
+          '<div class="row-btns"><button class="btn primary" data-act="cagHrs">' + (ht ? 'Cambiar mis horarios en el centro' : 'Cargar mis horarios en el centro') + '</button><button class="btn" data-act="goAgenda">Ver mi agenda</button></div>' +
+          '<p class="small-note">Los turnos del centro aparecen en tu agenda de siempre, con el color del centro. Los administradores del centro ven tus turnos (hora, paciente y motivo; nunca tus cobros) en «Agenda de todos».</p></div>';
+      }
+      return b + (A.ctrLinkedHTML ? A.ctrLinkedHTML() : '');
+    }
+    b += ban('warn', 'Todavía no estás en ningún centro', pre ? 'Tenés una invitación guardada: completá tus datos y tocá «Unirme al centro».' : 'Pedile al centro su link de invitación o su código.');
+    return b + (A.ctrJoinHTML ? A.ctrJoinHTML() : '') + (A.ctrMsg && A.ctrMsg() ? '<p class="m-msg">' + esc(A.ctrMsg()) + '</p>' : '');
+  }
+  const tabsFor = () => {
+    const t = [['inicio', 'Inicio']];
+    if (can || boss()) t.push(['agenda', 'Agenda de todos']);
+    if (boss()) t.push(['odon', 'Odontólogos'], ['invit', 'Invitaciones']);
+    if (A.centroActive && A.centroActive()) t.push(['pac', 'Pacientes']);
+    return t;
+  };
   A.render.ctrpan = () => {
     const host = $('#view-ctrpan'); if (!host) return;
-    const np = boss() ? (A.centroInfo().center.links || []).filter(l => l.status === 'pendiente').length : 0;
-    host.innerHTML = '<div class="cag"><div class="ag-bar"><h1 class="ag-title">Centro<small>' + esc((G.data && G.data.name) || 'odontológico') + '</small></h1></div>' +
-      '<div class="cag-tabs"><button class="btn' + (G.tab === 'agenda' ? ' primary' : '') + '" data-act="cagTab" data-t="agenda">Agenda de todos</button><button class="btn' + (G.tab === 'odon' ? ' primary' : '') + '" data-act="cagTab" data-t="odon">Odontólogos' + (np ? ' (' + np + ' nuevos)' : '') + '</button></div>' +
-      (G.tab === 'odon' ? odonHTML() : agendaHTML()) + '</div>';
+    const I = A.centroInfo && A.centroInfo(), nm = (I && I.center && I.center.name) || (I && I.link && I.link.name) || (G.data && G.data.name) || '';
+    const np = boss() ? (A.centroInfo().center.links || []).filter(l => l.status === 'pendiente').length : 0, T = tabsFor();
+    if (!T.some(x => x[0] === G.tab)) G.tab = 'inicio';
+    const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
+    host.innerHTML = '<div class="cag"><div class="ag-bar"><h1 class="ag-title">Centro odontológico<small>' + esc(nm) + '</small></h1></div>' +
+      '<div class="cag-tabs">' + T.map(x => '<button class="btn' + (G.tab === x[0] ? ' primary' : '') + '" data-act="cagTab" data-t="' + x[0] + '">' + x[1] + (x[0] === 'odon' && np ? ' (' + np + ')' : '') + '</button>').join('') + '</div>' +
+      body + '</div>';
   };
-  A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'odon' && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
+  A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
   A.acts.cagApr = async el => { try { await api('ov_center_set', { p_member: el.getAttribute('data-m'), p_status: 'activo', p_room: null }); G.msg = ''; A.toast('Odontólogo aprobado.'); } catch (e) { G.msg = 'No se pudo aprobar.'; } if (A.centroLoad) await A.centroLoad(); await load(); };
   A.acts.cagInvite = async () => {
     const txt = (($('#cagInv') || {}).value || ''); G.invTxt = txt;
-    const list = txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const p = l.split(/[,;\t]/); return { name: (p[0] || '').trim(), room: (p.slice(1).join(' ') || '').trim(), admin: false }; });
+    const list = txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const p = l.split(/[,;\t]/); return { name: (p[0] || '').trim(), room: (p.slice(1).join(' ') || '').trim(), admin: !!(($('#cagInvAdm') || {}).checked) }; });
     if (!list.length) { G.msg = 'Escribí al menos un odontólogo.'; A.render.ctrpan(); return; }
     try { G.inv = await api('ov_center_invite', { p_list: list }); G.msg = ''; G.invTxt = ''; A.toast('Invitaciones creadas.'); } catch (e) { G.msg = 'No se pudieron crear las invitaciones.'; }
     A.render.ctrpan();
   };
   A.acts.cagInvCopy = () => { const c = boss() && A.centroInfo().center; if (!c || !G.inv) return; const t = G.inv.map(i => i.name + (i.room ? ' (consultorio ' + i.room + ')' : '') + ': ' + PUB + encodeURIComponent(c.code) + '&i=' + encodeURIComponent(i.token)).join('\n'); A.acts.cagCopy({ getAttribute: () => t }); };
+  A.acts.goAgenda = () => { S.tab = 'agenda'; S.panel = null; A.refresh(); window.scrollTo(0, 0); };
   A.acts.cagCopy = el => { const t = el.getAttribute('data-t'); try { navigator.clipboard.writeText(t).then(() => A.toast('Copiado.'), () => A.toast('No se pudo copiar.')); } catch (e) { A.toast('No se pudo copiar.'); } };
-  A.acts.cagOpen = () => { if (!real()) return; if (A.hideDrawer) A.hideDrawer(); G.day = today(); G.book = null; G.tab = 'agenda'; S.tab = 'ctrpan'; S.panel = null; A.refresh(); window.scrollTo(0, 0); if (A.centroLoad) A.centroLoad(); load(); };
+  A.acts.cagOpen = () => { if (!real()) return; if (A.hideDrawer) A.hideDrawer(); if (S.modal) { S.modal = null; A.renderModal(); } G.day = today(); G.book = null; G.tab = 'inicio'; S.tab = 'ctrpan'; S.panel = null; A.refresh(); window.scrollTo(0, 0); who().then(() => paint()); if (A.centroLoad) A.centroLoad().then(() => paint()); load(); };
+  A.acts.ctrOpen = A.acts.cagOpen;
   A.acts.cagDay = el => { const n = +el.getAttribute('data-n'); G.day = n === 0 ? today() : A.add(G.day, n); load(); };
   A.chg.cagDate = el => { if (/^\d{4}-\d\d-\d\d$/.test(el.value)) { G.day = el.value; load(); } };
   A.acts.cagReload = () => load();
@@ -179,7 +258,7 @@
   };
 
   const css = document.createElement('style'); css.id = 'ovApp188';
-  css.textContent = '.cag{max-width:1200px;margin:0 auto;padding:0 16px 40px}.cag-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.cag-tabs .btn{font-size:16px;padding:12px 18px}.cag-sec{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;margin:0 0 14px}.cag-sec h2{margin:0 0 8px;font-size:18px}.cag-sec textarea{width:100%;box-sizing:border-box;margin:6px 0}.cag-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.cag-ul li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cag-ul li b{flex:1;min-width:140px}.cag-ul li span{color:var(--ink-2);font-size:14px}.cag-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-day{flex:1;min-width:150px;text-align:center;font-size:17px}.cag-date{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);color:var(--ink)}' +
+  css.textContent = '.cag-ban{display:grid;gap:3px;border-radius:12px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);background:var(--surface-2)}.cag-ban b{font-size:16px}.cag-ban span{font-size:13.5px;color:var(--ink-2)}.cag-ban.ok{border-color:var(--ok)}.cag-ban.warn{border-color:var(--warn)}.cag-ban.bad{border-color:var(--red)}.cag-how{padding-left:20px;display:grid;gap:6px;font-size:14px;color:var(--ink-2)}.cag{max-width:1200px;margin:0 auto;padding:0 16px 40px}.cag-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.cag-tabs .btn{font-size:16px;padding:12px 18px}.cag-sec{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;margin:0 0 14px}.cag-sec h2{margin:0 0 8px;font-size:18px}.cag-sec textarea{width:100%;box-sizing:border-box;margin:6px 0}.cag-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.cag-ul li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cag-ul li b{flex:1;min-width:140px}.cag-ul li span{color:var(--ink-2);font-size:14px}.cag-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-day{flex:1;min-width:150px;text-align:center;font-size:17px}.cag-date{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);color:var(--ink)}' +
     '.cag-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-f input{flex:1;min-width:180px}' +
     '.cag-grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}.cag-col{flex:0 0 210px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px;display:flex;flex-direction:column;gap:6px}' +
     '.cag-col header{display:flex;flex-direction:column}.cag-col header span{font-size:12px;color:var(--ink-2)}.cag-col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}' +
