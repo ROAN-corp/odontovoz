@@ -1,0 +1,56 @@
+/* Centro: semana, filtro por odontólogo y pedidos de mover / cambiar motivo / cancelar un turno de un vinculado.   Uso: node tests/ui/centro-acciones.js */
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p));
+const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
+(async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(CHROME ? { executablePath: CHROME } : {}) }), errs = [];
+  const pg = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept().catch(() => {}));
+  await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
+  const calls = []; let pending = [];
+  await pg.exposeFunction('__set', p => { pending = p; });
+  await pg.exposeFunction('__srv', (fn, body) => {
+    calls.push([fn, body]);
+    if (fn === 'ov_cag_who') return 'c1';
+    if (fn === 'ov_cag_list') { const day = body.p_from, days = {}; days[day] = [{ m: 'h1', i: 'ap1', t: 600, d: 30, n: 'Paciente Uno', w: 'Control', s: 'confirmado' }]; return { ok: true, code: 'CT', name: 'Centro T', dentists: [{ m: 'h1', name: 'Dra Ana', room: '1' }, { m: 'h2', name: 'Dr Beto', room: '2' }], days }; }
+    if (fn === 'ov_cag_acts_list') return [];
+    if (fn === 'ov_cag_acts_pending') { const p = pending; pending = []; return p; }
+    return null; });
+  const r = await pg.evaluate(async () => {
+    document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App, o = {}, w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), t = () => document.body.innerText;
+    A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.lic = {};
+    A.cloud.api = (p, opt) => window.__srv(p.indexOf('/rpc/') >= 0 ? p.split('/rpc/')[1] : 'rest', opt && opt.body);
+    A.refresh(); await w(300);
+    A.centroInfo = () => ({ center: { code: 'CT', name: 'Centro T', links: [] } }); A.isSolo = () => true;
+    A.acts.cagOpen(); await w(800); A.acts.cagTab({ getAttribute: () => 'agenda' }); await w(400);
+    o.chips = /Dra Ana/.test(q('.cag-chips').innerText) && /Dr Beto/.test(q('.cag-chips').innerText);
+    q('[data-act="cagSel"][data-k="l:h2"]').click(); await w(100); o.filtro = !/Dra Ana\b[\s\S]*Dra Ana/.test(q('.cgg').innerText) && /Dr Beto/.test(q('.cgg').innerText) && !/Paciente Uno/.test(q('.cgg').innerText);
+    q('[data-act="cagSel"][data-k=""]').click(); await w(100);
+    q('[data-act="cagView"][data-v="semana"]').click(); await w(500); o.semana = !!q('.cgg') && q('.cgg').querySelectorAll('.cgg-c').length === 7;
+    q('[data-act="cagView"][data-v="grilla"]').click(); await w(500);
+    q('[data-act="cagApptOpen"]').click(); await w(200); o.modal = /Paciente Uno/.test(t()) && !!q('#caW');
+    q('#caW').value = 'Limpieza'; q('[data-act="cagApptAct"][data-a="motivo"]').click(); await w(400);
+    o.cerro = !q('#caW');
+    q('[data-act="cagApptOpen"]').click(); await w(200); q('#caD').value = A.add(A.today(), 1); q('#caT').value = '11:00'; q('[data-act="cagApptAct"][data-a="mover"]').click(); await w(400);
+    q('[data-act="cagApptOpen"]').click(); await w(200); q('[data-act="cagApptAct"][data-a="cancelar"]').click(); await w(400);
+    /* lado del odontólogo vinculado */
+    A.centroLink = () => ({ status: 'activo' }); A.centroOn = () => false;
+    const pid = A.PATS[0].id, d = A.today(), d2 = A.add(d, 1), pro = A.PROS[0].id;
+    A.day(d).push({ id: 'zzA', pid, pro, date: d, start: 600, dur: 30, what: 'Control', status: 'confirmado' });
+    A.day(d2).push({ id: 'zzB', pid, pro, date: d2, start: 780, dur: 30, what: 'Otro', status: 'confirmado' });
+    await window.__set([{ id: 'a1', appt: 'zzA', act: 'motivo', data: { what: 'Limpieza' } }, { id: 'a2', appt: 'zzA', act: 'mover', data: { date: d2, start: '1200' } }, { id: 'a3', appt: 'zzA', act: 'mover', data: { date: d2, start: '780' } }, { id: 'a4', appt: 'zzB', act: 'cancelar', data: {} }, { id: 'a5', appt: 'nada', act: 'cancelar', data: {} }]);
+    await A.cagClaimActs(); await w(300);
+    const a = A.apptById('zzA'), bb = A.apptById('zzB');
+    o.aplica = a.what === 'Limpieza' && a.date === d2 && a.start === 1200 && bb.status === 'cancelado';
+    return o; });
+  const acts = calls.filter(c => c[0] === 'ov_cag_act').map(c => c[1].p_act + ':' + c[1].p_h), done = calls.filter(c => c[0] === 'ov_cag_act_done').map(c => c[1].p_id + ':' + c[1].p_status);
+  ok('hay botones por odontólogo y filtran la grilla', r.chips && r.filtro, JSON.stringify(r));
+  ok('la vista Semana muestra 7 días', r.semana, JSON.stringify(r));
+  ok('tocar un turno de un vinculado abre las opciones', r.modal && r.cerro, JSON.stringify(r));
+  ok('motivo, mover y cancelar mandan el pedido al odontólogo', acts.join() === 'motivo:h1,mover:h1,cancelar:h1', acts.join());
+  ok('el odontólogo aplica el pedido, rechaza el que choca y el que no existe', r.aplica && done.join() === 'a1:aplicado,a2:aplicado,a3:rechazado,a4:aplicado,a5:rechazado', done.join() + JSON.stringify(r));
+  await b.close();
+  let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });
+  if (errs.length) console.log('errores de JavaScript:', errs.slice(0, 5));
+  console.log(mal || errs.length ? 'HAY ERRORES' : 'todo bien (' + R.length + ' controles)'); process.exit(mal || errs.length ? 1 : 0);
+})();

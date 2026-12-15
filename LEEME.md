@@ -1,3 +1,7 @@
+## 1.104.0 (compilación 1.204.0)
+- `app188`: «Agenda de todos» con Día / Semana / Mes / Lista, botones por odontólogo (`G.sel`, `cagSel`), `weekRange`, `gridHTML(cols)`. Tocar un turno de un vinculado abre `MF.cagAppt` (cambiar motivo, mover, cancelar → `ov_cag_act`); el odontólogo vinculado trae los pedidos (`ov_cag_acts_pending`), los aplica en su agenda (`claimActs`, `A.cagClaimActs`: `setStatus`/`mutate`, rechaza si el horario está ocupado o el turno ya no está) y contesta con `ov_cag_act_done`; el centro ve el estado (`ov_cag_acts_list`).
+- `supabase/centro-agenda2.sql` (tabla `ov_center_agenda_acts`, al final de `tests/sql/orden.txt`). **Hay que correrlo en Supabase.** Prueba: `tests/ui/centro-acciones.js`.
+
 ## 1.103.0 (compilación 1.203.0)
 - `app188`: «Agenda de todos» con tres vistas (`G.view`: `grilla` por horas con una columna por odontólogo —propios y vinculados—, `lista` como antes, `mes` con conteo por día; `cagView`, `cagDayPick`); `load()` trae el mes entero en la vista mes.
 - `app191` + `supabase/centro-cobros.sql` (tabla `ov_center_cobros`, `ov_ccob_add/list/set`, al final de `tests/sql/orden.txt`): solapa «Cobros a rendir» del centro (secretaría/socios anotan, entregan, anulan, PDF de rendición) y «Cobros de la secretaría» para el odontólogo vinculado (`Ya lo anoté en la cuenta`, `Recibí la plata`). No toca cuenta, caja ni aranceles. Prueba: `tests/ui/centro-cobros.js`. **Hay que correr el SQL en Supabase.**
