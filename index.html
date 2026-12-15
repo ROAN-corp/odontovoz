@@ -8255,10 +8255,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.102.3';
+  A.VERSION = '1.102.4';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.192.0';
+  A.VBUILD = '1.193.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18757,6 +18757,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.4', b: '1.193.0', d: '2026-12-15', items: [
+      ['«Cobrar una práctica» se manda a secretaría', 'En la evolución, el botón «💲 Cobrar una práctica» ahora tiene «Mandar a secretaría →»: elegís la práctica y le llega a la secretaría para que la cobre.']
+    ] },
     { v: '1.102.3', b: '1.192.0', d: '2026-12-15', items: [
       ['Anular una nota deshace lo que cargó', 'Si te equivocás, anulás la nota y se anulan también las prácticas que había cargado: sale de «Para cobrar» de la secretaría, no queda como realizado y se limpia la marca del odontograma. Si ya se cobró, te avisa para anularlo desde la cuenta del paciente.']
     ] },
@@ -35456,6 +35459,20 @@ const OVMenu = (function () {
       }
     } catch (e) { /* la nota ya quedó anulada */ }
     return r;
+  };
+
+  /* «Cobrar una práctica» a mano: además de cobrar ahora, se puede mandar a la secretaría (antes ese camino no aparecía) */
+  A.modalAfter = A.modalAfter || {};
+  const afPrev = A.modalAfter.pracOk;
+  A.modalAfter.pracOk = function (m) {
+    if (afPrev) try { afPrev.apply(this, arguments); } catch (e) { /* nada */ }
+    try {
+      if (!m || !m.only || m.who || m.step === 'who' || (A.isSolo && A.isSolo()) || S.role === 'recepcion' || (A.mbRole && ['recepcion', 'asistente'].indexOf(A.mbRole()) >= 0)) return;
+      const foot = document.querySelector('#modalHost .m-foot') || document.querySelector('#modalHost footer'); if (!foot || foot.querySelector('[data-k="rcp"]')) return;
+      if (!m.items.some(i => i.on)) return;
+      foot.insertAdjacentHTML('beforeend', '<button class="btn primary" data-act="poGo" data-k="rcp">Mandar a secretaría →</button>');
+      const primary = foot.querySelectorAll('.btn.primary'); if (primary.length > 1) primary[0].classList.remove('primary');
+    } catch (e) { /* nada */ }
   };
 })();
 /* ===== 1.102: Agenda del centro: quienes administran el centro y la secretaría ven las agendas de todos los odontólogos vinculados y dan turnos; cada odontólogo ve solo la suya ===== */

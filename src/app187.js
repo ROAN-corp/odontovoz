@@ -105,4 +105,18 @@
     } catch (e) { /* la nota ya quedó anulada */ }
     return r;
   };
+
+  /* «Cobrar una práctica» a mano: además de cobrar ahora, se puede mandar a la secretaría (antes ese camino no aparecía) */
+  A.modalAfter = A.modalAfter || {};
+  const afPrev = A.modalAfter.pracOk;
+  A.modalAfter.pracOk = function (m) {
+    if (afPrev) try { afPrev.apply(this, arguments); } catch (e) { /* nada */ }
+    try {
+      if (!m || !m.only || m.who || m.step === 'who' || (A.isSolo && A.isSolo()) || S.role === 'recepcion' || (A.mbRole && ['recepcion', 'asistente'].indexOf(A.mbRole()) >= 0)) return;
+      const foot = document.querySelector('#modalHost .m-foot') || document.querySelector('#modalHost footer'); if (!foot || foot.querySelector('[data-k="rcp"]')) return;
+      if (!m.items.some(i => i.on)) return;
+      foot.insertAdjacentHTML('beforeend', '<button class="btn primary" data-act="poGo" data-k="rcp">Mandar a secretaría →</button>');
+      const primary = foot.querySelectorAll('.btn.primary'); if (primary.length > 1) primary[0].classList.remove('primary');
+    } catch (e) { /* nada */ }
+  };
 })();

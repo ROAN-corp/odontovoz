@@ -32,7 +32,13 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     o.armo = !!(nt && tx && (pd2.ledger || []).some(e => e.txId === tx.id && e.type === 'cargo' && !e.voided));
     if (nt) { A.acts.evVoidAsk({ getAttribute: () => nt.id }); await w(200); const wy = q('#evWhy'); if (wy) wy.value = 'me equivoqué'; A.acts.evVoidGo({ getAttribute: () => nt.id }); await w(300); }
     o.limpio = !!(tx && tx.status === 'anulado' && !(pd2.ledger || []).some(e => e.txId === tx.id && !e.voided) && !(((pd2.odon || {})[36] || { faces: {} }).faces.O && pd2.odon[36].faces.O.status === 'realizado'));
+    /* «Cobrar una práctica» a mano se puede mandar a la secretaría */
+    A.openFicha(pid2, 'datos', {}); await w(400); document.querySelector('[data-act="pracFrom"]').click(); await w(300);
+    const sel = document.querySelector('[data-chg="poAdd"]'); sel.value = sel.options[3].value; A.chg.poAdd(sel); await w(400);
+    const rb = document.querySelector('.modal-scrim [data-act="poGo"][data-k="rcp"]'); o.rcpBtn = !!rb;
+    if (rb) { const L1 = (A.pd(pid2).ledger || []).length, C0 = (A.pcList() || []).length; rb.click(); await w(700); o.rcpCargo = (A.pd(pid2).ledger || []).slice(L1).some(e => e.type === 'cargo' && e.cob === 'rcp' || e.cob === 'sec'); o.rcpAny = (A.pd(pid2).ledger || []).length > L1 && (A.pcList() || []).length > C0; }
     return o; });
+  ok('«Cobrar una práctica» a mano se manda a la secretaría', r.rcpBtn && r.rcpAny, JSON.stringify(r));
   ok('anular la nota anula la práctica, el cobro y la marca del odontograma', r.armo && r.limpio, JSON.stringify(r));
   ok('el texto de la evolución no se pierde al cerrar la ventana de cobro', r.keep && r.saved, JSON.stringify(r));
   ok('restauración filtrada se cobra como restauración y se aclara', r.fil.some(x => /filtrada/.test(x)), JSON.stringify(r.fil));
