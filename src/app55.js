@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.109.0', b: '1.210.0', d: '2026-12-15', items: [
+      ['Centro en red: sala de espera', 'En «Agenda de todos», arriba de la grilla, ves quién llegó hoy, con qué odontólogo y cuántos minutos espera.', 'top'],
+      ['Centro en red: pacientes', 'La administración del centro da de alta, corrige y da de baja pacientes del directorio desde la solapa «Pacientes».']
+    ] },
     { v: '1.108.0', b: '1.209.0', d: '2026-12-15', items: [
       ['Centro en red: agenda como la de siempre', 'La agenda de todos ahora se ve igual que tu agenda: barra con flechas, tira de días, grilla por horas, semana y mes. En el celular se lee y se maneja mucho mejor.', 'top'],
       ['Mis horarios en el centro, completos', 'Elegís cada día con su propio horario, con más de un tramo (mañana y tarde), y podés traer los horarios de tu consultorio.'],

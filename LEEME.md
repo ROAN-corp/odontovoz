@@ -1,3 +1,6 @@
+## 1.109.0 (compilación 1.210.0)
+- Centro en red: sala de espera en «Agenda de todos» (`app188`, `waitHTML`; el odontólogo vinculado publica también la hora de llegada `a`). Alta, corrección y baja de pacientes del directorio por la administración (`src/app193.js`, `supabase/centro-pac.sql`: `ov_cpat_del`; **hay que correrlo en Supabase**). Prueba `tests/ui/centro-pac.js`.
+
 ## 1.108.0 (compilación 1.209.0)
 - Centro en red: «Agenda de todos» usa las mismas clases y el mismo aspecto que la agenda general (`ag-head`, `ag-tools`, `daystrip`, `grid`, `blk`, `month`); solapas en una tira deslizable. «Mis horarios en el centro»: horario propio por día, varios tramos, copiar, traer los del consultorio. Arreglo del botón de logo (`.filebtn input[type=file]` oculto) en app141.
 

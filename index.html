@@ -8287,10 +8287,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.108.0';
+  A.VERSION = '1.109.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.209.0';
+  A.VBUILD = '1.210.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18790,6 +18790,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.109.0', b: '1.210.0', d: '2026-12-15', items: [
+      ['Centro en red: sala de espera', 'En «Agenda de todos», arriba de la grilla, ves quién llegó hoy, con qué odontólogo y cuántos minutos espera.', 'top'],
+      ['Centro en red: pacientes', 'La administración del centro da de alta, corrige y da de baja pacientes del directorio desde la solapa «Pacientes».']
+    ] },
     { v: '1.108.0', b: '1.209.0', d: '2026-12-15', items: [
       ['Centro en red: agenda como la de siempre', 'La agenda de todos ahora se ve igual que tu agenda: barra con flechas, tira de días, grilla por horas, semana y mes. En el celular se lee y se maneja mucho mejor.', 'top'],
       ['Mis horarios en el centro, completos', 'Elegís cada día con su propio horario, con más de un tramo (mañana y tarde), y podés traer los horarios de tu consultorio.'],
@@ -35667,7 +35671,7 @@ const OVMenu = (function () {
         if (!a || a.type === 'block' || a.status === 'cancelado') return;
         if (cl && a.loc && a.loc !== cl) return;                       /* lo de otro consultorio propio no se publica */
         const p = A.PAT && A.PAT(a.pid);
-        rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente') });
+        rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || '') });
       });
       if (rows.length) days[d] = rows;
     }
@@ -35800,12 +35804,12 @@ const OVMenu = (function () {
     if (A.PROS && !(A.isSolo && A.isSolo())) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
       if (!p || (p.blank && p.name === 'Profesional')) return;
       if (q && (p.name || '').toLowerCase().indexOf(q) < 0 && 'cuenta del centro'.indexOf(q) < 0) return;
-      const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id }; });
+      const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id, arr: a.arr || '' }; });
       out.push({ key: 'o:' + p.id, name: p.name || 'Profesional', sub: 'Cuenta del centro', t });
     });
     if (D) {
       const by = {}; (((D.days || {})[day]) || []).forEach(r => { (by[r.m] = by[r.m] || []).push(r); });
-      (D.dentists || []).filter(x => !q || (x.name + ' ' + (x.room || '')).toLowerCase().indexOf(q) >= 0).forEach(x => out.push({ key: 'l:' + x.m, name: x.name || 'Odontólogo', sub: 'Consultorio ' + (x.room || '—'), t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day })) }));
+      (D.dentists || []).filter(x => !q || (x.name + ' ' + (x.room || '')).toLowerCase().indexOf(q) >= 0).forEach(x => out.push({ key: 'l:' + x.m, name: x.name || 'Odontólogo', sub: 'Consultorio ' + (x.room || '—'), t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '' })) }));
     }
     return out;
   }
@@ -35860,6 +35864,17 @@ const OVMenu = (function () {
     }
     return h + '</div><p class="swipe-hint">Tocá un día para verlo. Deslizá la tira de días para ver otras fechas.</p>';
   }
+  /* sala de espera del centro: quién llegó hoy, con cuánto espera y con qué odontólogo */
+  function waitHTML() {
+    if (G.day !== today()) return '';
+    const now = A.nowMin ? A.nowMin() : 0, rows = [];
+    colsOf(G.day).forEach(c => c.t.forEach(t => { if (t.st === 'llego') { const m = /^(\d{1,2}):(\d\d)$/.exec(t.arr || ''), w = m ? Math.max(0, now - (+m[1] * 60 + +m[2])) : null; rows.push({ c, t, w }); } }));
+    const att = []; colsOf(G.day).forEach(c => c.t.forEach(t => { if (t.st === 'en-atencion') att.push({ c, t }); }));
+    if (!rows.length && !att.length) return '<div class="cag-wait cag-wait0"><b>Sala de espera</b><span>Nadie esperando por ahora. Cuando marques «Llegó» a un paciente (o lo marque él en el tótem) aparece acá.</span></div>';
+    rows.sort((x, y) => (y.w == null ? -1 : y.w) - (x.w == null ? -1 : x.w));
+    return '<div class="cag-wait"><div class="cag-wh"><b>Sala de espera</b><span class="count">' + rows.length + '</span></div><ul>' + rows.map(x => '<li><div><b>' + esc(x.t.n) + '</b><small>con ' + esc(x.c.name) + (x.t.arr ? ' · llegó ' + esc(x.t.arr) : '') + ' · turno ' + A.mm(x.t.s) + '</small></div><span class="cag-wm' + (x.w != null && x.w >= 20 ? ' late' : '') + '">' + (x.w == null ? '' : x.w + ' min') + '</span>' +
+      (x.t.id && A.salaCall ? '<button class="btn small primary" data-act="salaPasar" data-id="' + esc(x.t.id) + '">Pasar</button>' : '<button class="btn small" data-act="cagApptOpen" data-h="' + esc(x.t.h) + '" data-i="' + esc(x.t.i) + '" data-d="' + esc(x.t.day) + '">Abrir</button>') + '</li>').join('') + '</ul>' + (att.length ? '<p class="small-note">En atención: ' + att.map(x => esc(x.t.n) + ' (' + esc(x.c.name) + ')').join(', ') + '</p>' : '') + '</div>';
+  }
   function mesHTML() {
     const r = monthRange(G.day), first = A.parse(r[0]), last = A.parse(r[1]), lead = (first.getDay() + 6) % 7, tdy = today();
     let cells = ''; for (let i = 0; i < lead; i++) cells += '<div class="mc out"></div>'; let tot = 0;
@@ -35884,7 +35899,7 @@ const OVMenu = (function () {
       const all = colsOf(G.day); if (vw === 'semana' && !all.some(c => c.key === G.sel)) G.sel = (all[0] || {}).key || '';
       const lbl = vw === 'semana' ? ((all.filter(c => c.key === G.sel)[0] || {}).name || '') : (G.sel ? ((all.filter(c => c.key === G.sel)[0] || {}).name || '') : 'todos los odontólogos');
       if (all.length > 1) b += '<details class="pro-filter" data-key="cagpros"' + (G.proOpen ? ' open' : '') + '><summary>Agenda de: ' + esc(lbl) + '</summary><div class="filters" role="group" aria-label="Odontólogos">' + (vw === 'grilla' ? '<button class="pill" data-act="cagSel" data-k="" aria-pressed="' + (!G.sel) + '">Todos</button>' : '') + all.map(c => '<button class="pill" data-act="cagSel" data-k="' + esc(c.key) + '" aria-pressed="' + (G.sel === c.key) + '">' + esc(c.name) + '</button>').join('') + '</div></details>';
-      if (vw === 'grilla') b += stripHTML();
+      if (vw === 'grilla') b += stripHTML() + waitHTML();
     }
     if (vw === 'semana') {
       const w0 = weekRange(G.day)[0], cs = [];
@@ -36126,7 +36141,7 @@ const OVMenu = (function () {
   };
 
   const css = document.createElement('style'); css.id = 'ovApp188';
-  css.textContent = '.cgh{display:grid;gap:8px;margin:8px 0}.cgh-day{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.cgh-day.on2{background:var(--accent-soft)}.cgh-h{min-width:64px}.cgh-r{display:flex;gap:6px;align-items:center}.cgh-r input{min-width:0;width:7.4em}.cag-seg{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;margin:6px 0 10px}.cag-seg::-webkit-scrollbar{display:none}.cag-seg button{flex:0 0 auto;white-space:nowrap}.cag-gw{margin-top:6px}.blk.cag-pend{outline:2px dashed var(--warn);outline-offset:-2px}.cag .ag-title{margin:0}.cag-chk{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:14px}.cag-chk li.ok{color:var(--ok)}.cag-chk li.bad2{color:var(--red)}.cag-chk small{display:block;color:var(--ink-2);font-size:13px}.cag-dg{margin:8px 0 0}.cag-chips .btn{font-size:14px;padding:8px 14px}.cgg-t.pend{border-style:dashed}.cgg-t.pend small:last-child{color:var(--warn)}.cgg{display:grid;grid-template-columns:48px repeat(var(--n),minmax(170px,1fr));overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.cgg-hd{height:48px;box-sizing:border-box;padding:6px 8px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;background:var(--surface-2)}.cgg-hd span{font-size:12px;color:var(--ink-2)}.cgg-c{border-left:1px solid var(--line)}.cgg-bd{position:relative;background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 54px}.cgg-ax .cgg-bd span{position:absolute;left:4px;font-size:11px;color:var(--ink-2);transform:translateY(-6px)}.cgg-t{position:absolute;left:3px;right:3px;box-sizing:border-box;overflow:hidden;text-align:left;font:inherit;font-size:12.5px;line-height:1.25;padding:3px 6px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--ink);cursor:default}button.cgg-t{cursor:pointer}.cgg-t small{display:block;color:var(--ink-2)}.cgg-t.ok{border-color:var(--ok)}.cgg-t.bad{border-color:var(--red);opacity:.7}.cgg-t.warn{border-color:var(--warn)}.cgm-h,.cgm-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cgm-h span{text-align:center;font-size:12px;color:var(--ink-2)}.cgm-g{margin-top:4px}.cgm-d{min-height:64px;text-align:left;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:2px}.cgm-d span{font-size:12px;color:var(--accent)}.cgm-d.has{background:var(--accent-soft)}.cgm-d.hoy{border-color:var(--accent);border-width:2px}.cgm-x{min-height:64px}' +
+  css.textContent = '.cag-wait{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;margin:8px 0}.cag-wait0{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink-2)}.cag-wait0 b{color:var(--ink)}.cag-wh{display:flex;gap:8px;align-items:center}.cag-wait ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.cag-wait li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:6px}.cag-wait li>div{flex:1;min-width:0;display:flex;flex-direction:column}.cag-wait small{color:var(--ink-2)}.cag-wm{font-family:var(--f-mono);font-weight:700;color:var(--ok)}.cag-wm.late{color:var(--red)}.cgh{display:grid;gap:8px;margin:8px 0}.cgh-day{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.cgh-day.on2{background:var(--accent-soft)}.cgh-h{min-width:64px}.cgh-r{display:flex;gap:6px;align-items:center}.cgh-r input{min-width:0;width:7.4em}.cag-seg{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;margin:6px 0 10px}.cag-seg::-webkit-scrollbar{display:none}.cag-seg button{flex:0 0 auto;white-space:nowrap}.cag-gw{margin-top:6px}.blk.cag-pend{outline:2px dashed var(--warn);outline-offset:-2px}.cag .ag-title{margin:0}.cag-chk{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:14px}.cag-chk li.ok{color:var(--ok)}.cag-chk li.bad2{color:var(--red)}.cag-chk small{display:block;color:var(--ink-2);font-size:13px}.cag-dg{margin:8px 0 0}.cag-chips .btn{font-size:14px;padding:8px 14px}.cgg-t.pend{border-style:dashed}.cgg-t.pend small:last-child{color:var(--warn)}.cgg{display:grid;grid-template-columns:48px repeat(var(--n),minmax(170px,1fr));overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.cgg-hd{height:48px;box-sizing:border-box;padding:6px 8px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;background:var(--surface-2)}.cgg-hd span{font-size:12px;color:var(--ink-2)}.cgg-c{border-left:1px solid var(--line)}.cgg-bd{position:relative;background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 54px}.cgg-ax .cgg-bd span{position:absolute;left:4px;font-size:11px;color:var(--ink-2);transform:translateY(-6px)}.cgg-t{position:absolute;left:3px;right:3px;box-sizing:border-box;overflow:hidden;text-align:left;font:inherit;font-size:12.5px;line-height:1.25;padding:3px 6px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--ink);cursor:default}button.cgg-t{cursor:pointer}.cgg-t small{display:block;color:var(--ink-2)}.cgg-t.ok{border-color:var(--ok)}.cgg-t.bad{border-color:var(--red);opacity:.7}.cgg-t.warn{border-color:var(--warn)}.cgm-h,.cgm-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cgm-h span{text-align:center;font-size:12px;color:var(--ink-2)}.cgm-g{margin-top:4px}.cgm-d{min-height:64px;text-align:left;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:2px}.cgm-d span{font-size:12px;color:var(--accent)}.cgm-d.has{background:var(--accent-soft)}.cgm-d.hoy{border-color:var(--accent);border-width:2px}.cgm-x{min-height:64px}' +
     '.cag-own header span{color:var(--accent)}.cag-tb{display:grid;gap:1px;text-align:left;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;width:100%}.cag-ban{display:grid;gap:3px;border-radius:12px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);background:var(--surface-2)}.cag-ban b{font-size:16px}.cag-ban span{font-size:13.5px;color:var(--ink-2)}.cag-ban.ok{border-color:var(--ok)}.cag-ban.warn{border-color:var(--warn)}.cag-ban.bad{border-color:var(--red)}.cag-how{padding-left:20px;display:grid;gap:6px;font-size:14px;color:var(--ink-2)}.cag{max-width:1200px;margin:0 auto;padding:0 16px 40px}.cag-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.cag-tabs .btn{font-size:16px;padding:12px 18px}.cag-sec{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;margin:0 0 14px}.cag-sec h2{margin:0 0 8px;font-size:18px}.cag-sec textarea{width:100%;box-sizing:border-box;margin:6px 0}.cag-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.cag-ul li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cag-ul li b{flex:1;min-width:140px}.cag-ul li span{color:var(--ink-2);font-size:14px}.cag-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-day{flex:1;min-width:150px;text-align:center;font-size:17px}.cag-date{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);color:var(--ink)}' +
     '.cag-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-f input{flex:1;min-width:180px}' +
     '.cag-grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}.cag-col{flex:0 0 210px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px;display:flex;flex-direction:column;gap:6px}' +
@@ -36343,6 +36358,44 @@ const OVMenu = (function () {
     document.querySelectorAll('#salaList button[data-act="salaFicha"]').forEach(b => { if (b.nextElementSibling && b.nextElementSibling.getAttribute('data-act') === 'salaFichaForn') return; const x = document.createElement('button'); x.className = 'btn small'; x.setAttribute('data-act', 'salaFichaForn'); x.setAttribute('data-id', b.getAttribute('data-id')); x.textContent = 'Datos en ficha FORN'; b.after(x); });
   };
   new MutationObserver(() => { try { injected(); } catch (e) { /* nada */ } }).observe(document.body, { childList: true, subtree: true });
+})();
+/* ===== 1.109: Centro en red · la administración del centro da de alta, corrige y da de baja pacientes del directorio ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, MF = A.modalFns, CL = A.cloud, esc = A.esc, $ = q => document.querySelector(q);
+  if (!CL || !CL.api || !A.ctrExtra) return;
+  const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
+  const digits = s => String(s || '').replace(/\D/g, '');
+  const boss = () => !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
+  let list = [], q = '', qT = null, msg = '';
+  const nm = p => ((p.first || '') + ' ' + (p.last || '')).trim() || 'Paciente';
+  const resHTML = () => list.length ? '<ul class="sl-ul">' + list.map((p, i) => '<li class="sl-row"><div class="sl-who"><b>' + esc(nm(p)) + '</b><span>DNI ' + esc(p.dni) + (p.cov ? ' · ' + esc(p.cov) : '') + (p.phone ? ' · ' + esc(p.phone) : '') + '</span></div><div class="sl-b"><button class="btn small" data-act="cpAdm" data-i="' + i + '">Editar</button><button class="btn small ghost" data-act="cpBaja" data-i="' + i + '">Dar de baja</button></div></li>').join('') + '</ul>' : (q.length >= 2 ? '<p class="small-note">No hay pacientes con ese nombre o DNI.</p>' : '');
+  A.ctrExtra.unshift(() => !boss() ? '' : '<div class="cag-sec"><h3 class="sl-h">Administrar pacientes del centro</h3><p class="small-note">Los odontólogos del centro buscan a estos pacientes y los traen a su consultorio. Acá los das de alta, corregís sus datos o los das de baja del directorio.</p>' +
+    '<div class="row-btns"><button class="btn primary" data-act="cpAdm" data-i="-1">+ Alta de paciente</button></div>' +
+    '<div class="field"><label for="cpQ">Buscar para corregir o dar de baja</label><input id="cpQ" data-in="cpFind" autocomplete="off" value="' + esc(q) + '" placeholder="Nombre o DNI"></div><div id="cpRes">' + resHTML() + '</div>' + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : '') + '</div>');
+  const refind = async () => { if (q.length < 2) { list = []; } else { try { list = (await api('ov_cpat_search', { p_q: q })) || []; } catch (e) { list = []; } } const h = $('#cpRes'); if (h) h.innerHTML = resHTML(); };
+  A.ins.cpFind = el => { clearTimeout(qT); q = el.value.trim(); qT = setTimeout(refind, 300); };
+  A.acts.cpAdm = el => { const i = +el.getAttribute('data-i'), p = i >= 0 ? list[i] : {}; S.modal = { type: 'cpAdm', p: Object.assign({}, p), edit: i >= 0, err: '' }; A.renderModal(); };
+  const F = [['first', 'Nombre', 'text'], ['last', 'Apellido', 'text'], ['dni', 'DNI', 'tel'], ['phone', 'Celular', 'tel'], ['email', 'Correo (opcional)', 'email'], ['cov', 'Obra social (opcional)', 'text']];
+  MF.cpAdm = m => A.modalShell(m.edit ? 'Corregir paciente' : 'Alta de paciente del centro',
+    '<div class="cpf">' + F.map(f => '<div class="field"><label for="cp_' + f[0] + '">' + f[1] + '</label><input id="cp_' + f[0] + '" type="' + f[2] + '" value="' + esc(m.p[f[0]] || '') + '"' + (f[0] === 'dni' && m.edit ? ' readonly' : '') + ' autocomplete="off"></div>').join('') + '</div><p class="m-msg" id="cpErr">' + esc(m.err || '') + '</p>',
+    '<button class="btn" data-act="closeModal">Cancelar</button><button class="btn primary" data-act="cpSave">Guardar</button>');
+  A.acts.cpSave = async () => {
+    const m = S.modal; if (!m || m.type !== 'cpAdm') return; const v = {}; F.forEach(f => { v[f[0]] = (($('#cp_' + f[0]) || {}).value || '').trim(); });
+    const err = t => { const e = $('#cpErr'); if (e) e.textContent = t; };
+    if (v.first.length < 2 || v.last.length < 2) { err('Poné nombre y apellido.'); return; }
+    if (digits(v.dni).length < 6 || digits(v.dni).length > 9) { err('El DNI tiene que tener entre 6 y 9 números.'); return; }
+    if (v.phone && digits(v.phone).length < 8) { err('Revisá el celular.'); return; }
+    try { const n = await api('ov_cpat_put', { p_list: [{ dni: digits(v.dni), first: v.first, last: v.last, phone: digits(v.phone), email: v.email, cov: v.cov }] }); if (!n) { err('No se pudo guardar. Revisá que el centro esté activo.'); return; } }
+    catch (e) { err('No se pudo guardar. Revisá la conexión.'); return; }
+    S.modal = null; A.renderModal(); A.toast(m.edit ? 'Datos corregidos.' : 'Paciente dado de alta en el centro.'); q = digits(v.dni); const i = $('#cpQ'); if (i) i.value = q; await refind();
+  };
+  A.acts.cpBaja = async el => {
+    const p = list[+el.getAttribute('data-i')]; if (!p) return;
+    if (!window.confirm('¿Dar de baja a ' + nm(p) + ' del directorio del centro? Su historia clínica compartida no se borra.')) return;
+    try { const ok = await api('ov_cpat_del', { p_dni: p.dni }); msg = ok ? '' : 'No se pudo dar de baja (¿corriste el SQL nuevo en Supabase?).'; if (ok) A.toast('Paciente dado de baja del directorio.'); } catch (e) { msg = 'No se pudo dar de baja (¿corriste el SQL nuevo en Supabase?).'; }
+    await refind(); if (S.tab === 'ctrpan' && A.render.ctrpan && msg) A.render.ctrpan();
+  };
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {
