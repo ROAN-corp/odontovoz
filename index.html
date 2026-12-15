@@ -2484,7 +2484,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (!pd.ledger) pd.ledger = []; if (!pd.notes) pd.notes = []; if (!pd.tx) pd.tx = []; if (!pd.odon) pd.odon = {}; if (!pd.budgets) pd.budgets = []; if (!pd.docs) pd.docs = []; if (!pd.hc.conds) pd.hc.conds = {};
     return pd;
   };
-  A.saldo = pid => A.pd(pid).ledger.reduce((s, e) => s + (e.type === 'pago' ? -e.amount : e.amount), 0);
+  A.saldo = pid => A.pd(pid).ledger.reduce((s, e) => e.voided ? s : s + (e.type === 'pago' ? -e.amount : e.amount), 0);   /* lo anulado no cuenta (ni lo anulado ni su contraasiento) */
 
   /* ---------- agenda: generación determinística y capa de cambios ---------- */
   A.endOf = a => a.start + a.dur;
@@ -3855,7 +3855,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.render.cuentaTab = pid => {
     const pd = A.pd(pid), led = pd.ledger, sal = A.saldo(pid);
     const fact = led.filter(e => e.type === 'cargo' && !e.voided).reduce((s, e) => s + e.amount, 0), cob = led.filter(e => e.type === 'pago' && !e.voided).reduce((s, e) => s + e.amount, 0);
-    let run = 0; const rows = led.map(e => { run += e.type === 'pago' ? -e.amount : e.amount; return { e, run }; }).reverse();
+    let run = 0; const rows = led.map(e => { if (!e.voided) run += e.type === 'pago' ? -e.amount : e.amount; return { e, run }; }).reverse();
     let h = '<div class="kpis"><div class="kpi"><small>Saldo</small><b class="' + (sal > 0 ? 'saldo-pos' : 'saldo-ok') + '">' + A.money(Math.abs(sal)) + '</b><span>' + (sal > 0 ? 'a cobrar al paciente' : sal < 0 ? 'a favor del paciente' : 'cuenta al día') + '</span></div><div class="kpi"><small>Prestado</small><b>' + A.money(fact) + '</b><span>total cargado</span></div><div class="kpi"><small>Cobrado</small><b>' + A.money(cob) + '</b><span>total recibido</span></div></div>';
     h += '<section class="card"><h2>Movimientos <span class="count">' + led.length + '</span></h2><div class="row-btns" style="margin-bottom:12px"><button class="btn primary" data-act="cobroNew">Registrar cobro</button><button class="btn" data-act="cargoNew">Agregar cargo</button><button class="btn" data-act="ajusteNew">Descuento / ajuste</button><button class="btn" data-act="pdfCuenta" data-pid="' + pid + '">Estado de cuenta (PDF)</button></div>';
     h += rows.length ? '<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Fecha</th><th>Concepto</th><th class="num">Cargo</th><th class="num">Pago</th><th class="num">Saldo</th><th></th></tr></thead><tbody>' + rows.map(r => {
@@ -4604,7 +4604,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.acts.pdfCuenta = el => {
     const pid = el.getAttribute('data-pid'), pat = A.PAT(pid), pd = A.pd(pid), o = Doc('Estado de cuenta'); if (!o) return;
     o.head('Estado de cuenta', 'Movimientos hasta el ' + A.fmtDMY(A.today()), pat); let run = 0;
-    const rows = pd.ledger.map(e => { run += e.type === 'pago' ? -e.amount : e.amount; return [A.fmtDMY(e.date), e.desc + (e.voided ? ' (anulado)' : ''), e.type !== 'pago' && e.amount > 0 ? A.money(e.amount) : e.type === 'ajuste' ? '-' + A.money(-e.amount) : '', e.type === 'pago' ? A.money(e.amount) : '', A.money(run)]; });
+    const rows = pd.ledger.filter(e => !e.voided).map(e => { run += e.type === 'pago' ? -e.amount : e.amount; return [A.fmtDMY(e.date), e.desc + (e.voided ? ' (anulado)' : ''), e.type !== 'pago' && e.amount > 0 ? A.money(e.amount) : e.type === 'ajuste' ? '-' + A.money(-e.amount) : '', e.type === 'pago' ? A.money(e.amount) : '', A.money(run)]; });
     o.table([{ h: 'Fecha', w: 22 }, { h: 'Concepto', w: 76 }, { h: 'Cargo', w: 26, a: 'r' }, { h: 'Pago', w: 26, a: 'r' }, { h: 'Saldo', w: 26, a: 'r' }], rows);
     const s = A.saldo(pid); o.p((s > 0 ? 'Saldo a cobrar: ' : s < 0 ? 'Saldo a favor del paciente: ' : 'Cuenta al día: ') + A.money(Math.abs(s)), 12, INK, true); return o.finish('estado-de-cuenta-' + slug(pat.last) + '-' + A.today() + '.pdf');
   };
@@ -8287,10 +8287,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.102.8';
+  A.VERSION = '1.102.9';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.197.0';
+  A.VBUILD = '1.198.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18790,6 +18790,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.9', b: '1.198.0', d: '2026-12-15', items: [
+      ['Cuenta: lo anulado ya no cuenta', 'El saldo del paciente ignora todo lo anulado, así no se superponen cargos o cobros anulados con los que están bien (se arreglan solas las cuentas que quedaron con diferencias).']
+    ] },
     { v: '1.102.8', b: '1.197.0', d: '2026-12-15', items: [
       ['Anuladas ocultas', 'Los movimientos y las notas anuladas ya no se ven de entrada. Si querés verlas, tocá «Mostrar anuladas».'],
       ['«Control de la extracción» no cobra', 'Si anotás «control de la extracción del 45», es un control de algo ya hecho y no se carga la extracción.']
@@ -24189,7 +24192,7 @@ const OVMenu = (function () {
       const p = A.PAT(id); if (p && p.test) return;
       const sal = A.saldo(id); if (!(sal > 0)) return;
       let credit = 0; pd.ledger.forEach(e => { if (e.type === 'pago') credit += +e.amount || 0; else if ((+e.amount || 0) < 0) credit += -e.amount; });
-      const ch = pd.ledger.filter(e => e.type !== 'pago' && (+e.amount || 0) > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
+      const ch = pd.ledger.filter(e => e.type !== 'pago' && !e.voided && (+e.amount || 0) > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
       let acc = 0, since = ch.length ? ch[0].date : t; for (const e of ch) { acc += +e.amount; if (acc > credit) { since = e.date; break; } }
       const days = Math.max(0, Math.round((A.parse(t) - A.parse(since)) / 864e5));
       const dl = C().dun[id] || [];

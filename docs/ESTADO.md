@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 11/12/2026 · versión en la rama de trabajo **1.102.8** (compilación 1.197.0) · en `main` publicada hasta **1.101.0**.
+Última actualización: 11/12/2026 · versión en la rama de trabajo **1.102.9** (compilación 1.198.0) · en `main` publicada hasta **1.101.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -10,6 +10,7 @@
 - El SQL de Supabase lo corre el usuario a mano (se le da el archivo, en orden, que se pueda repetir). Nunca pedir claves secretas.
 - Antes de hacer un diseño grande: mostrar una imagen y preguntar. **Pero no cambiar la estética** (colores, formas, íconos): solo orden, tamaño y claridad.
 
+- **1.102.9:** el saldo de la cuenta ignora todo lo anulado (lo anulado y su contraasiento), así no se superponen ni se arrastran diferencias.
 - **1.102.8:** las anuladas (movimientos de la cuenta y notas) se ocultan de entrada con botón «Mostrar anuladas» (`app190`); «control de la extracción del 45» ya no cobra la extracción (`app187` `CTRL`).
 - **1.102.7:** «Cobrar antes de atender» a la vista arriba de la ficha; paciente nuevo obliga a elegir odontólogo (si hay varios); pellizcar el odontograma (`app189`); el dictado corrige palabras mal oídas («calles» → caries).
 - **1.102.6:** «Registrar cobro» pregunta qué es (consulta/otro servicio carga el cargo; adelanto no) y el aviso de «a favor» al cobrar prácticas se aclaró.

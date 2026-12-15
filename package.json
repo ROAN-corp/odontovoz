@@ -1,6 +1,6 @@
 {
   "name": "odontovoz",
-  "version": "1.102.8",
+  "version": "1.102.9",
   "private": true,
   "description": "Odonto Voz: gestión odontológica con odontograma por voz",
   "scripts": {

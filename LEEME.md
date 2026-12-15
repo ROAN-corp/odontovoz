@@ -1,3 +1,6 @@
+## 1.102.9 (compilación 1.198.0)
+- `A.saldo`, la columna «Saldo» de Movimientos, el PDF de la cuenta y `app86` (cargos de la caja) ignoran todo movimiento `voided` (el anulado y su contraasiento `anula`). Antes el saldo sumaba los anulados sin contraasiento (p. ej. los de `undoTx`/`tpDel`) y las cuentas quedaban con diferencias.
+
 ## 1.102.8 (compilación 1.197.0)
 - `app190`: movimientos anulados de la cuenta (`tr` tachadas) y notas anuladas (`li.ev-n.void`) quedan ocultos por CSS (`body:not(.show-void)`); botón `.voidtg` «Mostrar anuladas (n)» en las tarjetas Movimientos y Evolución clínica, preferencia en `odontovoz.showVoid`. `app187`: `CTRL` saca «control de/revisión de + práctica» antes de interpretar la nota, así no se cobra lo ya hecho.
 

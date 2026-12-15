@@ -143,7 +143,7 @@
       const p = A.PAT(id); if (p && p.test) return;
       const sal = A.saldo(id); if (!(sal > 0)) return;
       let credit = 0; pd.ledger.forEach(e => { if (e.type === 'pago') credit += +e.amount || 0; else if ((+e.amount || 0) < 0) credit += -e.amount; });
-      const ch = pd.ledger.filter(e => e.type !== 'pago' && (+e.amount || 0) > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
+      const ch = pd.ledger.filter(e => e.type !== 'pago' && !e.voided && (+e.amount || 0) > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
       let acc = 0, since = ch.length ? ch[0].date : t; for (const e of ch) { acc += +e.amount; if (acc > credit) { since = e.date; break; } }
       const days = Math.max(0, Math.round((A.parse(t) - A.parse(since)) / 864e5));
       const dl = C().dun[id] || [];
