@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.10', b: '1.199.0', d: '2026-12-15', items: [
+      ['Invitación al centro más segura', 'El link de invitación queda guardado hasta que la persona entre con su cuenta y ahí se abre «Unirme al centro».'],
+      ['Agenda del centro a un toque', 'En la ventana «Centro odontológico» hay un botón «Abrir la agenda del centro».']
+    ] },
     { v: '1.102.9', b: '1.198.0', d: '2026-12-15', items: [
       ['Cuenta: lo anulado ya no cuenta', 'El saldo del paciente ignora todo lo anulado, así no se superponen cargos o cobros anulados con los que están bien (se arreglan solas las cuentas que quedaron con diferencias).']
     ] },

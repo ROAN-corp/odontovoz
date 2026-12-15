@@ -1,3 +1,6 @@
+## 1.102.10 (compilación 1.199.0)
+- `app158`: el link `/app/?centro=…&i=…` guarda la invitación en `odontovoz.ctrPend` (14 días) y espera sin límite a que haya sesión real; después abre «Unirme» siempre (antes se perdía a los 60 s y no abría si la cuenta tenía `centro`). Si la cuenta ya es un centro, avisa que no puede unirse a otro. Botón `ctrToPanel` «Abrir la agenda del centro».
+
 ## 1.102.9 (compilación 1.198.0)
 - `A.saldo`, la columna «Saldo» de Movimientos, el PDF de la cuenta y `app86` (cargos de la caja) ignoran todo movimiento `voided` (el anulado y su contraasiento `anula`). Antes el saldo sumaba los anulados sin contraasiento (p. ej. los de `undoTx`/`tpDel`) y las cuentas quedaban con diferencias.
 

@@ -8287,10 +8287,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.102.9';
+  A.VERSION = '1.102.10';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.198.0';
+  A.VBUILD = '1.199.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18790,6 +18790,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.102.10', b: '1.199.0', d: '2026-12-15', items: [
+      ['Invitación al centro más segura', 'El link de invitación queda guardado hasta que la persona entre con su cuenta y ahí se abre «Unirme al centro».'],
+      ['Agenda del centro a un toque', 'En la ventana «Centro odontológico» hay un botón «Abrir la agenda del centro».']
+    ] },
     { v: '1.102.9', b: '1.198.0', d: '2026-12-15', items: [
       ['Cuenta: lo anulado ya no cuenta', 'El saldo del paciente ignora todo lo anulado, así no se superponen cargos o cobros anulados con los que están bien (se arreglan solas las cuentas que quedaron con diferencias).']
     ] },
@@ -32697,7 +32701,7 @@ const OVMenu = (function () {
     const c = info && info.center, lk = info && info.link;
     if (c) {
       const url = linkOf(c.code);
-      b = '<p class="m-lead">Este es tu centro. Los odontólogos se unen con su propia cuenta: ellos manejan su agenda, su caja y su stock; vos ves quién está vinculado.</p>' +
+      b = (pre ? '<p class="m-msg">Esta cuenta ya es un centro y no puede unirse a otro. Para sumarte como odontólogo, entrá con tu cuenta de odontólogo (otro mail).</p>' : '') + '<div class="row-btns"><button class="btn primary" data-act="ctrToPanel">Abrir la agenda del centro</button></div><p class="m-lead">Este es tu centro. Los odontólogos se unen con su propia cuenta: ellos manejan su agenda, su caja y su stock; vos ves quién está vinculado.</p>' +
         '<div class="ctr-code"><span>Código del centro</span><b>' + esc(c.code) + '</b></div>' +
         '<div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(url) + '">Copiar el link para invitar</button><button class="btn small" data-act="ctrCopy" data-t="' + esc(PUBLIC + 'centro.html?c=' + c.code) + '">Copiar el link del turnero del centro</button></div>' +
         '<p class="small-note">El link del turnero es el que ven los pacientes para pedir turno con cualquier odontólogo del centro (nuevo o ya atendido).</p>' +
@@ -32728,13 +32732,14 @@ const OVMenu = (function () {
     if (c || (lk && lk.status === 'activo')) b += A.ctrExtra.map(f => { try { return f(); } catch (e) { return ''; } }).join('');
     return A.modalShell('Centro odontológico', b + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : ''), '<button class="btn primary" data-act="closeModal">Listo</button>', true);
   };
+  A.acts.ctrToPanel = () => { S.modal = null; A.renderModal(); if (A.acts.cagOpen) A.acts.cagOpen(); };
   A.acts.ctrOpen = async () => { msg = ''; if (!real()) { A.toast('Entrá con tu cuenta para unirte a un centro.'); return; } S.modal = { type: 'ctr' }; A.renderModal(); await load(); };
   A.acts.ctrJoin = async () => {
     const code = (($('#ctrCode') || {}).value || '').trim(), name = (($('#ctrName') || {}).value || '').trim(), room = (($('#ctrRoom') || {}).value || '').trim();
     draft = { code, name, room };
     if (!code) { msg = 'Escribí el código del centro.'; A.renderModal(); return; }
     if (!room && !tok) { msg = 'Escribí tu número de consultorio.'; A.renderModal(); return; }
-    try { const r = await api('ov_center_join', { p_code: code, p_name: name, p_room: room, p_token: tok || null }); if (r && r.ok) { ls.set('odontovoz.centroLink', '1'); msg = ''; pre = ''; tok = ''; draft = {}; A.toast(r.status === 'activo' ? 'Listo: ya sos parte del centro.' : 'Solicitud enviada. El centro tiene que aprobarla.'); } else msg = (r && r.msg) || 'No se pudo enviar.'; }
+    try { const r = await api('ov_center_join', { p_code: code, p_name: name, p_room: room, p_token: tok || null }); if (r && r.ok) { ls.set('odontovoz.centroLink', '1'); try { localStorage.removeItem('odontovoz.ctrPend'); } catch (e) { /* nada */ } msg = ''; pre = ''; tok = ''; draft = {}; A.toast(r.status === 'activo' ? 'Listo: ya sos parte del centro.' : 'Solicitud enviada. El centro tiene que aprobarla.'); } else msg = (r && r.msg) || 'No se pudo enviar.'; }
     catch (e) { msg = 'No se pudo enviar. Revisá la conexión.'; }
     await load(); A.renderModal();
   };
@@ -32780,14 +32785,28 @@ const OVMenu = (function () {
   const arPrev = A.afterRefresh; A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); } catch (e) { /* nada */ } };
   setTimeout(load, 4000); setInterval(() => { if (shown() && !document.hidden) load(); }, 5 * 60000);
 
-  /* el link de invitación: /app/?centro=CODIGO (y &i=INVITACION personal) abre «Unirme» con todo puesto */
+  /* el link de invitación: /app/?centro=CODIGO (y &i=INVITACION personal) abre «Unirme» con todo puesto.
+     1.102.10: la invitación se guarda y se espera a que la persona entre con su cuenta (antes se perdía si tardaba más de un minuto o cerraba la app) */
+  const clean = (v, n) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, n);
+  const pend = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
   try {
     const q = new URLSearchParams(location.search), code = q.get('centro');
     if (code) {
-      pre = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); tok = String(q.get('i') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      pend('odontovoz.ctrPend', { code: clean(code, 12), tok: clean(q.get('i'), 12), at: Date.now() });
       q.delete('centro'); q.delete('i'); const qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
-      let tries = 0; const t = setInterval(() => { tries++; if (real()) { clearInterval(t); if (!A.centroOn()) A.acts.ctrOpen(); } else if (tries > 40) clearInterval(t); }, 1500);
     }
+    const P = pend('odontovoz.ctrPend');
+    if (P && P.code && Date.now() - (P.at || 0) < 14 * 864e5) {
+      pre = P.code; tok = P.tok || '';
+      let asked = false;
+      const t = setInterval(async () => {
+        if (!real()) { if (!asked && document.querySelector('#view-login, .login, #loginBox')) { asked = true; A.toast('Entrá con tu cuenta para unirte al centro: la invitación queda guardada.'); } return; }
+        clearInterval(t);
+        await load();
+        if (linked() || (info && info.link)) { pend('odontovoz.ctrPend', null); return; }
+        pend('odontovoz.ctrPend', null); A.acts.ctrOpen();
+      }, 1500);
+    } else if (P) pend('odontovoz.ctrPend', null);
   } catch (e) { /* nada */ }
 
   const css = document.createElement('style'); css.id = 'ovApp158';
