@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SalaVoz · código del equipo</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#08484b;color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:center}
+.w{max-width:640px;margin:0 auto;padding:48px 20px}
+h1{font-size:34px;margin:0 0 10px}
+p{font-size:22px;line-height:1.4;margin:8px 0 22px}
+input{font-size:48px;letter-spacing:8px;text-transform:uppercase;text-align:center;width:90%;max-width:420px;padding:12px;border:0;border-radius:12px;box-sizing:border-box}
+button{font-size:30px;margin-top:22px;padding:14px 40px;border:0;border-radius:12px;background:#fff;color:#08484b;font-weight:bold}
+#m{color:#ffd9a0;min-height:32px;font-size:22px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>SalaVoz</h1>
+<p>Escribí el código del equipo (7 letras y números). Lo ves en OdontoVoz › SalaVoz › Equipos.</p>
+<form id="f" onsubmit="return go()"><input id="c" maxlength="9" autocomplete="off" autocapitalize="characters" autofocus><br><button type="submit">Entrar</button></form>
+<p id="m"></p>
+</div>
+<script>
+var SB_URL = 'https://hcppfvioiaaejayzzhpa.supabase.co', SB_KEY = 'sb_publishable_N-Qc-l7kJc4A7rvX68ko7Q_CiTI2HtU';
+function show(t) { document.getElementById('m').innerHTML = ''; document.getElementById('m').appendChild(document.createTextNode(t)); }
+function go() {
+  var c = (document.getElementById('c').value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (c.length !== 7) { show('El código tiene 7 letras y números.'); return false; }
+  show('Buscando…');
+  var x = new XMLHttpRequest();
+  x.open('POST', SB_URL + '/rest/v1/rpc/ov_sala_resolve', true);
+  x.setRequestHeader('apikey', SB_KEY); x.setRequestHeader('Content-Type', 'application/json');
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) return;
+    var t = null; try { t = JSON.parse(x.responseText); } catch (e) { t = null; }
+    if (x.status === 200 && typeof t === 'string' && t) {
+      try { localStorage.setItem('odontovoz.salaTok', t); } catch (e) { /* nada */ }
+      location.href = '../sala.html?t=' + encodeURIComponent(t);
+    } else show(x.status === 200 ? 'Ese código no existe. Revisalo.' : 'No hay conexión. Probá de nuevo.');
+  };
+  x.send(JSON.stringify({ p_c: c }));
+  return false;
+}
+var q = /[?&]c=([A-Za-z0-9]+)/.exec(location.search); if (q) { document.getElementById('c').value = q[1]; go(); }
+</script>
+</body>
+</html>

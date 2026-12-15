@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.105.0', b: '1.205.0', d: '2026-12-15', items: [
+      ['SalaVoz: código corto para el televisor', 'Cada equipo tiene un código de 7 letras y números. En un televisor viejo abrí odontovoz.com.ar/tv y escribí el código: ya no hace falta copiar el link largo.']
+    ] },
     { v: '1.104.0', b: '1.204.0', d: '2026-12-15', items: [
       ['Agenda de todos: Día, Semana y Mes', 'Elegís un odontólogo con los botones de arriba o los ves a todos juntos. Tocás un turno de un odontólogo vinculado y podés cambiar el motivo, moverlo o cancelarlo: el pedido le llega a su agenda y se aplica solo (si el horario nuevo está libre). Te avisa si no se pudo.']
     ] },

@@ -48,3 +48,4 @@ salud
 centro-agenda
 centro-cobros
 centro-agenda2
+sala-corto

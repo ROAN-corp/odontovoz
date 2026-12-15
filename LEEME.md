@@ -1,3 +1,6 @@
+## 1.105.0 (compilación 1.205.0)
+- SalaVoz: código corto de 7 caracteres por equipo (`ov_sala_dev.short`, trigger, `ov_sala_dev_codes`, `ov_sala_resolve` en `supabase/sala-corto.sql`, al final de `tests/sql/orden.txt`; **hay que correrlo en Supabase**). Página `sitio/tv/index.html` (JS simple, XHR, para televisores viejos) cambia el código por el equipo y abre `sala.html?t=…`. `app156` lo muestra en cada equipo.
+
 ## 1.104.0 (compilación 1.204.0)
 - `app188`: «Agenda de todos» con Día / Semana / Mes / Lista, botones por odontólogo (`G.sel`, `cagSel`), `weekRange`, `gridHTML(cols)`. Tocar un turno de un vinculado abre `MF.cagAppt` (cambiar motivo, mover, cancelar → `ov_cag_act`); el odontólogo vinculado trae los pedidos (`ov_cag_acts_pending`), los aplica en su agenda (`claimActs`, `A.cagClaimActs`: `setStatus`/`mutate`, rechaza si el horario está ocupado o el turno ya no está) y contesta con `ov_cag_act_done`; el centro ve el estado (`ov_cag_acts_list`).
 - `supabase/centro-agenda2.sql` (tabla `ov_center_agenda_acts`, al final de `tests/sql/orden.txt`). **Hay que correrlo en Supabase.** Prueba: `tests/ui/centro-acciones.js`.
