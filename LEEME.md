@@ -1,3 +1,6 @@
+## 1.127.0 (compilación 1.228.0)
+- Agenda del día: `block()` (index.html) ya no se rompe si el turno tiene un paciente que no existe (`A.PAT` vacío): usa una ficha vacía «Paciente sin ficha» (`nofile`) y no pide alertas. Antes, un solo turno así dejaba toda la agenda del día sin abrir al mirar «Todos» (síntoma del consultorio Castelli: «no abre el jueves»). Test `tests/ui/vac-dia.js`.
+
 ## 1.126.0 (compilación 1.227.0)
 - SalaVoz: `sitio/tv/index.html` elige la pantalla según el navegador del televisor (`modern()`: async, fetch, Promise y CSS grid → `sala.html` completa; si no, `tv/sala.html` ES5). Se fuerza con `?v=nuevo` / `?v=viejo`. En Equipos, cada televisor tiene «Abrir (moderno)» y «TV antiguo» (`salaDevOpen`, `data-old`). Sin SQL. Prueba `tests/ui/tv-viejo.js`.
 

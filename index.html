@@ -3028,8 +3028,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   }
   /* mode: 'float' = sobreturno flotando sobre la mitad derecha; 'under' = turno con un sobreturno encima (su texto queda a la izquierda) */
   function block(a, g0, lane, n, mode) {
-    const top = (a.start - g0) / 15 * SH, hgt = Math.max(SH - 2, a.dur / 15 * SH - 2), pat = a.type === 'block' ? null : A.PAT(a.pid);
-    const pro = A.PRO(a.pro), pd = pat && S.role === 'profesional' ? A.alertsOf(a.pid).length : 0;
+    const top = (a.start - g0) / 15 * SH, hgt = Math.max(SH - 2, a.dur / 15 * SH - 2), pat = a.type === 'block' ? null : (A.PAT(a.pid) || { id: a.pid, name: 'Paciente sin ficha', first: '', last: '', phone: '', cov: 'Particular', nofile: true });   /* un turno cuyo paciente no está (borrado o todavía sin sincronizar) no tiene que trabar la agenda del día */
+    const pro = A.PRO(a.pro), pd = pat && !pat.nofile && S.role === 'profesional' ? A.alertsOf(a.pid).length : 0;
     const x0 = mode === 'float' ? 50 + lane * 50 / n : lane / n * 100, w = mode === 'float' ? 50 / n : 100 / n;
     const style = 'top:' + top + 'px;height:' + hgt + 'px;left:calc(' + x0 + '% + 2px);width:calc(' + w + '% - 4px);' + '';
     const cls = 'blk ' + (a.type === 'block' ? 'st-block' : 'st-' + a.status) + (a.sobre ? ' over' : '') + (mode ? ' ' + mode : '') + (a.dur <= 15 ? ' sz-xs' : a.dur <= 30 ? ' sz-s' : '') + (n > 1 || mode === 'float' ? ' narrow' : '');
@@ -8342,10 +8342,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.126.0';
+  A.VERSION = '1.127.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.227.0';
+  A.VBUILD = '1.228.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18876,6 +18876,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.127.0', b: '1.228.0', d: '2026-12-16', items: [
+      ['Agenda: un turno sin paciente ya no traba el día', 'Si un turno quedaba con un paciente que no existe (borrado o que todavía no llegó de otro equipo), la agenda de ese día no se abría cuando mirabas a todos los profesionales. Ahora se abre y el turno dice «Paciente sin ficha».']
+    ] },
     { v: '1.126.0', b: '1.227.0', d: '2026-12-16', items: [
       ['SalaVoz: el televisor moderno vuelve a verse lindo', 'Al escribir el código en odontovoz.com.ar/tv, un televisor moderno abre la pantalla completa y linda, y uno viejo la versión simple. Se elige sola, y en SalaVoz › Equipos podés abrir cada televisor en la versión que quieras.']
     ] },
