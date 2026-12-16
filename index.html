@@ -8342,10 +8342,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.125.0';
+  A.VERSION = '1.126.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.226.0';
+  A.VBUILD = '1.227.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18876,6 +18876,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.126.0', b: '1.227.0', d: '2026-12-16', items: [
+      ['SalaVoz: el televisor moderno vuelve a verse lindo', 'Al escribir el código en odontovoz.com.ar/tv, un televisor moderno abre la pantalla completa y linda, y uno viejo la versión simple. Se elige sola, y en SalaVoz › Equipos podés abrir cada televisor en la versión que quieras.']
+    ] },
     { v: '1.125.0', b: '1.226.0', d: '2026-12-16', items: [
       ['Centro en red: aviso al celular con la app cerrada', 'Cuando la secretaría del centro marca que llegó un paciente, cancela o mueve un turno tuyo, o te da un turno nuevo, te llega la notificación al celular aunque la app esté cerrada (si tenés activados los avisos en Ajustes › Avisos y sonidos).']
     ] },
@@ -32641,7 +32644,7 @@ const OVMenu = (function () {
     loadDevs();
   };
   A.acts.salaDevCopy = el => { const u = linkOf(el.getAttribute('data-t')); try { navigator.clipboard.writeText(u).then(() => A.toast('Link copiado.'), () => A.toast('Copialo a mano: ' + u)); } catch (e) { A.toast('Copialo a mano: ' + u); } };
-  A.acts.salaDevOpen = el => { window.open(linkOf(el.getAttribute('data-t')), '_blank'); };
+  A.acts.salaDevOpen = el => { let u = linkOf(el.getAttribute('data-t')); if (el.getAttribute('data-old')) u = u.replace(/sala\.html/, 'tv/sala.html'); window.open(u, '_blank'); };
 
   /* ---------- ventana ---------- */
   const ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 9h4M7 12h7"/></svg>';
@@ -32653,7 +32656,7 @@ const OVMenu = (function () {
   }
   function devHTML() {
     if (!isOwner()) return '<p class="small-note">Los equipos los arma el dueño de la cuenta.</p>';
-    const rows = devs.map(d => '<li class="sl-row"><div class="sl-who"><b>' + (d.kind === 'tv' ? '📺 ' : '🖐 ') + esc(d.name || '') + '</b>' + (d.short ? '<span>Código: <b class="sl-code">' + esc(d.short) + '</b> · en el televisor: odontovoz.com.ar/tv</span>' : '') + '<span>' + (d.seen ? 'visto ' + esc(new Date(d.seen).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : 'todavía no se abrió') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaDevOpen" data-t="' + esc(d.token) + '">Abrir</button><button class="btn small" data-act="salaStyleOpen" data-kind="' + esc(d.kind) + '">✎ Editar</button><button class="btn small" data-act="salaDevCopy" data-t="' + esc(d.token) + '">Copiar link</button><button class="btn small danger" data-act="salaDevDel" data-t="' + esc(d.token) + '">Quitar</button></div></li>').join('');
+    const rows = devs.map(d => '<li class="sl-row"><div class="sl-who"><b>' + (d.kind === 'tv' ? '📺 ' : '🖐 ') + esc(d.name || '') + '</b>' + (d.short ? '<span>Código: <b class="sl-code">' + esc(d.short) + '</b> · en el televisor: odontovoz.com.ar/tv</span>' : '') + '<span>' + (d.seen ? 'visto ' + esc(new Date(d.seen).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : 'todavía no se abrió') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaDevOpen" data-t="' + esc(d.token) + '">Abrir' + (d.kind === 'tv' ? ' (moderno)' : '') + '</button>' + (d.kind === 'tv' ? '<button class="btn small ghost" data-act="salaDevOpen" data-t="' + esc(d.token) + '" data-old="1">TV antiguo</button>' : '') + '<button class="btn small" data-act="salaStyleOpen" data-kind="' + esc(d.kind) + '">✎ Editar</button><button class="btn small" data-act="salaDevCopy" data-t="' + esc(d.token) + '">Copiar link</button><button class="btn small danger" data-act="salaDevDel" data-t="' + esc(d.token) + '">Quitar</button></div></li>').join('');
     return (devErr ? '<p class="m-msg">' + esc(devErr) + '</p>' : '') + (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Todavía no hay equipos. Creá un tótem para la entrada y un televisor para la sala.</p>') +
       (lim ? '<p class="small-note">Tu servicio incluye <b>' + lim.tot + '</b> tótem' + (lim.tot > 1 ? 's' : '') + ' y <b>' + lim.tv + '</b> televisor' + (lim.tv > 1 ? 'es' : '') + '. ¿Necesitás más? Cada equipo de más suma USD 10 por mes: escribinos y lo agregamos.</p>' : '') +
       '<div class="row-btns" style="margin-top:8px"><button class="btn small primary" data-act="salaDevNew" data-kind="totem"' + (lim && devs.filter(d => d.kind === 'totem').length >= lim.tot ? ' disabled' : '') + '>+ Tótem de llegada</button><button class="btn small primary" data-act="salaDevNew" data-kind="tv"' + (lim && devs.filter(d => d.kind === 'tv').length >= lim.tv ? ' disabled' : '') + '>+ Televisor</button></div>' +

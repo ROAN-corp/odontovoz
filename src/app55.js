@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.126.0', b: '1.227.0', d: '2026-12-16', items: [
+      ['SalaVoz: el televisor moderno vuelve a verse lindo', 'Al escribir el código en odontovoz.com.ar/tv, un televisor moderno abre la pantalla completa y linda, y uno viejo la versión simple. Se elige sola, y en SalaVoz › Equipos podés abrir cada televisor en la versión que quieras.']
+    ] },
     { v: '1.125.0', b: '1.226.0', d: '2026-12-16', items: [
       ['Centro en red: aviso al celular con la app cerrada', 'Cuando la secretaría del centro marca que llegó un paciente, cancela o mueve un turno tuyo, o te da un turno nuevo, te llega la notificación al celular aunque la app esté cerrada (si tenés activados los avisos en Ajustes › Avisos y sonidos).']
     ] },

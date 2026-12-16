@@ -24,6 +24,12 @@ button{font-size:30px;margin-top:22px;padding:14px 40px;border:0;border-radius:1
 </div>
 <script>
 var SB_URL = 'https://hcppfvioiaaejayzzhpa.supabase.co', SB_KEY = 'sb_publishable_N-Qc-l7kJc4A7rvX68ko7Q_CiTI2HtU';
+/* televisor moderno → la pantalla completa y linda (sala.html); televisor viejo → la simple (tv/sala.html). Se puede forzar con ?v=nuevo o ?v=viejo */
+function modern() {
+  try { new Function('return ' + 'asy' + 'nc function(){}'); } catch (e) { return false; }
+  return !!(window.fetch && ('Prom' + 'ise') in window && window.CSS && CSS.supports && CSS.supports('display', 'grid'));
+}
+function nuevo() { var m = /[?&]v=([a-z]+)/.exec(location.search), v = m ? m[1] : ''; return v === 'nuevo' || (v !== 'viejo' && modern()); }
 function show(t) { document.getElementById('m').innerHTML = ''; document.getElementById('m').appendChild(document.createTextNode(t)); }
 function go() {
   var c = (document.getElementById('c').value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
@@ -37,7 +43,7 @@ function go() {
     var t = null; try { t = JSON.parse(x.responseText); } catch (e) { t = null; }
     if (x.status === 200 && typeof t === 'string' && t) {
       try { localStorage.setItem('odontovoz.salaTok', t); } catch (e) { /* nada */ }
-      location.href = 'sala.html?t=' + encodeURIComponent(t);
+      location.href = (nuevo() ? '../sala.html' : 'sala.html') + '?t=' + encodeURIComponent(t);
     } else show(x.status === 200 ? 'Ese código no existe. Revisalo.' : 'No hay conexión. Probá de nuevo.');
   };
   x.send(JSON.stringify({ p_c: c }));

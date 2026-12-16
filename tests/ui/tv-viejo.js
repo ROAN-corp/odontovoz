@@ -20,7 +20,9 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     if (u.includes('ov_sala_dev_info')) return json({ ok: true, kind, cfg: { t: 'Consultorio Test' } });
     if (u.includes('ov_sala_tv')) return json({ ok: true, cfg: { t: 'Consultorio Test', v: false }, calls: [{ at: Date.now(), first: 'María', ini: 'P.', room: 'Consultorio 2' }], wait: [{ first: 'Juan', ini: 'G.', room: 'Consultorio 1', arr: '10:15' }] });
     return r.abort(); });
-  await pg.goto('file://' + path.join(ROOT, 'sitio', 'tv', 'index.html')); await pg.fill('#c', 'abc2345'); await pg.click('button'); await pg.waitForTimeout(2500);
+  await pg.goto('file://' + path.join(ROOT, 'sitio', 'tv', 'index.html')); await pg.fill('#c', 'abc2345'); await pg.click('button'); await pg.waitForTimeout(1500);
+  ok('un televisor moderno va a la pantalla linda (sala.html)', /\/sala\.html\?t=tok123/.test(pg.url()) && !/tv\/sala/.test(pg.url()), pg.url());
+  await pg.goto('file://' + path.join(ROOT, 'sitio', 'tv', 'index.html') + '?v=viejo'); await pg.fill('#c', 'abc2345'); await pg.click('button'); await pg.waitForTimeout(2500);
   const t = await pg.evaluate(() => document.body.innerText);
   ok('escribir el código lleva a la pantalla del televisor', /tv\/sala\.html\?t=tok123/.test(pg.url()), pg.url());
   ok('muestra el llamado y la lista de espera', /María P\./.test(t) && /Consultorio 2/.test(t) && /Juan G\./.test(t) && /Consultorio Test/.test(t), t.replace(/\s+/g, ' ').slice(0, 200));

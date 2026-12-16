@@ -1,3 +1,6 @@
+## 1.126.0 (compilación 1.227.0)
+- SalaVoz: `sitio/tv/index.html` elige la pantalla según el navegador del televisor (`modern()`: async, fetch, Promise y CSS grid → `sala.html` completa; si no, `tv/sala.html` ES5). Se fuerza con `?v=nuevo` / `?v=viejo`. En Equipos, cada televisor tiene «Abrir (moderno)» y «TV antiguo» (`salaDevOpen`, `data-old`). Sin SQL. Prueba `tests/ui/tv-viejo.js`.
+
 ## 1.125.0 (compilación 1.226.0)
 - Centro en red: push con la app cerrada para los pedidos del centro. `supabase/centro-push.sql` (trigger `ov_push_cact_trg` sobre `ov_center_agenda_acts` → cola `ov_push_q` con `k='centro-act'`; **hay que correrlo en Supabase**) y `push-hook` (evento `centro-act`: llegó / canceló / movieron; el turno dado por el centro dice «Turno nuevo del centro»). Prueba en `tests/push/push.test.mjs`. La función se publica sola al subir a `main` (workflow «Publicar funciones»).
 
