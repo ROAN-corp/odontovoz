@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.114.0', b: '1.215.0', d: '2026-12-16', items: [
+      ['Centro en red: consultorio del centro sin repetidos', 'Si el consultorio del centro aparecía dos veces, ahora se unen solos (los turnos y horarios pasan al que queda) y no se vuelve a crear otro. Además toma el nombre del centro.', 'top']
+    ] },
     { v: '1.113.0', b: '1.214.0', d: '2026-12-16', items: [
       ['Dejar una cuenta en blanco', 'Si a una cuenta nueva se le mezclaron datos de otra persona, en Cuenta y equipos › «Dejar esta cuenta en blanco» borra todo (nube y equipo) y la deja vacía para empezar.', 'top']
     ] },

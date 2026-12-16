@@ -17,10 +17,21 @@
   let info = null, msg = '', pre = '', tok = '', draft = {}, invs = null;
   /* el centro es un consultorio más de la cuenta del odontólogo (usa los varios consultorios de siempre): horarios propios, color en la agenda y filtro */
   A.centroLocId = () => (A.CFG.centroLoc && A.locById && A.locById(A.CFG.centroLoc)) ? A.CFG.centroLoc : null;
+  const isCentroLoc = l => !!l && l.kind === 'institucion' && l.notes === 'Centro odontológico';
+  /* 1.114: une los consultorios del centro repetidos (dos equipos lo crearon a la vez): los turnos y horarios pasan al que queda */
+  A.centroDedupe = () => {
+    const L = A.locs ? A.locs() : []; const all = L.filter(isCentroLoc); if (all.length < 2) return 0;
+    const keep = all.filter(l => l.id === A.CFG.centroLoc)[0] || all[0], dups = all.filter(l => l !== keep), ids = {}; dups.forEach(d => { ids[d.id] = 1; });
+    Object.keys(S.days || {}).forEach(d => (S.days[d] || []).forEach(a => { if (a && ids[a.loc]) a.loc = keep.id; }));
+    (A.PROS || []).forEach(p => { const sc = p.sched; if (!sc) return; Object.keys(sc).forEach(d => { const seen = {}, out = []; (sc[d] || []).forEach(r => { const rr = ids[r[2]] ? [r[0], r[1], keep.id] : r, k = rr[0] + '-' + rr[1] + '-' + rr[2]; if (!seen[k]) { seen[k] = 1; out.push(rr); } }); sc[d] = out; }); });
+    A.CFG.locs = L.filter(l => !ids[l.id]); A.CFG.centroLoc = keep.id; (A.saveNow || A.save)(); return dups.length;
+  };
   A.centroEnsureLoc = name => {
     if (!A.isSolo || !A.isSolo() || !A.locs) return null;                    /* solo en cuentas de profesional (no de empresa) */
     if (A.centroLocId()) return A.CFG.centroLoc;
     const L = A.locs();
+    /* 1.114: si ya hay un consultorio del centro (por ejemplo, creado desde otro equipo) se usa ese y no se crea otro */
+    const ya = L.filter(isCentroLoc)[0]; if (ya) { A.CFG.centroLoc = ya.id; (A.saveNow || A.save)(); return ya.id; }
     if (!L.length) {                                                          /* la primera vez: el consultorio de siempre pasa a ser el consultorio 1 con sus horarios */
       const id0 = 'c' + Date.now().toString(36); L.push({ id: id0, name: A.CLINIC || 'Mi consultorio', addr: A.CFG.addr || '', color: '#0b6b6f', kind: 'propio', pct: 100, notes: '' });
       const pr = A.PROS[0], sc = pr.sched || (pr.sched = {}); Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).map(r => [r[0], r[1], r[2] || id0]); });
@@ -41,6 +52,10 @@
     try {
       const lk = info && info.link;
       if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios ahí (Agenda › Horarios): son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
+      if (lk && lk.status === 'activo') {
+        const n = A.centroDedupe(); if (n) A.toast('Se unieron los consultorios repetidos del centro.');
+        const cl = A.centroLocId && A.centroLocId() && A.locById(A.centroLocId()); if (cl && lk.name && /^Centro · odontológico$/.test(cl.name || '')) { cl.name = ('Centro · ' + lk.name).slice(0, 40); (A.saveNow || A.save)(); }
+      }
       if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
     } catch (e) { /* nada */ }
     menu(); if (S.modal && S.modal.type === 'ctr') A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); return info;
