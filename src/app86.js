@@ -556,11 +556,13 @@
     if (A.CFG.cajaOld === true || (isEmp() && !S.cajaGral)) return cr.apply(this, arguments);
     if (A.cashSeed) A.cashSeed();
     S.caja = S.caja || {}; S._cjInit = 1;
-    let sub = S.caja.sub || 'mes'; if (OLD[sub]) sub = OLD[sub]; if (!RENDER[sub]) sub = 'mes'; S.caja.sub = sub;
+    /* solapas que suman otros módulos (A.cajaTabs: {k, label, off(), render(), foot()}); las apagadas no se ven */
+    const TX = (A.cajaTabs || []).filter(t => !(t.off && t.off())), TF = (A.cajaTabs || []).map(t => (t.off && t.off() && t.foot) ? t.foot() : '').join('');
+    let sub = S.caja.sub || 'mes'; if (OLD[sub]) sub = OLD[sub]; if (!RENDER[sub] && !TX.some(t => t.k === sub)) sub = 'mes'; S.caja.sub = sub;
     const host = $('#view-caja'); if (!host) return;
-    let body = ''; try { body = RENDER[sub](); } catch (e) { if (A.logError) A.logError('caja86', e); body = '<div class="card"><div class="empty">No se pudo mostrar esta parte de la caja.</div></div>'; }
+    let body = ''; try { body = RENDER[sub] ? RENDER[sub]() : TX.filter(t => t.k === sub)[0].render(); } catch (e) { if (A.logError) A.logError('caja86', e); body = '<div class="card"><div class="empty">No se pudo mostrar esta parte de la caja.</div></div>'; }
     S.caja.sub = sub;
-    host.innerHTML = '<div class="cash-top"><div class="seg cashnav cj-nav" role="group" aria-label="Secciones de la caja">' + NAV.map(x => '<button data-act="cjSub" data-s="' + x[0] + '" aria-pressed="' + (sub === x[0]) + '">' + x[1] + '</button>').join('') + '</div></div><div class="cj-wrap">' + body + '</div>';
+    host.innerHTML = '<div class="cash-top"><div class="seg cashnav cj-nav" role="group" aria-label="Secciones de la caja">' + NAV.concat(TX.map(t => [t.k, t.label])).map(x => '<button data-act="cjSub" data-s="' + x[0] + '" aria-pressed="' + (sub === x[0]) + '">' + x[1] + '</button>').join('') + '</div></div><div class="cj-wrap">' + body + TF + '</div>';
   };
   /* los botones viejos que llevaban a otra sección */
   const subPrev = A.acts.cajaSub; A.acts.cajaSub = el => { const s = el.getAttribute('data-s'); S.caja.sub = OLD[s] || s; if (s === 'control') S._cjCtl = true; A.refresh(); };

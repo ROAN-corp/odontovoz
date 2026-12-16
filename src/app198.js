@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const A = window.App, S = A.S, esc = A.esc, MF = A.modalFns;
-  if (!A.cajaControlHTML || !MF) return;
+  if (!MF) return;
   const money = v => (A.money ? A.money(v) : '$' + Math.round(v || 0));
   const proName = id => { const p = id && A.PRO ? A.PRO(id) : null; return p ? (p.name || '') : ''; };
   const MCOLS = ['Efectivo', 'Transferencia', 'Débito', 'Crédito', 'Mercado Pago', 'Otro'];
@@ -41,16 +41,15 @@
   const fmtD = d => d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
 
   const hidden = () => !!(A.CFG && A.CFG.planillaOff);
-  const prev = A.cajaControlHTML;
-  A.cajaControlHTML = () => prev() + (hidden() ? '<p style="margin:10px 0 0"><button class="btn small" data-act="lbpShow" style="opacity:.7">Mostrar libro diario en planilla</button></p>' : '<p style="margin:10px 0 0"><button class="btn small" data-act="lbpOpen">Libro diario en planilla</button></p>');
-
-  A.acts.lbpOpen = () => { S.modal = { type: 'planilla', tab: 'plan', mode: 'dia', d: S.caja && S.caja.ctl || A.today(), m: (S.caja && S.caja.ctl || A.today()).slice(0, 7), pro: '' }; A.renderModal(); };
-  A.acts.lbpMode = el => { S.modal.mode = el.getAttribute('data-mode'); A.renderModal(); };
-  A.acts.lbpStep = el => { const m = S.modal, n = +el.getAttribute('data-n'); if ((m.tab || 'plan') === 'plan' && m.mode === 'dia') { m.d = A.add(m.d, n); m.m = m.d.slice(0, 7); } else m.m = addMon(m.m, n); A.renderModal(); };
-  A.chg.lbpDate = el => { if (el.value) { S.modal.d = el.value; A.renderModal(); } };
-  A.chg.lbpPro = el => { S.modal.pro = el.value; A.renderModal(); };
-  A.acts.lbpHide = () => { A.CFG.planillaOff = true; A.save(); A.closeModal ? A.closeModal() : (S.modal = null, A.renderModal()); A.toast('Listo. En Caja › Control del día queda un enlace chico para volver a mostrarlo.'); A.refresh(); };
-  A.acts.lbpShow = () => { A.CFG.planillaOff = false; A.save(); A.refresh(); };
+  /* el estado vive en la solapa de Caja (S.caja.pl) */
+  const st = () => { S.caja = S.caja || {}; return S.caja.pl || (S.caja.pl = { tab: 'plan', mode: 'dia', d: A.today(), m: A.today().slice(0, 7), pro: '' }); };
+  const rr = () => A.refresh();
+  A.acts.lbpMode = el => { st().mode = el.getAttribute('data-mode'); rr(); };
+  A.acts.lbpStep = el => { const m = st(), n = +el.getAttribute('data-n'); if ((m.tab || 'plan') === 'plan' && m.mode === 'dia') { m.d = A.add(m.d, n); m.m = m.d.slice(0, 7); } else m.m = addMon(m.m, n); rr(); };
+  A.chg.lbpDate = el => { if (el.value) { const m = st(); m.d = el.value; m.m = el.value.slice(0, 7); rr(); } };
+  A.chg.lbpPro = el => { st().pro = el.value; rr(); };
+  A.acts.lbpHide = () => { A.CFG.planillaOff = true; A.save(); S.caja.sub = 'mes'; A.toast('Listo. Para volver a mostrarla, tocá «Mostrar Libro diario» al final de Caja.'); rr(); };
+  A.acts.lbpShow = () => { A.CFG.planillaOff = false; A.save(); S.caja.sub = 'libro'; rr(); };
 
   const range = m => m.mode === 'dia' ? [m.d, m.d] : [m.m + '-01', m.m + '-31'];
   const planTab = m => {
@@ -125,14 +124,17 @@
     return { body: b, csv: false };
   };
   A.avisosFacturacion = avisos;
-  A.acts.lbpTab = el => { S.modal.tab = el.getAttribute('data-tab'); A.renderModal(); };
-  MF.planilla = m => {
-    const t = m.tab || 'plan', R = t === 'os' ? osTab(m) : t === 'av' ? avTab(m) : planTab(m);
-    let nav = '<div class="ctl-top">' + [['plan', 'Libro diario'], ['os', 'Por obra social'], ['av', 'Avisos']].map(x => '<button class="btn small' + (t === x[0] ? ' primary' : '') + '" data-act="lbpTab" data-tab="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
-    return A.modalShell('Caja · planilla', nav + R.body, (R.csv ? '<button class="btn" data-act="lbpCsv">Bajar Excel (CSV)</button>' : '') + '<button class="btn primary" data-act="closeModal">Listo</button>', true);
+  A.acts.lbpTab = el => { st().tab = el.getAttribute('data-tab'); rr(); };
+  /* solapa «Libro diario» de Caja */
+  const libroHTML = () => {
+    const m = st(), t = m.tab || 'plan', R = t === 'os' ? osTab(m) : t === 'av' ? avTab(m) : planTab(m);
+    const nav = '<div class="ctl-top">' + [['plan', 'Libro diario'], ['os', 'Por obra social'], ['av', 'Avisos']].map(x => '<button class="btn small' + (t === x[0] ? ' primary' : '') + '" data-act="lbpTab" data-tab="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+    return '<section class="card">' + nav + R.body + '<p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">' + (R.csv ? '<button class="btn primary" data-act="lbpCsv">Bajar Excel (CSV)</button>' : '') + '<button class="btn small" data-act="lbpHide">Ocultar esta solapa</button></p></section>';
   };
+  A.cajaTabs = A.cajaTabs || [];
+  A.cajaTabs.push({ k: 'libro', label: 'Libro diario', off: hidden, render: libroHTML, foot: () => '<p style="margin:14px 0 0;text-align:center"><button class="btn small" data-act="lbpShow" style="opacity:.75">Mostrar «Libro diario» en Caja</button></p>' });
   A.acts.lbpCsv = () => {
-    const m = S.modal;
+    const m = st();
     if (m.tab === 'os') { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; let rows = osRows(m.m); if (m.pro) rows = rows.filter(r => r.pro === m.pro); rows.sort((a, b) => a.sigla.localeCompare(b.sigla, 'es') || proName(a.pro).localeCompare(proName(b.pro), 'es') || (a.date < b.date ? -1 : 1));
       const lines = [['Obra social', 'Profesional', 'Fecha', 'Paciente', 'N° afiliado', 'DNI', 'Código', 'Valor final']].concat(rows.map(r => [r.sigla, proName(r.pro), fmtD(r.date), r.pat.name, r.pat.afil || '', r.pat.dni || '', r.code, r.cov || ''])); lines.push(['TOTAL', '', '', '', '', '', '', rows.reduce((x, r) => x + r.cov, 0)]);
       const blob = new Blob(['\ufeff' + lines.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), name = 'por-obra-social-' + m.m + '.csv'; if (A.saveFile) A.saveFile(name, blob); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); } return; }

@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.132.0', b: '1.233.0', d: '2026-12-16', items: [
+      ['«Libro diario» ahora es una solapa de Caja', 'Sin botón ni ventana: en Caja, al lado de Historial, está la solapa «Libro diario» (libro diario, por obra social y avisos). Si no la usás, la ocultás con un toque y la podés volver a mostrar al final de Caja.']
+    ] },
     { v: '1.131.0', b: '1.232.0', d: '2026-12-16', items: [
       ['Caja: libro diario, obras sociales y avisos', 'En Caja › Control del día, «Libro diario en planilla» ahora tiene tres solapas: el libro diario, «Por obra social» (por profesional, con afiliado, DNI, código y valor final, con Excel) y «Avisos» con lo que falta cargar para no facturar de menos. Es opcional y solo mira.']
     ] },
