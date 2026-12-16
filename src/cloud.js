@@ -261,6 +261,7 @@
     for (;;) {
       const rows = await api('/rest/v1/' + T + '?select=k,v,rev,updated_at,device&updated_at=gte.' + encodeURIComponent(since) + '&order=updated_at.asc&limit=500');
       for (const r of rows) {
+        if (r.k === 'meta:epoch') continue;                                    /* marca de «cuenta en blanco»: no es un dato */
         const b = BASE[r.k]; if (b && b.rev >= r.rev) continue;
         const local = getLocal(r.k), merged = local === undefined ? r.v : merge3(local, r.v, b ? b.v : undefined);
         if (J(merged) !== J(local)) { apply(r.k, merged); changed++; }
@@ -310,6 +311,21 @@
     for (const k of Object.keys(all)) { const b = BASE[k]; if (A.recAllowed && !A.recAllowed(k, all[k])) continue; if (!b || J(b.v) !== J(all[k])) { await pushKey(k, all[k]); n++; } }
     return n;
   }
+  /* 1.117: «Dejar en blanco» deja una marca en la nube. Un equipo que bajó datos de esa cuenta antes de la marca está desactualizado:
+     si siguiera sincronizando volvería a subir lo viejo (lo que mezclaba consultorios). Entonces se limpia y baja todo de nuevo. */
+  async function epochCheck() {
+    let rows; try { rows = await api('/rest/v1/' + T + '?select=v&k=eq.meta%3Aepoch&limit=1'); } catch (e) { return false; }
+    const id = rows && rows[0] && rows[0].v && rows[0].v.id; if (!id) return false;
+    const mine = LS.get('odontovoz.cloud.epoch', '');
+    if (id === mine) return false;
+    if (!Object.keys(BASE).length) { LS.set('odontovoz.cloud.epoch', id); return false; }      /* equipo sin copia de la nube: solo adopta la marca */
+    try { const raw = localStorage.getItem('odontovoz.real.v1'); if (raw) localStorage.setItem('odontovoz.backup.antesDeBlanco', raw); } catch (e) { /* nada */ }
+    A.noSave = true; LS.set('odontovoz.cloud.epoch', id); LS.set('odontovoz.real.v1', null); LS.set('odontovoz.cloud.since', null); LS.set('odontovoz.epochMsg', '1');
+    await baseClear(); try { indexedDB.deleteDatabase('odontovoz.media'); } catch (e) { /* nada */ }
+    setState('busy', 'Esta cuenta se dejó en blanco desde otro equipo: limpiando este…'); setTimeout(() => location.reload(), 200);
+    return true;
+  }
+  setTimeout(() => { try { if (LS.get('odontovoz.epochMsg', '')) { LS.set('odontovoz.epochMsg', null); A.toast('Esta cuenta se dejó en blanco desde otro equipo, así que se limpió este equipo para no mezclar datos viejos.'); } } catch (e) { /* nada */ } }, 5000);
   CL.sync = async () => {
     if (!CL.session || !conf() || A.DEMO) return;
     if (running) { again = true; return; }
@@ -335,6 +351,7 @@
         if (!was) LS.set('odontovoz.dataOwner', CL.ownerId);
       }
       if (!(await devCheck())) { setState('err', 'Este equipo no está habilitado para tu cuenta.'); return; }
+      if (await epochCheck()) return;
       const ch = await pull(); const up = CL.readonly ? 0 : await push();
       CL.last = Date.now(); LS.set('odontovoz.cloud.last', String(CL.last)); setState('ok');
       if (ch || pendingRefresh) { pendingRefresh = false; A.noCloudPush = true; A.saveNow(); A.noCloudPush = false; softRefresh(); }
@@ -568,6 +585,8 @@
     try {
       A.noSave = true; stopLoop();
       await api('/rest/v1/rpc/ov_delete_my_data', { method: 'POST', body: {} });
+      const ep = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      try { await api('/rest/v1/' + T, { method: 'POST', body: { k: 'meta:epoch', v: { id: ep }, device: A.deviceLabel() }, headers: { Prefer: 'return=minimal' } }); LS.set('odontovoz.cloud.epoch', ep); } catch (e) { /* si no se pudo, queda como antes */ }
       await baseClear(); LS.set('odontovoz.cloud.since', null); LS.set('odontovoz.real.v1', null); LS.set('odontovoz.dataOwner', null);
       try { indexedDB.deleteDatabase('odontovoz.media'); } catch (e) { /* nada */ }
       S.modal = null; A.renderModal(); A.toast('Listo: la cuenta quedó en blanco. Se reinicia…'); setTimeout(() => location.reload(), 600);

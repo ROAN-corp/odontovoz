@@ -1,6 +1,9 @@
 ## 1.114.0 (compilación 1.215.0)
 - Centro en red: el consultorio «Centro · …» aparecía repetido (dos equipos lo creaban a la vez y la sincronización sumaba los dos). `A.centroDedupe` (app158) une los repetidos (turnos `a.loc` y horarios) y `A.centroEnsureLoc` adopta el existente en vez de crear otro; el nombre pasa a «Centro · <nombre del centro>». Prueba `tests/ui/centro-dup.js`.
 
+## 1.117.0 (compilación 1.218.0)
+- «Dejar esta cuenta en blanco» deja una marca en la nube (`ov_records` k=`meta:epoch`, sin SQL nuevo). Cada sincronización la mira (`epochCheck` en `cloud.js`): un equipo que bajó datos antes de esa marca guarda una copia (`odontovoz.backup.antesDeBlanco`), se limpia y baja todo de nuevo. Antes, otro equipo con datos viejos volvía a subirlos y la cuenta se volvía a mezclar. Prueba `tests/ui/cuenta-epoca.js`.
+
 ## 1.116.0 (compilación 1.217.0)
 - Con más de un consultorio, la ficha del profesional (Ajustes › Profesionales) ya no lista todos los horarios mezclados: muestra una tarjeta por consultorio con «Cargar horarios». «Mis consultorios › Semana de trabajo» tiene filtro por consultorio y las franjas nuevas quedan en el elegido. Prueba `tests/ui/horarios-consultorios.js`.
 

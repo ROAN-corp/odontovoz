@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.117.0', b: '1.218.0', d: '2026-12-16', items: [
+      ['Cuenta en blanco: los otros equipos se limpian solos', 'Cuando dejás una cuenta en blanco, los demás equipos que tenían datos viejos se limpian solos y ya no vuelven a subir lo viejo (eso era lo que mezclaba consultorios).', 'top']
+    ] },
     { v: '1.116.0', b: '1.217.0', d: '2026-12-16', items: [
       ['Horarios por consultorio', 'Si atendés en más de un consultorio, en tu ficha de profesional cada consultorio muestra sus propios horarios y se cargan por separado: ya no se mezclan con los del centro.', 'top']
     ] },
