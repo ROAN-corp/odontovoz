@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.130.0', b: '1.231.0', d: '2026-12-16', items: [
+      ['Libro diario en planilla (opcional)', 'En Caja › Control del día: una fila por paciente con medios de pago, códigos, valor de la obra social y profesional. Por día o por mes, con totales y Excel. Solo mira lo cargado y se puede ocultar.']
+    ] },
     { v: '1.129.0', b: '1.230.0', d: '2026-12-16', items: [
       ['Turnos «sin ficha» se arreglan solos', 'Si un equipo no bajó bien los pacientes o las historias, ahora los completa solo desde la nube al sincronizar. No borra nada.']
     ] },
