@@ -543,7 +543,7 @@
       '<div class="hint">Para que la secretaria y vos vean lo mismo, ingresen con esta misma cuenta en cada equipo (teléfono, tablet o la página web en la PC). Los cambios aparecen en los otros equipos en unos segundos.</div>' +
       '<div class="row-btns"><button class="btn" data-act="cloudSyncNow">Sincronizar ahora</button><button class="btn" data-act="acctPass">Cambiar contraseña</button><button class="btn" data-act="privacyOpen">Privacidad</button></div>' +
       '<div class="block"><h3>Bloqueo con PIN</h3><div class="hint" style="margin:0">' + (CL.pinOn() ? 'Activo: la app pide el PIN al abrirla.' : 'Opcional: pide un PIN al abrir la app en este equipo.') + '</div><div class="row-btns">' + (CL.pinOn() ? '<button class="btn small" data-act="pinSetOpen">Cambiar PIN</button><button class="btn small" data-act="pinOff">Quitar PIN</button>' : '<button class="btn small primary" data-act="pinSetOpen">Poner PIN</button>') + '</div></div>' +
-      '<div class="block"><h3>Tus datos</h3><div class="hint" style="margin:0">Podés descargar todo cuando quieras (Ajustes › Copia de seguridad). Las imágenes de pacientes quedan en el equipo donde se cargaron.</div><div class="row-btns"><button class="btn small" data-act="cfgOpen" data-t="datos">Descargar copia</button><button class="btn small danger" data-act="acctDelete">Borrar mis datos de la nube</button></div></div>';
+      '<div class="block"><h3>Tus datos</h3><div class="hint" style="margin:0">Podés descargar todo cuando quieras (Ajustes › Copia de seguridad). Las imágenes de pacientes quedan en el equipo donde se cargaron.</div><div class="row-btns"><button class="btn small" data-act="cfgOpen" data-t="datos">Descargar copia</button><button class="btn small danger" data-act="acctDelete">Borrar mis datos de la nube</button>' + (CL.member ? '' : '<button class="btn small danger" data-act="acctBlank">Dejar esta cuenta en blanco</button>') + '</div></div>';
     return A.modalShell('Cuenta y equipos', b, '<button class="btn" data-act="acctOut">Cerrar sesión</button><button class="btn primary" data-act="closeModal">Listo</button>');
   };
   A.chg.devName = el => { LS.set('odontovoz.devname', el.value.trim().slice(0, 30)); };
@@ -558,6 +558,21 @@
   MF.acctDel = () => A.modalShell('Borrar mis datos de la nube',
     '<p>Se borran de los servidores todos los pacientes, turnos e historias de esta cuenta. <b>No se puede deshacer.</b></p><p class="hint">Antes, descargá una copia: la ley obliga a conservar las historias clínicas (Ley 26.529, art. 18: al menos 10 años).</p><div class="field"><label for="delOk">Escribí BORRAR para confirmar</label><input id="delOk" autocomplete="off"></div><div id="delMsg" class="hint bad"></div>',
     '<button class="btn" data-act="closeModal">Cancelar</button><button class="btn danger" data-act="acctDelGo">Borrar</button>');
+  /* 1.113: deja la cuenta en blanco (nube + este equipo) para arreglar una cuenta nueva a la que se le mezclaron datos de otra */
+  A.acts.acctBlank = () => { S.modal = { type: 'acctBlank' }; A.renderModal(); };
+  MF.acctBlank = () => A.modalShell('Dejar esta cuenta en blanco',
+    '<p>Sirve para una cuenta <b>nueva</b> a la que se le mezclaron datos de otra persona (pacientes, agenda o consultorios que no son suyos).</p><p><b>Se borra todo</b> de esta cuenta: en la nube y en este equipo. No se puede deshacer. Después la cuenta se abre vacía, lista para empezar.</p><p class="hint">No lo uses en una cuenta que ya tiene datos propios.</p><div class="field"><label for="blkOk">Escribí BORRAR para confirmar</label><input id="blkOk" autocomplete="off"></div><div id="blkMsg" class="hint bad"></div>',
+    '<button class="btn" data-act="closeModal">Cancelar</button><button class="btn danger" data-act="acctBlankGo">Dejar en blanco</button>');
+  A.acts.acctBlankGo = async () => {
+    if (($('#blkOk').value || '').trim().toUpperCase() !== 'BORRAR') { $('#blkMsg').textContent = 'Escribí BORRAR.'; return; }
+    try {
+      A.noSave = true; stopLoop();
+      await api('/rest/v1/rpc/ov_delete_my_data', { method: 'POST', body: {} });
+      await baseClear(); LS.set('odontovoz.cloud.since', null); LS.set('odontovoz.real.v1', null); LS.set('odontovoz.dataOwner', null);
+      try { indexedDB.deleteDatabase('odontovoz.media'); } catch (e) { /* nada */ }
+      S.modal = null; A.renderModal(); A.toast('Listo: la cuenta quedó en blanco. Se reinicia…'); setTimeout(() => location.reload(), 600);
+    } catch (e) { A.noSave = false; $('#blkMsg').textContent = e.message || 'No se pudo. Revisá la conexión.'; }
+  };
   A.acts.acctDelGo = async () => {
     if (($('#delOk').value || '').trim().toUpperCase() !== 'BORRAR') { $('#delMsg').textContent = 'Escribí BORRAR.'; return; }
     try { await api('/rest/v1/rpc/ov_delete_my_data', { method: 'POST', body: {} }); await baseClear(); LS.set('odontovoz.cloud.since', null); S.modal = null; A.renderModal(); A.toast('Datos de la nube borrados. Este equipo conserva su copia hasta que cierres sesión.'); stopLoop(); }

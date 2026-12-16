@@ -1,3 +1,6 @@
+## 1.113.0 (compilación 1.214.0)
+- Cuenta y equipos › «Dejar esta cuenta en blanco» (`acctBlank`, cloud.js; solo el dueño): `ov_delete_my_data` + borra la copia local (real.v1, base, media) y reinicia. Para cuentas nuevas con datos mezclados (ver 1.112). Prueba `tests/ui/cuenta-nueva.js`.
+
 ## 1.112.0 (compilación 1.213.0)
 - Arreglo: al ingresar en un equipo que tenía datos locales sin cuenta (`odontovoz.cloud.uid` vacío), esos datos se mezclaban con la cuenta que entraba (a Garritano le aparecieron los consultorios de Ángel). Ahora `afterLogin` (cloud.js) pregunta; si no son de esa cuenta se guardan en `odontovoz.backup.sinCuenta` y la cuenta empieza de cero. Prueba `tests/ui/cuenta-nueva.js`.
 

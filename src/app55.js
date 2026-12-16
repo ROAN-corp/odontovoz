@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.113.0', b: '1.214.0', d: '2026-12-16', items: [
+      ['Dejar una cuenta en blanco', 'Si a una cuenta nueva se le mezclaron datos de otra persona, en Cuenta y equipos › «Dejar esta cuenta en blanco» borra todo (nube y equipo) y la deja vacía para empezar.', 'top']
+    ] },
     { v: '1.112.0', b: '1.213.0', d: '2026-12-15', items: [
       ['Entrar con otra cuenta ya no mezcla datos', 'Si en el equipo hay datos cargados que no son de ninguna cuenta, al ingresar te pregunta si son tuyos. Si decís que no, la cuenta empieza de cero y esos datos se guardan aparte.', 'top']
     ] },
