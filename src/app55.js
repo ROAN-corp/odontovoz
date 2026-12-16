@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.120.0', b: '1.221.0', d: '2026-12-16', items: [
+      ['Cuentas: ya no se mezclan al cambiar de mail', 'Si entrabas con otro mail en el mismo equipo mientras la app estaba sincronizando, se subían datos de la cuenta anterior a la nueva (así aparecían consultorios y pacientes ajenos). Ahora se corta al instante.', 'top']
+    ] },
     { v: '1.119.0', b: '1.220.0', d: '2026-12-16', items: [
       ['Centro en red: turno completo, como en tu agenda', 'Al dar un turno se busca al paciente entre los que ya están (o se carga uno nuevo), se elige odontólogo, día, hora, duración y motivo, y se avisa si ya hay un turno a esa hora. La agenda del centro ahora anima el cambio de día y el turno nuevo aparece al instante.', 'top']
     ] },

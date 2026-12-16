@@ -27,7 +27,11 @@
   const keep = () => LS.get('odontovoz.keep', '1') !== '0';
   const readStored = () => { try { return JSON.parse(LS.get('odontovoz.session', null) || SS.get('odontovoz.session') || 'null'); } catch (e) { return null; } };
   CL.session = readStored();
+  /* 1.120: si la sesión cambia a OTRA cuenta (entrar con otro mail en el mismo equipo), se corta ya mismo cualquier sincronización
+     en curso: antes seguía subiendo los datos de la cuenta anterior con la llave de la nueva, y así se mezclaban los consultorios */
+  let SYNC_UID = null;
   const saveSession = s => {
+    try { const o = CL.session && CL.session.user && CL.session.user.id, n = s && s.user && s.user.id; if (o && n && o !== n) { CL._switching = true; stopLoop(); clearTimeout(pushT); } } catch (e) { /* nada */ }
     const k = $('#lgKeep'); if (k) LS.set('odontovoz.keep', k.checked ? '1' : '0');
     CL.session = s; const v = s ? JSON.stringify(s) : null;
     if (!s || keep()) { LS.set('odontovoz.session', v); SS.set('odontovoz.session', null); } else { SS.set('odontovoz.session', v); LS.set('odontovoz.session', null); }
@@ -104,6 +108,7 @@
   CL.conf = () => conf();
   async function api(path, opt) {
     await fresh();
+    if (SYNC_UID && CL.session && CL.session.user && CL.session.user.id !== SYNC_UID) throw Object.assign(new Error('Cambió la cuenta mientras se sincronizaba.'), { aborted: true });
     try { return await http(path, opt); }
     catch (e) { if (e.status === 401 && !e.authDead && /jwt|expired|token/i.test(JSON.stringify(e.data || '') + ' ' + e.message)) { CL.session.expires_at = 0; await fresh(); return http(path, opt); } throw e; }
   }
@@ -328,8 +333,9 @@
   setTimeout(() => { try { if (LS.get('odontovoz.epochMsg', '')) { LS.set('odontovoz.epochMsg', null); A.toast('Esta cuenta se dejó en blanco desde otro equipo, así que se limpió este equipo para no mezclar datos viejos.'); } } catch (e) { /* nada */ } }, 5000);
   CL.sync = async () => {
     if (!CL.session || !conf() || A.DEMO) return;
+    if (CL._switching) return;
     if (running) { again = true; return; }
-    running = true; setState('busy');
+    running = true; SYNC_UID = CL.session.user.id; setState('busy');
     try {
       await baseLoad();
       /* 1.40.3: si los datos de este equipo se borraron (cambio de cuenta o de lugar), la copia base vieja no sirve:
@@ -365,10 +371,11 @@
         if (!ok) { setState('err', 'Este equipo no está habilitado para tu cuenta.'); return; }
         if (CL.onDenied) { CL.onDenied(); setState('ok'); return; }
       }
+      if (e.aborted) return;
       setState(e.offline ? 'offline' : 'err', e.message);
       if (e.authDead) sessionDead();
       if (A.logError && !e.offline) A.logError('nube', e);
-    } finally { running = false; if (again) { again = false; setTimeout(CL.sync, 300); } }
+    } finally { running = false; SYNC_UID = null; if (again) { again = false; setTimeout(CL.sync, 300); } }
   };
   /* registro del equipo (se repite cada 6 horas para que figure activo) */
   async function devCheck() {
@@ -547,7 +554,7 @@
     LS.set('odontovoz.cloud.uid', uid); LS.set('odontovoz.localOnly', null); deadShown = false;
     CL.hideLogin();
     if (A.DEMO || fresh || (prev && prev !== uid)) { LS.set('odontovoz.mode', 'real'); A.noSave = true; clr.then(() => setTimeout(() => location.reload(), 60)); return; }
-    A.toast('Ingresaste como ' + CL.who(CL.session.user.email) + '. Sincronizando…'); startLoop(); A.afterRefresh();
+    CL._switching = false; A.toast('Ingresaste como ' + CL.who(CL.session.user.email) + '. Sincronizando…'); startLoop(); A.afterRefresh();
   }
   CL.afterLogin = afterLogin;
 

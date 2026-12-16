@@ -1,6 +1,9 @@
 ## 1.114.0 (compilación 1.215.0)
 - Centro en red: el consultorio «Centro · …» aparecía repetido (dos equipos lo creaban a la vez y la sincronización sumaba los dos). `A.centroDedupe` (app158) une los repetidos (turnos `a.loc` y horarios) y `A.centroEnsureLoc` adopta el existente en vez de crear otro; el nombre pasa a «Centro · <nombre del centro>». Prueba `tests/ui/centro-dup.js`.
 
+## 1.120.0 (compilación 1.221.0)
+- Causa real de la mezcla de cuentas: al entrar con otro mail en un equipo con una sincronización en curso, esa sincronización seguía subiendo los datos de la cuenta anterior con la llave de la nueva (30 escrituras en la prueba). Ahora `saveSession` corta el ciclo y la subida pendiente (`CL._switching`) y `api()` aborta si la cuenta cambió durante la sincronización (`SYNC_UID`). Prueba `tests/ui/cuenta-cambio.js` (falla sin el arreglo).
+
 ## 1.119.0 (compilación 1.220.0)
 - Centro en red › Agenda de todos: formulario de turno completo (busca al paciente con `A.searchPats`, paciente nuevo con DNI/celular/obra social, odontólogo/día/hora/duración/motivo editables, aviso y casilla de sobreturno), animación de cambio de día (`slideL/slideR`), bloque nuevo con `blk-new` y turno «pedido» al instante (`G.opt`, 4 min). Prueba `tests/ui/centro-turno.js`.
 

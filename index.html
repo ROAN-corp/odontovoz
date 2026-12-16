@@ -6823,7 +6823,11 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   const keep = () => LS.get('odontovoz.keep', '1') !== '0';
   const readStored = () => { try { return JSON.parse(LS.get('odontovoz.session', null) || SS.get('odontovoz.session') || 'null'); } catch (e) { return null; } };
   CL.session = readStored();
+  /* 1.120: si la sesión cambia a OTRA cuenta (entrar con otro mail en el mismo equipo), se corta ya mismo cualquier sincronización
+     en curso: antes seguía subiendo los datos de la cuenta anterior con la llave de la nueva, y así se mezclaban los consultorios */
+  let SYNC_UID = null;
   const saveSession = s => {
+    try { const o = CL.session && CL.session.user && CL.session.user.id, n = s && s.user && s.user.id; if (o && n && o !== n) { CL._switching = true; stopLoop(); clearTimeout(pushT); } } catch (e) { /* nada */ }
     const k = $('#lgKeep'); if (k) LS.set('odontovoz.keep', k.checked ? '1' : '0');
     CL.session = s; const v = s ? JSON.stringify(s) : null;
     if (!s || keep()) { LS.set('odontovoz.session', v); SS.set('odontovoz.session', null); } else { SS.set('odontovoz.session', v); LS.set('odontovoz.session', null); }
@@ -6900,6 +6904,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   CL.conf = () => conf();
   async function api(path, opt) {
     await fresh();
+    if (SYNC_UID && CL.session && CL.session.user && CL.session.user.id !== SYNC_UID) throw Object.assign(new Error('Cambió la cuenta mientras se sincronizaba.'), { aborted: true });
     try { return await http(path, opt); }
     catch (e) { if (e.status === 401 && !e.authDead && /jwt|expired|token/i.test(JSON.stringify(e.data || '') + ' ' + e.message)) { CL.session.expires_at = 0; await fresh(); return http(path, opt); } throw e; }
   }
@@ -7124,8 +7129,9 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   setTimeout(() => { try { if (LS.get('odontovoz.epochMsg', '')) { LS.set('odontovoz.epochMsg', null); A.toast('Esta cuenta se dejó en blanco desde otro equipo, así que se limpió este equipo para no mezclar datos viejos.'); } } catch (e) { /* nada */ } }, 5000);
   CL.sync = async () => {
     if (!CL.session || !conf() || A.DEMO) return;
+    if (CL._switching) return;
     if (running) { again = true; return; }
-    running = true; setState('busy');
+    running = true; SYNC_UID = CL.session.user.id; setState('busy');
     try {
       await baseLoad();
       /* 1.40.3: si los datos de este equipo se borraron (cambio de cuenta o de lugar), la copia base vieja no sirve:
@@ -7161,10 +7167,11 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
         if (!ok) { setState('err', 'Este equipo no está habilitado para tu cuenta.'); return; }
         if (CL.onDenied) { CL.onDenied(); setState('ok'); return; }
       }
+      if (e.aborted) return;
       setState(e.offline ? 'offline' : 'err', e.message);
       if (e.authDead) sessionDead();
       if (A.logError && !e.offline) A.logError('nube', e);
-    } finally { running = false; if (again) { again = false; setTimeout(CL.sync, 300); } }
+    } finally { running = false; SYNC_UID = null; if (again) { again = false; setTimeout(CL.sync, 300); } }
   };
   /* registro del equipo (se repite cada 6 horas para que figure activo) */
   async function devCheck() {
@@ -7343,7 +7350,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     LS.set('odontovoz.cloud.uid', uid); LS.set('odontovoz.localOnly', null); deadShown = false;
     CL.hideLogin();
     if (A.DEMO || fresh || (prev && prev !== uid)) { LS.set('odontovoz.mode', 'real'); A.noSave = true; clr.then(() => setTimeout(() => location.reload(), 60)); return; }
-    A.toast('Ingresaste como ' + CL.who(CL.session.user.email) + '. Sincronizando…'); startLoop(); A.afterRefresh();
+    CL._switching = false; A.toast('Ingresaste como ' + CL.who(CL.session.user.email) + '. Sincronizando…'); startLoop(); A.afterRefresh();
   }
   CL.afterLogin = afterLogin;
 
@@ -8335,10 +8342,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.119.0';
+  A.VERSION = '1.120.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.220.0';
+  A.VBUILD = '1.221.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18849,6 +18856,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.120.0', b: '1.221.0', d: '2026-12-16', items: [
+      ['Cuentas: ya no se mezclan al cambiar de mail', 'Si entrabas con otro mail en el mismo equipo mientras la app estaba sincronizando, se subían datos de la cuenta anterior a la nueva (así aparecían consultorios y pacientes ajenos). Ahora se corta al instante.', 'top']
+    ] },
     { v: '1.119.0', b: '1.220.0', d: '2026-12-16', items: [
       ['Centro en red: turno completo, como en tu agenda', 'Al dar un turno se busca al paciente entre los que ya están (o se carga uno nuevo), se elige odontólogo, día, hora, duración y motivo, y se avisa si ya hay un turno a esa hora. La agenda del centro ahora anima el cambio de día y el turno nuevo aparece al instante.', 'top']
     ] },
