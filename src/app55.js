@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.129.0', b: '1.230.0', d: '2026-12-16', items: [
+      ['Turnos «sin ficha» se arreglan solos', 'Si un equipo no bajó bien los pacientes o las historias, ahora los completa solo desde la nube al sincronizar. No borra nada.']
+    ] },
     { v: '1.128.0', b: '1.229.0', d: '2026-12-16', items: [
       ['Cierre de la obra social: comparar con lo que pagaron', 'En Presentaciones del mes, dentro de cada obra social, subís el Excel o CSV de la liquidación y OdontoVoz te dice qué pagaron de menos, qué no apareció y qué figura sin que lo hayas presentado. Copiás el reclamo o bajás la planilla. Además avisa qué prácticas no tienen código antes de presentar.']
     ] },

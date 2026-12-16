@@ -1,6 +1,9 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.129.0 (compilación 1.230.0)
+- Autorreparación en `src/cloud.js` (`heal`): después de bajar, si la copia de la nube tiene pacientes o historias que el equipo no tiene, se completan. Caso Castelli: turnos «sin ficha» con todo en la nube.
+
 ## 1.127.0 (compilación 1.228.0)
 - Agenda del día: `block()` (index.html) ya no se rompe si el turno tiene un paciente que no existe (`A.PAT` vacío): usa una ficha vacía «Paciente sin ficha» (`nofile`) y no pide alertas. Antes, un solo turno así dejaba toda la agenda del día sin abrir al mirar «Todos» (síntoma del consultorio Castelli: «no abre el jueves»). Test `tests/ui/vac-dia.js`.
 

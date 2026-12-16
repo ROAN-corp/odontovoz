@@ -279,6 +279,21 @@
     const back = new Date(new Date(since).getTime() - 5000).toISOString(); LS.set('odontovoz.cloud.since', since === '1970-01-01T00:00:00Z' ? since : back);
     return changed;
   }
+  /* 1.129: autorreparación. Si la copia de la nube (BASE) tiene pacientes o historias que este equipo no tiene (quedaron sin bajar),
+     se completan acá. Pasó en un consultorio: los turnos se veían «sin ficha» aunque todo estaba en la nube. Nunca borra nada. */
+  function heal() {
+    let n = 0;
+    try {
+      const b = BASE.pats;
+      if (b && Array.isArray(b.v) && A.PIDX) {
+        const miss = b.v.filter(p => p && p.id && !A.PIDX[p.id]);
+        if (miss.length) { const have = {}; b.v.forEach(p => { have[p.id] = 1; }); apply('pats', b.v.concat((A.S.newPats || []).filter(p => p && !have[p.id]))); n += miss.length; }
+      }
+      Object.keys(BASE).forEach(k => { if (k.indexOf('pd:') === 0 && BASE[k].v && A.S.pd[k.slice(3)] === undefined && A.PIDX && A.PIDX[k.slice(3)]) { apply(k, BASE[k].v); n++; } });
+    } catch (e) { try { if (A.logError) A.logError('nube', e); } catch (x) { /* nada */ } }
+    return n;
+  }
+  CL._heal = heal; CL._base = BASE;
   async function pushKey(k, v, tries) {
     const b = BASE[k], body = { v, device: A.deviceLabel() };
     let rows;
@@ -358,7 +373,7 @@
       }
       if (!(await devCheck())) { setState('err', 'Este equipo no está habilitado para tu cuenta.'); return; }
       if (await epochCheck()) return;
-      const ch = await pull(); const up = CL.readonly ? 0 : await push();
+      const ch = (await pull()) + heal(); const up = CL.readonly ? 0 : await push();
       CL.last = Date.now(); LS.set('odontovoz.cloud.last', String(CL.last)); setState('ok');
       if (ch || pendingRefresh) { pendingRefresh = false; A.noCloudPush = true; A.saveNow(); A.noCloudPush = false; softRefresh(); }
       if (arrivals.length && A.onArrivals) { try { A.onArrivals(arrivals.splice(0)); } catch (x) { arrivals.length = 0; } }
