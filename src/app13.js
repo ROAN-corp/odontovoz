@@ -61,6 +61,13 @@
   const prevAgenda = A.render.agenda;
   A.render.agenda = () => {
     prevAgenda();
+    const cl0 = A.centroLocId && A.centroLocId();
+    if (!multi() && cl0 && solo()) {   /* un solo consultorio y es el del centro: se avisa en cuál se atiende */
+      const w0 = $('#gridWrap'); if (!w0 || $('#locBar')) return;
+      const l0 = A.locById(cl0), rs0 = S.view === 'dia' ? A.hoursFor(me(), S.date).filter(r => r[2] === cl0) : [];
+      w0.insertAdjacentHTML('beforebegin', '<div class="lbar" id="locBar" role="group" aria-label="Consultorio"><span class="lchip on" style="--lc:' + l0.color + '"><i></i>' + esc(l0.name) + (rs0.length ? '<small>' + rs0.map(r => A.mm(r[0]) + '–' + A.mm(r[1])).join(', ') + '</small>' : '') + '</span><button class="lchip ghost" data-act="locsOpen">Horarios</button></div>');
+      return;
+    }
     if (!multi()) return;
     const wrap = $('#gridWrap'); if (!wrap || $('#locBar')) return;
     const today = S.view === 'dia' ? A.hoursFor(me(), S.date).filter(r => r[2]) : [];
@@ -141,7 +148,7 @@
   const prevInicio = A.render.inicio;
   A.render.inicio = () => {
     prevInicio();
-    if (!multi()) return;
+    if (!multi() && !(A.centroLocId && A.centroLocId() && solo())) return;
     const hi = $('#view-inicio .home-hi'); if (!hi || $('#locToday')) return;
     const rs = A.hoursFor(me(), A.today()).filter(r => r[2]);
     const h = '<div class="loc-today" id="locToday">' + (rs.length ? '<span class="lt-l">Hoy trabajás en</span>' + rs.map(r => '<span class="lt-c" style="--lc:' + locColor(r[2]) + '"><i></i><b>' + esc(locName(r[2])) + '</b> ' + A.mm(r[0]) + '–' + A.mm(r[1]) + '</span>').join('') : '<span class="lt-l">Hoy no tenés horario cargado en tus consultorios.</span>') + '<button class="btn small ghost" data-act="locsOpen">Mis consultorios</button></div>';

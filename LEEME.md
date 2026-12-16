@@ -1,3 +1,6 @@
+## 1.121.0 (compilación 1.222.0)
+- Centro en red: el turno que da la secretaría (sin profesional elegido) iba a `PROS[0]`; ahora `pickPro` (app17) elige al profesional que atiende ese día y hora en el consultorio del centro, o el propio. Con un solo consultorio (el del centro), Inicio y Agenda muestran el nombre del consultorio y el horario (app13). Test `tests/ui/centro-claim.js`.
+
 ## 1.114.0 (compilación 1.215.0)
 - Centro en red: el consultorio «Centro · …» aparecía repetido (dos equipos lo creaban a la vez y la sincronización sumaba los dos). `A.centroDedupe` (app158) une los repetidos (turnos `a.loc` y horarios) y `A.centroEnsureLoc` adopta el existente en vez de crear otro; el nombre pasa a «Centro · <nombre del centro>». Prueba `tests/ui/centro-dup.js`.
 

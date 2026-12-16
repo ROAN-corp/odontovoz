@@ -324,6 +324,16 @@
   }
   async function unpublish() { if (!real()) return; try { await CL.api('/rest/v1/ov_booking?owner=eq.' + A.ownerId(), { method: 'PATCH', body: { enabled: false } }); } catch (e) { /* nada */ } TS.lastJ = null; TS.state = 'off'; paintTn(); }
   /* pedidos nuevos → turnos en la agenda */
+  /* a qué profesional va el turno pedido: el que vino, si existe; si no (lo da la secretaría del centro) el que atiende ese día y hora en el consultorio del centro, o el propio */
+  function pickPro(d) {
+    if (d.pro && A.PRO(d.pro)) return d.pro;
+    const st = +d.start, cl = A.centroLocId && A.centroLocId(), ps = A.PROS || [];
+    const at = (p, onlyCl) => { try { return (A.hoursFor(p, d.date) || []).some(r => r[0] <= st && st < r[1] && (!onlyCl || r[2] === cl)); } catch (e) { return false; } };
+    let p = cl && d.src === 'centro' ? ps.filter(x => at(x, true))[0] : null;
+    if (!p) p = ps.filter(x => at(x, false))[0];
+    if (!p && A.myProId && A.myProId() && A.PRO(A.myProId())) return A.myProId();
+    return (p || ps[0] || {}).id;
+  }
   async function claim() {
     if (!real() || O().on === false || O().link === false || (CL.readonly)) return;
     let rows = []; try { rows = await CL.api('/rest/v1/rpc/ov_booking_claim', { method: 'POST', body: {} }) || []; } catch (e) { return; }
@@ -333,7 +343,7 @@
       let pat = dni ? A.PATS.filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0] : null;
       if (!pat) pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro });
       else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
-      const a = { id: A.uid(), pid: pat.id, pro: A.PRO(d.pro) ? d.pro : (A.PROS[0] || {}).id, date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, code: r.code, onlineAt: r.created_at, note: d.note || '' };
+      const a = { id: A.uid(), pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, code: r.code, onlineAt: r.created_at, note: d.note || '' };
       if (A.locAt) { const l = A.locAt(a.date, a.start, a.pro); if (l) a.loc = l; }
       A.mutate([a.date], () => { A.day(a.date).push(a); });
       A.toast('Turno pedido online: ' + pat.name + ', ' + A.fmtShort(a.date) + ' ' + A.mm(a.start) + '. Confirmalo por WhatsApp.');
@@ -374,7 +384,7 @@
   const invite = pro => 'Hola! Podés sacar tu turno ' + (pro && A.PRO(pro) ? 'con ' + A.PRO(pro).name + ' ' : '') + 'en ' + A.CLINIC + ' desde este link: ' + link(pro);
   A.acts.tnLinkWa = el => window.open('https://wa.me/?text=' + encodeURIComponent(invite(el && el.getAttribute && el.getAttribute('data-p'))), '_blank', 'noopener');
   A.acts.tnLinkShare = () => { try { navigator.share({ title: 'Turnos online · ' + A.CLINIC, text: invite(), url: link() }); } catch (e) { /* nada */ } };
-  A.tnLink = () => link(); A.tnPublish = publish; A.tnClaim = claim; A.tnPubData = () => pubData().data; A.tnSlug = () => slug();
+  A.tnLink = () => link(); A.tnPublish = publish; A.tnClaim = claim; A.tnPickPro = pickPro; A.tnPubData = () => pubData().data; A.tnSlug = () => slug();
 
   /* ---------- estilos ---------- */
   const css = document.createElement('style');

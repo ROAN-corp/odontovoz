@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.121.0', b: '1.222.0', d: '2026-12-16', items: [
+      ['Centro en red: el turno que da la secretaría aparece en tu agenda', 'Si la secretaría te daba un turno y llegaba el aviso pero no se veía, ahora cae en tu agenda (en tu horario del centro). Y en Inicio y Agenda se ve en qué consultorio atendés (por ejemplo «Centro · Sensa»).']
+    ] },
     { v: '1.120.0', b: '1.221.0', d: '2026-12-16', items: [
       ['Cuentas: ya no se mezclan al cambiar de mail', 'Si entrabas con otro mail en el mismo equipo mientras la app estaba sincronizando, se subían datos de la cuenta anterior a la nueva (así aparecían consultorios y pacientes ajenos). Ahora se corta al instante.', 'top']
     ] },

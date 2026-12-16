@@ -8342,10 +8342,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.120.0';
+  A.VERSION = '1.121.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.221.0';
+  A.VBUILD = '1.222.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -9243,6 +9243,13 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   const prevAgenda = A.render.agenda;
   A.render.agenda = () => {
     prevAgenda();
+    const cl0 = A.centroLocId && A.centroLocId();
+    if (!multi() && cl0 && solo()) {   /* un solo consultorio y es el del centro: se avisa en cuál se atiende */
+      const w0 = $('#gridWrap'); if (!w0 || $('#locBar')) return;
+      const l0 = A.locById(cl0), rs0 = S.view === 'dia' ? A.hoursFor(me(), S.date).filter(r => r[2] === cl0) : [];
+      w0.insertAdjacentHTML('beforebegin', '<div class="lbar" id="locBar" role="group" aria-label="Consultorio"><span class="lchip on" style="--lc:' + l0.color + '"><i></i>' + esc(l0.name) + (rs0.length ? '<small>' + rs0.map(r => A.mm(r[0]) + '–' + A.mm(r[1])).join(', ') + '</small>' : '') + '</span><button class="lchip ghost" data-act="locsOpen">Horarios</button></div>');
+      return;
+    }
     if (!multi()) return;
     const wrap = $('#gridWrap'); if (!wrap || $('#locBar')) return;
     const today = S.view === 'dia' ? A.hoursFor(me(), S.date).filter(r => r[2]) : [];
@@ -9323,7 +9330,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   const prevInicio = A.render.inicio;
   A.render.inicio = () => {
     prevInicio();
-    if (!multi()) return;
+    if (!multi() && !(A.centroLocId && A.centroLocId() && solo())) return;
     const hi = $('#view-inicio .home-hi'); if (!hi || $('#locToday')) return;
     const rs = A.hoursFor(me(), A.today()).filter(r => r[2]);
     const h = '<div class="loc-today" id="locToday">' + (rs.length ? '<span class="lt-l">Hoy trabajás en</span>' + rs.map(r => '<span class="lt-c" style="--lc:' + locColor(r[2]) + '"><i></i><b>' + esc(locName(r[2])) + '</b> ' + A.mm(r[0]) + '–' + A.mm(r[1]) + '</span>').join('') : '<span class="lt-l">Hoy no tenés horario cargado en tus consultorios.</span>') + '<button class="btn small ghost" data-act="locsOpen">Mis consultorios</button></div>';
@@ -10999,6 +11006,16 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   }
   async function unpublish() { if (!real()) return; try { await CL.api('/rest/v1/ov_booking?owner=eq.' + A.ownerId(), { method: 'PATCH', body: { enabled: false } }); } catch (e) { /* nada */ } TS.lastJ = null; TS.state = 'off'; paintTn(); }
   /* pedidos nuevos → turnos en la agenda */
+  /* a qué profesional va el turno pedido: el que vino, si existe; si no (lo da la secretaría del centro) el que atiende ese día y hora en el consultorio del centro, o el propio */
+  function pickPro(d) {
+    if (d.pro && A.PRO(d.pro)) return d.pro;
+    const st = +d.start, cl = A.centroLocId && A.centroLocId(), ps = A.PROS || [];
+    const at = (p, onlyCl) => { try { return (A.hoursFor(p, d.date) || []).some(r => r[0] <= st && st < r[1] && (!onlyCl || r[2] === cl)); } catch (e) { return false; } };
+    let p = cl && d.src === 'centro' ? ps.filter(x => at(x, true))[0] : null;
+    if (!p) p = ps.filter(x => at(x, false))[0];
+    if (!p && A.myProId && A.myProId() && A.PRO(A.myProId())) return A.myProId();
+    return (p || ps[0] || {}).id;
+  }
   async function claim() {
     if (!real() || O().on === false || O().link === false || (CL.readonly)) return;
     let rows = []; try { rows = await CL.api('/rest/v1/rpc/ov_booking_claim', { method: 'POST', body: {} }) || []; } catch (e) { return; }
@@ -11008,7 +11025,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       let pat = dni ? A.PATS.filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0] : null;
       if (!pat) pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro });
       else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
-      const a = { id: A.uid(), pid: pat.id, pro: A.PRO(d.pro) ? d.pro : (A.PROS[0] || {}).id, date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, code: r.code, onlineAt: r.created_at, note: d.note || '' };
+      const a = { id: A.uid(), pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, code: r.code, onlineAt: r.created_at, note: d.note || '' };
       if (A.locAt) { const l = A.locAt(a.date, a.start, a.pro); if (l) a.loc = l; }
       A.mutate([a.date], () => { A.day(a.date).push(a); });
       A.toast('Turno pedido online: ' + pat.name + ', ' + A.fmtShort(a.date) + ' ' + A.mm(a.start) + '. Confirmalo por WhatsApp.');
@@ -11049,7 +11066,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   const invite = pro => 'Hola! Podés sacar tu turno ' + (pro && A.PRO(pro) ? 'con ' + A.PRO(pro).name + ' ' : '') + 'en ' + A.CLINIC + ' desde este link: ' + link(pro);
   A.acts.tnLinkWa = el => window.open('https://wa.me/?text=' + encodeURIComponent(invite(el && el.getAttribute && el.getAttribute('data-p'))), '_blank', 'noopener');
   A.acts.tnLinkShare = () => { try { navigator.share({ title: 'Turnos online · ' + A.CLINIC, text: invite(), url: link() }); } catch (e) { /* nada */ } };
-  A.tnLink = () => link(); A.tnPublish = publish; A.tnClaim = claim; A.tnPubData = () => pubData().data; A.tnSlug = () => slug();
+  A.tnLink = () => link(); A.tnPublish = publish; A.tnClaim = claim; A.tnPickPro = pickPro; A.tnPubData = () => pubData().data; A.tnSlug = () => slug();
 
   /* ---------- estilos ---------- */
   const css = document.createElement('style');
@@ -18856,6 +18873,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.121.0', b: '1.222.0', d: '2026-12-16', items: [
+      ['Centro en red: el turno que da la secretaría aparece en tu agenda', 'Si la secretaría te daba un turno y llegaba el aviso pero no se veía, ahora cae en tu agenda (en tu horario del centro). Y en Inicio y Agenda se ve en qué consultorio atendés (por ejemplo «Centro · Sensa»).']
+    ] },
     { v: '1.120.0', b: '1.221.0', d: '2026-12-16', items: [
       ['Cuentas: ya no se mezclan al cambiar de mail', 'Si entrabas con otro mail en el mismo equipo mientras la app estaba sincronizando, se subían datos de la cuenta anterior a la nueva (así aparecían consultorios y pacientes ajenos). Ahora se corta al instante.', 'top']
     ] },
