@@ -165,9 +165,11 @@
       b += '<div class="row-btns" style="margin-top:10px"><button class="btn primary" data-act="locAdd">+ Agregar consultorio</button><span class="hint" style="margin:0">' + L.length + ' de ' + lim + ' incluidos en tu plan</span></div>';
     } else if (tab === 'plata') b += moneyHTML(m);
     else {
-      b += '<p class="hint" style="margin:0 0 10px">Armá tu semana: en qué consultorio estás cada día y en qué horario. Podés tener varias franjas el mismo día.</p><div class="lc-wk">';
+      const fl = m.fl && A.locById(m.fl) ? m.fl : '';
+      b += '<p class="hint" style="margin:0 0 10px">Armá tu semana: en qué consultorio estás cada día y en qué horario. Podés tener varias franjas el mismo día.</p>' +
+        (L.length > 1 ? '<div class="seg lc-fl" role="group" aria-label="Ver horarios de">' + [['', 'Todos']].concat(L.map(l => [l.id, l.name])).map(x => '<button data-act="locsFilter" data-l="' + esc(x[0]) + '" aria-pressed="' + (fl === x[0]) + '">' + esc(x[1]) + '</button>').join('') + '</div>' + (fl ? '<p class="hint" style="margin:6px 0 10px">Estás viendo y cargando solo los horarios de <b>' + esc(locName(fl)) + '</b>. Las franjas nuevas quedan en ese consultorio.</p>' : '') : '') + '<div class="lc-wk">';
       DAYS.forEach(([d, name]) => {
-        const rs = ((me().sched || {})[d] || []).slice().sort((x, y) => x[0] - y[0]);
+        const rs = ((me().sched || {})[d] || []).filter(r => !fl || r[2] === fl).sort((x, y) => x[0] - y[0]);
         b += '<div class="lc-wk-d"><b>' + name + '</b><div class="lc-wk-r">' + (rs.length ? rs.map((r, i) => '<span class="lc-wk-s" style="--lc:' + locColor(r[2]) + '"><i></i>' + A.mm(r[0]) + '–' + A.mm(r[1]) + ' · ' + esc(locName(r[2])) + '<button data-act="slotEdit" data-d="' + d + '" data-i="' + ((me().sched[d] || []).indexOf(r)) + '" aria-label="Cambiar franja">✎</button></span>').join('') : '<span class="lc-wk-none">No atendés</span>') +
           '<button class="btn small ghost" data-act="slotAdd" data-d="' + d + '">+ Franja</button></div></div>';
       });
@@ -177,6 +179,11 @@
   };
   const weekTxt = id => DAYS.map(([d, n]) => { const rs = ((me().sched || {})[d] || []).filter(r => r[2] === id); return rs.length ? n.slice(0, 3) + ' ' + rs.map(r => A.mm(r[0]) + '–' + A.mm(r[1])).join(', ') : ''; }).filter(Boolean).join(' · ');
   A.acts.locsTab = el => { S.modal.tab = el.getAttribute('data-t'); A.renderModal(); };
+  /* 1.116: ver y cargar los horarios de un solo consultorio (en la ficha del profesional se mezclaban con los del centro) */
+  A.acts.locsFilter = el => { S.modal.fl = el.getAttribute('data-l') || ''; A.renderModal(); };
+  A.locWeekTxt = weekTxt;
+  A.locsOpenFor = id => { ensureFirst(); S.modal = { type: 'locs', tab: 'sem', fl: id || '' }; A.renderModal(); };
+  A.acts.locsOpenFor = el => A.locsOpenFor(el.getAttribute('data-l'));
 
   /* datos de un consultorio */
   A.acts.locAdd = () => {
@@ -223,7 +230,7 @@
   };
 
   /* franjas de la semana */
-  A.acts.slotAdd = el => { const d = +el.getAttribute('data-d'), last = ((me().sched || {})[d] || []).slice().sort((x, y) => y[1] - x[1])[0]; S.modal = { type: 'slot', back: S.modal, d, i: -1, f: { from: last ? Math.min(last[1] + 60, 1260) : 540, to: last ? Math.min(last[1] + 300, 1380) : 720, loc: (A.locs()[0] || {}).id } }; A.renderModal(); };
+  A.acts.slotAdd = el => { const d = +el.getAttribute('data-d'), last = ((me().sched || {})[d] || []).slice().sort((x, y) => y[1] - x[1])[0]; S.modal = { type: 'slot', back: S.modal, d, i: -1, f: { from: last ? Math.min(last[1] + 60, 1260) : 540, to: last ? Math.min(last[1] + 300, 1380) : 720, loc: (S.modal && S.modal.fl && A.locById(S.modal.fl) ? S.modal.fl : (A.locs()[0] || {}).id) } }; A.renderModal(); };
   A.acts.slotEdit = el => { const d = +el.getAttribute('data-d'), i = +el.getAttribute('data-i'), r = me().sched[d][i]; S.modal = { type: 'slot', back: S.modal, d, i, f: { from: r[0], to: r[1], loc: r[2] } }; A.renderModal(); };
   MF.slot = m => {
     const f = m.f, dn = DAYS.filter(x => x[0] === m.d)[0][1];

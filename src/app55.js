@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.116.0', b: '1.217.0', d: '2026-12-16', items: [
+      ['Horarios por consultorio', 'Si atendés en más de un consultorio, en tu ficha de profesional cada consultorio muestra sus propios horarios y se cargan por separado: ya no se mezclan con los del centro.', 'top']
+    ] },
     { v: '1.115.0', b: '1.216.0', d: '2026-12-16', items: [
       ['Centro en red: cuenta solo de administración', 'En «Datos del centro» podés marcar que la cuenta es solo de administración: se esconde su agenda y no sale ningún odontólogo propio. Además, si la cuenta no figura como centro, ahora dice por qué.', 'top']
     ] },

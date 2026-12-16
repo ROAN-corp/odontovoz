@@ -105,8 +105,12 @@
     const m = S.modal; if (!m || m.type !== 'cfg' || !m.sel || m.wiz) { if (m && m.type === 'cfg' && !m.sel) m.ab = null; return; }
     const p = A.PRO(m.sel); if (!p || p.id !== m.sel) return;
     /* con varios consultorios propios, los horarios se arman en «Mis consultorios y horarios» */
-    if (A.isSolo && A.isSolo() && A.locs && A.locs().length > 1) return;
     const blk = Array.prototype.slice.call(document.querySelectorAll('.modal .block')).filter(b => /Días y horarios de atención/.test((b.querySelector('h3') || {}).textContent || ''))[0];
+    if (A.isSolo && A.isSolo() && A.locs && A.locs().length > 1) {
+      /* 1.116: con varios consultorios los horarios se arman por consultorio (antes se veían todos mezclados, con los del centro) */
+      if (blk && A.locWeekTxt) { blk.classList.add('ab-block'); blk.innerHTML = '<h3>Días y horarios de atención</h3><div class="hint">Tenés más de un consultorio: los horarios se cargan <b>por consultorio</b>, así no se mezclan los de cada lugar.</div>' + A.locs().map(l => '<div class="cl-row" style="align-items:center;gap:10px"><span style="border-left:4px solid ' + esc(l.color || '#8a9a9b') + ';padding-left:8px;flex:1"><b>' + esc(l.name) + '</b><br><small>' + esc(A.locWeekTxt(l.id) || 'Sin horarios cargados') + '</small></span><button class="btn small primary" data-act="locsOpenFor" data-l="' + esc(l.id) + '">Cargar horarios</button></div>').join('') + '<div class="row-btns"><button class="btn small ghost" data-act="locsOpenFor" data-l="">Ver toda la semana</button></div>'; }
+      return;
+    }
     if (!blk) return;
     if (m.ab && m.ab.pid !== p.id) m.ab = null;
     blk.classList.add('ab-block'); blk.innerHTML = builder(p);
