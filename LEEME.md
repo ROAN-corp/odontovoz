@@ -1,3 +1,6 @@
+## 1.125.0 (compilación 1.226.0)
+- Centro en red: push con la app cerrada para los pedidos del centro. `supabase/centro-push.sql` (trigger `ov_push_cact_trg` sobre `ov_center_agenda_acts` → cola `ov_push_q` con `k='centro-act'`; **hay que correrlo en Supabase**) y `push-hook` (evento `centro-act`: llegó / canceló / movieron; el turno dado por el centro dice «Turno nuevo del centro»). Prueba en `tests/push/push.test.mjs`. La función se publica sola al subir a `main` (workflow «Publicar funciones»).
+
 ## 1.124.0 (compilación 1.225.0)
 - Agenda del centro, ida y vuelta (app188): la agenda de todos se actualiza sola cada 6 s mientras se mira (`poll`, sin parpadeo: solo se redibuja si cambió, con aviso si un odontólogo cambió un estado); lo que marca la secretaría se ve al instante (`G.ovr`, hasta que el odontólogo contesta o pasan 3 min); el odontólogo revisa los pedidos del centro cada 6 s (antes 20), publica 1,2 s después de cada cambio (antes 5) y baja los turnos nuevos cada 8 s (app17). Sin SQL. Test `tests/ui/centro-ida-vuelta.js`.
 

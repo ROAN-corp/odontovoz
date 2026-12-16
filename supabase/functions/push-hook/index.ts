@@ -59,10 +59,16 @@ export function events(ev: Ev, N: Names, today = todayAR()): Msg[] {
   } else if (ev.k === 'admin') {
     const b = ev.new_v || {};
     out.push({ kind: 'admin', title: String(b.t || 'Aviso de OdontoVoz').slice(0, 120), body: String(b.b || '').slice(0, 240), data: { act: 'adminOpen' }, tag: String(b.tag || 'admin') });
+  } else if (ev.k === 'centro-act') {
+    /* la secretaría o la administración del centro tocó un turno de este odontólogo */
+    const b = ev.new_v || {}, nm = String(b.n || '') || 'un paciente', hh = b.start != null && b.start !== '' ? ' · turno de las ' + hhmm(+b.start) : '', tg = 'cact:' + String(b.id || '');
+    if (b.act === 'estado' && b.st === 'llego') out.push({ kind: 'llego', title: 'Llegó ' + nm, body: 'Lo avisó la secretaría del centro · está en la sala de espera' + hh, data: {}, tag: tg });
+    else if (b.act === 'cancelar') out.push({ kind: 'cancel', title: 'Canceló ' + nm, body: 'La secretaría del centro canceló el turno' + (b.date ? ' del ' + dm(b.date) : '') + hh, data: {}, tag: tg });
+    else if (b.act === 'mover') out.push({ kind: 'nota', title: 'Movieron el turno de ' + nm, body: 'Nuevo horario: ' + dm(String(b.nd || '')) + ' ' + hhmm(+b.ns || 0), data: {}, tag: tg });
   } else if (ev.k === 'booking') {
     const b = ev.new_v || {}, nm = [b.first, b.last].filter(Boolean).join(' ') || 'Paciente';
     if (b.cancelled) { out.push({ kind: 'online', title: 'Canceló un turno: ' + nm, body: dm(b.date) + ' ' + hhmm(+b.start || 0) + (b.pro && N.pro(b.pro) ? ' · ' + N.pro(b.pro) : ''), pro: b.pro, data: { act: 'onlInbox' }, tag: 'onlc:' + (b.date || '') + ':' + (b.start || '') + ':' + nm }); return out; }
-    out.push({ kind: 'online', title: 'Turno pedido online: ' + nm, body: dm(b.date) + ' ' + hhmm(+b.start || 0) + (b.pro && N.pro(b.pro) ? ' · ' + N.pro(b.pro) : ''), pro: b.pro, data: { act: 'onlInbox' }, tag: 'onl:' + (b.date || '') + ':' + (b.start || '') + ':' + nm });
+    out.push({ kind: 'online', title: (b.src === 'centro' ? 'Turno nuevo del centro: ' : 'Turno pedido online: ') + nm, body: dm(b.date) + ' ' + hhmm(+b.start || 0) + (b.pro && N.pro(b.pro) ? ' · ' + N.pro(b.pro) : ''), pro: b.pro, data: { act: 'onlInbox' }, tag: 'onl:' + (b.date || '') + ':' + (b.start || '') + ':' + nm });
   }
   return out;
 }

@@ -21,6 +21,12 @@ m = P.events({ owner: 'o', k: 'day:' + add(today, 3), old_v: [ap('t1')], new_v: 
 ok(m.length === 1 && m[0].kind === 'cancel' && /^Canceló Ana/.test(m[0].title), 'canceló un turno futuro');
 m = P.events({ owner: 'o', k: 'day:' + add(today, 1), old_v: [], new_v: [{ id: 'b1', type: 'block', note: true, by: 'Marta', label: 'Llamar al lab', start: 540, pro: 'a' }] }, N);
 ok(m.length === 1 && m[0].kind === 'nota' && m[0].title === 'Nota de Marta: Llamar al lab', 'nota de otra persona');
+m = P.events({ owner: 'o', k: 'centro-act', new_v: { act: 'estado', st: 'llego', n: 'Ana Pérez', date: today, start: 660, id: 'x1' } }, N);
+ok(m.length === 1 && m[0].kind === 'llego' && m[0].title === 'Llegó Ana Pérez' && /secretaría del centro/.test(m[0].body), 'la secretaría del centro marca que llegó');
+m = P.events({ owner: 'o', k: 'centro-act', new_v: { act: 'estado', st: 'confirmado', n: 'Ana', id: 'x2' } }, N);
+ok(m.length === 0, 'otros estados del centro no molestan');
+m = P.events({ owner: 'o', k: 'booking', new_v: { first: 'Sol', last: 'Ríos', date: add(today, 2), start: 570, src: 'centro' } }, N);
+ok(m.length === 1 && /^Turno nuevo del centro/.test(m[0].title), 'turno dado por el centro');
 m = P.events({ owner: 'o', k: 'day:' + today, old_v: [], new_v: [ap('t9')] }, N);
 ok(m.length === 0, 'un turno nuevo común no molesta');
 m = P.events({ owner: 'o', k: 'day:' + today, old_v: [ap('t1', { status: 'atendido' })], new_v: [ap('t1', { status: 'atendido', toRcp: '2026-11-14T10:00:00Z' })] }, N);
