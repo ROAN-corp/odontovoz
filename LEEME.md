@@ -1,6 +1,9 @@
 ## 1.114.0 (compilación 1.215.0)
 - Centro en red: el consultorio «Centro · …» aparecía repetido (dos equipos lo creaban a la vez y la sincronización sumaba los dos). `A.centroDedupe` (app158) une los repetidos (turnos `a.loc` y horarios) y `A.centroEnsureLoc` adopta el existente en vez de crear otro; el nombre pasa a «Centro · <nombre del centro>». Prueba `tests/ui/centro-dup.js`.
 
+## 1.119.0 (compilación 1.220.0)
+- Centro en red › Agenda de todos: formulario de turno completo (busca al paciente con `A.searchPats`, paciente nuevo con DNI/celular/obra social, odontólogo/día/hora/duración/motivo editables, aviso y casilla de sobreturno), animación de cambio de día (`slideL/slideR`), bloque nuevo con `blk-new` y turno «pedido» al instante (`G.opt`, 4 min). Prueba `tests/ui/centro-turno.js`.
+
 ## 1.118.0 (compilación 1.219.0)
 - Centro en red › Agenda de todos: tocar un espacio libre de la grilla da un turno o un sobreturno (`A.cagFree`; para odontólogos vinculados usa el SQL nuevo `supabase/centro-turno.sql` → `ov_cag_book`, solo secretaría/administración; el pedido llega marcado `over` y el odontólogo lo recibe como sobreturno). Dar un turno: motivo primero y después un desplegable por odontólogo con sus horarios. Columna sin número de consultorio: «Consultorio sin número». Prueba `tests/ui/centro-turno.js`.
 

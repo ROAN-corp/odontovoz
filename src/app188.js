@@ -157,7 +157,7 @@
     });
     if (D) {
       const by = {}; (((D.days || {})[day]) || []).forEach(r => { (by[r.m] = by[r.m] || []).push(r); });
-      (D.dentists || []).filter(x => !q || (x.name + ' ' + (x.room || '')).toLowerCase().indexOf(q) >= 0).forEach(x => out.push({ key: 'l:' + x.m, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '' })) }));
+      (D.dentists || []).filter(x => !q || (x.name + ' ' + (x.room || '')).toLowerCase().indexOf(q) >= 0).forEach(x => out.push({ key: 'l:' + x.m, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '' })).concat((G.opt || []).filter(o => o.h === x.m && o.day === day && Date.now() - o.at < 240000 && !(by[x.m] || []).some(r => r.t === o.s)).map(o => ({ s: o.s, d: o.d, n: o.n, w: o.w, st: 'pedido', h: x.m, day, opt: 1 }))) }));
     }
     return out;
   }
@@ -175,7 +175,7 @@
   function blkHTML(t, g0, lane, n) {
     const lk = !t.id && t.i && t.st !== 'pedido', pa = lk ? actOf(t) : null, hgt = Math.max(SH - 2, t.d / 15 * SH - 2);
     const ex = t.id ? ' data-act="openAppt" data-id="' + esc(t.id) + '" data-appt="' + esc(t.id) + '"' : lk ? ' data-act="cagApptOpen" data-h="' + esc(t.h) + '" data-i="' + esc(t.i) + '" data-d="' + esc(t.day) + '"' : '';
-    const cls = 'blk st-' + stKey(t.st) + (t.st === 'pedido' || pa ? ' cag-pend' : '') + (t.d <= 15 ? ' sz-xs' : t.d <= 30 ? ' sz-s' : '') + (n > 1 ? ' narrow' : '');
+    const cls = 'blk st-' + stKey(t.st) + (t.st === 'pedido' || pa ? ' cag-pend' : '') + (t.d <= 15 ? ' sz-xs' : t.d <= 30 ? ' sz-s' : '') + (n > 1 ? ' narrow' : '') + (G.nb && G.nb.h === t.h && G.nb.t === t.s && G.nb.d === t.day ? ' blk-new' : '');
     const style = 'top:' + ((t.s - g0) / 15 * SH) + 'px;height:' + hgt + 'px;left:calc(' + (lane / n * 100) + '% + 2px);width:calc(' + (100 / n) + '% - 4px)';
     const note = (t.st === 'pedido' ? 'Pedido nuevo' : '') + (pa ? ' ⏳ Pedido enviado' : '');
     const ttl = esc(t.n + ' · ' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + (t.w ? ' · ' + t.w : '') + ' · ' + stTxt(t.st));
@@ -232,7 +232,7 @@
     }
     return '<div class="stats"><div class="stat"><b>' + tot + '</b>turnos en ' + esc(MONTHS[first.getMonth()]) + '</div></div><div class="month" style="grid-template-columns:repeat(7,minmax(0,1fr))">' + ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(x => '<div class="mh">' + x + '</div>').join('') + cells + '</div>';
   }
-  A.acts.cagDayPick = el => { G.view = 'grilla'; G.day = el.getAttribute('data-d'); load(); };
+  A.acts.cagDayPick = el => { G.view = 'grilla'; const nd = el.getAttribute('data-d'); G.slide = nd === G.day ? '' : nd > G.day ? 'l' : 'r'; G.day = nd; load(); };
   A.acts.cagView = el => { G.view = el.getAttribute('data-v'); load(); };
   /* la pantalla del centro: solapas «Agenda» y «Odontólogos» */
   function agendaHTML() {
@@ -350,6 +350,7 @@
     host.innerHTML = '<div class="cag"><div class="ag-bar"><h1 class="ag-title">Centro en red<small>' + esc(nm) + '</small></h1></div>' +
       '<div class="seg cag-seg" role="tablist" aria-label="Secciones">' + T.map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0]) + '">' + x[1] + (x[0] === 'odon' && np ? ' (' + np + ')' : '') + '</button>').join('') + '</div>' +
       body + '</div>';
+    const gw = host.querySelector('.cag-gw'); if (gw && G.slide) { gw.classList.add('slide-' + G.slide); G.slide = ''; } if (G.nb) { const nb = G.nb; setTimeout(() => { if (G.nb === nb) G.nb = null; }, 900); }
     const st = $('#cagStrip'), sb = st && st.querySelector('.wk[aria-pressed="true"]');
     if (st && sb) { st.style.scrollBehavior = 'auto'; st.scrollLeft = Math.max(0, sb.offsetLeft - st.clientWidth / 2 + sb.offsetWidth / 2); st.style.scrollBehavior = ''; }
   };
@@ -367,7 +368,7 @@
   A.acts.cagCopy = el => { const t = el.getAttribute('data-t'); try { navigator.clipboard.writeText(t).then(() => A.toast('Copiado.'), () => A.toast('No se pudo copiar.')); } catch (e) { A.toast('No se pudo copiar.'); } };
   A.acts.cagOpen = () => { if (!real()) return; if (A.hideDrawer) A.hideDrawer(); if (S.modal) { S.modal = null; A.renderModal(); } G.day = today(); G.book = null; G.tab = 'inicio'; S.tab = 'ctrpan'; S.panel = null; A.refresh(); window.scrollTo(0, 0); who().then(() => paint()); if (A.ccobLoad) A.ccobLoad(); if (A.centroLoad) A.centroLoad().then(() => paint()); load(); };
   A.acts.ctrOpen = A.acts.cagOpen;
-  A.acts.cagDay = el => { const n = +el.getAttribute('data-n'); if (n !== 0 && G.view === 'mes') { const x = A.parse(G.day); G.day = A.key(new Date(x.getFullYear(), x.getMonth() + n, 1)); } else G.day = n === 0 ? today() : A.add(G.day, G.view === 'semana' ? n * 7 : n); load(); };
+  A.acts.cagDay = el => { const n = +el.getAttribute('data-n'), od = G.day; if (n !== 0 && G.view === 'mes') { const x = A.parse(G.day); G.day = A.key(new Date(x.getFullYear(), x.getMonth() + n, 1)); } else G.day = n === 0 ? today() : A.add(G.day, G.view === 'semana' ? n * 7 : n); G.slide = G.day === od ? '' : G.day > od ? 'l' : 'r'; load(); };
   A.chg.cagDate = el => { if (/^\d{4}-\d\d-\d\d$/.test(el.value)) { G.day = el.value; load(); } };
   A.acts.cagReload = () => load();
   A.ins.cagQ = el => { G.q = el.value; const pos = el.selectionStart; A.render.ctrpan(); const i = $('#cagQ'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) { /* nada */ } } };
@@ -461,15 +462,21 @@
   function bookHTML() {
     const bk = G.book, nm = names();
     if (bk.step === 'form' && bk.pick) {
-      const p = bk.pick, f = bk.f, ms = bk.motives || [];
+      const p = bk.pick, f = bk.f, ms = bk.motives || [], dl = (G.data && G.data.dentists) || [], pt = f.pid && A.PAT ? A.PAT(f.pid) : null;
       const F = (id, lab, ph, extra) => '<div class="field"><label for="cg_' + id + '">' + lab + '</label><input id="cg_' + id + '" value="' + esc(f[id] || '') + '" placeholder="' + (ph || '') + '" ' + (extra || '') + '></div>';
-      return '<p class="m-lead"><b>' + esc(nm[p.h] || 'Odontólogo') + '</b> · ' + esc(A.fmtLong(p.date)) + ' · ' + A.mm(p.t) + (bk.free ? '' : ' <button class="btn small" data-act="cagEdit">Cambiar horario</button>') + '</p>' +
-        (bk.free ? '<div class="row2"><div class="field"><label for="cg_k">Motivo</label><select id="cg_k"><option value="">Elegí…</option>' + ms.map(m => '<option value="' + esc(m.k) + '"' + (m.k === (f.k || bk.k) ? ' selected' : '') + '>' + esc(m.label) + '</option>').join('') + '</select></div>' +
+      let h = '';
+      if (bk.free) {
+        h += '<div class="row2"><div class="field"><label for="cg_h">Odontólogo</label><select id="cg_h" data-chg="cagFreeChg">' + dl.map(x => '<option value="' + esc(x.m) + '"' + (x.m === p.h ? ' selected' : '') + '>' + esc((x.name || 'Odontólogo') + (x.room ? ' · consultorio ' + x.room : '')) + '</option>').join('') + '</select></div>' +
+          '<div class="field"><label for="cg_k">Motivo</label><select id="cg_k"><option value="">Elegí…</option>' + ms.map(m => '<option value="' + esc(m.k) + '"' + (m.k === (f.k || bk.k) ? ' selected' : '') + '>' + esc(m.label) + '</option>').join('') + '</select></div></div>' +
+          '<div class="row3"><div class="field"><label for="cg_dt">Día</label><input type="date" id="cg_dt" data-chg="cagFreeChg" value="' + esc(p.date) + '"></div><div class="field"><label for="cg_tm">Hora</label><input type="time" id="cg_tm" step="300" data-chg="cagFreeChg" value="' + A.mm(p.t) + '"></div>' +
           '<div class="field"><label for="cg_du">Duración</label><select id="cg_du">' + [15, 20, 30, 40, 45, 60, 90].map(n => '<option value="' + n + '"' + (n === (+f.du || 30) ? ' selected' : '') + '>' + n + ' min</option>').join('') + '</select></div></div>' +
-          '<label class="chk"><input type="checkbox" id="cg_over"' + (f.over !== undefined ? (f.over ? ' checked' : '') : (bk.busy ? ' checked' : '')) + '> Es un <b>sobreturno</b> (se suma a un horario que ya tiene turno)</label>' + (bk.busy ? '<p class="small-note">A esa hora este odontólogo ya tiene un turno: se lo damos como sobreturno.</p>' : '') : '') +
-        '<div class="row2">' + F('first', 'Nombre', '', 'autocomplete="off"') + F('last', 'Apellido', '', 'autocomplete="off"') + '</div>' +
-        '<div class="row2">' + F('dni', 'DNI', 'Sin puntos', 'inputmode="numeric"') + F('phone', 'Celular', 'Con característica', 'inputmode="tel"') + '</div>' +
-        '<div class="row2">' + F('cov', 'Obra social (opcional)', '') + F('note', 'Nota (opcional)', '') + '</div>' + (bk.msg ? '<p class="m-msg">' + esc(bk.msg) + '</p>' : '');
+          '<label class="chk"><input type="checkbox" id="cg_over"' + (f.over ? ' checked' : '') + '> Sobreturno (se suma a un horario que ya tiene turno)</label>' + (bk.busy ? '<p class="small-note" style="color:var(--warn)">⚠ A esa hora este odontólogo ya tiene un turno. Si seguís, tildá «Sobreturno».</p>' : '');
+      } else h += '<p class="m-lead"><b>' + esc(nm[p.h] || 'Odontólogo') + '</b> · ' + esc(A.fmtLong(p.date)) + ' · ' + A.mm(p.t) + ' <button class="btn small" data-act="cagEdit">Cambiar horario</button></p>';
+      h += '<div class="field"><label for="cg_q">Paciente</label>' + (pt ? '<div class="block" style="flex-direction:row;justify-content:space-between;align-items:center"><div><b>' + esc(pt.name) + '</b><div class="hint">DNI ' + esc(pt.dni || '—') + ' · ' + esc(pt.cov || 'Particular') + '</div></div><button class="btn small" data-act="cagPatClear">Cambiar</button></div>'
+        : '<input id="cg_q" data-in="cagPatQ" autocomplete="off" placeholder="Buscar por nombre, apellido o DNI" value="' + esc(bk.q || '') + '"><div id="cgRes"></div><p class="small-note">¿No está? Cargalo abajo como paciente nuevo.</p>') + '</div>';
+      if (!pt) h += '<div class="block"><h3>Paciente nuevo</h3><div class="row2">' + F('first', 'Nombre', '', 'autocomplete="off"') + F('last', 'Apellido', '', 'autocomplete="off"') + '</div><div class="row2">' + F('dni', 'DNI', 'Sin puntos', 'inputmode="numeric"') + F('phone', 'Celular', 'Con característica', 'inputmode="tel"') + '</div>' + F('cov', 'Obra social (opcional)', '') + '</div>';
+      h += F('note', 'Nota (opcional)', '');
+      return h + (bk.msg ? '<p class="m-msg">' + esc(bk.msg) + '</p>' : '');
     }
     const ms = bk.motives || [];
     let b = '<div class="field"><label for="cgK">1 · Motivo de la consulta</label><select id="cgK" data-chg="cagK"><option value="">Elegí…</option>' + ms.map(m => '<option value="' + esc(m.k) + '"' + (m.k === bk.k ? ' selected' : '') + '>' + esc(m.label) + '</option>').join('') + '</select></div>';
@@ -490,6 +497,29 @@
     }
     return b + (bk.msg ? '<p class="m-msg">' + esc(bk.msg) + '</p>' : '');
   }
+  /* buscar al paciente entre los que ya están en la cuenta (incluye los del directorio del centro) */
+  const readForm = () => {
+    const bk = G.book; if (!bk || bk.step !== 'form') return; const g = id => { const e = $('#cg_' + id); return e ? (e.value || '').trim() : undefined; };
+    ['first', 'last', 'dni', 'phone', 'cov', 'note'].forEach(k => { const v = g(k); if (v !== undefined) bk.f[k] = v; });
+    if (bk.free) {
+      const k = g('k'), du = g('du'), h = g('h'), dt = g('dt'), tm = g('tm'), ov = $('#cg_over');
+      if (k !== undefined) bk.f.k = k; if (du !== undefined) bk.f.du = du; if (ov) bk.f.over = !!ov.checked;
+      if (h) bk.pick.h = h; if (/^\d{4}-\d\d-\d\d$/.test(dt || '')) bk.pick.date = dt; const t = toMin(tm); if (t != null) bk.pick.t = t;
+    }
+  };
+  const busyAt = bk => { const p = bk.pick; return (((((G.data || {}).days || {})[p.date]) || []).some(r => r.m === p.h && r.s !== 'cancelado' && r.t < p.t + (+bk.f.du || 30) && p.t < r.t + (r.d || 30))); };
+  A.chg.cagFreeChg = () => { const bk = G.book; if (!bk) return; readForm(); bk.busy = busyAt(bk); if (bk.busy && bk.f.over === undefined) bk.f.over = true; A.renderModal(); };
+  A.ins.cagPatQ = el => {
+    const bk = G.book; bk.q = el.value; const host = $('#cgRes'); if (!host) return; const q = A.norm(el.value);
+    if (q.length < 2) { host.innerHTML = ''; return; }
+    const r = A.searchPats(q, 6);
+    host.innerHTML = '<div class="mini-list">' + r.map(x => '<button data-act="cagPatPick" data-pid="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> · DNI ' + esc(x.dni || '—') + ' <span class="muted">· ' + esc(x.cov || '') + '</span></button>').join('') + (r.length ? '' : '<p class="small-note">Sin resultados: cargalo abajo como paciente nuevo.</p>') + '</div>';
+  };
+  A.acts.cagPatPick = el => {
+    readForm(); const bk = G.book, x = A.PAT && A.PAT(el.getAttribute('data-pid')); if (!x) return;
+    bk.f.pid = x.id; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
+  };
+  A.acts.cagPatClear = () => { readForm(); const bk = G.book; bk.f.pid = null; bk.f.first = bk.f.last = bk.f.dni = bk.f.phone = bk.f.cov = ''; A.renderModal(); };
   A.acts.cagDoc = el => { const bk = G.book, h = el.getAttribute('data-h'); bk.open = bk.open === h ? '' : h; A.renderModal(); };
   A.acts.cagAny = () => { G.book.h = ''; if (G.book.k) A.chg.cagK({ value: G.book.k }); else A.renderModal(); };
   /* tocar un espacio libre de la agenda de todos: dar un turno o un sobreturno ahí mismo */
@@ -497,8 +527,8 @@
     if (!key) return;
     if (key.indexOf('o:') === 0) { if (A.openNewAppt) A.openNewAppt({ pro: key.slice(2), date, start: t }); return; }
     if (key.indexOf('l:') !== 0 || !G.data) return;
-    const h = key.slice(2), busy = ((((G.data.days || {})[date]) || []).some(r => r.m === h && r.s !== 'cancelado' && r.t < t + 30 && t < r.t + (r.d || 30)));
-    G.book = { step: 'form', free: true, busy, h, k: '', motives: null, days: null, pick: { date, t, du: 30, h, pro: '' }, msg: '', f: {} }; S.modal = { type: 'cag' }; A.renderModal();
+    const h = key.slice(2);
+    G.book = { step: 'form', free: true, h, k: '', motives: null, days: null, pick: { date, t, du: 30, h, pro: '' }, msg: '', f: {} }; G.book.busy = busyAt(G.book); if (G.book.busy) G.book.f.over = true; S.modal = { type: 'cag' }; A.renderModal();
     try { const r = await api('ov_cbook_get', { p_code: G.data.code }); G.book.motives = (r && r.motives) || []; if (!r || !r.ok) G.book.msg = (r && r.msg) || 'El turnero del centro no está disponible.'; }
     catch (e) { G.book.msg = 'No se pudo traer los motivos.'; }
     A.renderModal();
@@ -509,16 +539,15 @@
     if (isFinite(t)) A.cagFree(gb.getAttribute('data-k'), gb.getAttribute('data-dt'), t);
   });
   A.acts.cagSave = async () => {
-    const bk = G.book, p = bk.pick, g = id => (($('#cg_' + id) || {}).value || '').trim();
-    ['first', 'last', 'dni', 'phone', 'cov', 'note'].forEach(k => { bk.f[k] = g(k); });
-    if (bk.free) { bk.f.k = g('k'); bk.f.du = g('du'); bk.f.over = !!(($('#cg_over') || {}).checked); }
+    readForm(); const bk = G.book, p = bk.pick;
     if (bk.free && !bk.f.k) { bk.msg = 'Elegí el motivo del turno.'; A.renderModal(); return; }
+    if (bk.free && bk.busy && !bk.f.over) { bk.msg = 'A esa hora ya hay un turno: tildá «Sobreturno» para darlo igual, o cambiá la hora.'; A.renderModal(); return; }
     if (bk.f.first.length < 2 || bk.f.last.length < 2 || bk.f.dni.replace(/\D/g, '').length < 6 || bk.f.phone.replace(/\D/g, '').length < 8) { bk.msg = 'Revisá nombre, apellido, DNI y celular.'; A.renderModal(); return; }
     const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: bk.free ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
     try {
       const r = bk.free ? await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over }) : await api('ov_cbook_request', { p_code: G.data.code, p_h: p.h, p_req: req });
       if (!r || !r.ok) { bk.msg = (r && r.msg) || 'No se pudo dar el turno.'; if (r && r.taken) { bk.step = 'k'; A.chg.cagK({ value: bk.k }); return; } A.renderModal(); return; }
-      A.toast((bk.f.over ? 'Sobreturno dado.' : 'Turno dado.') + ' Le llega al odontólogo en un minuto.'); G.day = p.date; G.book = null; S.modal = null; A.renderModal(); await load();
+      A.toast((bk.f.over ? 'Sobreturno dado.' : 'Turno dado.') + ' Le llega al odontólogo en un minuto.'); G.nb = { h: p.h, t: p.t, d: p.date }; (G.opt = (G.opt || []).filter(o => Date.now() - o.at < 240000)).push({ h: p.h, day: p.date, s: p.t, d: req.dur, n: (bk.f.first + ' ' + bk.f.last).trim(), w: bk.free ? (((bk.motives || []).filter(m => m.k === bk.f.k)[0] || {}).label || '') : (((bk.motives || []).filter(m => m.k === bk.k)[0] || {}).label || ''), at: Date.now() }); G.slide = p.date > G.day ? 'l' : 'r'; G.day = p.date; G.book = null; S.modal = null; A.renderModal(); await load();
     } catch (e) { bk.msg = bk.free && (e.status === 404 || /could not find the function|schema cache/i.test(String(e.message))) ? 'Falta correr el SQL nuevo en Supabase (centro-turno.sql).' : 'No se pudo dar el turno. Revisá la conexión.'; A.renderModal(); }
   };
 
@@ -530,6 +559,6 @@
     '.cag-col header{display:flex;flex-direction:column}.cag-col header span{font-size:12px;color:var(--ink-2)}.cag-col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}' +
     '.cag-t{display:grid;grid-template-columns:auto 1fr;gap:0 8px;border-left:3px solid var(--accent);background:var(--surface);border-radius:6px;padding:4px 6px}.cag-t b{grid-row:span 2;font-family:var(--f-mono);font-size:13px}.cag-t .cag-n{font-size:13px;font-weight:600}.cag-t small{color:var(--ink-2);font-size:11px}' +
     '.cag-t.ok{border-left-color:var(--ok)}.cag-t.bad{border-left-color:var(--red)}.cag-t.warn{border-left-color:var(--warn)}.cag-e{margin:0;font-size:12px;color:var(--ink-2)}.cag-sl{display:flex;gap:6px;flex-wrap:wrap}' +
-    '.cag-who{display:flex;align-items:center;gap:8px;margin:12px 0 6px}.cag-docs{display:grid;gap:8px}.cag-doc{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}.cag-doc.open{border-color:var(--accent)}.cag-doc.none{opacity:.6}.cag-dh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px 12px;cursor:pointer}.cag-dn{flex:1;display:flex;flex-direction:column;min-width:0}.cag-dn small{color:var(--ink-2)}.cag-dc{font-size:13px;font-weight:700;color:var(--accent)}.cag-doc.none .cag-dc{color:var(--ink-2);font-weight:400}.cag-dd{padding:0 12px 12px;border-top:1px solid var(--line)}.cag-gw .gb{cursor:pointer}';
+    '.cag-who{display:flex;align-items:center;gap:8px;margin:12px 0 6px}.cag-docs{display:grid;gap:8px}.cag-doc{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}.cag-doc.open{border-color:var(--accent)}.cag-doc.none{opacity:.6}.cag-dh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px 12px;cursor:pointer}.cag-dn{flex:1;display:flex;flex-direction:column;min-width:0}.cag-dn small{color:var(--ink-2)}.cag-dc{font-size:13px;font-weight:700;color:var(--accent)}.cag-doc.none .cag-dc{color:var(--ink-2);font-weight:400}.cag-dd{padding:0 12px 12px;border-top:1px solid var(--line)}.cag-gw .gb{cursor:pointer}.cag-gw.slide-l{animation:slideL .26s ease-out}.cag-gw.slide-r{animation:slideR .26s ease-out}.cag-gw .blk{transition:transform .12s ease,box-shadow .12s ease}.cag-gw .blk:active{transform:scale(.98)}.cag-doc{transition:border-color .15s}.cag-dd{animation:popIn .18s ease-out}';
   document.head.appendChild(css);
 })();

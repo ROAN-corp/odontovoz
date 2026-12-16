@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.119.0', b: '1.220.0', d: '2026-12-16', items: [
+      ['Centro en red: turno completo, como en tu agenda', 'Al dar un turno se busca al paciente entre los que ya están (o se carga uno nuevo), se elige odontólogo, día, hora, duración y motivo, y se avisa si ya hay un turno a esa hora. La agenda del centro ahora anima el cambio de día y el turno nuevo aparece al instante.', 'top']
+    ] },
     { v: '1.118.0', b: '1.219.0', d: '2026-12-16', items: [
       ['Centro en red: dar turnos más fácil', 'Tocá un espacio libre de la agenda de todos para dar un turno o un sobreturno. Al dar un turno, elegís el motivo y después cada odontólogo aparece en un desplegable con sus horarios. Si a un odontólogo le falta el número de consultorio, ahora lo dice.', 'top']
     ] },

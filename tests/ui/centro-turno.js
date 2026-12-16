@@ -39,20 +39,26 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     await A.acts.cagSave(); await w(400);
     A.cagFree('l:h1', A.today ? A.today() : '2099-01-01', 600); await w(400);
     o.busy = !!q('#cg_over') && q('#cg_over').checked;
+    /* el paciente se busca entre los de la cuenta (incluye los del directorio del centro) */
+    A.addPatient({ first: 'Marta', last: 'Pérez', dni: '20111222', phone: '2994000000' });
+    q('#cg_q').value = 'Pérez'; A.ins.cagPatQ(q('#cg_q')); await w(100);
+    o.search = !!q('[data-act="cagPatPick"]'); q('[data-act="cagPatPick"]').click(); await w(200);
+    o.picked = /Marta Pérez/.test(t()) && !q('#cg_first');
     return o;
   });
   /* toque real sobre la grilla */
   await pg.evaluate(() => { window.App.S.modal = null; window.App.renderModal(); window.App.acts.cagTab({ getAttribute: () => 'agenda' }); });
   await pg.waitForTimeout(300);
-  const box = await pg.evaluate(() => { const g = document.querySelector('.cag-gw .gb[data-k="l:h2"]'); g.scrollIntoView({ block: 'center' }); const r = g.getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.max(r.top + 6, 260), a: +g.getAttribute('data-a') }; });
+  const box = await pg.evaluate(() => { const g = document.querySelector('.cag-gw .gb[data-k="l:h2"]'); g.scrollIntoView({ block: 'center' }); const r = g.getBoundingClientRect(); const y = Math.max(r.top + 6, 420); const el = document.elementFromPoint(r.left + r.width / 2, y); return { x: r.left + r.width / 2, y, a: +g.getAttribute('data-a') }; });
   await pg.mouse.click(box.x, box.y); await pg.waitForTimeout(500);
-  const tap = await pg.evaluate(() => ({ modal: !!window.App.S.modal && window.App.S.modal.type === 'cag', txt: /Dr Beto/.test(document.body.innerText) && !!document.querySelector('#cg_over') }));
+  const tap = await pg.evaluate(() => ({ modal: !!window.App.S.modal && window.App.S.modal.type === 'cag', txt: !!document.querySelector('#cg_over') && document.querySelector('#cg_h').value === 'h2' }));
   ok('un toque real en la grilla abre el turno', tap.modal && tap.txt, JSON.stringify(tap) + JSON.stringify(box));
   const book = calls.filter(c => c[0] === 'ov_cag_book');
   ok('la agenda de todos tiene columnas tocables y dice si falta el consultorio', r.cols, JSON.stringify(r));
   ok('dar un turno: motivo, después cada odontólogo en un desplegable con cuántos horarios tiene', r.docs && r.cerrado && r.abre, JSON.stringify(r));
   ok('tocar un espacio libre abre el turno con ese odontólogo y manda el pedido', r.form && book.length === 1 && book[0][1].p_over === false && book[0][1].p_h === 'h2' && book[0][1].p_req.start === 720, JSON.stringify(r) + JSON.stringify(book));
   ok('si ya hay un turno a esa hora se ofrece como sobreturno', r.busy, JSON.stringify(r));
+  ok('el paciente se busca y se elige (como en la agenda de siempre)', r.search && r.picked, JSON.stringify(r));
   ok('sin errores de página', !errs.length, errs.join('|'));
   await b.close(); R.forEach(x => console.log((x[1] ? 'OK  ' : 'FALLA ') + x[0] + (x[1] ? '' : '  → ' + x[2]))); process.exit(R.every(x => x[1]) ? 0 : 1);
 })();
