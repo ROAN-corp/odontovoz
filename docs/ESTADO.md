@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 11/12/2026 · versión en la rama de trabajo **1.117.0** (compilación 1.218.0) · en `main` publicada hasta **1.101.0**.
+Última actualización: 11/12/2026 · versión en la rama de trabajo **1.118.0** (compilación 1.219.0) · en `main` publicada hasta **1.101.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -45,6 +45,9 @@
 - **1.99.0**: `app181` (glosario ampliado + capa de intención futuro/negado + letras de caras pegadas/en paréntesis, sin horas/fechas como piezas); `app178` ofrece derivación «Planificada» si es a futuro y no duplica. Prueba: `tests/ui/glosario.js`.
 
 - **OdontoLAB** (1.100.0, 12/12/2026): armado completo. App: `src/app182.js` (directorio por zona, vincular, enviar trabajo/pedir cotización, estados, archivos, mensajes, calificar); página del laboratorio `sitio/lab.html`; SQL `supabase/lab.sql` (**hay que correrlo en Supabase**; probar con `select ov_health();`); panel `admin.html` › «Laboratorios» (aprobar, verificar, destacar). Pruebas: `tests/ui/lab.js`, `tests/ui/lab-pagina.js`. Página pública `sitio/laboratorios/` (en el menú del sitio). Diseño en `docs/ODONTOLAB.md`. Falta: piloto con un laboratorio real, revisión legal, precio de la suscripción, borrar archivos a los 90 días (no automático), avisos push al laboratorio (hoy consulta cada 30 s con la página abierta).
+
+## 1.118.0 (compilación 1.219.0)
+- Turno por toque en la grilla del centro + desplegable por odontólogo (`app188`, `app17` claim marca `sobre`). SQL nuevo pendiente de correr: `supabase/centro-turno.sql`. Pendiente: motivos configurables del turnero del centro; probar con secretaría real.
 
 ## 1.117.0 (compilación 1.218.0)
 - Causa de la remezcla: «en blanco» borraba la nube pero otro equipo con copia vieja volvía a subirla (`pushKey` re-crea lo que falta). Arreglo: marca `meta:epoch` + `epochCheck`. Solo protege a equipos con 1.117 o más: antes de volver a dejar en blanco una cuenta, actualizar todos los equipos que la usaron.

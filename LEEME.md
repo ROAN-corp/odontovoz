@@ -1,6 +1,9 @@
 ## 1.114.0 (compilación 1.215.0)
 - Centro en red: el consultorio «Centro · …» aparecía repetido (dos equipos lo creaban a la vez y la sincronización sumaba los dos). `A.centroDedupe` (app158) une los repetidos (turnos `a.loc` y horarios) y `A.centroEnsureLoc` adopta el existente en vez de crear otro; el nombre pasa a «Centro · <nombre del centro>». Prueba `tests/ui/centro-dup.js`.
 
+## 1.118.0 (compilación 1.219.0)
+- Centro en red › Agenda de todos: tocar un espacio libre de la grilla da un turno o un sobreturno (`A.cagFree`; para odontólogos vinculados usa el SQL nuevo `supabase/centro-turno.sql` → `ov_cag_book`, solo secretaría/administración; el pedido llega marcado `over` y el odontólogo lo recibe como sobreturno). Dar un turno: motivo primero y después un desplegable por odontólogo con sus horarios. Columna sin número de consultorio: «Consultorio sin número». Prueba `tests/ui/centro-turno.js`.
+
 ## 1.117.0 (compilación 1.218.0)
 - «Dejar esta cuenta en blanco» deja una marca en la nube (`ov_records` k=`meta:epoch`, sin SQL nuevo). Cada sincronización la mira (`epochCheck` en `cloud.js`): un equipo que bajó datos antes de esa marca guarda una copia (`odontovoz.backup.antesDeBlanco`), se limpia y baja todo de nuevo. Antes, otro equipo con datos viejos volvía a subirlos y la cuenta se volvía a mezclar. Prueba `tests/ui/cuenta-epoca.js`.
 

@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.118.0', b: '1.219.0', d: '2026-12-16', items: [
+      ['Centro en red: dar turnos más fácil', 'Tocá un espacio libre de la agenda de todos para dar un turno o un sobreturno. Al dar un turno, elegís el motivo y después cada odontólogo aparece en un desplegable con sus horarios. Si a un odontólogo le falta el número de consultorio, ahora lo dice.', 'top']
+    ] },
     { v: '1.117.0', b: '1.218.0', d: '2026-12-16', items: [
       ['Cuenta en blanco: los otros equipos se limpian solos', 'Cuando dejás una cuenta en blanco, los demás equipos que tenían datos viejos se limpian solos y ya no vuelven a subir lo viejo (eso era lo que mezclaba consultorios).', 'top']
     ] },

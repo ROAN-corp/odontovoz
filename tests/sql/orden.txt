@@ -52,3 +52,4 @@ sala-corto
 centro-pac
 centro-todos
 centro-perfil
+centro-turno
