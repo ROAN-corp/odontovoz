@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.124.0', b: '1.225.0', d: '2026-12-16', items: [
+      ['Centro en red: la agenda se actualiza sola, de ida y vuelta', 'Lo que marca la secretaría («Llegó», cancelar) se ve al instante y le llega al odontólogo en segundos. Y lo que hace el odontólogo (pasar, atender) aparece solo en la agenda del centro, con un aviso. Ya no hace falta recargar.']
+    ] },
     { v: '1.123.0', b: '1.224.0', d: '2026-12-16', items: [
       ['Centro en red: marcar «Llegó» en un turno recién dado', 'Antes no se podía tocar un turno que acababas de dar hasta que el odontólogo lo recibía. Ahora se toca, se marca «Llegó» (o se mueve o cancela) y se le aplica apenas lo reciba.']
     ] },

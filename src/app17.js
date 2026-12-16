@@ -357,7 +357,7 @@
   const saveNowP2 = A.saveNow;
   A.saveNow = () => { const r = saveNowP2(); clearTimeout(pt); pt = setTimeout(() => publish(false), 4000); return r; };
   setInterval(() => { claim(); }, 60000);
-  setInterval(() => { if (!document.hidden && A.centroLink && A.centroLink()) claim(); }, 15000);   /* vinculado a un centro: los turnos de la secretaría llegan en segundos */
+  setInterval(() => { if (!document.hidden && A.centroLink && A.centroLink()) claim(); }, 8000);   /* vinculado a un centro: los turnos de la secretaría llegan en segundos */
   setInterval(() => { publish(false); }, 10 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { claim(); publish(false); } });
   setTimeout(() => { claim(); publish(true); }, 6000);

@@ -1,3 +1,6 @@
+## 1.124.0 (compilación 1.225.0)
+- Agenda del centro, ida y vuelta (app188): la agenda de todos se actualiza sola cada 6 s mientras se mira (`poll`, sin parpadeo: solo se redibuja si cambió, con aviso si un odontólogo cambió un estado); lo que marca la secretaría se ve al instante (`G.ovr`, hasta que el odontólogo contesta o pasan 3 min); el odontólogo revisa los pedidos del centro cada 6 s (antes 20), publica 1,2 s después de cada cambio (antes 5) y baja los turnos nuevos cada 8 s (app17). Sin SQL. Test `tests/ui/centro-ida-vuelta.js`.
+
 ## 1.123.0 (compilación 1.224.0)
 - Agenda del centro: los turnos «pedido» (recién dados, todavía sin bajar a la agenda del odontólogo) se pueden tocar; el pedido viaja con el código del turno (`code`) y `claimActs` (app188) lo busca por id o por código, y antes baja los turnos nuevos (`A.tnClaim`). Sin SQL nuevo.
 

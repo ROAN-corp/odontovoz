@@ -33,7 +33,7 @@
     try { await api('ov_cag_put', { p_from: c.from, p_days: c.days }); lastJ = js; } catch (e) { /* se reintenta */ } finally { busy = false; }
   }
   A.cagPublish = publish;
-  const sn = A.saveNow; A.saveNow = function () { const r = sn.apply(this, arguments); clearTimeout(pt); pt = setTimeout(() => publish(false), 5000); return r; };
+  const sn = A.saveNow; A.saveNow = function () { const r = sn.apply(this, arguments); clearTimeout(pt); pt = setTimeout(() => publish(false), 1200); return r; };
   setInterval(() => publish(false), 5 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) publish(false); });
   setTimeout(() => publish(true), 9000);
@@ -117,9 +117,39 @@
   const G = { day: today(), data: null, err: '', busy: false, q: '', only: '', book: null, tab: 'inicio', inv: null, msg: '', sel: '', acts: [] };
   const stCls = s => (s === 'atendido' ? 'ok' : s === 'confirmado' ? 'ok' : s === 'ausente' || s === 'cancelado' ? 'bad' : s === 'pedido' ? 'warn' : '');
   const stTxt = s => s === 'pedido' ? 'Pedido nuevo' : (A.STATUS_LABEL && A.STATUS_LABEL[s]) || s;
+  /* lo que acabás de marcar se ve al instante; vale hasta que el odontólogo conteste (o 3 minutos) */
+  G.ovr = G.ovr || {};
+  function applyOvr(D) {
+    const now = Date.now(); if (!D || !D.days) return D;
+    Object.keys(D.days).forEach(day => (D.days[day] || []).forEach(r => {
+      const k = r.m + '|' + r.i, o = G.ovr[k]; if (!o) return;
+      if (now - o.at > 180000 || r.s !== o.from) { delete G.ovr[k]; return; }
+      r.s = o.to; if (o.to === 'llego' && !r.a) { const h = new Date(o.at); r.a = String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0'); }
+    }));
+    return D;
+  }
+  /* la agenda se actualiza sola mientras la mirás (sin parpadeos: solo se redibuja si algo cambió) */
+  let polling = false;
+  async function poll() {
+    if (polling || document.hidden || S.tab !== 'ctrpan' || G.busy || S.modal || G.book || !G.data || !real() || navigator.onLine === false) return;
+    polling = true;
+    try {
+      const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day];
+      const d = await api('ov_cag_list', { p_from: rr[0], p_to: rr[1] }); let ac = G.acts; try { ac = (await api('ov_cag_acts_list')) || []; } catch (e) { /* nada */ }
+      if (S.modal || G.book || G.busy) return;
+      const before = JSON.stringify([G.data, G.acts]); applyOvr(d);
+      if (JSON.stringify([d, ac]) !== before) {
+        const old = {}; Object.keys((G.data || {}).days || {}).forEach(k => (G.data.days[k] || []).forEach(r => { old[r.m + '|' + r.i] = r.s; }));
+        const dn = {}; ((d && d.dentists) || []).forEach(x => { dn[x.m] = x.name || 'Odontólogo'; });
+        Object.keys((d || {}).days || {}).forEach(k => (d.days[k] || []).forEach(r => { const o = old[r.m + '|' + r.i]; if (o && o !== r.s && !G.ovr[r.m + '|' + r.i]) A.toast(dn[r.m] + ': ' + (r.n || 'Paciente') + ' · ' + stTxt(r.s)); }));
+        G.data = d; G.acts = ac; paint();
+      }
+    } catch (e) { /* se reintenta */ } finally { polling = false; }
+  }
+  setInterval(poll, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   async function load() {
     G.busy = true; G.err = ''; paint();
-    try { const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day]; G.data = await api('ov_cag_list', { p_from: rr[0], p_to: rr[1] }); try { G.acts = (await api('ov_cag_acts_list')) || []; } catch (e) { G.acts = []; } }
+    try { const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day]; G.data = await api('ov_cag_list', { p_from: rr[0], p_to: rr[1] }); applyOvr(G.data); try { G.acts = (await api('ov_cag_acts_list')) || []; } catch (e) { G.acts = []; } }
     catch (e) { G.err = 'No se pudo traer la agenda. Revisá la conexión.'; }
     G.busy = false; paint();
   }
@@ -397,7 +427,7 @@
     const data = {}; if (a === 'estado') data.st = el.getAttribute('data-st') || 'llego'; if (a === 'motivo') { data.what = v('caW'); if (!data.what) { m.msg = 'Escribí el motivo.'; A.renderModal(); return; } }
     if (a === 'mover') { const t = toMin(v('caT')); if (!/^\d{4}-\d\d-\d\d$/.test(v('caD')) || t == null) { m.msg = 'Elegí día y hora.'; A.renderModal(); return; } data.date = v('caD'); data.start = String(t); }
     if (a === 'cancelar' && !confirm('¿Cancelar este turno? Le llega el pedido al odontólogo.')) return;
-    try { await api('ov_cag_act', { p_h: m.h, p_appt: String(m.i), p_act: a, p_data: data }); S.modal = null; A.renderModal(); A.toast(a === 'estado' && data.st === 'llego' ? 'Avisamos al odontólogo: llegó el paciente.' : 'Pedido enviado al odontólogo.'); load(); } catch (e) { m.msg = 'No se pudo enviar el pedido. Revisá la conexión.'; A.renderModal(); }
+    try { await api('ov_cag_act', { p_h: m.h, p_appt: String(m.i), p_act: a, p_data: data }); if (a === 'estado' || a === 'cancelar') G.ovr[m.h + '|' + m.i] = { from: m.r.s, to: a === 'cancelar' ? 'cancelado' : ({ llego: 'llego', confirmado: 'confirmado', ausente: 'ausente', pendiente: 'pendiente' }[data.st] || m.r.s), at: Date.now() }; S.modal = null; A.renderModal(); A.toast(a === 'estado' && data.st === 'llego' ? 'Avisamos al odontólogo: llegó el paciente.' : 'Pedido enviado al odontólogo.'); load(); } catch (e) { m.msg = 'No se pudo enviar el pedido. Revisá la conexión.'; A.renderModal(); }
   };
   /* el odontólogo vinculado aplica los pedidos del centro en su agenda */
   let claiming = false;
@@ -438,7 +468,7 @@
     } finally { claiming = false; }
   }
   A.cagClaimActs = claimActs;
-  setInterval(claimActs, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) claimActs(); }); setTimeout(claimActs, 11000);
+  setInterval(claimActs, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) claimActs(); }); setTimeout(claimActs, 11000);
 
   /* ---------- 4. dar un turno (mismo camino que el turnero del centro: el horario tiene que estar libre y le llega al odontólogo) ---------- */
   const names = () => { const m = {}; ((G.data && G.data.dentists) || []).forEach(x => { m[x.m] = x.name || 'Odontólogo'; }); return m; };
