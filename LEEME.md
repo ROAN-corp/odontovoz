@@ -1,6 +1,9 @@
 ## 1.114.0 (compilación 1.215.0)
 - Centro en red: el consultorio «Centro · …» aparecía repetido (dos equipos lo creaban a la vez y la sincronización sumaba los dos). `A.centroDedupe` (app158) une los repetidos (turnos `a.loc` y horarios) y `A.centroEnsureLoc` adopta el existente en vez de crear otro; el nombre pasa a «Centro · <nombre del centro>». Prueba `tests/ui/centro-dup.js`.
 
+## 1.115.0 (compilación 1.216.0)
+- Centro en red: opción «Esta cuenta es solo de administración» (`CFG.ctrSoloAdm`, `src/app196.js`): sin odontólogo propio en «Agenda de todos», agenda de la cuenta escondida y entrada directa al Centro en red. Aviso claro cuando la cuenta no figura como centro.
+
 ## 1.113.0 (compilación 1.214.0)
 - Cuenta y equipos › «Dejar esta cuenta en blanco» (`acctBlank`, cloud.js; solo el dueño): `ov_delete_my_data` + borra la copia local (real.v1, base, media) y reinicia. Para cuentas nuevas con datos mezclados (ver 1.112). Prueba `tests/ui/cuenta-nueva.js`.
 

@@ -130,7 +130,7 @@
   };
   /* 1.102.13: los profesionales de la propia cuenta del centro (por ejemplo, los socios) también salen acá, con su agenda y su cuenta */
   function ownCols() {
-    if (!A.PROS || (A.isSolo && A.isSolo())) return [];
+    if (!A.PROS || (A.isSolo && A.isSolo()) || (A.CFG && A.CFG.ctrSoloAdm)) return [];
     const q = G.q.trim().toLowerCase(), day = (A.day && A.day(G.day)) || [], out = [];
     (A.visPros ? A.visPros() : A.PROS).forEach(p => {
       if (!p || (p.blank && p.name === 'Profesional')) return;
@@ -149,7 +149,7 @@
   const monthRange = d => { const x = A.parse(d); return [A.key(new Date(x.getFullYear(), x.getMonth(), 1)), A.key(new Date(x.getFullYear(), x.getMonth() + 1, 0))]; };
   function colsOf(day) {
     const q = G.q.trim().toLowerCase(), out = [], D = G.data;
-    if (A.PROS && !(A.isSolo && A.isSolo())) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
+    if (A.PROS && !(A.isSolo && A.isSolo()) && !(A.CFG && A.CFG.ctrSoloAdm)) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
       if (!p || (p.blank && p.name === 'Profesional')) return;
       if (q && (p.name || '').toLowerCase().indexOf(q) < 0 && 'cuenta del centro'.indexOf(q) < 0) return;
       const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id, arr: a.arr || '' }; });
@@ -329,6 +329,7 @@
       }
       return b + (A.ctrLinkedHTML ? A.ctrLinkedHTML() : '');
     }
+    if (A.ctrDiag) b += A.ctrDiag();
     b += ban('warn', 'Todavía no estás en ningún centro', pre ? 'Tenés una invitación guardada: completá tus datos y tocá «Unirme al centro».' : 'Pedile al centro su link de invitación o su código.');
     return b + (A.ctrJoinHTML ? A.ctrJoinHTML() : '') + (A.ctrMsg && A.ctrMsg() ? '<p class="m-msg">' + esc(A.ctrMsg()) + '</p>' : '');
   }

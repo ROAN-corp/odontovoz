@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 11/12/2026 · versión en la rama de trabajo **1.114.0** (compilación 1.215.0) · en `main` publicada hasta **1.101.0**.
+Última actualización: 11/12/2026 · versión en la rama de trabajo **1.115.0** (compilación 1.216.0) · en `main` publicada hasta **1.101.0**.
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
@@ -45,6 +45,9 @@
 - **1.99.0**: `app181` (glosario ampliado + capa de intención futuro/negado + letras de caras pegadas/en paréntesis, sin horas/fechas como piezas); `app178` ofrece derivación «Planificada» si es a futuro y no duplica. Prueba: `tests/ui/glosario.js`.
 
 - **OdontoLAB** (1.100.0, 12/12/2026): armado completo. App: `src/app182.js` (directorio por zona, vincular, enviar trabajo/pedir cotización, estados, archivos, mensajes, calificar); página del laboratorio `sitio/lab.html`; SQL `supabase/lab.sql` (**hay que correrlo en Supabase**; probar con `select ov_health();`); panel `admin.html` › «Laboratorios» (aprobar, verificar, destacar). Pruebas: `tests/ui/lab.js`, `tests/ui/lab-pagina.js`. Página pública `sitio/laboratorios/` (en el menú del sitio). Diseño en `docs/ODONTOLAB.md`. Falta: piloto con un laboratorio real, revisión legal, precio de la suscripción, borrar archivos a los 90 días (no automático), avisos push al laboratorio (hoy consulta cada 30 s con la página abierta).
+
+## 1.115.0 (compilación 1.216.0)
+- Centro en red: casilla «solo de administración» (`CFG.ctrSoloAdm`, `src/app196.js`, test `centro-soloadm.js`) y aviso de por qué la cuenta no figura como centro. Pendiente: confirmar con la cuenta real de Sensa DMI si el servidor la reconoce como centro (`ov_center_me`).
 
 ## 2. Qué se construyó en esta etapa (1.68 → 1.73)
 - **SalaVoz** (servicio aparte, se habilita por cuenta desde `admin.html`): tótem donde el paciente marca su llegada con el DNI, televisor que llama «consultorio N», botón «Pasar paciente», aviso por voz al profesional (corto: quién está y cuántos esperan), ficha imprimible. Módulo `src/app156.js`, `sitio/sala.html`, `supabase/sala.sql`.
