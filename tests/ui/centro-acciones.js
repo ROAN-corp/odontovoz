@@ -12,7 +12,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   await pg.exposeFunction('__srv', (fn, body) => {
     calls.push([fn, body]);
     if (fn === 'ov_cag_who') return 'c1';
-    if (fn === 'ov_cag_list') { const day = body.p_from, days = {}; days[day] = [{ m: 'h1', i: 'ap1', t: 600, d: 30, n: 'Paciente Uno', w: 'Control', s: 'confirmado' }]; return { ok: true, code: 'CT', name: 'Centro T', dentists: [{ m: 'h1', name: 'Dra Ana', room: '1' }, { m: 'h2', name: 'Dr Beto', room: '2' }], days }; }
+    if (fn === 'ov_cag_list') { const day = body.p_from, days = {}; days[day] = [{ m: 'h1', i: 'ap1', t: 600, d: 30, n: 'Paciente Uno', w: 'Control', s: 'confirmado' }, { m: 'h1', i: 'OV-RQ1', t: 840, d: 30, n: 'Paciente Pedido', w: '', s: 'pedido' }]; return { ok: true, code: 'CT', name: 'Centro T', dentists: [{ m: 'h1', name: 'Dra Ana', room: '1' }, { m: 'h2', name: 'Dr Beto', room: '2' }], days }; }
     if (fn === 'ov_cag_acts_list') return [];
     if (fn === 'ov_center_diag') return [{ name: 'Dr Beto', room: '2', status: 'activo', es_centro: true, activa: true, turnero: true, dias_centro: 0, agenda: null }, { name: 'Dra Ana', room: '1', status: 'activo', es_centro: false, activa: true, turnero: true, dias_centro: 5, agenda: new Date().toISOString() }];
     if (fn === 'ov_cag_acts_pending') { const p = pending; pending = []; return p; }
@@ -29,6 +29,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     q('[data-act="cagSel"][data-k=""]').click(); await w(100);
     q('[data-act="cagView"][data-v="semana"]').click(); await w(500); o.semana = !!q('.cag-gw') && q('.cag-gw').querySelectorAll('.gcol').length === 7;
     q('[data-act="cagView"][data-v="grilla"]').click(); await w(500);
+    o.pedidoClick = !!q('[data-act="cagApptOpen"][data-i="OV-RQ1"]');
     q('[data-act="cagApptOpen"]').click(); await w(200); o.modal = /Paciente Uno/.test(t()) && !!q('#caW');
     q('#caW').value = 'Limpieza'; q('[data-act="cagApptAct"][data-a="motivo"]').click(); await w(400);
     o.cerro = !q('#caW');
@@ -52,6 +53,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   ok('hay botones por odontólogo y filtran la grilla', r.chips && r.filtro, JSON.stringify(r));
   ok('la vista Semana muestra 7 días', r.semana, JSON.stringify(r));
   ok('tocar un turno de un vinculado abre las opciones', r.modal && r.cerro, JSON.stringify(r));
+  ok('un turno recién dado (pedido) también se puede tocar para marcar que llegó', r.pedidoClick);
   ok('motivo, mover y cancelar mandan el pedido al odontólogo', acts.join() === 'motivo:h1,mover:h1,cancelar:h1,estado:h1' && calls.filter(c => c[0] === 'ov_cag_act').pop()[1].p_data.st === 'llego', acts.join());
   ok('el odontólogo aplica el pedido, rechaza el que choca y el que no existe', r.aplica && done.join() === 'a1:aplicado,a2:aplicado,a3:rechazado,a4:aplicado,a5:rechazado,a6:aplicado,a7:rechazado' && r.llego, done.join() + JSON.stringify(r));
   ok('el revisor muestra qué le falta a cada odontólogo', r.diag, JSON.stringify(r));

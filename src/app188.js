@@ -173,7 +173,7 @@
   };
   const stKey = s => ({ pedido: 'pendiente' }[s] || s || 'pendiente');
   function blkHTML(t, g0, lane, n) {
-    const lk = !t.id && t.i && t.st !== 'pedido', pa = lk ? actOf(t) : null, hgt = Math.max(SH - 2, t.d / 15 * SH - 2);
+    const lk = !t.id && t.i, pa = lk ? actOf(t) : null, hgt = Math.max(SH - 2, t.d / 15 * SH - 2);
     const ex = t.id ? ' data-act="openAppt" data-id="' + esc(t.id) + '" data-appt="' + esc(t.id) + '"' : lk ? ' data-act="cagApptOpen" data-h="' + esc(t.h) + '" data-i="' + esc(t.i) + '" data-d="' + esc(t.day) + '"' : '';
     const cls = 'blk st-' + stKey(t.st) + (t.st === 'pedido' || pa ? ' cag-pend' : '') + (t.d <= 15 ? ' sz-xs' : t.d <= 30 ? ' sz-s' : '') + (n > 1 ? ' narrow' : '') + (G.nb && G.nb.h === t.h && G.nb.t === t.s && G.nb.d === t.day ? ' blk-new' : '');
     const style = 'top:' + ((t.s - g0) / 15 * SH) + 'px;height:' + hgt + 'px;left:calc(' + (lane / n * 100) + '% + 2px);width:calc(' + (100 / n) + '% - 4px)';
@@ -389,7 +389,7 @@
       '<h3 class="sl-h">Estado del turno</h3><div class="row-btns"><button class="btn primary" data-act="cagApptAct" data-a="estado" data-st="llego">✔ Llegó el paciente</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="confirmado">Confirmado</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="ausente">No vino</button></div><p class="small-note">«Llegó» le avisa al odontólogo y el paciente aparece en la sala de espera y en los televisores.</p>' +
       '<h3 class="sl-h">Cambiar el motivo</h3><div class="row2"><div class="field"><input id="caW" type="text" value="' + esc(r.w || '') + '" aria-label="Motivo"></div><button class="btn" data-act="cagApptAct" data-a="motivo">Cambiar</button></div>' +
       '<h3 class="sl-h">Mover</h3><div class="row2"><div class="field"><input id="caD" type="date" value="' + esc(m.d) + '" aria-label="Día"></div><div class="field"><input id="caT" type="time" value="' + esc(A.mm(r.t)) + '" aria-label="Hora"></div><button class="btn" data-act="cagApptAct" data-a="mover">Mover</button></div>' +
-      '<p class="small-note">Los cambios los aplica la agenda del odontólogo en un minuto. Si el horario nuevo está ocupado, no se mueve y te lo avisa acá.</p>' + (m.msg ? '<p class="m-msg">' + esc(m.msg) + '</p>' : ''),
+      (m.r.s === 'pedido' ? '<p class="small-note">Este turno recién se dio: la agenda del odontólogo todavía no lo recibió. Podés marcar igual que llegó; se le aplica apenas lo reciba.</p>' : '') + '<p class="small-note">Los cambios los aplica la agenda del odontólogo en un minuto. Si el horario nuevo está ocupado, no se mueve y te lo avisa acá.</p>' + (m.msg ? '<p class="m-msg">' + esc(m.msg) + '</p>' : ''),
       '<button class="btn" data-act="closeModal">Cerrar</button><button class="btn danger" data-act="cagApptAct" data-a="cancelar">Cancelar el turno</button>', true);
   };
   A.acts.cagApptAct = async el => {
@@ -407,9 +407,10 @@
     try {
       let rows = []; try { rows = (await api('ov_cag_acts_pending')) || []; } catch (e) { return; }
       if (!rows.length) return;
+      if (A.tnClaim) { try { await A.tnClaim(); } catch (e) { /* nada */ } }   /* primero baja los turnos nuevos: el pedido puede ser sobre uno que recién llegó */
       for (const r of rows) {
         const d = r.data || {}; let a = null;
-        for (const k in S.days) { const f = (S.days[k] || []).filter(x => String(x.id) === String(r.appt))[0]; if (f) { a = f; break; } }
+        for (const k in S.days) { const f = (S.days[k] || []).filter(x => String(x.id) === String(r.appt) || (x.code && String(x.code) === String(r.appt)))[0]; if (f) { a = f; break; } }
         let st = 'aplicado', note = '';
         if (!a || a.status === 'cancelado') { st = 'rechazado'; note = 'El turno ya no está en la agenda'; }
         else if (r.act === 'estado') {

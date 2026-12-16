@@ -1,3 +1,6 @@
+## 1.123.0 (compilación 1.224.0)
+- Agenda del centro: los turnos «pedido» (recién dados, todavía sin bajar a la agenda del odontólogo) se pueden tocar; el pedido viaja con el código del turno (`code`) y `claimActs` (app188) lo busca por id o por código, y antes baja los turnos nuevos (`A.tnClaim`). Sin SQL nuevo.
+
 ## 1.122.0 (compilación 1.223.0)
 - Agenda del centro › turno libre: busca también en el directorio del centro (`ov_cpat_search`, `A.acts.cagDirPick`); basta nombre, apellido y DNI **o** celular (también en `ov_cag_book`: hay que volver a correr `supabase/centro-turno.sql`). El odontólogo recibe el turno con `centro:true` (avisos «Nuevo turno del centro»), sin DNI lo une por nombre, y con el centro vinculado consulta pedidos cada 15 s.
 
