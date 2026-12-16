@@ -25,7 +25,7 @@
   }
   function line(a) {
     const p = A.PAT(a.pid), pro = A.PRO(a.pro), ln = locName(a);
-    return { name: p ? p.name : 'Paciente', when: A.fmtLong(a.date) + ' a las ' + A.mm(a.start), pro: pro && A.PROS.length > 1 ? pro.name : '', loc: ln, what: a.what || '' };
+    return { name: p ? p.name : 'Paciente', when: A.fmtLong(a.date) + ' a las ' + A.mm(a.start), pro: pro && A.PROS.length > 1 ? pro.name : '', loc: ln, what: a.what || '', lab: a.centro ? 'Nuevo turno del centro' : 'Nuevo turno online' };
   }
   function scan() {
     if (!S.days) return;
@@ -55,13 +55,13 @@
     let host = $('#arrHost'); if (!host) { host = document.createElement('div'); host.id = 'arrHost'; host.setAttribute('aria-live', 'assertive'); document.body.appendChild(host); }
     list.slice(0, 4).forEach(a => {
       const L = line(a), d = document.createElement('div'); d.className = 'arr arr-online';
-      d.innerHTML = '<span class="arr-i" aria-hidden="true">📅</span><span class="arr-t"><b>Nuevo turno online: ' + esc(L.name) + '</b><span>' + esc(L.when) + (L.pro ? ' · ' + esc(L.pro) : '') + (L.loc ? ' · ' + esc(L.loc) : '') + (L.what ? ' · ' + esc(L.what) : '') + '</span></span>' +
+      d.innerHTML = '<span class="arr-i" aria-hidden="true">📅</span><span class="arr-t"><b>' + L.lab + ': ' + esc(L.name) + '</b><span>' + esc(L.when) + (L.pro ? ' · ' + esc(L.pro) : '') + (L.loc ? ' · ' + esc(L.loc) : '') + (L.what ? ' · ' + esc(L.what) : '') + '</span></span>' +
         '<button class="btn small" data-act="onlOpen" data-id="' + a.id + '">Ver</button><button class="x" data-act="arrClose" aria-label="Cerrar aviso">×</button>';
       host.appendChild(d);
     });
     if (list.length > 4) A.toast('Y ' + (list.length - 4) + ' turnos online más: mirálos en el inicio.');
-    if (A.sysNotify && (document.hidden || !document.hasFocus())) list.slice(0, 5).forEach(a => { const L = line(a); A.sysNotify('Nuevo turno online: ' + L.name, L.when + (L.pro ? ' · ' + L.pro : '') + (L.loc ? ' · ' + L.loc : ''), { nf: 'onl:' + a.id }); });
-    if (A.voice && A.voice.on && A.voice.speak && list.length === 1) { const L = line(list[0]); try { A.voice.speak('Nuevo turno online de ' + L.name + ', ' + L.when + '.'); } catch (e) { /* nada */ } }
+    if (A.sysNotify && (document.hidden || !document.hasFocus())) list.slice(0, 5).forEach(a => { const L = line(a); A.sysNotify(L.lab + ': ' + L.name, L.when + (L.pro ? ' · ' + L.pro : '') + (L.loc ? ' · ' + L.loc : ''), { nf: 'onl:' + a.id }); });
+    if (A.voice && A.voice.on && A.voice.speak && list.length === 1) { const L = line(list[0]); try { A.voice.speak(L.lab + ' de ' + L.name + ', ' + L.when + '.'); } catch (e) { /* nada */ } }
   }
   A.acts.onlOpen = el => {
     const id = el.getAttribute('data-id'), a = A.apptById(id); const d = el.closest('.arr'); if (d) d.remove();

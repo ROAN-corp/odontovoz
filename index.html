@@ -8342,10 +8342,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.121.0';
+  A.VERSION = '1.122.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.222.0';
+  A.VBUILD = '1.223.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -11022,14 +11022,16 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (!rows.length) return;
     rows.forEach(r => {
       const d = r.data || {}, dni = String(d.dni || '').replace(/\D/g, '');
+      const nn = A.norm ? A.norm(((d.first || '') + ' ' + (d.last || '')).trim()) : '';
       let pat = dni ? A.PATS.filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0] : null;
+      if (!pat && !dni && nn) pat = A.PATS.filter(x => A.norm(x.name || '') === nn || A.norm(((x.first || '') + ' ' + (x.last || '')).trim()) === nn || A.norm(((x.last || '') + ' ' + (x.first || '')).trim()) === nn)[0] || null;
       if (!pat) pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro });
       else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
-      const a = { id: A.uid(), pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, code: r.code, onlineAt: r.created_at, note: d.note || '' };
+      const a = { id: A.uid(), pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, centro: d.src === 'centro' ? true : undefined, code: r.code, onlineAt: r.created_at, note: d.note || '' };
       if (A.locAt) { const l = A.locAt(a.date, a.start, a.pro); if (l) a.loc = l; }
       A.mutate([a.date], () => { A.day(a.date).push(a); });
-      A.toast('Turno pedido online: ' + pat.name + ', ' + A.fmtShort(a.date) + ' ' + A.mm(a.start) + '. Confirmalo por WhatsApp.');
-      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Turno pedido online', { body: pat.name + ' · ' + A.fmtShort(a.date) + ' ' + A.mm(a.start), icon: 'icon-192.png', tag: 'ov-online-' + r.id }); } catch (e) { /* nada */ }
+      A.toast((d.src === 'centro' ? 'Turno dado por la secretaría del centro: ' : 'Turno pedido online: ') + pat.name + ', ' + A.fmtShort(a.date) + ' ' + A.mm(a.start) + '. Confirmalo por WhatsApp.');
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification(d.src === 'centro' ? 'Turno nuevo del centro' : 'Turno pedido online', { body: pat.name + ' · ' + A.fmtShort(a.date) + ' ' + A.mm(a.start), icon: 'icon-192.png', tag: 'ov-online-' + r.id }); } catch (e) { /* nada */ }
     });
     A.saveNow(); A.refresh(); publish(true);
   }
@@ -11037,6 +11039,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   const saveNowP2 = A.saveNow;
   A.saveNow = () => { const r = saveNowP2(); clearTimeout(pt); pt = setTimeout(() => publish(false), 4000); return r; };
   setInterval(() => { claim(); }, 60000);
+  setInterval(() => { if (!document.hidden && A.centroLink && A.centroLink()) claim(); }, 15000);   /* vinculado a un centro: los turnos de la secretaría llegan en segundos */
   setInterval(() => { publish(false); }, 10 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { claim(); publish(false); } });
   setTimeout(() => { claim(); publish(true); }, 6000);
@@ -14655,7 +14658,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   }
   function line(a) {
     const p = A.PAT(a.pid), pro = A.PRO(a.pro), ln = locName(a);
-    return { name: p ? p.name : 'Paciente', when: A.fmtLong(a.date) + ' a las ' + A.mm(a.start), pro: pro && A.PROS.length > 1 ? pro.name : '', loc: ln, what: a.what || '' };
+    return { name: p ? p.name : 'Paciente', when: A.fmtLong(a.date) + ' a las ' + A.mm(a.start), pro: pro && A.PROS.length > 1 ? pro.name : '', loc: ln, what: a.what || '', lab: a.centro ? 'Nuevo turno del centro' : 'Nuevo turno online' };
   }
   function scan() {
     if (!S.days) return;
@@ -14685,13 +14688,13 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     let host = $('#arrHost'); if (!host) { host = document.createElement('div'); host.id = 'arrHost'; host.setAttribute('aria-live', 'assertive'); document.body.appendChild(host); }
     list.slice(0, 4).forEach(a => {
       const L = line(a), d = document.createElement('div'); d.className = 'arr arr-online';
-      d.innerHTML = '<span class="arr-i" aria-hidden="true">📅</span><span class="arr-t"><b>Nuevo turno online: ' + esc(L.name) + '</b><span>' + esc(L.when) + (L.pro ? ' · ' + esc(L.pro) : '') + (L.loc ? ' · ' + esc(L.loc) : '') + (L.what ? ' · ' + esc(L.what) : '') + '</span></span>' +
+      d.innerHTML = '<span class="arr-i" aria-hidden="true">📅</span><span class="arr-t"><b>' + L.lab + ': ' + esc(L.name) + '</b><span>' + esc(L.when) + (L.pro ? ' · ' + esc(L.pro) : '') + (L.loc ? ' · ' + esc(L.loc) : '') + (L.what ? ' · ' + esc(L.what) : '') + '</span></span>' +
         '<button class="btn small" data-act="onlOpen" data-id="' + a.id + '">Ver</button><button class="x" data-act="arrClose" aria-label="Cerrar aviso">×</button>';
       host.appendChild(d);
     });
     if (list.length > 4) A.toast('Y ' + (list.length - 4) + ' turnos online más: mirálos en el inicio.');
-    if (A.sysNotify && (document.hidden || !document.hasFocus())) list.slice(0, 5).forEach(a => { const L = line(a); A.sysNotify('Nuevo turno online: ' + L.name, L.when + (L.pro ? ' · ' + L.pro : '') + (L.loc ? ' · ' + L.loc : ''), { nf: 'onl:' + a.id }); });
-    if (A.voice && A.voice.on && A.voice.speak && list.length === 1) { const L = line(list[0]); try { A.voice.speak('Nuevo turno online de ' + L.name + ', ' + L.when + '.'); } catch (e) { /* nada */ } }
+    if (A.sysNotify && (document.hidden || !document.hasFocus())) list.slice(0, 5).forEach(a => { const L = line(a); A.sysNotify(L.lab + ': ' + L.name, L.when + (L.pro ? ' · ' + L.pro : '') + (L.loc ? ' · ' + L.loc : ''), { nf: 'onl:' + a.id }); });
+    if (A.voice && A.voice.on && A.voice.speak && list.length === 1) { const L = line(list[0]); try { A.voice.speak(L.lab + ' de ' + L.name + ', ' + L.when + '.'); } catch (e) { /* nada */ } }
   }
   A.acts.onlOpen = el => {
     const id = el.getAttribute('data-id'), a = A.apptById(id); const d = el.closest('.arr'); if (d) d.remove();
@@ -18873,6 +18876,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.122.0', b: '1.223.0', d: '2026-12-16', items: [
+      ['Centro en red: dar turnos más fácil', 'Al dar un turno desde la agenda del centro, podés buscar al paciente entre los del centro y ya no hace falta cargar todo: alcanza con nombre, apellido y el DNI o el celular. El odontólogo lo recibe en segundos y dice «turno del centro» en vez de «online».']
+    ] },
     { v: '1.121.0', b: '1.222.0', d: '2026-12-16', items: [
       ['Centro en red: el turno que da la secretaría aparece en tu agenda', 'Si la secretaría te daba un turno y llegaba el aviso pero no se veía, ahora cae en tu agenda (en tu horario del centro). Y en Inicio y Agenda se ve en qué consultorio atendés (por ejemplo «Centro · Sensa»).']
     ] },
@@ -36250,7 +36256,7 @@ const OVMenu = (function () {
   function bookHTML() {
     const bk = G.book, nm = names();
     if (bk.step === 'form' && bk.pick) {
-      const p = bk.pick, f = bk.f, ms = bk.motives || [], dl = (G.data && G.data.dentists) || [], pt = f.pid && A.PAT ? A.PAT(f.pid) : null;
+      const p = bk.pick, f = bk.f, ms = bk.motives || [], dl = (G.data && G.data.dentists) || [], pt = f.pid && A.PAT ? A.PAT(f.pid) : (f.dir ? { name: ((f.first || '') + ' ' + (f.last || '')).trim(), dni: f.dni, cov: f.cov } : null);
       const F = (id, lab, ph, extra) => '<div class="field"><label for="cg_' + id + '">' + lab + '</label><input id="cg_' + id + '" value="' + esc(f[id] || '') + '" placeholder="' + (ph || '') + '" ' + (extra || '') + '></div>';
       let h = '';
       if (bk.free) {
@@ -36300,14 +36306,23 @@ const OVMenu = (function () {
   A.ins.cagPatQ = el => {
     const bk = G.book; bk.q = el.value; const host = $('#cgRes'); if (!host) return; const q = A.norm(el.value);
     if (q.length < 2) { host.innerHTML = ''; return; }
-    const r = A.searchPats(q, 6);
-    host.innerHTML = '<div class="mini-list">' + r.map(x => '<button data-act="cagPatPick" data-pid="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> · DNI ' + esc(x.dni || '—') + ' <span class="muted">· ' + esc(x.cov || '') + '</span></button>').join('') + (r.length ? '' : '<p class="small-note">Sin resultados: cargalo abajo como paciente nuevo.</p>') + '</div>';
+    const r = A.searchPats(q, 6); bk.dirQ = el.value;
+    const mine = new Set(r.map(x => String(x.dni || '').replace(/\D/g, '')).filter(Boolean));
+    api('ov_cpat_search', { p_q: el.value.trim() }).then(L => {   /* y entre los pacientes del directorio del centro */
+      if (bk.dirQ !== el.value || !$('#cgRes')) return; bk.dir = (L || []).filter(x => !mine.has(String(x.dni || ''))).slice(0, 6);
+      const h2 = $('#cgDir'); if (h2) h2.innerHTML = bk.dir.map((x, i) => '<button data-act="cagDirPick" data-i="' + i + '"><b>' + esc(((x.first || '') + ' ' + (x.last || '')).trim()) + '</b> · DNI ' + esc(x.dni || '—') + ' <span class="muted">· del centro</span></button>').join('');
+    }).catch(() => { /* nada */ });
+    host.innerHTML = '<div class="mini-list">' + r.map(x => '<button data-act="cagPatPick" data-pid="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> · DNI ' + esc(x.dni || '—') + ' <span class="muted">· ' + esc(x.cov || '') + '</span></button>').join('') + '<div id="cgDir"></div>' + (r.length ? '' : '<p class="small-note">Si no aparece, cargalo abajo como paciente nuevo.</p>') + '</div>';
+  };
+  A.acts.cagDirPick = el => {
+    readForm(); const bk = G.book, x = (bk.dir || [])[+el.getAttribute('data-i')]; if (!x) return;
+    bk.f.pid = null; bk.f.dir = true; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
   };
   A.acts.cagPatPick = el => {
     readForm(); const bk = G.book, x = A.PAT && A.PAT(el.getAttribute('data-pid')); if (!x) return;
-    bk.f.pid = x.id; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
+    bk.f.pid = x.id; bk.f.dir = false; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
   };
-  A.acts.cagPatClear = () => { readForm(); const bk = G.book; bk.f.pid = null; bk.f.first = bk.f.last = bk.f.dni = bk.f.phone = bk.f.cov = ''; A.renderModal(); };
+  A.acts.cagPatClear = () => { readForm(); const bk = G.book; bk.f.pid = null; bk.f.dir = false; bk.f.first = bk.f.last = bk.f.dni = bk.f.phone = bk.f.cov = ''; A.renderModal(); };
   A.acts.cagDoc = el => { const bk = G.book, h = el.getAttribute('data-h'); bk.open = bk.open === h ? '' : h; A.renderModal(); };
   A.acts.cagAny = () => { G.book.h = ''; if (G.book.k) A.chg.cagK({ value: G.book.k }); else A.renderModal(); };
   /* tocar un espacio libre de la agenda de todos: dar un turno o un sobreturno ahí mismo */
@@ -36330,7 +36345,11 @@ const OVMenu = (function () {
     readForm(); const bk = G.book, p = bk.pick;
     if (bk.free && !bk.f.k) { bk.msg = 'Elegí el motivo del turno.'; A.renderModal(); return; }
     if (bk.free && bk.busy && !bk.f.over) { bk.msg = 'A esa hora ya hay un turno: tildá «Sobreturno» para darlo igual, o cambiá la hora.'; A.renderModal(); return; }
-    if (bk.f.first.length < 2 || bk.f.last.length < 2 || bk.f.dni.replace(/\D/g, '').length < 6 || bk.f.phone.replace(/\D/g, '').length < 8) { bk.msg = 'Revisá nombre, apellido, DNI y celular.'; A.renderModal(); return; }
+    const dg = x => String(x || '').replace(/\D/g, '').length, miss = [];
+    if (bk.f.first.length < 2) miss.push('el nombre'); if (bk.f.last.length < 2) miss.push('el apellido');
+    if (miss.length) { bk.msg = 'Falta ' + miss.join(' y ') + ' del paciente.'; A.renderModal(); return; }
+    if (dg(bk.f.dni) < 6 && dg(bk.f.phone) < 8) { bk.msg = 'Poné el DNI o el celular del paciente (alguno de los dos, para encontrarlo después).'; A.renderModal(); return; }
+    if (bk.f.dni && dg(bk.f.dni) < 6) { bk.msg = 'Ese DNI parece incompleto: revisalo o dejalo vacío.'; A.renderModal(); return; }
     const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: bk.free ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
     try {
       const r = bk.free ? await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over }) : await api('ov_cbook_request', { p_code: G.data.code, p_h: p.h, p_req: req });

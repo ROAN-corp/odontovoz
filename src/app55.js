@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.122.0', b: '1.223.0', d: '2026-12-16', items: [
+      ['Centro en red: dar turnos más fácil', 'Al dar un turno desde la agenda del centro, podés buscar al paciente entre los del centro y ya no hace falta cargar todo: alcanza con nombre, apellido y el DNI o el celular. El odontólogo lo recibe en segundos y dice «turno del centro» en vez de «online».']
+    ] },
     { v: '1.121.0', b: '1.222.0', d: '2026-12-16', items: [
       ['Centro en red: el turno que da la secretaría aparece en tu agenda', 'Si la secretaría te daba un turno y llegaba el aviso pero no se veía, ahora cae en tu agenda (en tu horario del centro). Y en Inicio y Agenda se ve en qué consultorio atendés (por ejemplo «Centro · Sensa»).']
     ] },

@@ -340,14 +340,16 @@
     if (!rows.length) return;
     rows.forEach(r => {
       const d = r.data || {}, dni = String(d.dni || '').replace(/\D/g, '');
+      const nn = A.norm ? A.norm(((d.first || '') + ' ' + (d.last || '')).trim()) : '';
       let pat = dni ? A.PATS.filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0] : null;
+      if (!pat && !dni && nn) pat = A.PATS.filter(x => A.norm(x.name || '') === nn || A.norm(((x.first || '') + ' ' + (x.last || '')).trim()) === nn || A.norm(((x.last || '') + ' ' + (x.first || '')).trim()) === nn)[0] || null;
       if (!pat) pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro });
       else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
-      const a = { id: A.uid(), pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, code: r.code, onlineAt: r.created_at, note: d.note || '' };
+      const a = { id: A.uid(), pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, centro: d.src === 'centro' ? true : undefined, code: r.code, onlineAt: r.created_at, note: d.note || '' };
       if (A.locAt) { const l = A.locAt(a.date, a.start, a.pro); if (l) a.loc = l; }
       A.mutate([a.date], () => { A.day(a.date).push(a); });
-      A.toast('Turno pedido online: ' + pat.name + ', ' + A.fmtShort(a.date) + ' ' + A.mm(a.start) + '. Confirmalo por WhatsApp.');
-      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Turno pedido online', { body: pat.name + ' · ' + A.fmtShort(a.date) + ' ' + A.mm(a.start), icon: 'icon-192.png', tag: 'ov-online-' + r.id }); } catch (e) { /* nada */ }
+      A.toast((d.src === 'centro' ? 'Turno dado por la secretaría del centro: ' : 'Turno pedido online: ') + pat.name + ', ' + A.fmtShort(a.date) + ' ' + A.mm(a.start) + '. Confirmalo por WhatsApp.');
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification(d.src === 'centro' ? 'Turno nuevo del centro' : 'Turno pedido online', { body: pat.name + ' · ' + A.fmtShort(a.date) + ' ' + A.mm(a.start), icon: 'icon-192.png', tag: 'ov-online-' + r.id }); } catch (e) { /* nada */ }
     });
     A.saveNow(); A.refresh(); publish(true);
   }
@@ -355,6 +357,7 @@
   const saveNowP2 = A.saveNow;
   A.saveNow = () => { const r = saveNowP2(); clearTimeout(pt); pt = setTimeout(() => publish(false), 4000); return r; };
   setInterval(() => { claim(); }, 60000);
+  setInterval(() => { if (!document.hidden && A.centroLink && A.centroLink()) claim(); }, 15000);   /* vinculado a un centro: los turnos de la secretaría llegan en segundos */
   setInterval(() => { publish(false); }, 10 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { claim(); publish(false); } });
   setTimeout(() => { claim(); publish(true); }, 6000);

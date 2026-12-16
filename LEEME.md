@@ -1,3 +1,6 @@
+## 1.122.0 (compilación 1.223.0)
+- Agenda del centro › turno libre: busca también en el directorio del centro (`ov_cpat_search`, `A.acts.cagDirPick`); basta nombre, apellido y DNI **o** celular (también en `ov_cag_book`: hay que volver a correr `supabase/centro-turno.sql`). El odontólogo recibe el turno con `centro:true` (avisos «Nuevo turno del centro»), sin DNI lo une por nombre, y con el centro vinculado consulta pedidos cada 15 s.
+
 ## 1.121.0 (compilación 1.222.0)
 - Centro en red: el turno que da la secretaría (sin profesional elegido) iba a `PROS[0]`; ahora `pickPro` (app17) elige al profesional que atiende ese día y hora en el consultorio del centro, o el propio. Con un solo consultorio (el del centro), Inicio y Agenda muestran el nombre del consultorio y el horario (app13). Test `tests/ui/centro-claim.js`.
 

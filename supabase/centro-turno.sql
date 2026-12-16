@@ -17,8 +17,8 @@ begin
   if not found or not public.ov_is_active(b.owner) then return jsonb_build_object('ok', false, 'msg', 'Ese odontólogo no tiene el turnero activo.'); end if;
   k := coalesce(nullif(p_req->>'type', ''), 'otro'); d := p_req->>'date'; t := (p_req->>'start')::int; pro := coalesce(p_req->>'pro', ''); du := least(240, greatest(10, coalesce((p_req->>'dur')::int, 30)));
   ph := regexp_replace(coalesce(p_req->>'phone', ''), '\D', '', 'g'); dn := regexp_replace(coalesce(p_req->>'dni', ''), '\D', '', 'g');
-  if length(coalesce(p_req->>'first', '')) < 2 or length(coalesce(p_req->>'last', '')) < 2 or length(dn) < 6 or length(ph) < 8 then
-    return jsonb_build_object('ok', false, 'msg', 'Revisá nombre, apellido, DNI y teléfono.');
+  if length(coalesce(p_req->>'first', '')) < 2 or length(coalesce(p_req->>'last', '')) < 2 or (length(dn) < 6 and length(ph) < 8) then
+    return jsonb_build_object('ok', false, 'msg', 'Poné nombre y apellido, y el DNI o el celular.');
   end if;
   if d is null or d !~ '^\d{4}-\d\d-\d\d$' or t is null or t < 0 or t > 1439 then return jsonb_build_object('ok', false, 'msg', 'Revisá la fecha y la hora.'); end if;
   if d < to_char(now() at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') then return jsonb_build_object('ok', false, 'msg', 'Esa fecha ya pasó.'); end if;

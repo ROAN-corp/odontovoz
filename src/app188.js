@@ -462,7 +462,7 @@
   function bookHTML() {
     const bk = G.book, nm = names();
     if (bk.step === 'form' && bk.pick) {
-      const p = bk.pick, f = bk.f, ms = bk.motives || [], dl = (G.data && G.data.dentists) || [], pt = f.pid && A.PAT ? A.PAT(f.pid) : null;
+      const p = bk.pick, f = bk.f, ms = bk.motives || [], dl = (G.data && G.data.dentists) || [], pt = f.pid && A.PAT ? A.PAT(f.pid) : (f.dir ? { name: ((f.first || '') + ' ' + (f.last || '')).trim(), dni: f.dni, cov: f.cov } : null);
       const F = (id, lab, ph, extra) => '<div class="field"><label for="cg_' + id + '">' + lab + '</label><input id="cg_' + id + '" value="' + esc(f[id] || '') + '" placeholder="' + (ph || '') + '" ' + (extra || '') + '></div>';
       let h = '';
       if (bk.free) {
@@ -512,14 +512,23 @@
   A.ins.cagPatQ = el => {
     const bk = G.book; bk.q = el.value; const host = $('#cgRes'); if (!host) return; const q = A.norm(el.value);
     if (q.length < 2) { host.innerHTML = ''; return; }
-    const r = A.searchPats(q, 6);
-    host.innerHTML = '<div class="mini-list">' + r.map(x => '<button data-act="cagPatPick" data-pid="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> · DNI ' + esc(x.dni || '—') + ' <span class="muted">· ' + esc(x.cov || '') + '</span></button>').join('') + (r.length ? '' : '<p class="small-note">Sin resultados: cargalo abajo como paciente nuevo.</p>') + '</div>';
+    const r = A.searchPats(q, 6); bk.dirQ = el.value;
+    const mine = new Set(r.map(x => String(x.dni || '').replace(/\D/g, '')).filter(Boolean));
+    api('ov_cpat_search', { p_q: el.value.trim() }).then(L => {   /* y entre los pacientes del directorio del centro */
+      if (bk.dirQ !== el.value || !$('#cgRes')) return; bk.dir = (L || []).filter(x => !mine.has(String(x.dni || ''))).slice(0, 6);
+      const h2 = $('#cgDir'); if (h2) h2.innerHTML = bk.dir.map((x, i) => '<button data-act="cagDirPick" data-i="' + i + '"><b>' + esc(((x.first || '') + ' ' + (x.last || '')).trim()) + '</b> · DNI ' + esc(x.dni || '—') + ' <span class="muted">· del centro</span></button>').join('');
+    }).catch(() => { /* nada */ });
+    host.innerHTML = '<div class="mini-list">' + r.map(x => '<button data-act="cagPatPick" data-pid="' + esc(x.id) + '"><b>' + esc(x.name) + '</b> · DNI ' + esc(x.dni || '—') + ' <span class="muted">· ' + esc(x.cov || '') + '</span></button>').join('') + '<div id="cgDir"></div>' + (r.length ? '' : '<p class="small-note">Si no aparece, cargalo abajo como paciente nuevo.</p>') + '</div>';
+  };
+  A.acts.cagDirPick = el => {
+    readForm(); const bk = G.book, x = (bk.dir || [])[+el.getAttribute('data-i')]; if (!x) return;
+    bk.f.pid = null; bk.f.dir = true; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
   };
   A.acts.cagPatPick = el => {
     readForm(); const bk = G.book, x = A.PAT && A.PAT(el.getAttribute('data-pid')); if (!x) return;
-    bk.f.pid = x.id; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
+    bk.f.pid = x.id; bk.f.dir = false; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
   };
-  A.acts.cagPatClear = () => { readForm(); const bk = G.book; bk.f.pid = null; bk.f.first = bk.f.last = bk.f.dni = bk.f.phone = bk.f.cov = ''; A.renderModal(); };
+  A.acts.cagPatClear = () => { readForm(); const bk = G.book; bk.f.pid = null; bk.f.dir = false; bk.f.first = bk.f.last = bk.f.dni = bk.f.phone = bk.f.cov = ''; A.renderModal(); };
   A.acts.cagDoc = el => { const bk = G.book, h = el.getAttribute('data-h'); bk.open = bk.open === h ? '' : h; A.renderModal(); };
   A.acts.cagAny = () => { G.book.h = ''; if (G.book.k) A.chg.cagK({ value: G.book.k }); else A.renderModal(); };
   /* tocar un espacio libre de la agenda de todos: dar un turno o un sobreturno ahí mismo */
@@ -542,7 +551,11 @@
     readForm(); const bk = G.book, p = bk.pick;
     if (bk.free && !bk.f.k) { bk.msg = 'Elegí el motivo del turno.'; A.renderModal(); return; }
     if (bk.free && bk.busy && !bk.f.over) { bk.msg = 'A esa hora ya hay un turno: tildá «Sobreturno» para darlo igual, o cambiá la hora.'; A.renderModal(); return; }
-    if (bk.f.first.length < 2 || bk.f.last.length < 2 || bk.f.dni.replace(/\D/g, '').length < 6 || bk.f.phone.replace(/\D/g, '').length < 8) { bk.msg = 'Revisá nombre, apellido, DNI y celular.'; A.renderModal(); return; }
+    const dg = x => String(x || '').replace(/\D/g, '').length, miss = [];
+    if (bk.f.first.length < 2) miss.push('el nombre'); if (bk.f.last.length < 2) miss.push('el apellido');
+    if (miss.length) { bk.msg = 'Falta ' + miss.join(' y ') + ' del paciente.'; A.renderModal(); return; }
+    if (dg(bk.f.dni) < 6 && dg(bk.f.phone) < 8) { bk.msg = 'Poné el DNI o el celular del paciente (alguno de los dos, para encontrarlo después).'; A.renderModal(); return; }
+    if (bk.f.dni && dg(bk.f.dni) < 6) { bk.msg = 'Ese DNI parece incompleto: revisalo o dejalo vacío.'; A.renderModal(); return; }
     const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: bk.free ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
     try {
       const r = bk.free ? await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over }) : await api('ov_cbook_request', { p_code: G.data.code, p_h: p.h, p_req: req });
