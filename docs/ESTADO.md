@@ -1,7 +1,7 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 11/12/2026 · versión en la rama de trabajo **1.130.0** (compilación 1.231.0) · en `main` publicada hasta **1.101.0**.
+Última actualización: 11/12/2026 · versión en la rama de trabajo **1.131.0** (compilación 1.232.0) · en `main` publicada hasta **1.101.0**.
 
 - **Pendiente (Castelli):** pasarle a ajustar `app197` con un Excel real de cierre de obra social y su Excel actual (anonimizados).
 

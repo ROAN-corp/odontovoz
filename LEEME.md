@@ -1,6 +1,9 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.131.0 (compilación 1.232.0)
+- `src/app198.js`: la planilla suma las solapas «Por obra social» (por profesional, con afiliado, DNI, código y valor final; CSV) y «Avisos» (`A.avisosFacturacion`: atendidos sin práctica, sin código, sin valor, sin N° de afiliado, OSPe sin DNI). Todo opcional y de solo lectura.
+
 ## 1.130.0 (compilación 1.231.0)
 - `src/app198.js`: «Libro diario en planilla» (Caja › Control del día), opcional y de solo lectura (`A.planillaRows`; se oculta con `CFG.planillaOff`). Pedido de Castelli (su Excel de caja).
 

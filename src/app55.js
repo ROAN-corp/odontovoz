@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.131.0', b: '1.232.0', d: '2026-12-16', items: [
+      ['Caja: libro diario, obras sociales y avisos', 'En Caja › Control del día, «Libro diario en planilla» ahora tiene tres solapas: el libro diario, «Por obra social» (por profesional, con afiliado, DNI, código y valor final, con Excel) y «Avisos» con lo que falta cargar para no facturar de menos. Es opcional y solo mira.']
+    ] },
     { v: '1.130.0', b: '1.231.0', d: '2026-12-16', items: [
       ['Libro diario en planilla (opcional)', 'En Caja › Control del día: una fila por paciente con medios de pago, códigos, valor de la obra social y profesional. Por día o por mes, con totales y Excel. Solo mira lo cargado y se puede ocultar.']
     ] },
