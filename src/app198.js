@@ -52,6 +52,24 @@
   A.acts.lbpShow = () => { A.CFG.planillaOff = false; A.save(); S.caja.sub = 'libro'; rr(); };
 
   const range = m => m.mode === 'dia' ? [m.d, m.d] : [m.m + '-01', m.m + '-31'];
+  /* compara lo del libro con lo que calcula Liquidaciones (solo mira; no cambia nada) */
+  const cmpLiq = month => {
+    if (!A.liqCalc) return '';
+    const all = A.planillaRows(month + '-01', month + '-31'), by = {};
+    all.forEach(r => { const p = by[r.pro] || (by[r.pro] = { cob: 0, cargo: 0 }); p.cob += r.cob.reduce((x, v) => x + v, 0); p.cargo += r.cargo; });
+    const ids = Object.keys(by).filter(id => id && A.PRO(id)); if (!ids.length) return '';
+    let trs = '', bad = 0;
+    ids.sort().forEach(id => {
+      let c = null; try { c = A.liqCalc(id, month); } catch (e) { c = null; }
+      if (!c) return;
+      const cob = c.base === 'cobrado', lib = cob ? by[id].cob : by[id].cargo, liq = c.prod || 0, dif = lib - liq; if (Math.abs(dif) > 1) bad++;
+      trs += '<tr><td>' + esc(proName(id)) + '</td><td>' + (cob ? 'cobrado' : 'realizado') + '</td><td class="num">' + money(lib) + '</td><td class="num">' + money(liq) + '</td><td class="num">' + (Math.abs(dif) > 1 ? '<b style="color:var(--warn)">' + money(dif) + '</b>' : '✓') + '</td></tr>';
+    });
+    if (!trs) return '';
+    let tl = 0, tq = 0; ids.forEach(id => { try { const c = A.liqCalc(id, month); if (c) { tq += c.prod || 0; tl += c.base === 'cobrado' ? by[id].cob : by[id].cargo; } } catch (e) { /* nada */ } });
+    trs += '<tr class="tot"><td colspan="2"><b>Total</b></td><td class="num"><b>' + money(tl) + '</b></td><td class="num"><b>' + money(tq) + '</b></td><td class="num"><b>' + (Math.abs(tl - tq) > 1 ? money(tl - tq) : '✓') + '</b></td></tr>';
+    return '<details class="card" style="margin-top:8px"' + '><summary><b>Comparar con Liquidaciones</b>' + (bad ? ' · ' + bad + ' con diferencia' : ' · todo coincide') + '</summary><p class="hint" style="margin:4px 0">El libro contra lo que calcula Liquidaciones en el mes, según cómo liquida cada profesional (sobre lo cobrado o sobre lo realizado). Una diferencia es normal cuando un pago cubre prácticas de otro profesional: Liquidaciones reparte cada pago entre quienes hicieron el trabajo, y el libro lo anota con el profesional del cobro. También puede ser un pago de obra social, una caja privada o un cobro de otro mes. El total de todos los profesionales es el que tiene que parecerse.</p><div style="overflow:auto"><table class="tbl"><thead><tr><th>Profesional</th><th>Liquida sobre</th><th class="num">Libro</th><th class="num">Liquidaciones</th><th class="num">Diferencia</th></tr></thead><tbody>' + trs + '</tbody></table></div></details>';
+  };
   const planTab = m => {
     const rg = range(m); let rows = A.planillaRows(rg[0], rg[1]);
     const pros = {}; rows.forEach(r => { if (r.pro) pros[r.pro] = 1; });
@@ -69,6 +87,7 @@
     /* por profesional y por obra social */
     const pp = {}, oo = {}; rows.forEach(r => { const p = pp[r.pro] || (pp[r.pro] = { n: 0, c: 0, a: 0 }); p.n++; p.c += r.cob.reduce((s, v) => s + v, 0); p.a += r.arancel; const o = oo[r.os || 'PART'] || (oo[r.os || 'PART'] = { n: 0, c: 0, a: 0 }); o.n++; o.c += r.cob.reduce((s, v) => s + v, 0); o.a += r.arancel; });
     const tb = (t, o) => '<table class="tbl"><thead><tr><th>' + t + '</th><th class="num">Filas</th><th class="num">Cobrado</th><th class="num">Valor OS</th></tr></thead><tbody>' + Object.keys(o).sort().map(k => '<tr><td>' + esc(t === 'Profesional' ? (proName(k) || '—') : k) + '</td><td class="num">' + o[k].n + '</td><td class="num">' + money(o[k].c) + '</td><td class="num">' + (o[k].a ? money(o[k].a) : '') + '</td></tr>').join('') + '</tbody></table>';
+    if (m.mode === 'mes') b += cmpLiq(m.m);
     b += '<details class="card" style="margin-top:8px"><summary><b>Totales por profesional</b></summary>' + tb('Profesional', pp) + '</details><details class="card" style="margin-top:8px"><summary><b>Totales por obra social</b></summary>' + tb('Cobertura', oo) + '</details>';
     b += '<p style="margin:10px 0 0"><button class="btn small" data-act="lbpHide">No mostrar más este botón en Caja</button></p>';
     return { body: b, csv: true };

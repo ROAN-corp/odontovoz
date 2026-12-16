@@ -1,6 +1,9 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.133.0 (compilación 1.234.0)
+- `app198`: «Comparar con Liquidaciones» en el mes (libro vs `A.liqCalc` por profesional, y total). Solo lectura; las diferencias por reparto de pagos entre profesionales son normales.
+
 ## 1.132.0 (compilación 1.233.0)
 - La planilla de `app198` pasa de ventana a **solapa de Caja** («Libro diario», `A.cajaTabs` en `app86`: solapas que suman otros módulos, con `off()` y `foot()`). Se oculta/muestra con `CFG.planillaOff`.
 
