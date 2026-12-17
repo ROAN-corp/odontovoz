@@ -65,6 +65,8 @@ await pg.evaluate(() => window.App.acts.cagTab({ getAttribute: () => 'pac' })); 
   const r7 = await pg.evaluate(() => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '30111222')[0]; return p ? { first: p.first, last: p.last, ctr: !!A.pd(p.id).ctr, ficha: A.S.fichaPid === p.id, pid: p.id } : null; });
   ok('«Traer a mi consultorio» crea su ficha en MI cuenta y la abre', r7 && r7.first === 'María' && r7.last === 'Pérez' && r7.ctr && r7.ficha, JSON.stringify(r7));
   await pg.waitForTimeout(900); s = await t();
+  ok('la historia del centro viene cerrada, en una sola línea con lo último', /Historia del centro/.test(s) && /Obturación pieza 36/.test(s) && !/MP 9/.test(s));
+  await pg.click('#ctrHc summary'); await pg.waitForTimeout(200); s = await t();
   ok('en la ficha aparece «Historia del centro» con lo que hizo otro odontólogo, con su autor', /Historia del centro/.test(s) && /Obturación pieza 36/.test(s) && /Dr\. Ruiz/.test(s) && /MP 9/.test(s) && /inalterable/.test(s));
   ok('avisa que el paciente todavía no aceptó compartir su historia', /todavía no aceptó compartir/.test(s));
   await pg.click('[data-act="ctrCons"]'); await pg.waitForTimeout(500);

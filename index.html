@@ -8360,7 +8360,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.VERSION = '1.133.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.235.0';
+  A.VBUILD = '1.236.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -33146,17 +33146,22 @@ const OVMenu = (function () {
   };
 
   /* ---------- la historia del centro, en la ficha del paciente ---------- */
-  const cache = {};
+  const cache = {}, hcOpen = {};
+  document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('ctr-hc') && d.getAttribute('data-pid')) hcOpen[d.getAttribute('data-pid')] = d.open; }, true);
+  { const st = document.createElement('style'); st.textContent = '.ctr-hc>summary{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;cursor:pointer}.ctr-hc .ctr-one{flex:1 1 220px;min-width:0;font-size:13px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'; document.head.appendChild(st); }
   const dmy = d => (A.fmtDMY ? A.fmtDMY(String(d).slice(0, 10)) : d);
   function cardHTML(pid, r) {
     const others = (r.entries || []).filter(e => !e.mine), isCenter = !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
-    let h = '<details class="ctr-hc" open><summary><b>Historia del centro</b> <span class="ctr-pill">inalterable</span></summary>';
-    if (!r.cons) h += '<div class="ctr-warn">El paciente todavía no aceptó compartir su historia clínica con los otros odontólogos del centro: por ahora ves solo lo que cargaste vos. <button class="btn small" data-act="ctrCons" data-pid="' + esc(pid) + '">El paciente aceptó</button></div>';
+    const last = others.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0], cut = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 60 ? t.slice(0, 59) + '…' : t; };
+    const one = last ? '<span class="ctr-one">' + esc(dmy(last.date)) + ' · ' + esc(last.name || 'Odontólogo') + ': ' + esc(cut(last.text)) + '</span>' + (others.length > 1 ? ' <span class="ctr-pill">+' + (others.length - 1) + ' más</span>' : '') : '<span class="ctr-one">' + (r.cons ? 'Sin asientos de otros odontólogos' : 'Falta el consentimiento del paciente') + '</span>';
+    let warn = '';
+    if (!r.cons) warn = '<div class="ctr-warn">El paciente todavía no aceptó compartir su historia clínica con los otros odontólogos del centro: por ahora ves solo lo que cargaste vos. <button class="btn small" data-act="ctrCons" data-pid="' + esc(pid) + '">El paciente aceptó</button></div>';
+    let h = '<details class="ctr-hc"' + (hcOpen[pid] ? ' open' : '') + ' data-pid="' + esc(pid) + '"><summary><b>Historia del centro</b> <span class="ctr-pill">inalterable</span> ' + one + '</summary>';
     h += others.length ? '<ul class="ctr-ul">' + others.map(e => '<li' + (e.kind === 'anulacion' ? ' class="ctr-an"' : '') + '><div class="meta"><span>' + esc(dmy(e.date)) + '</span><span>' + esc(e.name || 'Odontólogo') + (e.mat ? ' · ' + esc(e.mat) : '') + (e.room ? ' · Cons. ' + esc(e.room) : '') + '</span></div><div class="ev-txt">' + esc(e.text) + '</div></li>').join('') + '</ul>'
       : '<p class="small-note">' + (r.cons ? 'Ningún otro odontólogo cargó asientos de este paciente.' : '') + '</p>';
     h += '<p class="small-note">Solo lectura. Los asientos no se modifican ni se borran: las correcciones se agregan. Cada consulta de esta historia queda registrada.' + (isCenter ? ' <button class="btn small" data-act="ctrLog" data-pid="' + esc(pid) + '">¿Quién la consultó?</button>' : '') + '</p><div class="row-btns"><button class="btn small" data-act="ctrDetach" data-pid="' + esc(pid) + '">Ya no es paciente del centro (me lo llevo)</button></div><div id="ctrLogBox"></div></details>';
     { const pp = A.PAT(pid); if (pp && pp.ctrAuto) h += '<p class="small-note">Este paciente te llegó del directorio del centro. Si no lo vas a atender, <button class="btn small ghost" data-act="ctrHideMe" data-pid="' + esc(pid) + '">Sacarlo de mi lista</button></p>'; }
-    return h;
+    return warn + h;
   }
   async function paintCard() {
     const pid = S.fichaPid, view = $('#view-ficha'); if (!pid || !view || view.hidden || !active()) return;
