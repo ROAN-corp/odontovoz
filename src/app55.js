@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.133.2', b: '1.237.0', d: '2026-12-17', items: [
+      ['Ficha FORN con los datos del paciente', 'Al abrir una ficha FORN, lo que falte (obra social, N° de afiliado, domicilio, localidad, teléfono y fecha de nacimiento) se completa solo con lo que ya está cargado en el paciente.']
+    ] },
     { v: '1.133.1', b: '1.236.0', d: '2026-12-17', items: [
       ['Agenda más prolija', 'El aviso del recordatorio por WhatsApp se ve por delante de la ventanita del turno, el recuadro de «Motivo u observación» se lee entero y los turnos de media hora muestran la seña sin cortarse.'],
       ['Ficha: historia del centro en una línea', 'La historia del centro viene cerrada, con una sola línea de lo último que se hizo; tocala para ver todo.']
