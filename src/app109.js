@@ -116,7 +116,15 @@
   A.acts.frnEdit = el => openEd(el.getAttribute('data-pid') || null, el.getAttribute('data-id'));
   function openEd(pid, id) { loadCodes(); S.modal = { type: 'frnEd', pid, id, back: S.modal && S.modal.type === 'frnMes' ? S.modal : null }; A.renderModal(); }
 
+  /* al abrir la ficha, lo que falte se completa con lo que ya está cargado en el paciente (obra social, afiliado, domicilio, localidad, teléfono, nacimiento) */
+  function autofill(pid, f) {
+    const p = pid && A.PAT(pid); if (!p || !f || (A.frnIsSealed && A.frnIsSealed(f))) return;
+    const fill = { afil: p.afil, addr: p.addr, loc: p.loc, tel: p.phone, birth: p.birth, os: isPart(p.cov) ? '' : p.cov }; let ch = false;
+    Object.keys(fill).forEach(k => { if (!f[k] && fill[k]) { f[k] = fill[k]; ch = true; } });
+    if (ch) A.touchPd(pid);
+  }
   MF.frnEd = m => {
+    autofill(m.pid, byId(m.pid, m.id));
     const f = byId(m.pid, m.id), p = patOf(m.pid, f);
     if (!f) return A.modalShell('Ficha FORN', '<p>No encontré esa ficha.</p>', '<button class="btn" data-act="closeModal">Cerrar</button>');
     const fo = fornOs(m.pid, f), L = codesOf(fo);
