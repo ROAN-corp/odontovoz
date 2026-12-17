@@ -1,0 +1,39 @@
+/* ===== 1.134 (ejemplo de diseño): agenda y ventanita del turno con estética limpia, tarjetas blancas, bordes finos y sin recortes ===== */
+(function () {
+  'use strict';
+  /* Solo presentación: no toca datos, acciones ni cálculos. Va al final del <body> para pisar a los estilos anteriores. */
+  const css = document.createElement('style'); css.id = 'ds2';
+  css.textContent = [
+    /* ---- ventanita del turno ---- */
+    '#tpop{width:min(380px,calc(100vw - 20px));padding:16px 16px 12px!important;gap:12px!important;border-radius:16px!important;border:1px solid var(--line)!important;border-top:3px solid var(--tpc,var(--accent))!important;background:var(--surface)!important;box-shadow:0 1px 2px rgba(8,20,24,.06),0 18px 44px rgba(8,20,24,.16)!important;font-size:14px}',
+    '#tpop .tp-head{gap:10px}#tpop .tp-head b{font-size:12.5px;font-weight:600;letter-spacing:.01em;color:var(--ink-2)}#tpop .tp-head b::first-letter{text-transform:uppercase}',
+    '#tpop .tp-head .x{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);display:grid;place-items:center;font-size:18px;padding:0}#tpop .tp-head .x:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}',
+    '#tpop .tp-name{padding:6px 8px;margin:0 -8px;border-radius:12px;gap:12px}#tpop .tp-name b{font-size:17px;line-height:1.25;font-weight:700}#tpop .tp-name small{margin-top:2px;font-size:12.5px;line-height:1.35;white-space:normal}',
+    '#tpop .tp-av{width:38px;height:38px;font-size:15px;background:var(--accent-soft);color:var(--accent)}',
+    /* las filas dejan de ser «tarjetas grises» (la clase .tp-row se repetía en otra pantalla) */
+    '#tpop .tp-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0!important;margin:0;border:0!important;border-radius:0!important;background:none!important;cursor:default;min-width:0}',
+    '#tpop .tp-l{min-width:0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--ink-2)}',
+    '#tpop .tp-row select{min-height:40px;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 30px 0 12px;background-color:var(--surface);color:var(--ink);font:inherit;font-size:14px;max-width:100%;min-width:0;text-overflow:ellipsis}',
+    '#tpop .tp-row select:focus,#tpop .tp-obs input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}',
+    '#tpop select.tp-cov{flex:1 1 150px}',
+    '#tpop .tp-tel{flex:1 1 150px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 9%,var(--surface));color:var(--ok);font-weight:700;font-size:14px;white-space:nowrap}#tpop .tp-tel:hover{background:color-mix(in srgb,var(--ok) 16%,var(--surface))}#tpop .tp-tel.none{border-style:dashed;background:none;color:var(--ink-2);font-weight:600}',
+    '#tpop .tp-row:has(.tp-st){justify-content:space-between;padding:2px 0!important}#tpop .tp-st{flex:0 1 190px;font-weight:700}',
+    '#tpop .tp-row.tp-obs{flex-direction:column!important;align-items:stretch!important;gap:6px}',
+    '#tpop .tp-row.tp-obs input{min-height:40px;height:40px;width:100%!important;min-width:0;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}',
+    '#tpop .tp-row.tp-obs input::placeholder{color:var(--ink-2);opacity:.7}',
+    '#tpop .tp-by{font-size:12px;line-height:1.4;color:var(--ink-2);padding-top:2px}',
+    /* acciones: grilla pareja, sin cortar el texto */
+    '#tpop .tp-acts{gap:8px;padding-top:12px;border-top:1px solid var(--line)}',
+    '#tpop .tp-acts button{min-height:40px;height:auto;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;line-height:1.25;white-space:normal;justify-content:flex-start;gap:8px}#tpop .tp-acts button:hover{border-color:var(--accent);background:var(--accent-soft)}',
+    '#tpop .tp-acts button[data-act=preOpen]{grid-column:1/-1;border-color:color-mix(in srgb,var(--ok) 40%,var(--line));background:color-mix(in srgb,var(--ok) 8%,var(--surface))}',
+    '#tpop .tp-acts .danger{grid-column:1/-1;color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,var(--line));background:var(--surface)}#tpop .tp-acts .danger:hover{background:color-mix(in srgb,var(--red) 8%,var(--surface));border-color:var(--red)}',
+    '#tpop .tp-foot{padding:12px 2px 2px;border-top:1px solid var(--line);font-size:14px}',
+    '#tpop .tp-tint{padding:10px 2px 2px;margin-top:0}',
+    /* ---- agenda: turnos más limpios ---- */
+    '#gridWrap .blk{border-radius:10px;border-width:1px;border-left-width:4px;box-shadow:0 1px 2px rgba(8,20,24,.06)}',
+    '#gridWrap .blk:hover{box-shadow:0 2px 8px rgba(8,20,24,.12)}',
+    '#gridWrap .blk .nm{border-radius:8px;border-color:color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:none;font-weight:700}',
+    '#gridWrap .blk .bcov{border-radius:6px;font-weight:700}'
+  ].join('\n');
+  document.body.appendChild(css);
+})();
