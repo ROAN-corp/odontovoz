@@ -8357,7 +8357,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.133.0';
+  A.VERSION = '1.133.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
   A.VBUILD = '1.236.0';
@@ -8771,6 +8771,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     '.blk.sz-xs .tm{font-family:var(--f-mono);font-size:10.5px;color:var(--ink-2);margin-left:auto;padding-left:4px;flex:0 0 auto}.blk.sz-xs .grip{flex:0 0 auto}.blk.sz-xs .al{flex:0 0 auto}' +
     '.blk.sz-s{padding:1px 7px 0}.blk.sz-s .t{line-height:1.05}.blk.sz-s .stb{width:20px;height:20px;font-size:11px}.blk.sz-s .n{line-height:1.1}.blk.sz-xs .bcov{display:none}.blk.sz-s .t{font-size:10.5px}.blk.sz-s .k{display:block;font-size:10.5px;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}.blk .mot{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);font-weight:500;font-size:.92em}.blk.sz-xs .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.blk.narrow{display:flex;flex-direction:column;padding-left:5px;padding-right:4px}.blk.narrow .n{order:-1}.blk.narrow .t .wab{display:none}.blk.narrow .t .sb{font-size:9px}.blk.narrow.sz-xs{flex-direction:row}.blk.narrow .stb{width:18px;height:18px;font-size:10px;margin-right:3px}.blk.narrow .n{font-size:12px}.blk.narrow.sz-xs .tm,.blk.narrow.sz-xs .al{display:none}.blk.narrow .grip{padding:0}' +
+    /* turno de 30 min: entran las tres líneas (hora, nombre, consultorio/seña/motivo) sin que el borde de abajo ni el asa de duración las tape */
+    '.blk.sz-s{padding:0 7px}.blk.sz-s .nm{line-height:1.2}.blk.sz-s .stb{width:17px;height:17px;font-size:10px}.blk.sz-s .n{line-height:1.2}.blk.sz-s .k{line-height:1.1;margin-top:0;padding-bottom:6px}.blk.sz-s .rz{height:9px;width:44px;margin-left:-22px}.blk.sz-s .rz::after{bottom:1px;height:3px}' +
     '</style>');
 })();
 /* ===== 1.5: eliminar pacientes, guardar en la historia, fotos y radiografías en la nube, laboratorio compacto, avisos de llegada, logo al abrir ===== */
@@ -18892,6 +18894,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.133.1', b: '1.236.0', d: '2026-12-17', items: [
+      ['Agenda más prolija', 'El aviso del recordatorio por WhatsApp se ve por delante de la ventanita del turno, el recuadro de «Motivo u observación» se lee entero y los turnos de media hora muestran la seña sin cortarse.'],
+      ['Ficha: historia del centro en una línea', 'La historia del centro viene cerrada, con una sola línea de lo último que se hizo; tocala para ver todo.']
+    ] },
     { v: '1.133.0', b: '1.234.0', d: '2026-12-16', items: [
       ['Libro diario: comparar con Liquidaciones', 'En la vista del mes, un cuadro compara por profesional lo que da el libro con lo que calcula Liquidaciones, y marca las diferencias para revisar. Solo mira.']
     ] },

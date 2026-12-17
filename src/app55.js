@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.133.1', b: '1.236.0', d: '2026-12-17', items: [
+      ['Agenda más prolija', 'El aviso del recordatorio por WhatsApp se ve por delante de la ventanita del turno, el recuadro de «Motivo u observación» se lee entero y los turnos de media hora muestran la seña sin cortarse.'],
+      ['Ficha: historia del centro en una línea', 'La historia del centro viene cerrada, con una sola línea de lo último que se hizo; tocala para ver todo.']
+    ] },
     { v: '1.133.0', b: '1.234.0', d: '2026-12-16', items: [
       ['Libro diario: comparar con Liquidaciones', 'En la vista del mes, un cuadro compara por profesional lo que da el libro con lo que calcula Liquidaciones, y marca las diferencias para revisar. Solo mira.']
     ] },
