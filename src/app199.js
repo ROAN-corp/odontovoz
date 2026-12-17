@@ -34,6 +34,12 @@
     '#gridWrap .blk:hover{box-shadow:0 2px 8px rgba(8,20,24,.12)}',
     '#gridWrap .blk .nm{border-radius:8px;border-color:color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:none;font-weight:700}',
     '#gridWrap .blk .bcov{border-radius:6px;font-weight:700}',
+    /* semana / varios profesionales: la columna nunca es más ancha que su lugar en la grilla (antes el turno se salía del recuadro) */
+    '#view-agenda .gcol{min-width:0}',
+    /* en turnos angostos el nombre del paciente tiene prioridad: en columnas angostas se oculta la etiqueta de obra social (sigue en la ventanita del turno) para que no se coma el nombre */
+    '#gridWrap .blk{container-type:inline-size}#gridWrap .blk .n .nm{min-width:0;max-width:100%}',
+    '#gridWrap .blk:not(.sz-s):not(.sz-xs) .nm{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;padding-top:1px;padding-bottom:1px}',
+    '@container (max-width:215px){#gridWrap .blk .bcov{display:none}}',
     /* ---- pantalla de la agenda: tarjetas blancas, bordes finos, más aire ---- */
     '#view-agenda{--ds-line:color-mix(in srgb,var(--line) 62%,var(--surface))}',
     '#view-agenda .ag-split{gap:20px}',
