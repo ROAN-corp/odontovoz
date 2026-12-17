@@ -110,3 +110,12 @@ main section:not(.hero):not(.phead) .wrap > p + p { margin-top: 12px; }
 main section .wrap > h2 + .ucards, main section .wrap > h2 + .grid, main section .wrap > h2 + .docs { margin-top: 24px; }
 /* tutoriales: los filtros alineados a la izquierda con el resto */
 .tut-nav, .tut-tabs, .tuts-nav, [class*="tut"][class*="nav"] { justify-content: flex-start; }
+
+/* ---------- portada: fondos alternados para que cada bloque se distinga ---------- */
+main .about { background: var(--paper); }
+main .uniq { background: var(--white); border-block: 1px solid var(--line); }
+main .uniq .uc:not(.big) { background: var(--paper); box-shadow: none; }
+main .explore { background: var(--paper); }
+main .watch { background: var(--white); border-block: 1px solid var(--line); }
+main .alt { background: var(--paper); border-block: 0; }
+main .aliada { background: var(--white); border-block: 1px solid var(--line); }
