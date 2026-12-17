@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.134.0', b: '1.238.0', d: '2026-12-17', items: [
+      ['Diseño renovado en toda la aplicación', 'Barra blanca, tarjetas con bordes finos, ventanas emergentes, campos, botones y menús con el mismo estilo limpio y más aire. Solo cambia cómo se ve; todo funciona igual.'],
+      ['Agenda en semana', 'Los turnos ya no se salen del recuadro de su día y el nombre del paciente se lee mejor en columnas angostas.']
+    ] },
     { v: '1.133.2', b: '1.237.0', d: '2026-12-17', items: [
       ['Ficha FORN con los datos del paciente', 'Al abrir una ficha FORN, lo que falte (obra social, N° de afiliado, domicilio, localidad, teléfono y fecha de nacimiento) se completa solo con lo que ya está cargado en el paciente.']
     ] },
