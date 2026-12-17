@@ -1,0 +1,49 @@
+/* ===== OdontoVoz · orden visual del sitio (se suma a base.css y shell.css; solo presentación) ===== */
+:root { --dsa: var(--teal); --ds-card: 0 1px 2px rgba(8,72,75,.05), 0 10px 30px -12px rgba(8,72,75,.18); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --dsa: #4cc3c4; --ds-card: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -12px rgba(0,0,0,.5); } }
+:root[data-theme="dark"] { --dsa: #4cc3c4; --ds-card: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -12px rgba(0,0,0,.5); }
+
+/* ---------- portada: sección de inicio ---------- */
+.hero { background: radial-gradient(900px 440px at 90% -6%, color-mix(in srgb, var(--teal) 16%, transparent), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--mint) 42%, var(--paper)) 0%, var(--paper) 100%); color: var(--ink); padding: clamp(36px, 6vw, 72px) 0 clamp(48px, 6vw, 84px); border-bottom: 1px solid var(--line); }
+.hero h1 { color: var(--ink); margin: 0; }
+.hero .lede { color: var(--ink-2); margin-top: 20px; font-size: clamp(17.5px, 1.6vw, 20px); }
+.hero-kick { justify-self: start; display: inline-flex; align-items: center; margin: 0 0 20px; padding: 7px 14px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); color: var(--dsa); font: 700 12.5px/1 var(--display); letter-spacing: .09em; text-transform: uppercase; box-shadow: 0 1px 2px rgba(8,72,75,.05); }
+.hero .cta { margin-top: 28px; gap: 12px; align-items: center; }
+.hero .btn.solid { background: var(--teal); color: #fff; border-color: var(--teal); box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--teal) 70%, transparent); }
+.hero .btn.solid:hover { background: var(--deep); border-color: var(--deep); }
+.hero .btn.line { color: var(--dsa); border: 1.5px solid color-mix(in srgb, var(--dsa) 55%, var(--line)); background: var(--white); }
+.hero .btn.line:hover { background: color-mix(in srgb, var(--mint) 45%, var(--white)); }
+.hero .cta .btn.line:last-child { background: transparent; border-color: transparent; padding: 0 10px; text-decoration: underline; text-decoration-thickness: 1.5px; }
+.hero .fine { color: var(--ink-2); margin-top: 18px; font-size: 14.5px; }
+
+/* acceso rápido: tarjeta blanca prolija */
+.quick { margin-top: 0; max-width: none; padding: 20px 22px 18px; border-radius: 20px; background: var(--white); border: 1px solid var(--line); box-shadow: var(--ds-card); }
+.quick-t { color: var(--dsa); margin-bottom: 14px; }
+.quick-row { gap: 14px; }
+.qk { padding: 14px 16px; gap: 14px; border-radius: 14px; background: var(--paper); border: 1.5px solid var(--line); }
+.qk:hover, .qk:focus-visible { border-color: var(--teal); background: var(--white); }
+.qk b { font-size: 15.5px; line-height: 1.25; } .qk small { font-size: 13px; }
+.quick-n { color: var(--ink-2); margin-top: 16px; font-size: 14px; line-height: 1.55; max-width: 90ch; }
+
+/* qué incluye: fichas limpias */
+.pillars { gap: 10px; margin-top: 22px; }
+.pillars li { background: var(--white); border: 1px solid var(--line); color: var(--ink); font-size: 15.5px; padding: 9px 16px 9px 12px; box-shadow: 0 1px 2px rgba(8,72,75,.04); }
+.pillars svg { stroke: var(--teal); }
+.pillars li.star { background: var(--sun); border-color: var(--sun); color: #2b2100; } .pillars li.star svg { stroke: #2b2100; }
+
+/* demostración por voz */
+.hero .demo { border: 1px solid var(--line); box-shadow: var(--ds-card); }
+
+/* escritorio: texto a la izquierda, demostración a la derecha y, debajo, acceso rápido y fichas a todo el ancho */
+@media (min-width: 980px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; column-gap: clamp(36px, 5vw, 72px); row-gap: 0; align-items: start; }
+  .hero .wrap > div:first-child { display: contents; }
+  .hero-kick, .hero h1, .hero .lede, .hero .cta { grid-column: 1; }
+  .hero .demo { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+  .hero .quick, .hero .pillars, .hero .fine { grid-column: 1 / -1; }
+  .hero .quick { margin-top: clamp(32px, 4vw, 48px); }
+}
+@media (max-width: 979px) { .hero .quick { margin-top: 28px; } .hero .demo { margin-top: 32px; } }
+.hero h1 { font-size: clamp(36px, 4vw, 54px); line-height: 1.08; }
+.pillars li { font-size: 15px; padding: 8px 14px 8px 10px; gap: 8px; } .pillars svg { width: 20px; height: 20px; }
+.topbar .btn.solid { background: var(--teal); color: #fff; border-color: var(--teal); } .topbar .btn.solid:hover { background: var(--deep); border-color: var(--deep); }
