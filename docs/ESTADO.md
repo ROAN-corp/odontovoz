@@ -121,3 +121,5 @@
 
 ## 5. Dónde está cada cosa (mapa mínimo)
 `CLAUDE.md` (reglas y mapa de módulos) · `LEEME.md` (detalle por versión) · `docs/HISTORIA.md` · `docs/LEGAL-HC.md` · `docs/SALAVOZ-CENTROS.md` · `docs/SQL.md` · `sitio/` (web) · `src/` (módulos) · `supabase/` (SQL) · `tests/` (pruebas).
+
+- 1.135.0 (18/12/2026): editar notas de la evolución (`src/app200.js`, prueba `tests/ui/evedit.js`). Guarda la versión anterior en `n.ed` (con su sello) y vuelve a sellar; no edita firmadas, anuladas ni automáticas; la secretaría/carga no ve el botón. Pendiente: editar el texto de un movimiento de la cuenta (no pedido).

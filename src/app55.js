@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.135.0', b: '1.239.0', d: '2026-12-18', items: [
+      ['Editar las notas de la evolución', 'En cada nota ahora hay un botón «Editar». Lo que estaba escrito antes no se pierde: queda guardado con quién y cuándo lo cambió (botón «Ver versiones») y la nota se ve como «editada».']
+    ] },
     { v: '1.134.0', b: '1.238.0', d: '2026-12-17', items: [
       ['Diseño renovado en toda la aplicación', 'Barra blanca, tarjetas con bordes finos, ventanas emergentes, campos, botones y menús con el mismo estilo limpio y más aire. Solo cambia cómo se ve; todo funciona igual.'],
       ['Agenda en semana', 'Los turnos ya no se salen del recuadro de su día y el nombre del paciente se lee mejor en columnas angostas.']
