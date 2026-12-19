@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.134.0', b: '1.235.0', d: '2026-12-19', items: [
+      ['Centro en red: la agenda primero, y solo quien atiende ese día', 'Al entrar al centro lo primero es la Agenda. Cada día se ven solo los odontólogos que atienden ese día (con sus horarios, lo demás en gris). Invitar odontólogos y los datos del centro pasaron a «Configuración». Agregaste «+ Paciente» en la agenda. Cada odontólogo tiene que abrir su OdontoVoz una vez con internet para que se vean sus días y horarios.']
+    ] },
     { v: '1.133.0', b: '1.234.0', d: '2026-12-16', items: [
       ['Libro diario: comparar con Liquidaciones', 'En la vista del mes, un cuadro compara por profesional lo que da el libro con lo que calcula Liquidaciones, y marca las diferencias para revisar. Solo mira.']
     ] },

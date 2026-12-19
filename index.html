@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.133.0';
+  A.VERSION = '1.134.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.234.0';
+  A.VBUILD = '1.235.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18891,6 +18891,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.134.0', b: '1.235.0', d: '2026-12-19', items: [
+      ['Centro en red: la agenda primero, y solo quien atiende ese día', 'Al entrar al centro lo primero es la Agenda. Cada día se ven solo los odontólogos que atienden ese día (con sus horarios, lo demás en gris). Invitar odontólogos y los datos del centro pasaron a «Configuración». Agregaste «+ Paciente» en la agenda. Cada odontólogo tiene que abrir su OdontoVoz una vez con internet para que se vean sus días y horarios.']
+    ] },
     { v: '1.133.0', b: '1.234.0', d: '2026-12-16', items: [
       ['Libro diario: comparar con Liquidaciones', 'En la vista del mes, un cuadro compara por profesional lo que da el libro con lo que calcula Liquidaciones, y marca las diferencias para revisar. Solo mira.']
     ] },
@@ -35850,11 +35853,29 @@ const OVMenu = (function () {
   const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* nada */ } } };
   const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
   const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
+  /* las marcas de horario no son turnos: se guardan aparte (d.hrs[odontólogo][día] = [[desde, hasta]…]; vacío = no atiende ese día) */
+  const normHrs = d => {
+    if (!d || !d.days) return d; d.hrs = {};
+    Object.keys(d.days).forEach(day => {
+      const keep = [];
+      (d.days[day] || []).forEach(r => { if (r && r.s === 'horario') { const o = d.hrs[r.m] || (d.hrs[r.m] = {}); (o[day] = o[day] || []); if (r.d > 0) o[day].push([r.t, r.t + r.d]); } else keep.push(r); });
+      d.days[day] = keep;
+    });
+    return d;
+  };
   const today = () => A.today();
 
   /* ---------- 1. el odontólogo vinculado publica sus turnos (hora, paciente, motivo y estado; nunca cobros) ---------- */
   let lastJ = '', busy = false, pt = null;
   const inCenter = () => !!(A.centroLink && A.centroLink()) && !A.centroOn();
+  /* horarios del odontólogo en el consultorio del centro para un día: lista de [desde, hasta]; [] = no atiende; null = no se sabe (no publica nada) */
+  const hrsOn = d => {
+    const pr = (A.myProId && A.PRO && A.PRO(A.myProId())) || (A.PROS && A.PROS[0]), sc = pr && pr.sched; if (!sc) return null;
+    const id = A.centroLocId ? A.centroLocId() : null, dw = String(A.dow(d)), out = [];
+    (sc[dw] || []).forEach(r => { if (!id || r[2] === id) out.push([r[0], r[1]]); });
+    if (A.closedOn && A.closedOn(d)) return [];
+    return out.sort((a, b) => a[0] - b[0]);
+  };
   const collect = () => {
     const from = today(), cl = A.centroLocId ? A.centroLocId() : null, days = {};
     for (let i = 0; i < 31; i++) {
@@ -35865,6 +35886,8 @@ const OVMenu = (function () {
         const p = A.PAT && A.PAT(a.pid);
         rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || '') });
       });
+      /* 1.134: los días y horarios que atiende en el centro (para que la agenda de todos muestre solo a quien trabaja ese día): una marca por intervalo, o «no atiende» */
+      const hrs = hrsOn(d); if (hrs) { if (hrs.length) hrs.forEach((r, j) => rows.push({ i: '~h' + j, t: r[0], d: Math.max(0, r[1] - r[0]), n: '', w: '', s: 'horario' })); else rows.push({ i: '~h', t: 0, d: 0, n: '', w: '', s: 'horario' }); }
       if (rows.length) days[d] = rows;
     }
     return { from, days };
@@ -35981,7 +36004,7 @@ const OVMenu = (function () {
       const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day];
       const d = await api('ov_cag_list', { p_from: rr[0], p_to: rr[1] }); let ac = G.acts; try { ac = (await api('ov_cag_acts_list')) || []; } catch (e) { /* nada */ }
       if (S.modal || G.book || G.busy) return;
-      const before = JSON.stringify([G.data, G.acts]); applyOvr(d);
+      const before = JSON.stringify([G.data, G.acts]); normHrs(d); applyOvr(d);
       if (JSON.stringify([d, ac]) !== before) {
         const old = {}; Object.keys((G.data || {}).days || {}).forEach(k => (G.data.days[k] || []).forEach(r => { old[r.m + '|' + r.i] = r.s; }));
         const dn = {}; ((d && d.dentists) || []).forEach(x => { dn[x.m] = x.name || 'Odontólogo'; });
@@ -35993,7 +36016,7 @@ const OVMenu = (function () {
   setInterval(poll, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   async function load() {
     G.busy = true; G.err = ''; paint();
-    try { const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day]; G.data = await api('ov_cag_list', { p_from: rr[0], p_to: rr[1] }); applyOvr(G.data); try { G.acts = (await api('ov_cag_acts_list')) || []; } catch (e) { G.acts = []; } }
+    try { const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day]; G.data = normHrs(await api('ov_cag_list', { p_from: rr[0], p_to: rr[1] })); applyOvr(G.data); try { G.acts = (await api('ov_cag_acts_list')) || []; } catch (e) { G.acts = []; } }
     catch (e) { G.err = 'No se pudo traer la agenda. Revisá la conexión.'; }
     G.busy = false; paint();
   }
@@ -36027,11 +36050,17 @@ const OVMenu = (function () {
       if (!p || (p.blank && p.name === 'Profesional')) return;
       if (q && (p.name || '').toLowerCase().indexOf(q) < 0 && 'cuenta del centro'.indexOf(q) < 0) return;
       const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id, arr: a.arr || '' }; });
-      out.push({ key: 'o:' + p.id, name: p.name || 'Profesional', sub: 'Cuenta del centro', t });
+      const sc = p.sched || {}, hasSc = Object.keys(sc).some(k => (sc[k] || []).length), hh = (sc[String(A.dow(day))] || []).map(r => [r[0], r[1]]);
+      if (hasSc && !hh.length && !t.length) return;                            /* no atiende ese día */
+      out.push({ key: 'o:' + p.id, name: p.name || 'Profesional', sub: 'Cuenta del centro', t, hrs: hasSc ? hh : null });
     });
     if (D) {
       const by = {}; (((D.days || {})[day]) || []).forEach(r => { (by[r.m] = by[r.m] || []).push(r); });
-      (D.dentists || []).filter(x => !q || (x.name + ' ' + (x.room || '')).toLowerCase().indexOf(q) >= 0).forEach(x => out.push({ key: 'l:' + x.m, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '' })).concat((G.opt || []).filter(o => o.h === x.m && o.day === day && Date.now() - o.at < 240000 && !(by[x.m] || []).some(r => r.t === o.s)).map(o => ({ s: o.s, d: o.d, n: o.n, w: o.w, st: 'pedido', h: x.m, day, opt: 1 }))) }));
+      (D.dentists || []).filter(x => !q || (x.name + ' ' + (x.room || '')).toLowerCase().indexOf(q) >= 0).filter(x => {
+        /* solo los que atienden ese día en el centro (si todavía no publican sus horarios, se ven siempre, como antes) */
+        const H = (D.hrs || {})[x.m], known = H && H[day] !== undefined;
+        return !known || H[day].length > 0 || (by[x.m] || []).length > 0;
+      }).forEach(x => out.push({ key: 'l:' + x.m, hrs: (((D.hrs || {})[x.m] || {})[day]) || null, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '' })).concat((G.opt || []).filter(o => o.h === x.m && o.day === day && Date.now() - o.at < 240000 && !(by[x.m] || []).some(r => r.t === o.s)).map(o => ({ s: o.s, d: o.d, n: o.n, w: o.w, st: 'pedido', h: x.m, day, opt: 1 }))) }));
     }
     return out;
   }
@@ -36058,7 +36087,7 @@ const OVMenu = (function () {
   }
   function gridHTML(cols0) {
     let cols = cols0 || colsOf(G.day); if (!cols0 && G.sel) cols = cols.filter(c => c.key === G.sel); if (!cols.length) return '<p class="small-note">' + (G.busy ? 'Trayendo las agendas…' : 'No hay odontólogos para mostrar.') + '</p>';
-    let a = 9 * 60, z = 18 * 60; cols.forEach(c => c.t.forEach(t => { a = Math.min(a, Math.floor(t.s / 60) * 60); z = Math.max(z, Math.ceil((t.s + t.d) / 60) * 60); }));
+    let a = 9 * 60, z = 18 * 60; cols.forEach(c => { c.t.forEach(t => { a = Math.min(a, Math.floor(t.s / 60) * 60); z = Math.max(z, Math.ceil((t.s + t.d) / 60) * 60); }); (c.hrs || []).forEach(r => { a = Math.min(a, Math.floor(r[0] / 60) * 60); z = Math.max(z, Math.ceil(r[1] / 60) * 60); }); });
     const H = (z - a) / 15 * SH, nowM = A.nowMin ? A.nowMin() : -1, tdy = today();
     const L = Math.min(4, Math.max(1, ...cols.map(c => Math.max(1, ...lanesOf(c.t).map(x => x.ref.lanes)))));
     const minW = cols.length === 1 ? 'min(' + (150 + (L - 1) * 120) + 'px,calc(100vw - 90px))' : (150 + (L - 1) * 120) + 'px';
@@ -36067,6 +36096,7 @@ const OVMenu = (function () {
     h += '</div></div>';
     cols.forEach(c => {
       h += '<div class="gcol"><div class="gh' + (c.date === tdy ? ' today' : '') + '"><b>' + esc(c.name) + '</b><span>' + esc(c.sub) + (c.t.length ? ' · ' + c.t.filter(t => t.st !== 'pedido').length + ' turnos' : '') + '</span></div><div class="gb" data-k="' + esc(c.key) + '" data-a="' + a + '" data-dt="' + (c.date || G.day) + '" style="height:' + H + 'px">';
+      if (c.hrs && c.hrs.length) { let cur = a; c.hrs.slice().sort((p, q) => p[0] - q[0]).concat([[z, z]]).forEach(r => { if (r[0] > cur) h += '<div class="cag-off" style="top:' + ((cur - a) / 15 * SH) + 'px;height:' + ((Math.min(r[0], z) - cur) / 15 * SH) + 'px"></div>'; cur = Math.max(cur, r[1]); }); }
       lanesOf(c.t).forEach(x => { h += blkHTML(x.t, a, x.lane, x.ref.lanes); });
       if ((c.date === tdy || (!c.date && G.day === tdy)) && nowM >= a && nowM <= z) h += '<div class="now" style="top:' + ((nowM - a) / 15 * SH) + 'px"></div>';
       h += '</div></div>';
@@ -36115,7 +36145,7 @@ const OVMenu = (function () {
     const ttl = mes ? cap(MONTHS[A.parse(G.day).getMonth()]) + '<small>' + A.parse(G.day).getFullYear() + '</small>' : vw === 'semana' ? esc(A.fmtShort(weekRange(G.day)[0]) + ' – ' + A.fmtShort(weekRange(G.day)[1])) + '<small>semana</small>' : esc(fd(G.day)) + '<small>' + A.parse(G.day).getFullYear() + (G.day === today() ? ' · hoy' : '') + '</small>';
     let b = '<div class="ag-head"><button class="btn" data-act="cagDay" data-n="-1" aria-label="' + (mes ? 'Mes anterior' : vw === 'semana' ? 'Semana anterior' : 'Día anterior') + '">‹</button><h2 class="ag-title" aria-live="polite">' + ttl + '</h2><button class="btn" data-act="cagDay" data-n="1" aria-label="' + (mes ? 'Mes siguiente' : vw === 'semana' ? 'Semana siguiente' : 'Día siguiente') + '">›</button></div>' +
       '<div class="ag-tools"><div class="seg" role="group" aria-label="Vista">' + [['grilla', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['lista', 'Lista']].map(x => '<button data-act="cagView" data-v="' + x[0] + '" aria-pressed="' + (vw === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
-      (G.day !== today() ? '<button class="btn" data-act="cagDay" data-n="0">Hoy</button>' : '') + '<label class="sr" for="cagDt">Ir a la fecha</label><input type="date" id="cagDt" value="' + esc(G.day) + '" data-chg="cagDate"><span class="grow"></span><button class="btn primary" data-act="cagNew">+ Turno</button></div>';
+      (G.day !== today() ? '<button class="btn" data-act="cagDay" data-n="0">Hoy</button>' : '') + '<label class="sr" for="cagDt">Ir a la fecha</label><input type="date" id="cagDt" value="' + esc(G.day) + '" data-chg="cagDate"><span class="grow"></span>' + (boss() && A.acts.cpAdm ? '<button class="btn" data-act="cagAlta">+ Paciente</button>' : '') + '<button class="btn primary" data-act="cagNew">+ Turno</button></div>';
     if (G.err) b += '<p class="m-msg">' + esc(G.err) + '</p>';
     if (vw === 'grilla' || vw === 'semana') {
       const all = colsOf(G.day); if (vw === 'semana' && !all.some(c => c.key === G.sel)) G.sel = (all[0] || {}).key || '';
@@ -36207,27 +36237,32 @@ const OVMenu = (function () {
     b += ban('warn', 'Todavía no estás en ningún centro', pre ? 'Tenés una invitación guardada: completá tus datos y tocá «Unirme al centro».' : 'Pedile al centro su link de invitación o su código.');
     return b + (A.ctrJoinHTML ? A.ctrJoinHTML() : '') + (A.ctrMsg && A.ctrMsg() ? '<p class="m-msg">' + esc(A.ctrMsg()) + '</p>' : '');
   }
+  /* 1.134: lo primero es la agenda (lo que usa la secretaría todo el día); invitar, odontólogos y datos del centro están en «Configuración» */
+  const CONF = ['inicio', 'odon', 'invit', 'perfil'];
   const tabsFor = () => {
-    const t = [['inicio', 'Inicio']];
-    if (can || boss()) t.push(['agenda', 'Agenda de todos']);
-    if (boss()) t.push(['odon', 'Odontólogos'], ['invit', 'Invitaciones'], ['perfil', 'Datos del centro']);
-    const cb = A.ccobTab && A.ccobTab(); if (cb) t.push(['cob', cb]);
+    const t = [], ag = can || boss();
+    if (!ag) t.push(['inicio', 'Inicio']);
+    if (ag) t.push(['agenda', 'Agenda']);
     if (A.centroActive && A.centroActive()) t.push(['pac', 'Pacientes']);
+    const cb = A.ccobTab && A.ccobTab(); if (cb) t.push(['cob', cb]);
+    if (boss()) t.push(['inicio', 'Configuración']);
     return t;
   };
   A.render.ctrpan = () => {
     const host = $('#view-ctrpan'); if (!host) return;
     const I = A.centroInfo && A.centroInfo(), nm = (I && I.center && I.center.name) || (I && I.link && I.link.name) || (G.data && G.data.name) || '';
     const np = boss() ? (A.centroInfo().center.links || []).filter(l => l.status === 'pendiente').length : 0, T = tabsFor();
-    if (!T.some(x => x[0] === G.tab)) G.tab = 'inicio';
+    if (!T.some(x => x[0] === G.tab) && !(boss() && CONF.indexOf(G.tab) >= 0)) G.tab = (can || boss()) ? 'agenda' : 'inicio';
     const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'perfil' ? (A.ctrPerfilHTML ? A.ctrPerfilHTML() : '') : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
     host.innerHTML = '<div class="cag"><div class="ag-bar"><h1 class="ag-title">Centro en red<small>' + esc(nm) + '</small></h1></div>' +
-      '<div class="seg cag-seg" role="tablist" aria-label="Secciones">' + T.map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0]) + '">' + x[1] + (x[0] === 'odon' && np ? ' (' + np + ')' : '') + '</button>').join('') + '</div>' +
+      '<div class="seg cag-seg" role="tablist" aria-label="Secciones">' + T.map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0] || (boss() && x[1] === 'Configuración' && CONF.indexOf(G.tab) >= 0)) + '">' + x[1] + (x[1] === 'Configuración' && np ? ' (' + np + ')' : '') + '</button>').join('') + '</div>' +
+      (boss() && CONF.indexOf(G.tab) >= 0 ? '<div class="seg cag-seg cag-sub" role="tablist" aria-label="Configuración del centro">' + [['inicio', 'Resumen'], ['odon', 'Odontólogos' + (np ? ' (' + np + ')' : '')], ['invit', 'Invitaciones'], ['perfil', 'Datos del centro']].map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' : '') +
       body + '</div>';
     const gw = host.querySelector('.cag-gw'); if (gw && G.slide) { gw.classList.add('slide-' + G.slide); G.slide = ''; } if (G.nb) { const nb = G.nb; setTimeout(() => { if (G.nb === nb) G.nb = null; }, 900); }
     const st = $('#cagStrip'), sb = st && st.querySelector('.wk[aria-pressed="true"]');
     if (st && sb) { st.style.scrollBehavior = 'auto'; st.scrollLeft = Math.max(0, sb.offsetLeft - st.clientWidth / 2 + sb.offsetWidth / 2); st.style.scrollBehavior = ''; }
   };
+  A.acts.cagAlta = () => { if (A.acts.cpAdm) A.acts.cpAdm({ getAttribute: k => (k === 'data-i' ? '-1' : '') }); };
   A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'perfil' && A.ctrPerfilLoad) A.ctrPerfilLoad(); if (G.tab === 'cob' && A.ccobLoad) A.ccobLoad(); if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
   A.acts.cagApr = async el => { try { await api('ov_center_set', { p_member: el.getAttribute('data-m'), p_status: 'activo', p_room: null }); G.msg = ''; A.toast('Odontólogo aprobado.'); } catch (e) { G.msg = 'No se pudo aprobar.'; } if (A.centroLoad) await A.centroLoad(); await load(); };
   A.acts.cagInvite = async () => {
@@ -36240,7 +36275,7 @@ const OVMenu = (function () {
   A.acts.cagInvCopy = () => { const c = boss() && A.centroInfo().center; if (!c || !G.inv) return; const t = G.inv.map(i => i.name + (i.room ? ' (consultorio ' + i.room + ')' : '') + ': ' + PUB + encodeURIComponent(c.code) + '&i=' + encodeURIComponent(i.token)).join('\n'); A.acts.cagCopy({ getAttribute: () => t }); };
   A.acts.goAgenda = () => { S.tab = 'agenda'; S.panel = null; A.refresh(); window.scrollTo(0, 0); };
   A.acts.cagCopy = el => { const t = el.getAttribute('data-t'); try { navigator.clipboard.writeText(t).then(() => A.toast('Copiado.'), () => A.toast('No se pudo copiar.')); } catch (e) { A.toast('No se pudo copiar.'); } };
-  A.acts.cagOpen = () => { if (!real()) return; if (A.hideDrawer) A.hideDrawer(); if (S.modal) { S.modal = null; A.renderModal(); } G.day = today(); G.book = null; G.tab = 'inicio'; S.tab = 'ctrpan'; S.panel = null; A.refresh(); window.scrollTo(0, 0); who().then(() => paint()); if (A.ccobLoad) A.ccobLoad(); if (A.centroLoad) A.centroLoad().then(() => paint()); load(); };
+  A.acts.cagOpen = () => { if (!real()) return; if (A.hideDrawer) A.hideDrawer(); if (S.modal) { S.modal = null; A.renderModal(); } G.day = today(); G.book = null; G.tab = (can || boss()) ? 'agenda' : 'inicio'; S.tab = 'ctrpan'; S.panel = null; A.refresh(); window.scrollTo(0, 0); who().then(() => paint()); if (A.ccobLoad) A.ccobLoad(); if (A.centroLoad) A.centroLoad().then(() => paint()); load(); };
   A.acts.ctrOpen = A.acts.cagOpen;
   A.acts.cagDay = el => { const n = +el.getAttribute('data-n'), od = G.day; if (n !== 0 && G.view === 'mes') { const x = A.parse(G.day); G.day = A.key(new Date(x.getFullYear(), x.getMonth() + n, 1)); } else G.day = n === 0 ? today() : A.add(G.day, G.view === 'semana' ? n * 7 : n); G.slide = G.day === od ? '' : G.day > od ? 'l' : 'r'; load(); };
   A.chg.cagDate = el => { if (/^\d{4}-\d\d-\d\d$/.test(el.value)) { G.day = el.value; load(); } };
@@ -36448,6 +36483,7 @@ const OVMenu = (function () {
     '.cag-t{display:grid;grid-template-columns:auto 1fr;gap:0 8px;border-left:3px solid var(--accent);background:var(--surface);border-radius:6px;padding:4px 6px}.cag-t b{grid-row:span 2;font-family:var(--f-mono);font-size:13px}.cag-t .cag-n{font-size:13px;font-weight:600}.cag-t small{color:var(--ink-2);font-size:11px}' +
     '.cag-t.ok{border-left-color:var(--ok)}.cag-t.bad{border-left-color:var(--red)}.cag-t.warn{border-left-color:var(--warn)}.cag-e{margin:0;font-size:12px;color:var(--ink-2)}.cag-sl{display:flex;gap:6px;flex-wrap:wrap}' +
     '.cag-who{display:flex;align-items:center;gap:8px;margin:12px 0 6px}.cag-docs{display:grid;gap:8px}.cag-doc{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}.cag-doc.open{border-color:var(--accent)}.cag-doc.none{opacity:.6}.cag-dh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px 12px;cursor:pointer}.cag-dn{flex:1;display:flex;flex-direction:column;min-width:0}.cag-dn small{color:var(--ink-2)}.cag-dc{font-size:13px;font-weight:700;color:var(--accent)}.cag-doc.none .cag-dc{color:var(--ink-2);font-weight:400}.cag-dd{padding:0 12px 12px;border-top:1px solid var(--line)}.cag-gw .gb{cursor:pointer}.cag-gw.slide-l{animation:slideL .26s ease-out}.cag-gw.slide-r{animation:slideR .26s ease-out}.cag-gw .blk{transition:transform .12s ease,box-shadow .12s ease}.cag-gw .blk:active{transform:scale(.98)}.cag-doc{transition:border-color .15s}.cag-dd{animation:popIn .18s ease-out}';
+  css.textContent += '.cag-off{position:absolute;left:0;right:0;background:var(--surface-2);opacity:.75;pointer-events:none;z-index:0;background-image:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px)}.cag-sub{margin-top:8px;font-size:.92em}';
   document.head.appendChild(css);
 })();
 /* ===== 1.102.7: pellizcar el odontograma para agrandarlo o achicarlo (dos dedos) ===== */
