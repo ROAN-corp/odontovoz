@@ -6,6 +6,8 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.136.0', b: '1.240.0', d: '2026-12-19', items: [
+      ['Centro en red: la agenda primero, y solo quien atiende ese día', 'Al entrar al centro lo primero es la Agenda. Cada día se ven solo los odontólogos que atienden ese día (con sus horarios, lo demás en gris). Invitar odontólogos y los datos del centro pasaron a «Configuración». Agregaste «+ Paciente» en la agenda. Cada odontólogo tiene que abrir su OdontoVoz una vez con internet para que se vean sus días y horarios.']
     { v: '1.135.0', b: '1.239.0', d: '2026-12-18', items: [
       ['Editar las notas de la evolución', 'En cada nota ahora hay un botón «Editar». Lo que estaba escrito antes no se pierde: queda guardado con quién y cuándo lo cambió (botón «Ver versiones») y la nota se ve como «editada».']
     ] },
