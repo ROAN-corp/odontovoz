@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.137.0';
+  A.VERSION = '1.138.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.241.0';
+  A.VBUILD = '1.242.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18894,6 +18894,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.138.0', b: '1.242.0', d: '2026-12-20', items: [
+      ['Centro en red: recordatorios por WhatsApp', 'En la Agenda del centro hay un botón «📲 Recordatorios»: elegís el día (por defecto mañana) y ves los turnos de todos los odontólogos con un botón para avisarle a cada paciente por WhatsApp, con el mensaje ya escrito. Queda marcado «Avisado ✓». Para los turnos de los odontólogos vinculados hace falta correr un SQL nuevo y que actualicen OdontoVoz.'],
+    ] },
     { v: '1.137.0', b: '1.241.0', d: '2026-12-20', items: [
       ['Abrir agenda por excepción, arrastrando', 'En la agenda, mantené presionado un lugar donde no hay agenda abierta (fuera de horario o un día sin atención) y arrastrá hasta la hora que querés abrir. Confirmás y queda abierta solo ese día; se puede deshacer. También le llega al centro en red.'],
     ] },
@@ -35920,7 +35923,7 @@ const OVMenu = (function () {
         if (!a || a.type === 'block' || a.status === 'cancelado') return;
         if (cl && a.loc && a.loc !== cl) return;                       /* lo de otro consultorio propio no se publica */
         const p = A.PAT && A.PAT(a.pid);
-        rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || '') });
+        rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || ''), p: String((p && p.phone) || '').slice(0, 24) });
       });
       /* 1.134: los días y horarios que atiende en el centro (para que la agenda de todos muestre solo a quien trabaja ese día): una marca por intervalo, o «no atiende» */
       const hrs = hrsOn(d); if (hrs) { if (hrs.length) hrs.forEach((r, j) => rows.push({ i: '~h' + j, t: r[0], d: Math.max(0, r[1] - r[0]), n: '', w: '', s: 'horario' })); else rows.push({ i: '~h', t: 0, d: 0, n: '', w: '', s: 'horario' }); }
@@ -36085,7 +36088,7 @@ const OVMenu = (function () {
     if (A.PROS && !(A.isSolo && A.isSolo()) && !(A.CFG && A.CFG.ctrSoloAdm)) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
       if (!p || (p.blank && p.name === 'Profesional')) return;
       if (q && (p.name || '').toLowerCase().indexOf(q) < 0 && 'cuenta del centro'.indexOf(q) < 0) return;
-      const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id, arr: a.arr || '' }; });
+      const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id, arr: a.arr || '', p: (pt && pt.phone) || '' }; });
       const sc = p.sched || {}, hasSc = Object.keys(sc).some(k => (sc[k] || []).length), hh = (sc[String(A.dow(day))] || []).map(r => [r[0], r[1]]);
       if (hasSc && !hh.length && !t.length) return;                            /* no atiende ese día */
       out.push({ key: 'o:' + p.id, name: p.name || 'Profesional', sub: 'Cuenta del centro', t, hrs: hasSc ? hh : null });
@@ -36096,7 +36099,7 @@ const OVMenu = (function () {
         /* solo los que atienden ese día en el centro (si todavía no publican sus horarios, se ven siempre, como antes) */
         const H = (D.hrs || {})[x.m], known = H && H[day] !== undefined;
         return !known || H[day].length > 0 || (by[x.m] || []).length > 0;
-      }).forEach(x => out.push({ key: 'l:' + x.m, hrs: (((D.hrs || {})[x.m] || {})[day]) || null, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '' })).concat((G.opt || []).filter(o => o.h === x.m && o.day === day && Date.now() - o.at < 240000 && !(by[x.m] || []).some(r => r.t === o.s)).map(o => ({ s: o.s, d: o.d, n: o.n, w: o.w, st: 'pedido', h: x.m, day, opt: 1 }))) }));
+      }).forEach(x => out.push({ key: 'l:' + x.m, hrs: (((D.hrs || {})[x.m] || {})[day]) || null, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '', p: r.p || '' })).concat((G.opt || []).filter(o => o.h === x.m && o.day === day && Date.now() - o.at < 240000 && !(by[x.m] || []).some(r => r.t === o.s)).map(o => ({ s: o.s, d: o.d, n: o.n, w: o.w, st: 'pedido', h: x.m, day, opt: 1 }))) }));
     }
     return out;
   }
@@ -36181,7 +36184,7 @@ const OVMenu = (function () {
     const ttl = mes ? cap(MONTHS[A.parse(G.day).getMonth()]) + '<small>' + A.parse(G.day).getFullYear() + '</small>' : vw === 'semana' ? esc(A.fmtShort(weekRange(G.day)[0]) + ' – ' + A.fmtShort(weekRange(G.day)[1])) + '<small>semana</small>' : esc(fd(G.day)) + '<small>' + A.parse(G.day).getFullYear() + (G.day === today() ? ' · hoy' : '') + '</small>';
     let b = '<div class="ag-head"><button class="btn" data-act="cagDay" data-n="-1" aria-label="' + (mes ? 'Mes anterior' : vw === 'semana' ? 'Semana anterior' : 'Día anterior') + '">‹</button><h2 class="ag-title" aria-live="polite">' + ttl + '</h2><button class="btn" data-act="cagDay" data-n="1" aria-label="' + (mes ? 'Mes siguiente' : vw === 'semana' ? 'Semana siguiente' : 'Día siguiente') + '">›</button></div>' +
       '<div class="ag-tools"><div class="seg" role="group" aria-label="Vista">' + [['grilla', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['lista', 'Lista']].map(x => '<button data-act="cagView" data-v="' + x[0] + '" aria-pressed="' + (vw === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
-      (G.day !== today() ? '<button class="btn" data-act="cagDay" data-n="0">Hoy</button>' : '') + '<label class="sr" for="cagDt">Ir a la fecha</label><input type="date" id="cagDt" value="' + esc(G.day) + '" data-chg="cagDate"><span class="grow"></span>' + (boss() && A.acts.cpAdm ? '<button class="btn" data-act="cagAlta">+ Paciente</button>' : '') + '<button class="btn primary" data-act="cagNew">+ Turno</button></div>';
+      (G.day !== today() ? '<button class="btn" data-act="cagDay" data-n="0">Hoy</button>' : '') + '<label class="sr" for="cagDt">Ir a la fecha</label><input type="date" id="cagDt" value="' + esc(G.day) + '" data-chg="cagDate"><span class="grow"></span>' + (boss() && A.acts.cpAdm ? '<button class="btn" data-act="cagAlta">+ Paciente</button>' : '') + '<button class="btn" data-act="cagRem">📲 Recordatorios</button><button class="btn primary" data-act="cagNew">+ Turno</button></div>';
     if (G.err) b += '<p class="m-msg">' + esc(G.err) + '</p>';
     if (vw === 'grilla' || vw === 'semana') {
       const all = colsOf(G.day); if (vw === 'semana' && !all.some(c => c.key === G.sel)) G.sel = (all[0] || {}).key || '';
@@ -36298,6 +36301,7 @@ const OVMenu = (function () {
     const st = $('#cagStrip'), sb = st && st.querySelector('.wk[aria-pressed="true"]');
     if (st && sb) { st.style.scrollBehavior = 'auto'; st.scrollLeft = Math.max(0, sb.offsetLeft - st.clientWidth / 2 + sb.offsetWidth / 2); st.style.scrollBehavior = ''; }
   };
+  A.cagApi = api; A.cagNorm = normHrs; A.cagDayNow = () => G.day;
   A.acts.cagAlta = () => { if (A.acts.cpAdm) A.acts.cpAdm({ getAttribute: k => (k === 'data-i' ? '-1' : '') }); };
   A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'perfil' && A.ctrPerfilLoad) A.ctrPerfilLoad(); if (G.tab === 'cob' && A.ccobLoad) A.ccobLoad(); if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
   A.acts.cagApr = async el => { try { await api('ov_center_set', { p_member: el.getAttribute('data-m'), p_status: 'activo', p_room: null }); G.msg = ''; A.toast('Odontólogo aprobado.'); } catch (e) { G.msg = 'No se pudo aprobar.'; } if (A.centroLoad) await A.centroLoad(); await load(); };
@@ -37564,6 +37568,65 @@ const OVMenu = (function () {
     '#opnBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:300;width:min(460px,calc(100vw - 20px));background:var(--surface);border:1px solid var(--ok);border-radius:18px;padding:12px;box-shadow:0 14px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px}' +
     '#opnBar .opn-n{color:var(--ink-2);font-size:.8rem}';
   document.body.appendChild(css);
+})();
+/* ===== 1.138: Centro en red: recordatorios de turno por WhatsApp para la secretaría (todos los odontólogos, un día a la vez) ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, MF = A.modalFns, esc = A.esc;
+  if (!A.cagApi || !MF) return;
+  const KEY = 'odontovoz.cagRem';
+  const sentMap = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const markSent = k => { const m = sentMap(), ks = Object.keys(m); if (ks.length > 600) ks.sort().slice(0, 300).forEach(x => delete m[x]); m[k] = 1; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { /* nada */ } };
+  const SKIP = { cancelado: 1, atendido: 1, ausente: 1, llego: 1, 'en-atencion': 1, pedido: 1 };
+  const cname = () => { const I = A.centroInfo && A.centroInfo(); return (I && I.center && I.center.name) || (I && I.link && I.link.name) || A.CLINIC || ''; };
+  const first = n => String(n || '').trim().split(/\s+/)[0] || '';
+  const msg = (it, day) => {
+    const a = it.own && A.apptById ? A.apptById(it.own) : null;
+    if (a && A.reminderText) { try { return A.reminderText(a); } catch (e) { /* sigue */ } }
+    return 'Hola ' + first(it.name) + ', te recordamos tu turno del ' + A.fmtLong(day) + ' a las ' + A.mm(it.s) + ' con ' + it.pro + (cname() ? ' en ' + cname() : '') + '.\nRespondé 1 para confirmar o 2 para cancelar.';
+  };
+  async function load(day) {
+    const m = S.modal; if (!m || m.type !== 'cagRem') return; m.day = day; m.items = null; m.err = ''; A.renderModal();
+    const items = [];
+    try {
+      if (A.PROS && !(A.isSolo && A.isSolo()) && !(A.CFG && A.CFG.ctrSoloAdm)) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
+        if (!p || (p.blank && p.name === 'Profesional')) return;
+        ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && !SKIP[a.status]).forEach(a => { const pt = A.PAT && A.PAT(a.pid); items.push({ s: a.start, name: (pt && pt.name) || 'Paciente', phone: (pt && pt.phone) || '', pro: p.name || 'Profesional', w: a.what || '', k: day + '|o|' + a.id, own: a.id }); });
+      });
+      const d = A.cagNorm(await A.cagApi('ov_cag_list', { p_from: day, p_to: day })), nm = {};
+      (d.dentists || []).forEach(x => { nm[x.m] = x.name || 'Odontólogo'; });
+      ((d.days || {})[day] || []).forEach(r => { if (SKIP[r.s] || r.s === 'horario') return; items.push({ s: r.t, name: r.n || 'Paciente', phone: r.p || '', pro: nm[r.m] || 'Odontólogo', w: r.w || '', k: day + '|' + r.m + '|' + r.i }); });
+      items.sort((x, y) => x.s - y.s || (x.pro < y.pro ? -1 : 1));
+    } catch (e) { if (S.modal === m) m.err = 'No se pudo traer la agenda. Revisá la conexión.'; }
+    if (S.modal === m && m.day === day) { m.items = items; A.renderModal(); }
+  }
+  A.acts.cagRem = () => { const d = A.add(A.today(), 1); S.modal = { type: 'cagRem', day: d, items: null, err: '' }; A.renderModal(); load(d); };
+  A.acts.cagRemDay = el => { const m = S.modal; if (!m) return; const n = +el.getAttribute('data-n'); load(n === 0 ? A.today() : n === 9 ? A.add(A.today(), 1) : A.add(m.day, n)); };
+  A.acts.cagRemGo = el => {
+    const m = S.modal; if (!m || !m.items) return; const it = m.items.filter(x => x.k === el.getAttribute('data-k'))[0]; if (!it) return;
+    const url = A.waLink ? A.waLink(it.phone, msg(it, m.day)) : '';
+    if (!url) { A.toast(it.name + ' no tiene un teléfono válido en su ficha.'); return; }
+    if (A.waOpen) A.waOpen(url); else window.open(url, '_blank', 'noopener');
+    markSent(it.k); setTimeout(() => { if (S.modal === m) A.renderModal(); }, 300);
+  };
+  A.acts.cagRemCopy = () => {
+    const m = S.modal; if (!m || !m.items) return;
+    const t = A.fmtLong(m.day) + '\n' + m.items.map(x => A.mm(x.s) + ' · ' + x.name + ' · ' + x.pro + (x.phone ? ' · ' + x.phone : '')).join('\n');
+    try { navigator.clipboard.writeText(t).then(() => A.toast('Lista copiada.'), () => A.toast('No se pudo copiar.')); } catch (e) { A.toast('No se pudo copiar.'); }
+  };
+  MF.cagRem = m => {
+    const sent = sentMap(), L = m.items, tom = A.add(A.today(), 1);
+    let b = '<div class="ag-head"><button class="btn" data-act="cagRemDay" data-n="-1" aria-label="Día anterior">‹</button><h2 class="ag-title" aria-live="polite">' + esc(A.fmtLong(m.day)) + '</h2><button class="btn" data-act="cagRemDay" data-n="1" aria-label="Día siguiente">›</button></div>' +
+      '<div class="row-btns"><button class="btn small" data-act="cagRemDay" data-n="0" aria-pressed="' + (m.day === A.today()) + '">Hoy</button><button class="btn small" data-act="cagRemDay" data-n="9" aria-pressed="' + (m.day === tom) + '">Mañana</button></div>';
+    if (m.err) return A.modalShell('Recordatorios por WhatsApp', b + '<p class="m-msg">' + esc(m.err) + '</p>', '<button class="btn" data-act="closeModal">Cerrar</button>', true);
+    if (!L) return A.modalShell('Recordatorios por WhatsApp', b + '<p class="small-note">Buscando los turnos…</p>', '<button class="btn" data-act="closeModal">Cerrar</button>', true);
+    const n = L.filter(x => sent[x.k]).length;
+    b += L.length ? '<p class="small-note"><b>' + L.length + '</b> turno' + (L.length === 1 ? '' : 's') + ' · avisados ' + n + ' de ' + L.length + '</p><ul class="do-list wa">' + L.map(x => '<li><span class="mono">' + A.mm(x.s) + '</span> <span class="nm">' + esc(x.name) + '</span> <small>con ' + esc(x.pro) + (x.w ? ' · ' + esc(x.w) : '') + '</small> ' +
+      (A.waLink && A.waLink(x.phone, 'x') ? '<button class="btn small' + (sent[x.k] ? ' ghost' : ' primary') + '" data-act="cagRemGo" data-k="' + esc(x.k) + '">' + (sent[x.k] ? 'Avisado ✓' : 'Avisar por WhatsApp') + '</button>' : '<span class="chip warn">sin teléfono</span>') + '</li>').join('') + '</ul>' +
+      '<p class="small-note">Se abre el chat con el mensaje escrito: solo tocás enviar. «Sin teléfono» = falta cargarlo en la ficha del paciente (o el odontólogo todavía no actualizó OdontoVoz).</p>'
+      : '<p class="small-note">No hay turnos para avisar ese día.</p>';
+    return A.modalShell('Recordatorios por WhatsApp', b, '<button class="btn" data-act="cagRemCopy">Copiar la lista</button><button class="btn primary" data-act="closeModal">Listo</button>', true);
+  };
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

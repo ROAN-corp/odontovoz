@@ -39,7 +39,7 @@
         if (!a || a.type === 'block' || a.status === 'cancelado') return;
         if (cl && a.loc && a.loc !== cl) return;                       /* lo de otro consultorio propio no se publica */
         const p = A.PAT && A.PAT(a.pid);
-        rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || '') });
+        rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || ''), p: String((p && p.phone) || '').slice(0, 24) });
       });
       /* 1.134: los días y horarios que atiende en el centro (para que la agenda de todos muestre solo a quien trabaja ese día): una marca por intervalo, o «no atiende» */
       const hrs = hrsOn(d); if (hrs) { if (hrs.length) hrs.forEach((r, j) => rows.push({ i: '~h' + j, t: r[0], d: Math.max(0, r[1] - r[0]), n: '', w: '', s: 'horario' })); else rows.push({ i: '~h', t: 0, d: 0, n: '', w: '', s: 'horario' }); }
@@ -204,7 +204,7 @@
     if (A.PROS && !(A.isSolo && A.isSolo()) && !(A.CFG && A.CFG.ctrSoloAdm)) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
       if (!p || (p.blank && p.name === 'Profesional')) return;
       if (q && (p.name || '').toLowerCase().indexOf(q) < 0 && 'cuenta del centro'.indexOf(q) < 0) return;
-      const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id, arr: a.arr || '' }; });
+      const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id, arr: a.arr || '', p: (pt && pt.phone) || '' }; });
       const sc = p.sched || {}, hasSc = Object.keys(sc).some(k => (sc[k] || []).length), hh = (sc[String(A.dow(day))] || []).map(r => [r[0], r[1]]);
       if (hasSc && !hh.length && !t.length) return;                            /* no atiende ese día */
       out.push({ key: 'o:' + p.id, name: p.name || 'Profesional', sub: 'Cuenta del centro', t, hrs: hasSc ? hh : null });
@@ -215,7 +215,7 @@
         /* solo los que atienden ese día en el centro (si todavía no publican sus horarios, se ven siempre, como antes) */
         const H = (D.hrs || {})[x.m], known = H && H[day] !== undefined;
         return !known || H[day].length > 0 || (by[x.m] || []).length > 0;
-      }).forEach(x => out.push({ key: 'l:' + x.m, hrs: (((D.hrs || {})[x.m] || {})[day]) || null, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '' })).concat((G.opt || []).filter(o => o.h === x.m && o.day === day && Date.now() - o.at < 240000 && !(by[x.m] || []).some(r => r.t === o.s)).map(o => ({ s: o.s, d: o.d, n: o.n, w: o.w, st: 'pedido', h: x.m, day, opt: 1 }))) }));
+      }).forEach(x => out.push({ key: 'l:' + x.m, hrs: (((D.hrs || {})[x.m] || {})[day]) || null, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '', p: r.p || '' })).concat((G.opt || []).filter(o => o.h === x.m && o.day === day && Date.now() - o.at < 240000 && !(by[x.m] || []).some(r => r.t === o.s)).map(o => ({ s: o.s, d: o.d, n: o.n, w: o.w, st: 'pedido', h: x.m, day, opt: 1 }))) }));
     }
     return out;
   }
@@ -300,7 +300,7 @@
     const ttl = mes ? cap(MONTHS[A.parse(G.day).getMonth()]) + '<small>' + A.parse(G.day).getFullYear() + '</small>' : vw === 'semana' ? esc(A.fmtShort(weekRange(G.day)[0]) + ' – ' + A.fmtShort(weekRange(G.day)[1])) + '<small>semana</small>' : esc(fd(G.day)) + '<small>' + A.parse(G.day).getFullYear() + (G.day === today() ? ' · hoy' : '') + '</small>';
     let b = '<div class="ag-head"><button class="btn" data-act="cagDay" data-n="-1" aria-label="' + (mes ? 'Mes anterior' : vw === 'semana' ? 'Semana anterior' : 'Día anterior') + '">‹</button><h2 class="ag-title" aria-live="polite">' + ttl + '</h2><button class="btn" data-act="cagDay" data-n="1" aria-label="' + (mes ? 'Mes siguiente' : vw === 'semana' ? 'Semana siguiente' : 'Día siguiente') + '">›</button></div>' +
       '<div class="ag-tools"><div class="seg" role="group" aria-label="Vista">' + [['grilla', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['lista', 'Lista']].map(x => '<button data-act="cagView" data-v="' + x[0] + '" aria-pressed="' + (vw === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
-      (G.day !== today() ? '<button class="btn" data-act="cagDay" data-n="0">Hoy</button>' : '') + '<label class="sr" for="cagDt">Ir a la fecha</label><input type="date" id="cagDt" value="' + esc(G.day) + '" data-chg="cagDate"><span class="grow"></span>' + (boss() && A.acts.cpAdm ? '<button class="btn" data-act="cagAlta">+ Paciente</button>' : '') + '<button class="btn primary" data-act="cagNew">+ Turno</button></div>';
+      (G.day !== today() ? '<button class="btn" data-act="cagDay" data-n="0">Hoy</button>' : '') + '<label class="sr" for="cagDt">Ir a la fecha</label><input type="date" id="cagDt" value="' + esc(G.day) + '" data-chg="cagDate"><span class="grow"></span>' + (boss() && A.acts.cpAdm ? '<button class="btn" data-act="cagAlta">+ Paciente</button>' : '') + '<button class="btn" data-act="cagRem">📲 Recordatorios</button><button class="btn primary" data-act="cagNew">+ Turno</button></div>';
     if (G.err) b += '<p class="m-msg">' + esc(G.err) + '</p>';
     if (vw === 'grilla' || vw === 'semana') {
       const all = colsOf(G.day); if (vw === 'semana' && !all.some(c => c.key === G.sel)) G.sel = (all[0] || {}).key || '';
@@ -417,6 +417,7 @@
     const st = $('#cagStrip'), sb = st && st.querySelector('.wk[aria-pressed="true"]');
     if (st && sb) { st.style.scrollBehavior = 'auto'; st.scrollLeft = Math.max(0, sb.offsetLeft - st.clientWidth / 2 + sb.offsetWidth / 2); st.style.scrollBehavior = ''; }
   };
+  A.cagApi = api; A.cagNorm = normHrs; A.cagDayNow = () => G.day;
   A.acts.cagAlta = () => { if (A.acts.cpAdm) A.acts.cpAdm({ getAttribute: k => (k === 'data-i' ? '-1' : '') }); };
   A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'perfil' && A.ctrPerfilLoad) A.ctrPerfilLoad(); if (G.tab === 'cob' && A.ccobLoad) A.ccobLoad(); if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
   A.acts.cagApr = async el => { try { await api('ov_center_set', { p_member: el.getAttribute('data-m'), p_status: 'activo', p_room: null }); G.msg = ''; A.toast('Odontólogo aprobado.'); } catch (e) { G.msg = 'No se pudo aprobar.'; } if (A.centroLoad) await A.centroLoad(); await load(); };

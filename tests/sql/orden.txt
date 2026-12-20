@@ -54,3 +54,4 @@ centro-todos
 centro-perfil
 centro-turno
 centro-push
+centro-agenda-tel

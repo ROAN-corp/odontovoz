@@ -30,6 +30,8 @@ revoke all on function public.ov_cag_who() from public, anon;
 grant execute on function public.ov_cag_who() to authenticated;
 
 -- el odontólogo vinculado publica sus turnos desde p_from en adelante: {"2026-12-15": [{"i":"…","t":540,"d":30,"n":"Ana Pérez","w":"Control","s":"confirmado"}], …}
+/* ov_cag_put solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cag_put') then execute $fn$
 create or replace function public.ov_cag_put(p_from text, p_days jsonb) returns int
 language plpgsql security definer set search_path = public as $$
 declare me uuid := public.ov_owner(); c uuid; k text; v jsonb; n int := 0;
@@ -48,6 +50,7 @@ begin
   end loop;
   return n;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cag_put(text, jsonb) from public, anon;
 grant execute on function public.ov_cag_put(text, jsonb) to authenticated;
 
