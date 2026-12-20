@@ -25,7 +25,9 @@
   const hrsOn = d => {
     const pr = (A.myProId && A.PRO && A.PRO(A.myProId())) || (A.PROS && A.PROS[0]), sc = pr && pr.sched; if (!sc) return null;
     const id = A.centroLocId ? A.centroLocId() : null, dw = String(A.dow(d)), out = [];
-    (sc[dw] || []).forEach(r => { if (!id || r[2] === id) out.push([r[0], r[1]]); });
+    const ex = (pr.extra || []).filter(x => x.d === d)[0];   /* 1.137: apertura excepcional de ese día */
+    if (ex) ex.r.forEach(r => { if (!id || !r[2] || r[2] === id) out.push([r[0], r[1]]); });
+    else (sc[dw] || []).forEach(r => { if (!id || r[2] === id) out.push([r[0], r[1]]); });
     if (A.closedOn && A.closedOn(d)) return [];
     return out.sort((a, b) => a[0] - b[0]);
   };

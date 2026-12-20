@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.137.0', b: '1.241.0', d: '2026-12-20', items: [
+      ['Abrir agenda por excepción, arrastrando', 'En la agenda, mantené presionado un lugar donde no hay agenda abierta (fuera de horario o un día sin atención) y arrastrá hasta la hora que querés abrir. Confirmás y queda abierta solo ese día; se puede deshacer. También le llega al centro en red.'],
+    ] },
     { v: '1.136.0', b: '1.240.0', d: '2026-12-19', items: [
       ['Centro en red: la agenda primero, y solo quien atiende ese día', 'Al entrar al centro lo primero es la Agenda. Cada día se ven solo los odontólogos que atienden ese día (con sus horarios, lo demás en gris). Invitar odontólogos y los datos del centro pasaron a «Configuración». Agregaste «+ Paciente» en la agenda. Cada odontólogo tiene que abrir su OdontoVoz una vez con internet para que se vean sus días y horarios.']
     ] },

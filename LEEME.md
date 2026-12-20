@@ -1,6 +1,9 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.137.0 (compilación 1.241.0)
+- Agenda: **abrir agenda por excepción** (`src/app201.js`). Mantener presionado un punto fuera de la agenda abierta y arrastrar hasta la hora de fin; barra con −/+ y «Abrir agenda». Guarda en `p.extra` (el mismo mecanismo de «Agregar horario por un día»), reabre día cerrado/licencia solo ese día, con deshacer. Fuera de horario ya no se bloquea (app114 cede). El centro en red (`hrsOn` de app188) publica esa apertura. Prueba: `tests/ui/abrir-agenda.js`.
+
 ## 1.136.0 (compilación 1.240.0)
 - Centro en red pensado para la secretaría (`app188`): primero «Agenda», luego Pacientes y Cobros; Resumen / Odontólogos / Invitaciones / Datos del centro quedan en «Configuración» (sub-solapas). Botón «+ Paciente» en la agenda.
 - La agenda de todos muestra cada día solo a quien atiende ese día: cada odontólogo publica sus horarios del consultorio del centro como filas `s:'horario'` dentro de `ov_cag_put` (sin SQL nuevo; `normHrs` las separa de los turnos al recibirlas). Quien todavía no publica horarios (versión vieja) se ve siempre. Fuera de horario, la columna se sombrea.

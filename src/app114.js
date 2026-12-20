@@ -47,6 +47,7 @@
     if ((e.pointerType === 'mouse' && e.button !== 0) || sel || (S.modal) || document.body.classList.contains('clip-on')) return;
     const gb = e.target.closest && e.target.closest('#gridWrap .gb'); if (!gb) return;
     if (e.target.closest('.blk, [data-appt], .grip, [data-grip], [data-act="openAppt"]')) return;
+    if (A.openAgendaZone && A.openAgendaZone(gb, e.clientY)) return;   /* 1.137: fuera de horario se abre agenda, no se bloquea */
     const c = ctx(gb), ms = holdMs(); press = { c, x: e.clientX, y: e.clientY, id: e.pointerId, t: 0 };
     holdFx(e.clientX, e.clientY, ms);
     press.t = setTimeout(() => {
