@@ -7,6 +7,11 @@
 - **Web con más movimiento (1.138.1, en main):** `sitio/js/fx.js` + final de `sitio/css/diseno.css` (entrada de la portada, barra de lectura, sombra de la barra al bajar, inclinación de capturas). **No cambiar textos de la web: los revisó una abogada.** «firma digital» → «firma electrónica» en el recibo de la app (`index.html`) y «Firma de la app» en descargas.
 - **Pendiente (Castelli):** pasarle a ajustar `app197` con un Excel real de cierre de obra social y su Excel actual (anonimizados).
 
+## Mudanza BlipDoc → Centro en red (en curso)
+- Cliente nuevo: pasar pacientes y agenda de los odontólogos vinculados. En BlipDoc **solo leer**. La sesión en la nube no controla el navegador: hace falta Claude in Chrome desde la compu del usuario.
+- Plan B sin control: `scripts/mudanza/explorar.js` (botón «solo mira», informe sin datos de pacientes).
+- Falta: importador para el Centro en red (hoy `ov_cag_book` solo acepta turnos futuros, como pedido al odontólogo).
+
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.
 - Pagan por tokens: respuestas cortas, pocas capturas, cambios agrupados.
