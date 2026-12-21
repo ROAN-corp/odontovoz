@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.138.1', b: '1.243.0', d: '2026-12-21', items: [
+      ['Firma electrónica', 'En el recibo, la casilla ahora dice «Pedir la firma electrónica del paciente» (antes decía «firma digital», que es otra cosa).'],
+    ] },
     { v: '1.138.0', b: '1.242.0', d: '2026-12-20', items: [
       ['Centro en red: recordatorios por WhatsApp', 'En la Agenda del centro hay un botón «📲 Recordatorios»: elegís el día (por defecto mañana) y ves los turnos de todos los odontólogos con un botón para avisarle a cada paciente por WhatsApp, con el mensaje ya escrito. Queda marcado «Avisado ✓». Para los turnos de los odontólogos vinculados hace falta correr un SQL nuevo y que actualicen OdontoVoz.'],
     ] },

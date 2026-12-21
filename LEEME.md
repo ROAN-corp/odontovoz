@@ -1,6 +1,9 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.138.1 (compilación 1.243.0)
+- Recibo: «firma digital» → «firma electrónica» (`index.html`). Web: más movimiento sin cambiar textos (`sitio/js/fx.js`, final de `sitio/css/diseno.css`: entrada de la portada, barra de lectura, sombra de la barra al bajar, inclinación de capturas); en descargas «Firma de la app».
+
 ## 1.138.0 (compilación 1.242.0)
 - Centro en red: **recordatorios por WhatsApp** (`src/app202.js`, botón «📲 Recordatorios» en la Agenda del centro). Lista del día elegido (mañana por defecto) de todos los odontólogos; `A.waLink` + mensaje (usa la plantilla de `A.reminderText` en los turnos propios); marca «Avisado ✓» en localStorage (`odontovoz.cagRem`). Los odontólogos vinculados ahora publican el teléfono (`p`) y la llegada (`a`): `supabase/centro-agenda-tel.sql` reemplaza `ov_cag_put` (sin correrlo, esos turnos salen «sin teléfono»). Prueba: `tests/ui/centro-recordar.js`.
 
