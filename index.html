@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.139.0';
+  A.VERSION = '1.140.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.244.0';
+  A.VBUILD = '1.245.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18896,6 +18896,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.140.0', b: '1.245.0', d: '2026-12-21', items: [
+      ['Agenda del centro: más precisa y con arrastre', 'Las columnas de los odontólogos ya no se pisan (el sombreado fuera de horario quedaba sobre el vecino). Al pasar el mouse por un espacio libre se ve la hora exacta (de a 15 minutos), y los turnos se mueven arrastrando el asa ⠿ a otra hora, como en tu agenda.'],
+      ['La burbuja de la sala de espera se puede ocultar', 'Con la × la sacás de la pantalla: queda un botón arriba, al lado de las notificaciones, y una entrada «Sala de espera» en el menú ⋮ de la agenda para hacer pasar al paciente. En el menú de arriba a la izquierda podés mostrarla de nuevo.'],
+    ] },
     { v: '1.139.0', b: '1.244.0', d: '2026-12-21', items: [
       ['Agenda del celular: los tres puntitos', 'El botón «Más» de la agenda ahora son tres puntitos (⋮), más chicos, y entran siempre en pantalla. Ahí están sobreturno, bloquear, cancelar el día y recordatorios.'],
     ] },
@@ -32796,13 +32800,21 @@ const OVMenu = (function () {
     const d = $('#drSala'), cur = $('#drSalaVoz');
     if (!cur) d.insertAdjacentHTML('afterend', '<button class="dnav" id="drSalaVoz" data-act="salaVozTog" aria-pressed="' + on + '">' + h + '</button>');
     else if (cur.getAttribute('aria-pressed') !== String(on)) { cur.setAttribute('aria-pressed', String(on)); cur.innerHTML = h; }
+    /* 1.140: mostrar u ocultar la burbuja flotante */
+    const po = !pillOff(), hp = '<span class="t">Burbuja flotante de la sala<small>' + (po ? 'Se ve en pantalla · tocá para ocultarla' : 'Oculta (queda arriba, al lado de las notificaciones) · tocá para mostrarla') + '</small></span>', cp = $('#drSalaPill');
+    if (!cp) $('#drSalaVoz').insertAdjacentHTML('afterend', '<button class="dnav" id="drSalaPill" data-act="salaTogPill" aria-pressed="' + po + '">' + hp + '</button>');
+    else if (cp.getAttribute('aria-pressed') !== String(po)) { cp.setAttribute('aria-pressed', String(po)); cp.innerHTML = hp; }
   }
+  A.acts.salaTogPill = () => { if (pillOff()) A.acts.salaShowPill(); else A.acts.salaHide(); try { menu(); } catch (e) { /* nada */ } };
   /* un solo interruptor para el menú, la burbuja y la ventana de SalaVoz */
   A.salaVoiceSet = on => { ls.set('odontovoz.salaVoz', on ? '1' : '0'); try { menu(); updPill(); } catch (e) { /* nada */ } const c = $('#slVoz'); if (c) c.checked = on; };
   A.acts.salaVozTog = () => { const on = !voiceOn(); A.salaVoiceSet(on); if (on) A.salaSay('Listo, te aviso por voz cuando llegue un paciente.'); else A.toast('Aviso por voz apagado en este equipo.'); };
   /* la burbuja de la sala de espera: se arrastra a cualquier lado (se acuerda dónde) y se achica a un circulito con el número */
   const PK = 'odontovoz.salaPillPos', MK = 'odontovoz.salaPillMin';
   const pillMin = () => ls.get(MK, '0') === '1';
+  /* 1.140: la burbuja se puede ocultar; entonces la sala de espera queda en un botón arriba, al lado de las notificaciones, y en el menú ⋮ de la agenda */
+  const OFFK = 'odontovoz.salaPillOff', pillOff = () => ls.get(OFFK, '0') === '1';
+  A.salaPillOff = pillOff;
   const clamp = el => { const r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight; if (!el.style.left) return; el.style.left = Math.max(4, Math.min(W - r.width - 4, r.left)) + 'px'; el.style.top = Math.max(4, Math.min(H - r.height - 4, r.top)) + 'px'; };
   function pillDrag(el) {
     let st = null, moved = false;
@@ -32818,9 +32830,29 @@ const OVMenu = (function () {
     el.style.touchAction = 'none';
   }
   A.acts.salaMin = () => { ls.set(MK, pillMin() ? '0' : '1'); updPill(); };
+  A.acts.salaHide = () => { ls.set(OFFK, '1'); popOpen = false; updPill(); A.toast('Burbuja oculta. La sala de espera queda arriba, al lado de las notificaciones, y en el menú ⋮ de la agenda.', null, 5000); };
+  A.acts.salaShowPill = () => { ls.set(OFFK, '0'); popOpen = false; updPill(); try { menu(); } catch (e) { /* nada */ } };
+  const SALA_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><circle cx="18" cy="9" r="2.2"/><path d="M17 14.2a4 4 0 0 1 4 3.8V19"/></svg>';
+  /* botón de arriba (al lado de las notificaciones): solo cuando la burbuja está oculta y hay alguien esperando */
+  function hdrBtn(n) {
+    let b = $('#salaBtn'); const bar = document.querySelector('header.appbar .top-in');
+    if (!n || !pillOff() || !bar) { if (b) b.remove(); return null; }
+    if (!b) { b = document.createElement('button'); b.id = 'salaBtn'; b.className = 'ab-btn nf-btn sala-hb'; b.setAttribute('data-act', 'salaPop'); b.setAttribute('aria-haspopup', 'dialog'); const nf = $('#nfBtn'); if (nf && nf.parentNode === bar) bar.insertBefore(b, nf); else bar.appendChild(b); }
+    const h = SALA_IC + '<span class="sala-hbn">' + n + '</span>', lbl = 'Sala de espera: ' + n + (n === 1 ? ' paciente' : ' pacientes');
+    if (b.getAttribute('data-n') !== String(n)) { b.setAttribute('data-n', String(n)); b.innerHTML = h; b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
+    b.setAttribute('aria-label', lbl); b.title = lbl; return b;
+  }
+  /* en el menú ⋮ de la agenda: ver quién espera y hacerlo pasar */
+  function agItem() {
+    const mm = document.querySelector('#view-agenda .more-menu'); if (!mm || !A.salaOn()) return; if (mm.querySelector('[data-act="salaOpen"]')) return;
+    const n = A.salaWaiting().length + A.salaCalled().length;
+    mm.insertAdjacentHTML('afterbegin', '<button role="menuitem" data-act="salaOpen">Sala de espera' + (n ? ' (' + n + ')' : '') + '<small>' + (n ? 'Ver quién espera y hacerlo pasar' : 'Nadie esperando por ahora') + '</small></button>');
+  }
   function updPill() {
     let el = $('#salaPill'); const nw = A.salaOn() ? A.salaWaiting().length : 0, nc = A.salaOn() ? A.salaCalled().length : 0, n = nw + nc;
-    if (!n || (S.modal && S.modal.type === 'sala')) { if (el) el.remove(); const q = $('#salaPop'); if (q) q.remove(); popOpen = false; return; }
+    if (!n || (S.modal && S.modal.type === 'sala')) { if (el) el.remove(); const q = $('#salaPop'); if (q) q.remove(); popOpen = false; hdrBtn(0); return; }
+    if (pillOff()) { if (el) el.remove(); const hb = hdrBtn(n); if (hb) popDraw(hb, false); return; }
+    hdrBtn(0);
     if (!el) {
       el = document.createElement('div'); el.id = 'salaPill'; el.className = 'sala-pill'; document.body.appendChild(el); pillDrag(el);
       const pos = (ls.get(PK, '') || '').split('|'); if (pos.length === 2 && pos[0]) { el.style.left = pos[0]; el.style.top = pos[1]; el.style.bottom = 'auto'; }
@@ -32828,7 +32860,7 @@ const OVMenu = (function () {
     const w = A.salaWaiting()[0], p = w && A.PAT(w.pid), mn = pillMin(), cl = A.salaCalled()[0], cp = cl && A.PAT(cl.pid);
     el.className = 'sala-pill' + (mn ? ' sp-min' : '');
     el.innerHTML = mn ? '<button class="sp-open" data-act="salaMin" aria-label="Mostrar la sala de espera" title="Mostrar la sala de espera"><span class="n">' + n + '</span></button>'
-      : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaPop"><span class="n">' + n + '</span> ' + (nw ? 'en la sala de espera' + (p ? ' · ' + esc(p.name) : '') : 'llamado' + (nc > 1 ? 's' : '') + (cp ? ' · ' + esc(cp.name) : '')) + '</button><button class="sp-voz" data-act="salaVozTog" aria-pressed="' + voiceOn() + '" aria-label="' + (voiceOn() ? 'Apagar el aviso por voz' : 'Prender el aviso por voz') + '" title="' + (voiceOn() ? 'Aviso por voz prendido: tocá para apagarlo' : 'Aviso por voz apagado: tocá para prenderlo') + '">' + (voiceOn() ? '🔊' : '🔇') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button>';
+      : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaPop"><span class="n">' + n + '</span> ' + (nw ? 'en la sala de espera' + (p ? ' · ' + esc(p.name) : '') : 'llamado' + (nc > 1 ? 's' : '') + (cp ? ' · ' + esc(cp.name) : '')) + '</button><button class="sp-voz" data-act="salaVozTog" aria-pressed="' + voiceOn() + '" aria-label="' + (voiceOn() ? 'Apagar el aviso por voz' : 'Prender el aviso por voz') + '" title="' + (voiceOn() ? 'Aviso por voz prendido: tocá para apagarlo' : 'Aviso por voz apagado: tocá para prenderlo') + '">' + (voiceOn() ? '🔊' : '🔇') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button><button class="sp-x" data-act="salaHide" aria-label="Ocultar la burbuja" title="Ocultar la burbuja">×</button>';
     clamp(el); popDraw(el, mn);
   }
   /* la burbuja se abre sobre sí misma: acá se pasa al paciente, se vuelve a llamar y se marca «Ya pasó» sin entrar a la configuración */
@@ -32847,7 +32879,7 @@ const OVMenu = (function () {
   }
   window.addEventListener('resize', () => { const el = $('#salaPill'); if (el) clamp(el); });
   const arPrev = A.afterRefresh;
-  A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); updPill(); } catch (e) { /* nada */ } };
+  A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); updPill(); agItem(); } catch (e) { /* nada */ } };
   setTimeout(() => { A.salaWatch(); A.salaSync(true); menu(); }, 2500);
 
   const css = document.createElement('style'); css.id = 'ovApp156';
@@ -32859,7 +32891,8 @@ const OVMenu = (function () {
     '.sl-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface-2)}' +
     '.sl-code{font-size:17px;letter-spacing:3px;color:var(--ink)}.sl-in{border-left:4px solid var(--ok)}.sl-who{display:flex;flex-direction:column;min-width:0}.sl-who span{font-size:12.5px;color:var(--ink-2)}' +
     '.sl-b{display:flex;gap:6px;flex-wrap:wrap}.sl-det{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.sl-det summary{cursor:pointer;font-weight:600}.sl-cfg{display:flex;flex-direction:column;gap:10px;margin-top:10px}';
-  css.textContent += '.sala-pop{position:fixed;z-index:8001;width:min(380px,calc(100vw - 16px));max-height:60vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.28)}.sala-pop .sp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sala-pop .sp-c{border:0;background:transparent;color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer;padding:0 6px}.sala-pop .sp-cfg{margin-top:8px;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:4px 0}';
+  css.textContent += '.sala-hb{position:relative}.sala-hb .sala-hbn{position:absolute;top:2px;right:0;min-width:18px;height:18px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}.sala-hb.pulse{animation:salaHb 1.2s ease-out 2}@keyframes salaHb{0%{transform:scale(1)}30%{transform:scale(1.18)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){.sala-hb.pulse{animation:none}}' +
+    '.sala-pop{position:fixed;z-index:8001;width:min(380px,calc(100vw - 16px));max-height:60vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.28)}.sala-pop .sp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sala-pop .sp-c{border:0;background:transparent;color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer;padding:0 6px}.sala-pop .sp-cfg{margin-top:8px;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:4px 0}';
   document.head.appendChild(css);
 })();
 /* ===== 1.69: sello de integridad de la historia clínica: cada evolución de un día anterior se sella (huella SHA-256 con fecha); si después alguien la modifica, se marca «modificada» ===== */
@@ -36128,9 +36161,11 @@ const OVMenu = (function () {
     const cls = 'blk st-' + stKey(t.st) + (t.st === 'pedido' || pa ? ' cag-pend' : '') + (t.d <= 15 ? ' sz-xs' : t.d <= 30 ? ' sz-s' : '') + (n > 1 ? ' narrow' : '') + (G.nb && G.nb.h === t.h && G.nb.t === t.s && G.nb.d === t.day ? ' blk-new' : '');
     const style = 'top:' + ((t.s - g0) / 15 * SH) + 'px;height:' + hgt + 'px;left:calc(' + (lane / n * 100) + '% + 2px);width:calc(' + (100 / n) + '% - 4px)';
     const note = (t.st === 'pedido' ? 'Pedido nuevo' : '') + (pa ? ' ⏳ Pedido enviado' : '');
+    /* 1.140: asa ⠿ para arrastrar el turno a otra hora (como en la agenda de siempre) */
+    const grip = (t.id || lk) && !pa && ['pedido', 'cancelado', 'atendido', 'ausente', 'llego', 'en-atencion'].indexOf(t.st) < 0 ? '<button class="grip cag-grip" data-act="noop" data-cg="1" data-id="' + esc(t.id || '') + '" data-h="' + esc(t.h || '') + '" data-i="' + esc(t.i || '') + '" data-day="' + esc(t.day || '') + '" data-s="' + t.s + '" data-du="' + t.d + '" aria-label="Arrastrar para mover" title="Arrastrar para mover">⠿</button>' : '';
     const ttl = esc(t.n + ' · ' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + (t.w ? ' · ' + t.w : '') + ' · ' + stTxt(t.st));
-    if (t.d <= 15) return '<div class="' + cls + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '"><div class="n"><span class="nm">' + esc(t.n) + '</span>' + (t.w ? '<span class="mot">· ' + esc(t.w) + '</span>' : '') + '</div></div>';
-    return '<div class="' + cls + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '"><div class="t"><span>' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + '</span></div><div class="n"><span class="nm">' + esc(t.n) + '</span></div><div class="k">' + esc(t.w || '') + (note ? (t.w ? ' · ' : '') + esc(note) : '') + '</div></div>';
+    if (t.d <= 15) return '<div class="' + cls + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="n"><span class="nm">' + esc(t.n) + '</span>' + (t.w ? '<span class="mot">· ' + esc(t.w) + '</span>' : '') + '</div></div>';
+    return '<div class="' + cls + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="t"><span>' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + '</span></div><div class="n"><span class="nm">' + esc(t.n) + '</span></div><div class="k">' + esc(t.w || '') + (note ? (t.w ? ' · ' : '') + esc(note) : '') + '</div></div>';
   }
   function gridHTML(cols0) {
     let cols = cols0 || colsOf(G.day); if (!cols0 && G.sel) cols = cols.filter(c => c.key === G.sel); if (!cols.length) return '<p class="small-note">' + (G.busy ? 'Trayendo las agendas…' : 'No hay odontólogos para mostrar.') + '</p>';
@@ -36308,6 +36343,13 @@ const OVMenu = (function () {
     const gw = host.querySelector('.cag-gw'); if (gw && G.slide) { gw.classList.add('slide-' + G.slide); G.slide = ''; } if (G.nb) { const nb = G.nb; setTimeout(() => { if (G.nb === nb) G.nb = null; }, 900); }
     const st = $('#cagStrip'), sb = st && st.querySelector('.wk[aria-pressed="true"]');
     if (st && sb) { st.style.scrollBehavior = 'auto'; st.scrollLeft = Math.max(0, sb.offsetLeft - st.clientWidth / 2 + sb.offsetWidth / 2); st.style.scrollBehavior = ''; }
+  };
+  /* mover un turno a otra hora del mismo día: los propios al instante; los de un odontólogo vinculado van como pedido (él lo aplica en su agenda) */
+  A.cagMove = async o => {
+    if (o.id) { if (A.tryMove) { const a = A.apptById(o.id); if (a) A.tryMove(o.id, { date: a.date, pro: a.pro, start: o.to }); } return true; }
+    const dn = ((G.data && G.data.dentists) || []).filter(x => x.m === o.h)[0];
+    try { await api('ov_cag_act', { p_h: o.h, p_appt: String(o.i), p_act: 'mover', p_data: { date: o.day, start: String(o.to) } }); A.toast('Pedido enviado' + (dn ? ' a ' + dn.name : '') + ': pasa a las ' + A.mm(o.to) + ' cuando lo aplique (un minuto).', null, 5000); load(); return true; }
+    catch (e) { A.toast('No se pudo enviar el pedido. Revisá la conexión.'); return false; }
   };
   A.cagApi = api; A.cagNorm = normHrs; A.cagDayNow = () => G.day;
   A.acts.cagAlta = () => { if (A.acts.cpAdm) A.acts.cpAdm({ getAttribute: k => (k === 'data-i' ? '-1' : '') }); };
@@ -36531,7 +36573,7 @@ const OVMenu = (function () {
     '.cag-t{display:grid;grid-template-columns:auto 1fr;gap:0 8px;border-left:3px solid var(--accent);background:var(--surface);border-radius:6px;padding:4px 6px}.cag-t b{grid-row:span 2;font-family:var(--f-mono);font-size:13px}.cag-t .cag-n{font-size:13px;font-weight:600}.cag-t small{color:var(--ink-2);font-size:11px}' +
     '.cag-t.ok{border-left-color:var(--ok)}.cag-t.bad{border-left-color:var(--red)}.cag-t.warn{border-left-color:var(--warn)}.cag-e{margin:0;font-size:12px;color:var(--ink-2)}.cag-sl{display:flex;gap:6px;flex-wrap:wrap}' +
     '.cag-who{display:flex;align-items:center;gap:8px;margin:12px 0 6px}.cag-docs{display:grid;gap:8px}.cag-doc{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}.cag-doc.open{border-color:var(--accent)}.cag-doc.none{opacity:.6}.cag-dh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px 12px;cursor:pointer}.cag-dn{flex:1;display:flex;flex-direction:column;min-width:0}.cag-dn small{color:var(--ink-2)}.cag-dc{font-size:13px;font-weight:700;color:var(--accent)}.cag-doc.none .cag-dc{color:var(--ink-2);font-weight:400}.cag-dd{padding:0 12px 12px;border-top:1px solid var(--line)}.cag-gw .gb{cursor:pointer}.cag-gw.slide-l{animation:slideL .26s ease-out}.cag-gw.slide-r{animation:slideR .26s ease-out}.cag-gw .blk{transition:transform .12s ease,box-shadow .12s ease}.cag-gw .blk:active{transform:scale(.98)}.cag-doc{transition:border-color .15s}.cag-dd{animation:popIn .18s ease-out}';
-  css.textContent += '.cag-off{position:absolute;left:0;right:0;background:var(--surface-2);opacity:.75;pointer-events:none;z-index:0;background-image:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px)}.cag-sub{margin-top:8px;font-size:.92em}';
+  css.textContent += '.cag-gw .gcol{min-width:0}.cag-gw .blk .cag-grip{position:absolute;top:1px;right:2px;z-index:3;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:15px;border-radius:8px;background:color-mix(in srgb,var(--surface) 70%,transparent)}.cag-gw .blk.sz-xs .cag-grip{height:18px;top:0}.cag-gw .blk.cag-dragging{opacity:.85;box-shadow:0 8px 22px rgba(0,0,0,.28);z-index:40;transition:none}.cag-hov{position:absolute;left:0;right:0;pointer-events:none;z-index:1;background:color-mix(in srgb,var(--accent) 10%,transparent);border-top:1px dashed var(--accent)}.cag-hov span{position:absolute;right:4px;top:1px;font-size:11px;font-weight:700;color:var(--accent);background:var(--surface);border-radius:6px;padding:0 5px}.cag-tip{position:absolute;left:4px;right:4px;z-index:41;pointer-events:none;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;text-align:center}.cag-off{position:absolute;left:0;right:0;background:var(--surface-2);opacity:.75;pointer-events:none;z-index:0;background-image:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px)}.cag-sub{margin-top:8px;font-size:.92em}';
   document.head.appendChild(css);
 })();
 /* ===== 1.102.7: pellizcar el odontograma para agrandarlo o achicarlo (dos dedos) ===== */
@@ -37635,6 +37677,50 @@ const OVMenu = (function () {
       : '<p class="small-note">No hay turnos para avisar ese día.</p>';
     return A.modalShell('Recordatorios por WhatsApp', b, '<button class="btn" data-act="cagRemCopy">Copiar la lista</button><button class="btn primary" data-act="closeModal">Listo</button>', true);
   };
+})();
+/* ===== 1.140: agenda del centro: arrastrar un turno desde el asa ⠿ a otra hora, y guía de la hora exacta al pasar por un espacio libre ===== */
+(function () {
+  'use strict';
+  const A = window.App, SH = 28, $ = q => document.querySelector(q);
+  if (!A.cagMove) return;
+  let d = null, hov = null;
+  const hideHov = () => { if (hov) { hov.remove(); hov = null; } };
+  /* hora exacta bajo el mouse (el turno se da en el cuarto de hora que se ve marcado) */
+  document.addEventListener('pointermove', e => {
+    if (d || e.pointerType === 'touch') return;
+    const gb = e.target && e.target.closest && e.target.closest('.cag-gw .gb');
+    if (!gb || e.target.closest('.blk,button,a')) { hideHov(); return; }
+    const r = gb.getBoundingClientRect(), a = +gb.getAttribute('data-a'), k = Math.max(0, Math.floor((e.clientY - r.top) / SH)), t = a + k * 15;
+    if (!hov || hov.parentNode !== gb) { hideHov(); hov = document.createElement('div'); hov.className = 'cag-hov'; hov.style.height = SH + 'px'; hov.appendChild(document.createElement('span')); gb.appendChild(hov); }
+    hov.style.top = (k * SH) + 'px'; hov.firstChild.textContent = A.mm(t);
+  });
+  document.addEventListener('pointerleave', hideHov, true);
+  document.addEventListener('pointerdown', e => {
+    const g = e.target && e.target.closest && e.target.closest('.cag-gw .cag-grip'); if (!g || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const blk = g.closest('.blk'), gb = blk && blk.closest('.gb'); if (!gb) return;
+    hideHov(); e.preventDefault();
+    d = { g, blk, gb, a: +gb.getAttribute('data-a'), y0: e.clientY, s0: +g.getAttribute('data-s'), du: +g.getAttribute('data-du'), top0: parseFloat(blk.style.top) || 0, moved: false, to: +g.getAttribute('data-s'), id: e.pointerId };
+    try { g.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dy = e.clientY - d.y0; if (!d.moved && Math.abs(dy) < 5) return;
+    if (!d.moved) { d.moved = true; d.blk.classList.add('cag-dragging'); d.tip = document.createElement('div'); d.tip.className = 'cag-tip'; d.gb.appendChild(d.tip); }
+    const maxT = Math.max(0, d.gb.clientHeight - d.du / 15 * SH), top = Math.max(0, Math.min(maxT, Math.round((d.top0 + dy) / SH) * SH)), to = d.a + top / SH * 15;
+    d.to = to; d.blk.style.top = top + 'px'; d.tip.style.top = Math.max(0, top - 22) + 'px'; d.tip.textContent = A.mm(to) + ' – ' + A.mm(to + d.du);
+    const H = window.innerHeight; if (e.clientY < 90) window.scrollBy(0, -12); else if (e.clientY > H - 70) window.scrollBy(0, 12);
+  }, true);
+  const end = async cancel => {
+    if (!d) return; const x = d; d = null; try { x.g.releasePointerCapture(x.id); } catch (er) { /* nada */ }
+    if (x.tip) x.tip.remove(); x.blk.classList.remove('cag-dragging');
+    if (!x.moved) return;
+    x.blk.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+    if (cancel || x.to === x.s0) { x.blk.style.top = x.top0 + 'px'; return; }
+    const ok = await A.cagMove({ id: x.g.getAttribute('data-id'), h: x.g.getAttribute('data-h'), i: x.g.getAttribute('data-i'), day: x.g.getAttribute('data-day'), to: x.to });
+    if (!ok && x.blk.isConnected) x.blk.style.top = x.top0 + 'px';
+  };
+  document.addEventListener('pointerup', () => end(false), true);
+  document.addEventListener('pointercancel', () => end(true), true);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

@@ -1,6 +1,10 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.140.0 (compilación 1.245.0)
+- Agenda del centro (`app188`, `app203`): `.gcol{min-width:0}` (las columnas se pisaban 12 px y el sombreado de fuera de horario invadía al vecino), guía de hora de a 15 min al pasar por un espacio libre, y asa ⠿ para arrastrar turnos (`A.cagMove`: propios con `A.tryMove`, de odontólogos vinculados como pedido `mover`). Prueba `tests/ui/centro-mover.js`.
+- SalaVoz (`app156`): la burbuja se puede ocultar (×, `odontovoz.salaPillOff`); queda el botón `#salaBtn` arriba al lado de las notificaciones y «Sala de espera» en el menú ⋮ de la agenda; se vuelve a mostrar desde el menú de ajustes.
+
 ## 1.139.0 (compilación 1.244.0)
 - Agenda del celular: el botón «Más ▾» pasó a tres puntitos (⋮, `btn dots`), compacto; en pantallas de hasta 560 px se achican los botones de la barra para que entre y el menú abre alineado a la derecha (`src/app22.js`).
 

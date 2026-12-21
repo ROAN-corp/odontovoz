@@ -112,6 +112,13 @@ const srv = {
   ok('app: la burbuja de la sala se puede arrastrar a otro lado', Math.abs(bx2.x - bx.x - 200) < 30 && bx2.y < bx.y - 100 && !(await pg.evaluate(() => (window.App.S.modal || {}).type === 'sala')), JSON.stringify([bx, bx2]));
   await pg.click('#salaPill .sp-x'); const mn = await pg.evaluate(() => { const e = document.getElementById('salaPill'); return e.classList.contains('sp-min') && e.textContent.trim() === '1'; });
   ok('app: se achica a un circulito con el número', mn); await pg.click('#salaPill .sp-open'); ok('app: se vuelve a agrandar', await pg.evaluate(() => /en la sala de espera/.test(document.getElementById('salaPill').textContent)));
+  await pg.click('#salaPill .sp-x[data-act="salaHide"]'); await pg.waitForTimeout(200);
+  ok('app: se puede ocultar la burbuja y queda un botón arriba con el número', await pg.evaluate(() => !document.getElementById('salaPill') && !!document.getElementById('salaBtn') && /1/.test(document.getElementById('salaBtn').textContent)));
+  await pg.evaluate(() => { const A = window.App; A.S.modal = null; A.renderModal(); }); await pg.click('#salaBtn'); await pg.waitForTimeout(200);
+  ok('app: el botón de arriba abre la lista para hacer pasar', await pg.evaluate(() => !!document.querySelector('#salaPop [data-act="salaPasar"]')));
+  await pg.evaluate(() => { window.App.acts.salaShowPill(); }); await pg.waitForTimeout(200);
+  ok('app: se puede volver a mostrar la burbuja', await pg.evaluate(() => !!document.getElementById('salaPill') && !document.getElementById('salaBtn')));
+  ok('app: en el menú ⋮ de la agenda hay «Sala de espera»', await pg.evaluate(async () => { const A = window.App; A.S.modal = null; A.renderModal(); A.S.tab = 'agenda'; A.S.agMore = true; A.refresh(); await new Promise(r => setTimeout(r, 300)); const ok = !!document.querySelector('#view-agenda .more-menu [data-act="salaOpen"]'); A.S.agMore = false; A.refresh(); return ok; }));
   const r2 = await pg.evaluate(async () => { const A = window.App; A.CFG.sala = { rooms: {} }; A.CFG.sala.rooms[A.PROS[0].id] = 'Consultorio 6'; const r = await A.salaNext(); return { r, st: A.apptById('t1').status }; });
   ok('app: «Pasar al siguiente» llama al televisor con el consultorio del profesional', srv.calls.length === 1 && srv.calls[0][0] === 't1' && srv.calls[0][1] === 'Consultorio 6' && r2.st === 'en-atencion' && r2.r.ok, JSON.stringify([srv.calls, r2]));
   const r3 = await pg.evaluate(async () => { const A = window.App; A.apptById('t1').status = 'llego'; const r = await A.cmd.exec('Pasá al siguiente'); await new Promise(x => setTimeout(x, 400)); return r; });

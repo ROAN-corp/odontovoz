@@ -304,13 +304,21 @@
     const d = $('#drSala'), cur = $('#drSalaVoz');
     if (!cur) d.insertAdjacentHTML('afterend', '<button class="dnav" id="drSalaVoz" data-act="salaVozTog" aria-pressed="' + on + '">' + h + '</button>');
     else if (cur.getAttribute('aria-pressed') !== String(on)) { cur.setAttribute('aria-pressed', String(on)); cur.innerHTML = h; }
+    /* 1.140: mostrar u ocultar la burbuja flotante */
+    const po = !pillOff(), hp = '<span class="t">Burbuja flotante de la sala<small>' + (po ? 'Se ve en pantalla · tocá para ocultarla' : 'Oculta (queda arriba, al lado de las notificaciones) · tocá para mostrarla') + '</small></span>', cp = $('#drSalaPill');
+    if (!cp) $('#drSalaVoz').insertAdjacentHTML('afterend', '<button class="dnav" id="drSalaPill" data-act="salaTogPill" aria-pressed="' + po + '">' + hp + '</button>');
+    else if (cp.getAttribute('aria-pressed') !== String(po)) { cp.setAttribute('aria-pressed', String(po)); cp.innerHTML = hp; }
   }
+  A.acts.salaTogPill = () => { if (pillOff()) A.acts.salaShowPill(); else A.acts.salaHide(); try { menu(); } catch (e) { /* nada */ } };
   /* un solo interruptor para el menú, la burbuja y la ventana de SalaVoz */
   A.salaVoiceSet = on => { ls.set('odontovoz.salaVoz', on ? '1' : '0'); try { menu(); updPill(); } catch (e) { /* nada */ } const c = $('#slVoz'); if (c) c.checked = on; };
   A.acts.salaVozTog = () => { const on = !voiceOn(); A.salaVoiceSet(on); if (on) A.salaSay('Listo, te aviso por voz cuando llegue un paciente.'); else A.toast('Aviso por voz apagado en este equipo.'); };
   /* la burbuja de la sala de espera: se arrastra a cualquier lado (se acuerda dónde) y se achica a un circulito con el número */
   const PK = 'odontovoz.salaPillPos', MK = 'odontovoz.salaPillMin';
   const pillMin = () => ls.get(MK, '0') === '1';
+  /* 1.140: la burbuja se puede ocultar; entonces la sala de espera queda en un botón arriba, al lado de las notificaciones, y en el menú ⋮ de la agenda */
+  const OFFK = 'odontovoz.salaPillOff', pillOff = () => ls.get(OFFK, '0') === '1';
+  A.salaPillOff = pillOff;
   const clamp = el => { const r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight; if (!el.style.left) return; el.style.left = Math.max(4, Math.min(W - r.width - 4, r.left)) + 'px'; el.style.top = Math.max(4, Math.min(H - r.height - 4, r.top)) + 'px'; };
   function pillDrag(el) {
     let st = null, moved = false;
@@ -326,9 +334,29 @@
     el.style.touchAction = 'none';
   }
   A.acts.salaMin = () => { ls.set(MK, pillMin() ? '0' : '1'); updPill(); };
+  A.acts.salaHide = () => { ls.set(OFFK, '1'); popOpen = false; updPill(); A.toast('Burbuja oculta. La sala de espera queda arriba, al lado de las notificaciones, y en el menú ⋮ de la agenda.', null, 5000); };
+  A.acts.salaShowPill = () => { ls.set(OFFK, '0'); popOpen = false; updPill(); try { menu(); } catch (e) { /* nada */ } };
+  const SALA_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><circle cx="18" cy="9" r="2.2"/><path d="M17 14.2a4 4 0 0 1 4 3.8V19"/></svg>';
+  /* botón de arriba (al lado de las notificaciones): solo cuando la burbuja está oculta y hay alguien esperando */
+  function hdrBtn(n) {
+    let b = $('#salaBtn'); const bar = document.querySelector('header.appbar .top-in');
+    if (!n || !pillOff() || !bar) { if (b) b.remove(); return null; }
+    if (!b) { b = document.createElement('button'); b.id = 'salaBtn'; b.className = 'ab-btn nf-btn sala-hb'; b.setAttribute('data-act', 'salaPop'); b.setAttribute('aria-haspopup', 'dialog'); const nf = $('#nfBtn'); if (nf && nf.parentNode === bar) bar.insertBefore(b, nf); else bar.appendChild(b); }
+    const h = SALA_IC + '<span class="sala-hbn">' + n + '</span>', lbl = 'Sala de espera: ' + n + (n === 1 ? ' paciente' : ' pacientes');
+    if (b.getAttribute('data-n') !== String(n)) { b.setAttribute('data-n', String(n)); b.innerHTML = h; b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
+    b.setAttribute('aria-label', lbl); b.title = lbl; return b;
+  }
+  /* en el menú ⋮ de la agenda: ver quién espera y hacerlo pasar */
+  function agItem() {
+    const mm = document.querySelector('#view-agenda .more-menu'); if (!mm || !A.salaOn()) return; if (mm.querySelector('[data-act="salaOpen"]')) return;
+    const n = A.salaWaiting().length + A.salaCalled().length;
+    mm.insertAdjacentHTML('afterbegin', '<button role="menuitem" data-act="salaOpen">Sala de espera' + (n ? ' (' + n + ')' : '') + '<small>' + (n ? 'Ver quién espera y hacerlo pasar' : 'Nadie esperando por ahora') + '</small></button>');
+  }
   function updPill() {
     let el = $('#salaPill'); const nw = A.salaOn() ? A.salaWaiting().length : 0, nc = A.salaOn() ? A.salaCalled().length : 0, n = nw + nc;
-    if (!n || (S.modal && S.modal.type === 'sala')) { if (el) el.remove(); const q = $('#salaPop'); if (q) q.remove(); popOpen = false; return; }
+    if (!n || (S.modal && S.modal.type === 'sala')) { if (el) el.remove(); const q = $('#salaPop'); if (q) q.remove(); popOpen = false; hdrBtn(0); return; }
+    if (pillOff()) { if (el) el.remove(); const hb = hdrBtn(n); if (hb) popDraw(hb, false); return; }
+    hdrBtn(0);
     if (!el) {
       el = document.createElement('div'); el.id = 'salaPill'; el.className = 'sala-pill'; document.body.appendChild(el); pillDrag(el);
       const pos = (ls.get(PK, '') || '').split('|'); if (pos.length === 2 && pos[0]) { el.style.left = pos[0]; el.style.top = pos[1]; el.style.bottom = 'auto'; }
@@ -336,7 +364,7 @@
     const w = A.salaWaiting()[0], p = w && A.PAT(w.pid), mn = pillMin(), cl = A.salaCalled()[0], cp = cl && A.PAT(cl.pid);
     el.className = 'sala-pill' + (mn ? ' sp-min' : '');
     el.innerHTML = mn ? '<button class="sp-open" data-act="salaMin" aria-label="Mostrar la sala de espera" title="Mostrar la sala de espera"><span class="n">' + n + '</span></button>'
-      : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaPop"><span class="n">' + n + '</span> ' + (nw ? 'en la sala de espera' + (p ? ' · ' + esc(p.name) : '') : 'llamado' + (nc > 1 ? 's' : '') + (cp ? ' · ' + esc(cp.name) : '')) + '</button><button class="sp-voz" data-act="salaVozTog" aria-pressed="' + voiceOn() + '" aria-label="' + (voiceOn() ? 'Apagar el aviso por voz' : 'Prender el aviso por voz') + '" title="' + (voiceOn() ? 'Aviso por voz prendido: tocá para apagarlo' : 'Aviso por voz apagado: tocá para prenderlo') + '">' + (voiceOn() ? '🔊' : '🔇') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button>';
+      : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaPop"><span class="n">' + n + '</span> ' + (nw ? 'en la sala de espera' + (p ? ' · ' + esc(p.name) : '') : 'llamado' + (nc > 1 ? 's' : '') + (cp ? ' · ' + esc(cp.name) : '')) + '</button><button class="sp-voz" data-act="salaVozTog" aria-pressed="' + voiceOn() + '" aria-label="' + (voiceOn() ? 'Apagar el aviso por voz' : 'Prender el aviso por voz') + '" title="' + (voiceOn() ? 'Aviso por voz prendido: tocá para apagarlo' : 'Aviso por voz apagado: tocá para prenderlo') + '">' + (voiceOn() ? '🔊' : '🔇') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button><button class="sp-x" data-act="salaHide" aria-label="Ocultar la burbuja" title="Ocultar la burbuja">×</button>';
     clamp(el); popDraw(el, mn);
   }
   /* la burbuja se abre sobre sí misma: acá se pasa al paciente, se vuelve a llamar y se marca «Ya pasó» sin entrar a la configuración */
@@ -355,7 +383,7 @@
   }
   window.addEventListener('resize', () => { const el = $('#salaPill'); if (el) clamp(el); });
   const arPrev = A.afterRefresh;
-  A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); updPill(); } catch (e) { /* nada */ } };
+  A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); updPill(); agItem(); } catch (e) { /* nada */ } };
   setTimeout(() => { A.salaWatch(); A.salaSync(true); menu(); }, 2500);
 
   const css = document.createElement('style'); css.id = 'ovApp156';
@@ -367,6 +395,7 @@
     '.sl-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface-2)}' +
     '.sl-code{font-size:17px;letter-spacing:3px;color:var(--ink)}.sl-in{border-left:4px solid var(--ok)}.sl-who{display:flex;flex-direction:column;min-width:0}.sl-who span{font-size:12.5px;color:var(--ink-2)}' +
     '.sl-b{display:flex;gap:6px;flex-wrap:wrap}.sl-det{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.sl-det summary{cursor:pointer;font-weight:600}.sl-cfg{display:flex;flex-direction:column;gap:10px;margin-top:10px}';
-  css.textContent += '.sala-pop{position:fixed;z-index:8001;width:min(380px,calc(100vw - 16px));max-height:60vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.28)}.sala-pop .sp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sala-pop .sp-c{border:0;background:transparent;color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer;padding:0 6px}.sala-pop .sp-cfg{margin-top:8px;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:4px 0}';
+  css.textContent += '.sala-hb{position:relative}.sala-hb .sala-hbn{position:absolute;top:2px;right:0;min-width:18px;height:18px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}.sala-hb.pulse{animation:salaHb 1.2s ease-out 2}@keyframes salaHb{0%{transform:scale(1)}30%{transform:scale(1.18)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){.sala-hb.pulse{animation:none}}' +
+    '.sala-pop{position:fixed;z-index:8001;width:min(380px,calc(100vw - 16px));max-height:60vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.28)}.sala-pop .sp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sala-pop .sp-c{border:0;background:transparent;color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer;padding:0 6px}.sala-pop .sp-cfg{margin-top:8px;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:4px 0}';
   document.head.appendChild(css);
 })();
