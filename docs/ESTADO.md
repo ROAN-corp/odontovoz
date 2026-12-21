@@ -1,8 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 21/12/2026 · versión en la rama de trabajo **1.140.1** (compilación 1.246.0) · en `main` publicada hasta **1.101.0**.
+Última actualización: 21/12/2026 · versión **1.141.0** (compilación 1.247.0).
 
+- **1.141.0:** agenda del Centro en red (`app188`): el turno movido ya no se ve duplicado (la copia provisoria se descarta con la respuesta del servidor; lo movido se ve ya en la hora nueva), «+ Turno»/«+» por columna/«Sobreturno a las…», y «Ver» del aviso lleva al turno en la agenda (`app35`). Falta SQL: nada.
 - **1.140.1:** los odontólogos que administran el centro también reciben los pacientes del centro (`app194`). Pendiente: en la mudanza, los turnos no se asignan al odontólogo vinculado y al paciente que solo está en la agenda se le pone 30 años y se pierden teléfono y obra social.
 - **Web para Google (21/12, en main):** `sitio/favicon.ico`, datos estructurados y `og:site_name` en la portada. Falta: pedir indexación en Search Console.
 - **Web con más movimiento (1.138.1, en main):** `sitio/js/fx.js` + final de `sitio/css/diseno.css` (entrada de la portada, barra de lectura, sombra de la barra al bajar, inclinación de capturas). **No cambiar textos de la web: los revisó una abogada.** «firma digital» → «firma electrónica» en el recibo de la app (`index.html`) y «Firma de la app» en descargas.

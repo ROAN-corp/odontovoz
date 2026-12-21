@@ -66,8 +66,16 @@
   A.acts.onlOpen = el => {
     const id = el.getAttribute('data-id'), a = A.apptById(id); const d = el.closest('.arr'); if (d) d.remove();
     seenOne(id); if (!a) return;
-    S.modal = null; A.renderModal(); S.tab = 'agenda'; S.date = a.date; A.refresh(); S.panel = { type: 'appt', id }; A.renderPanel();
+    goAppt(a);
   };
+  /* 1.141: «Ver» lleva al día y al turno en la agenda (no abre la historia clínica resumida) */
+  function goAppt(a) {
+    S.modal = null; A.renderModal(); S.panel = null; A.renderPanel(); S.tab = 'agenda'; S.view = 'dia'; S.date = a.date;
+    if (S.proSel && S.proSel.indexOf(a.pro) < 0) S.proSel = null;   /* que no quede escondido por un filtro */
+    if (A.locKeep && !A.locKeep(a)) S.locSel = null;
+    A.refresh();
+    setTimeout(() => { const b = document.querySelector('#view-agenda [data-appt="' + a.id + '"]'); if (!b) return; b.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' }); b.classList.add('jr-flash'); setTimeout(() => b.classList.remove('jr-flash'), 2600); }, 250);
+  }
   function seenOne(id) { const s = st(); if (!s) return; s.inbox = s.inbox.filter(x => x !== id); save(s); }
   A.acts.onlSeen = el => { seenOne(el.getAttribute('data-id')); A.refresh(); };
   A.acts.onlAllSeen = () => { const s = st(); if (s) { s.inbox = []; save(s); } A.refresh(); };

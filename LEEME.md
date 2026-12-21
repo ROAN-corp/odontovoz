@@ -1,6 +1,11 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.141.0 (compilación 1.247.0)
+- Agenda del centro (`app188`): el duplicado al mover venía de la copia provisoria `G.opt` (se ocultaba comparando solo la hora y reaparecía al moverse el turno real): ahora se descarta apenas llega una respuesta posterior del servidor. Lo movido se ve ya en la hora nueva (`G.mv`, hasta que se publique, se rechace o pasen 3 min). «+ Turno» y «+» por columna (primer hueco libre), «+ Sobreturno a las…» en la ventana del turno, y la vista semana vuelve a dar turnos en el día tocado.
+- «Ver» del aviso de turno nuevo (`app35`): va al día en la agenda y marca el turno; no abre la ficha resumida.
+- Prueba `tests/ui/centro-agenda-mecanica.js`.
+
 ## 1.140.1 (compilación 1.246.0)
 - Centro en red (`app194`): el odontólogo con el rol «Administra el centro» no recibía los pacientes del centro, porque `linked()` descartaba a todo el que tuviera `centroInfo().center` (desde 1.94 también lo tienen los administradores, no solo la cuenta dueña). Ahora alcanza con el vínculo activo; si administra un centro distinto del que está vinculado, no trae nada. Prueba: `tests/ui/centro-todos.js`.
 

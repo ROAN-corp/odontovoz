@@ -79,7 +79,7 @@
      ===================================================================== */
   /* 1) turnos pedidos online (los detecta app35 en cualquier equipo) */
   const line = a => { const p = A.PAT(a.pid), pro = A.PRO(a.pro); return { n: p ? p.name : 'Paciente', w: A.fmtLong(a.date) + ' a las ' + A.mm(a.start) + (pro && A.PROS.length > 1 ? ' · ' + pro.name : '') + (a.what ? ' · ' + a.what : '') }; };
-  A.onOnlineNew = list => list.forEach(a => { const L = line(a); A.nfAdd({ id: 'onl:' + a.id, k: 'online', t: 'Turno pedido online: ' + L.n, b: L.w, act: 'onlOpen', args: { id: a.id }, at: a.onlineAt }); });
+  A.onOnlineNew = list => list.forEach(a => { const L = line(a); A.nfAdd({ id: 'onl:' + a.id, k: 'online', t: (a.centro ? 'Turno nuevo del centro: ' : 'Turno pedido online: ') + L.n, b: L.w, act: 'onlOpen', args: { id: a.id }, at: a.onlineAt }); });
   const onlOpenPrev = A.acts.onlOpen; if (onlOpenPrev) A.acts.onlOpen = el => { A.nfRead('onl:' + el.getAttribute('data-id')); return onlOpenPrev(el); };
   const onlSeenPrev = A.acts.onlSeen; if (onlSeenPrev) A.acts.onlSeen = el => { A.nfRead('onl:' + el.getAttribute('data-id')); return onlSeenPrev(el); };
 
