@@ -2970,7 +2970,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     h += '<div class="ag-tools"><div class="seg" role="group" aria-label="Vista">' + [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']].map(v => '<button data-act="agView" data-v="' + v[0] + '" aria-pressed="' + (S.view === v[0]) + '">' + v[1] + '</button>').join('') + '</div>' +
       (S.date !== A.today() ? '<button class="btn" data-act="agToday">Hoy</button>' : '') +
       '<label class="sr" for="agDate">Ir a la fecha</label><input type="date" id="agDate" data-chg="agDate" value="' + S.date + '"><span class="grow"></span>' +
-      '<button class="btn primary" data-act="newAppt">+ Turno</button><span class="more-wrap"><button class="btn" data-act="agMore" aria-haspopup="true" aria-expanded="' + !!S.agMore + '">Más ▾</button>' +
+      '<button class="btn primary" data-act="newAppt">+ Turno</button><span class="more-wrap"><button class="btn dots" data-act="agMore" aria-haspopup="true" aria-label="Más opciones" title="Más opciones" aria-expanded="' + !!S.agMore + '">⋮</button>' +
       (S.agMore ? '<div class="more-menu" role="menu"><button role="menuitem" data-act="newSobre">+ Sobreturno<small>Encima de otro turno del mismo profesional</small></button><button role="menuitem" data-act="newBlock">Bloquear un horario<small>Almuerzo, reunión, licencia</small></button><button role="menuitem" data-act="remindDay">Recordatorios del día<small>Mensajes de WhatsApp para confirmar</small></button><button role="menuitem" data-act="agFreeToday">Turnos libres<small>Para ofrecerle al paciente</small></button></div>' : '') + '</span></div>';
     if (pros.length > 1) {
       const lbl = sel.length === pros.length ? 'todos los profesionales' : pros.filter(p => sel.indexOf(p.id) >= 0).map(p => p.short).join(', ');
@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.138.0';
+  A.VERSION = '1.139.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.242.0';
+  A.VBUILD = '1.243.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -11860,6 +11860,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     /* encabezado compacto: título, flechas y una sola fila de botones */
     '#view-agenda .ag-head{padding-top:4px;gap:6px}#view-agenda .ag-head .btn{min-height:38px;min-width:38px;padding:0 10px}#view-agenda .ag-title{font-size:19px;line-height:1.15;cursor:pointer;text-decoration:underline dotted var(--line);text-underline-offset:5px}' +
     '#view-agenda .ag-tools{flex-wrap:nowrap;gap:6px;padding:4px 0 6px}#view-agenda .ag-tools .grow{display:none}#view-agenda .ag-tools .seg button{padding:0 9px;min-height:38px}#view-agenda .ag-tools .btn{min-height:38px;padding:0 11px;white-space:nowrap}#view-agenda .ag-tools .btn.primary{margin-left:auto}' +
+    '#view-agenda .ag-tools .more-wrap{flex:none}#view-agenda .ag-tools .more-wrap > .btn.dots{padding:0;width:40px;min-width:40px;font-size:22px;font-weight:800;line-height:1}' +
+    '@media (max-width:560px){body #view-agenda .ag-tools{gap:6px}body #view-agenda .ag-tools .seg{padding:3px}body #view-agenda .ag-tools .seg button{padding:7px 10px}body #view-agenda .ag-tools .btn:not(.dots){padding:0 11px}body #view-agenda .more-menu{left:auto;right:0}}' +
     '#view-agenda #agDate{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}' +
     '#view-agenda details.pro-filter[data-key="legend"]{display:none}.mm-legend{padding:8px 12px;border-top:1px solid var(--line)}.mm-legend .st-legend{display:flex;flex-wrap:wrap;gap:6px}' +
     '#view-agenda .swipe-hint,#view-agenda .drag-note{display:none}' +
@@ -18894,6 +18896,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.139.0', b: '1.243.0', d: '2026-12-21', items: [
+      ['Agenda del celular: los tres puntitos', 'El botón «Más» de la agenda ahora son tres puntitos (⋮), más chicos, y entran siempre en pantalla. Ahí están sobreturno, bloquear, cancelar el día y recordatorios.'],
+    ] },
     { v: '1.138.0', b: '1.242.0', d: '2026-12-20', items: [
       ['Centro en red: recordatorios por WhatsApp', 'En la Agenda del centro hay un botón «📲 Recordatorios»: elegís el día (por defecto mañana) y ves los turnos de todos los odontólogos con un botón para avisarle a cada paciente por WhatsApp, con el mensaje ya escrito. Queda marcado «Avisado ✓». Para los turnos de los odontólogos vinculados hace falta correr un SQL nuevo y que actualicen OdontoVoz.'],
     ] },
