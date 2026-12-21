@@ -201,3 +201,11 @@ main .uniq .uc:not(.big) { background: color-mix(in srgb, var(--paper) 70%, #fff
 .js-mo .ph:hover .frame2 img, .js-mo .gal-pc figure:hover .pc img { transform: scale(1.03); }
 .js-mo .btn.line { transition: transform .25s, background .25s, color .25s; } .js-mo .btn.line:hover { transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .ov-prog { display: none; } .ov-tilt, .js-fx .ov-tilt.rv.in { transform: none; } }
+
+/* 3D (1.139): campo de partículas y capturas en perspectiva; solo presentación */
+.ov-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.final .ov-3d { z-index: 0; } .final > .wrap { position: relative; z-index: 1; }
+.hero:has(.ov-3d)::after { opacity: .45; }
+.js-3d .gal3, .js-3d .gal-pc { perspective: 1100px; }
+.js-3d .gal3 .ph, .js-3d .gal-pc figure { transform: rotateX(var(--px, 0deg)) translateZ(var(--pz, 0px)); transform-origin: 50% 100%; transition: transform .12s linear, opacity .7s ease; }
+@media (prefers-reduced-motion: reduce) { .ov-3d { display: none; } .js-3d .gal3 .ph, .js-3d .gal-pc figure { transform: none; } }
