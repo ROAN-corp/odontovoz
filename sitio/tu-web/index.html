@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu web profesional · Formulario</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f8f9;--card:#fff;--ink:#0b2230;--mute:#566e79;--acc:#12a99b;--line:#d9e6ea;--soft:#e6f6f3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Manrope,system-ui,sans-serif}
+h1,h2{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0 0 .3em}
+.top{background:linear-gradient(150deg,#0b2230,#0f3a44);color:#fff;padding:42px 20px 90px}
+.top .w,.main{max-width:760px;margin:0 auto}
+.top h1{font-size:clamp(32px,6vw,46px)}.top p{color:#bcd5db;margin:0;max-width:36em}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:24px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#7fe3d6;transition:width .4s}
+.main{padding:0 16px 60px;margin-top:-60px}
+fieldset{border:0;margin:0 0 18px;padding:26px;background:var(--card);border-radius:22px;box-shadow:0 18px 40px -28px rgba(11,34,48,.4)}
+legend{float:left;width:100%;font:600 22px Outfit;margin-bottom:4px}
+legend+*{clear:both}
+.hint{color:var(--mute);font-size:14.5px;margin:0 0 16px}
+label{display:grid;gap:6px;margin-bottom:14px;font-weight:600;font-size:15px}
+label small{font-weight:400;color:var(--mute)}
+input,textarea,select{font:16px Manrope;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;background:#fbfdfd;width:100%}
+textarea{min-height:90px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chips label{display:inline-flex;align-items:center;gap:8px;margin:0;font-weight:500;border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;cursor:pointer;min-height:44px;background:#fbfdfd}
+.chips input{width:auto;min-height:0;accent-color:var(--acc)}
+.chips label:has(input:checked){border-color:var(--acc);background:var(--soft)}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.styles label{margin:0;border:2px solid var(--line);border-radius:16px;padding:0;overflow:hidden;cursor:pointer;font-weight:600}
+.styles label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 4px var(--soft)}
+.styles input{position:absolute;opacity:0;width:1px;height:1px}
+.sw{height:84px}.sw.a{background:linear-gradient(135deg,#f6fafb 0 55%,#12b5a6 55%)}.sw.b{background:radial-gradient(circle at 70% 40%,#3b2f1a,#07100f 70%)}
+.styles span{display:block;padding:10px 12px}
+.tip{background:var(--soft);border-radius:14px;padding:14px 16px;font-size:15px}
+.tip b{color:#0b6b62}
+.send{position:sticky;bottom:12px;display:flex;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:20px;padding:14px;box-shadow:0 18px 40px -20px rgba(11,34,48,.5)}
+button{font:600 16px Manrope;border:0;border-radius:999px;min-height:50px;padding:0 22px;cursor:pointer}
+.p{background:var(--acc);color:#fff;flex:1}.s{background:var(--soft);color:#0b5c55}
+#msg{display:none;margin-top:10px;font-size:14.5px;color:#0b6b62}
+#out{display:none;white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;background:#0b2230;color:#d9eef0;border-radius:16px;padding:18px;margin-top:14px}
+@media(max-width:520px){fieldset{padding:20px}.styles{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w">
+  <h1>Tu web profesional</h1>
+  <p>Completá lo que puedas: no hace falta tener todo. Con esto armamos una primera versión de tu página y te la mostramos antes de publicarla.</p>
+  <div class="bar"><i id="pb"></i></div>
+</div></header>
+
+<form class="main" id="f" novalidate>
+<fieldset>
+  <legend>1. Tu consultorio</legend>
+  <p class="hint">Lo que va a ver el paciente apenas entra.</p>
+  <label>Nombre del consultorio o profesional *<input id="nombre" required placeholder="Ej.: Consultorio Dra. Martínez"></label>
+  <label>Ciudad *<input id="ciudad" required placeholder="Ej.: General Roca"></label>
+  <label>Dirección <small>(si tenés el link de Google Maps, pegalo también)</small><input id="direccion"></label>
+  <label>Horarios de atención<input id="horarios" placeholder="Ej.: Lunes a viernes de 9 a 13 y de 16 a 20"></label>
+  <label>¿Cuántos años de experiencia tienen?<input id="anios" inputmode="numeric"></label>
+  <label>¿Qué los diferencia? <small>(una frase o tu historia, en tus palabras)</small><textarea id="historia"></textarea></label>
+</fieldset>
+
+<fieldset>
+  <legend>2. Contacto</legend>
+  <label>WhatsApp para turnos *<input id="whatsapp" required inputmode="tel" placeholder="Ej.: 2984 12-3456"></label>
+  <label>Correo<input id="correo" type="email" inputmode="email"></label>
+  <label>Instagram o Facebook<input id="redes" placeholder="@tuconsultorio"></label>
+  <label>¿Ya tenés dominio? <small>(por ejemplo, draMartinez.com.ar)</small><input id="dominio" placeholder="Si no tenés, lo vemos juntos"></label>
+</fieldset>
+
+<fieldset>
+  <legend>3. ¿Qué querés que haga tu web?</legend>
+  <div class="chips" id="obj"></div>
+  <label>Obras sociales que atendés<textarea id="obras" placeholder="Separadas por coma"></textarea></label>
+</fieldset>
+
+<fieldset>
+  <legend>4. Tratamientos</legend>
+  <p class="hint">Marcá los que hacés. Después elegí cuál querés destacar.</p>
+  <div class="chips" id="trat"></div>
+  <label>Otros tratamientos<input id="trat_otros"></label>
+  <label>¿Cuál querés destacar más?<input id="trat_dest"></label>
+</fieldset>
+
+<fieldset>
+  <legend>5. Profesionales</legend>
+  <p class="hint">Uno por línea: nombre, especialidad y matrícula.</p>
+  <label>Equipo<textarea id="equipo" placeholder="Dra. Ana Pérez · Ortodoncia · M.P. 1234"></textarea></label>
+</fieldset>
+
+<fieldset>
+  <legend>6. Estilo</legend>
+  <div class="styles">
+    <label><input type="radio" name="estilo" id="est_a" value="Claro y moderno"><div class="sw a"></div><span>Claro y moderno</span></label>
+    <label><input type="radio" name="estilo" id="est_b" value="Oscuro y cinematográfico"><div class="sw b"></div><span>Oscuro y cinematográfico</span></label>
+  </div>
+  <label>Colores de tu marca o logo<input id="colores" placeholder="Ej.: verde y blanco"></label>
+  <label>¿Alguna web que te guste? <small>(pegá el link)</small><input id="ref"></label>
+</fieldset>
+
+<fieldset>
+  <legend>7. Fotos y videos</legend>
+  <div class="tip">Mandalos por WhatsApp <b>como «Documento»</b> (tocás el clip › Documento), no como foto: así no pierden calidad y la web se ve nítida.
+  <ul style="margin:10px 0 0;padding-left:20px">
+    <li>Logo, en la mejor calidad que tengas.</li>
+    <li>Consultorio: recepción, sala de espera y sillón. De día, con luz natural, en horizontal.</li>
+    <li>Una foto de cada profesional, de frente y con fondo liso.</li>
+    <li>Opcional: un video caminando lento desde la puerta hasta el sillón, de 20 a 30 segundos, sin cortes.</li>
+  </ul></div>
+  <p class="hint" style="margin-top:14px">No mandes fotos de pacientes sin su autorización por escrito.</p>
+  <label>¿Querés dejarnos algún comentario más?<textarea id="extra"></textarea></label>
+</fieldset>
+
+<div class="send">
+  <button class="p" type="submit">Enviar por WhatsApp</button>
+  <button class="s" type="button" id="copy">Copiar respuestas</button>
+  <div id="msg" role="status"></div>
+</div>
+<div id="out"></div>
+</form>
+
+<script>
+{
+const DEST='5492984764428';
+const OBJ=['Que me escriban por WhatsApp','Que saquen turno online','Que conozcan el consultorio','Mostrar tratamientos y precios'];
+const TR=['Consulta y limpieza','Ortodoncia','Alineadores invisibles','Implantes','Endodoncia','Estética y blanqueamiento','Carillas','Prótesis','Odontopediatría','Cirugía','Periodoncia','Urgencias'];
+const chips=(el,arr,p)=>document.getElementById(el).innerHTML=arr.map((t,i)=>`<label><input type="checkbox" id="${p}${i}" value="${t}">${t}</label>`).join('');
+chips('obj',OBJ,'o');chips('trat',TR,'t');
+const f=document.getElementById('f'),pb=document.getElementById('pb'),out=document.getElementById('out'),msg=document.getElementById('msg');
+const $=id=>document.getElementById(id).value.trim();
+const checked=p=>[...document.querySelectorAll(`input[id^="${p}"]:checked`)].map(i=>i.value);
+const prog=()=>{const els=[...f.querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea')],n=els.filter(e=>e.value.trim()).length+(f.querySelector('[name=estilo]:checked')?1:0)+(checked('t').length?1:0);pb.style.width=Math.min(100,n/(els.length+2)*100)+'%'};
+f.addEventListener('input',prog);
+const text=()=>{
+  const L=[],add=(k,v)=>{if(v)L.push(`*${k}:* ${v}`)};
+  L.push('*Formulario para mi web*');
+  add('Consultorio',$('nombre'));add('Ciudad',$('ciudad'));add('Dirección',$('direccion'));add('Horarios',$('horarios'));add('Años de experiencia',$('anios'));add('Lo que nos diferencia',$('historia'));
+  add('WhatsApp',$('whatsapp'));add('Correo',$('correo'));add('Redes',$('redes'));add('Dominio',$('dominio'));
+  add('Objetivo de la web',checked('o').join(', '));add('Obras sociales',$('obras'));
+  add('Tratamientos',[...checked('t'),$('trat_otros')].filter(Boolean).join(', '));add('Destacar',$('trat_dest'));
+  add('Equipo',$('equipo'));add('Estilo',(f.querySelector('[name=estilo]:checked')||{}).value);add('Colores',$('colores'));add('Web de referencia',$('ref'));add('Comentarios',$('extra'));
+  L.push('','Ahora les mando el logo y las fotos como Documento.');
+  return L.join('\n');
+};
+const need=()=>{for(const id of ['nombre','ciudad','whatsapp']){const e=document.getElementById(id);if(!e.value.trim()){e.focus();e.style.borderColor='#d9534f';msg.style.display='block';msg.textContent='Completá los campos con * para poder enviarlo.';return false}e.style.borderColor=''}return true};
+f.addEventListener('submit',e=>{
+  e.preventDefault();if(!need())return;
+  const t=text(),url='https://wa.me/'+DEST+'?text='+encodeURIComponent(t);
+  out.style.display='block';out.textContent=t;
+  msg.style.display='block';msg.innerHTML='Se abre WhatsApp con tus respuestas. Si no se abrió, <a href="'+url+'" target="_blank" rel="noopener">tocá acá</a> o usá «Copiar respuestas» y pegalo en el chat: 2984 76-4428.';
+  try{window.open(url,'_blank')}catch(_){}
+});
+document.getElementById('copy').addEventListener('click',async()=>{
+  const t=text();out.style.display='block';out.textContent=t;msg.style.display='block';
+  try{await navigator.clipboard.writeText(t);msg.textContent='Respuestas copiadas. Pegalas en WhatsApp al 2984 76-4428.'}catch(_){msg.textContent='No se pudo copiar solo: seleccioná el texto de abajo y copialo.'}
+});
+prog();
+}
+</script>
+</body>
+</html>
