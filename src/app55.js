@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.139.0', b: '1.244.0', d: '2026-12-21', items: [
+      ['Agenda del celular: los tres puntitos', 'El botón «Más» de la agenda ahora son tres puntitos (⋮), más chicos, y entran siempre en pantalla. Ahí están sobreturno, bloquear, cancelar el día y recordatorios.'],
+    ] },
     { v: '1.138.1', b: '1.243.0', d: '2026-12-21', items: [
       ['Firma electrónica', 'En el recibo, la casilla ahora dice «Pedir la firma electrónica del paciente» (antes decía «firma digital», que es otra cosa).'],
     ] },
