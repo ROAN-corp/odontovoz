@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.140.0';
+  A.VERSION = '1.140.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.245.0';
+  A.VBUILD = '1.246.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18896,6 +18896,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.140.1', b: '1.246.0', d: '2026-12-21', items: [
+      ['Centro en red: pacientes también para quien administra', 'Los odontólogos que además administran el centro ahora reciben solos los pacientes del centro en su lista, igual que los demás.'],
+    ] },
     { v: '1.140.0', b: '1.245.0', d: '2026-12-21', items: [
       ['Agenda del centro: más precisa y con arrastre', 'Las columnas de los odontólogos ya no se pisan (el sombreado fuera de horario quedaba sobre el vecino). Al pasar el mouse por un espacio libre se ve la hora exacta (de a 15 minutos), y los turnos se mueven arrastrando el asa ⠿ a otra hora, como en tu agenda.'],
       ['La burbuja de la sala de espera se puede ocultar', 'Con la × la sacás de la pantalla: queda un botón arriba, al lado de las notificaciones, y una entrada «Sala de espera» en el menú ⋮ de la agenda para hacer pasar al paciente. En el menú de arriba a la izquierda podés mostrarla de nuevo.'],
@@ -36840,7 +36843,9 @@ const OVMenu = (function () {
   const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
   const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
   const digits = s => String(s || '').replace(/\D/g, '');
-  const linked = () => !!(real() && A.centroLink && A.centroLink() && A.centroActive() && !(A.centroInfo && A.centroInfo() && A.centroInfo().center));
+  /* odontólogo vinculado, aunque además administre ese centro (1.140.1). La cuenta dueña no tiene vínculo; si administra un centro y está vinculado a otro, no (el servidor le daría los del suyo) */
+  const otroCentro = lk => { const c = A.centroInfo && A.centroInfo() && A.centroInfo().center; return !!(c && c.code && lk.code && c.code !== lk.code); };
+  const linked = () => { const lk = real() && A.centroLink && A.centroLink(); return !!(lk && A.centroActive() && !otroCentro(lk)); };
   const hide = () => ((A.CFG = A.CFG || {}).ctrHide = A.CFG.ctrHide || {});
   /* un paciente de la lista automática que recibe un asiento pasa a ser del centro (para publicar su historia) */
   const tp = A.touchPd; A.touchPd = function (pid) { try { const p = A.PAT && A.PAT(pid); if (p && p.ctrAuto) { const pd = A.pd(pid); if (!pd.ctr) pd.ctr = 1; } } catch (e) { /* nada */ } return tp.apply(this, arguments); };

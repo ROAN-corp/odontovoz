@@ -21,9 +21,15 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     const _t = []; const _c = window.confirm; window.confirm = () => { _t.push('confirm'); return true; }; const _toast = A.toast; A.toast = m => { _t.push(m); }; A.acts.ctrHideMe({ getAttribute: () => p.id }); o.t = _t; A.toast = _toast; o.dbg = [p.id, ((A.S.pd[p.id] || {}).notes || []).length, Object.keys(A.S.days || {}).filter(d => (A.S.days[d] || []).some(a => a && a.pid === p.id)).length]; o.saca = !A.PAT(p.id) && A.CFG.ctrHide['20000005'] === 1;
     o.noVuelve = (await A.ctrSyncAll(true)) === 0 && !A.PATS.some(x => x.dni === '20000005');
     const q = A.PATS.filter(x => x.dni === '20000006')[0]; A.touchPd(q.id); o.ctr = !!(A.S.pd[q.id] && A.S.pd[q.id].ctr);
+    /* 1.140.1: el odontólogo que además administra el centro también los recibe; la cuenta dueña (sin vínculo) y quien administra OTRO centro, no */
+    const limpiar = () => { for (let i = A.PATS.length - 1; i >= 0; i--) if (A.PATS[i].ctrAuto) A.PATS.splice(i, 1); A.S.newPats = (A.S.newPats || []).filter(x => !x.ctrAuto); A.CFG.ctrHide = {}; };
+    A.centroLink = () => A.centroInfo().link;
+    limpiar(); A.centroInfo = () => ({ center: { code: 'AAA', name: 'Centro', links: [] }, link: { name: 'Centro', code: 'AAA', status: 'activo' } }); o.admin = await A.ctrSyncAll(true);
+    limpiar(); A.centroInfo = () => ({ center: { code: 'BBB', name: 'Mi centro', links: [] }, link: { name: 'Centro', code: 'AAA', status: 'activo' } }); o.otroCentro = await A.ctrSyncAll(true);
+    limpiar(); A.centroInfo = () => ({ center: { code: 'AAA', name: 'Centro', links: [] }, link: null }); A.centroLink = () => null; o.duena = await A.ctrSyncAll(true);
     return o;
   });
   ok('llegan los 1200 pacientes en tandas', r.n === 1200 && r.suma === 1200 && calls >= 3, JSON.stringify(r)); ok('con sus datos', r.dato); ok('no se duplican', r.otra === 0 && r.sinDup);
-  ok('se saca de la lista uno y no vuelve', r.saca && r.noVuelve, JSON.stringify(r)); ok('al tocarlo pasa a ser del centro', r.ctr); ok('sin errores', !errs.length, errs.join('|'));
+  ok('se saca de la lista uno y no vuelve', r.saca && r.noVuelve, JSON.stringify(r)); ok('al tocarlo pasa a ser del centro', r.ctr); ok('el que administra el centro también los recibe', r.admin === 1200, r.admin); ok('quien administra otro centro no mezcla pacientes', r.otroCentro === 0, r.otroCentro); ok('la cuenta dueña no se los trae a sí misma', r.duena === 0, r.duena); ok('sin errores', !errs.length, errs.join('|'));
   let bad = 0; R.forEach(x => { console.log(x[1] ? '  ok  ' : ' MAL  ', x[0], x[1] ? '' : ' → ' + x[2]); if (!x[1]) bad++; }); console.log(bad ? 'HAY ERRORES' : 'todo bien (' + R.length + ' controles)'); await b.close(); process.exit(bad ? 1 : 0);
 })();

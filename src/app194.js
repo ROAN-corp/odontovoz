@@ -6,7 +6,9 @@
   const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
   const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
   const digits = s => String(s || '').replace(/\D/g, '');
-  const linked = () => !!(real() && A.centroLink && A.centroLink() && A.centroActive() && !(A.centroInfo && A.centroInfo() && A.centroInfo().center));
+  /* odontólogo vinculado, aunque además administre ese centro (1.140.1). La cuenta dueña no tiene vínculo; si administra un centro y está vinculado a otro, no (el servidor le daría los del suyo) */
+  const otroCentro = lk => { const c = A.centroInfo && A.centroInfo() && A.centroInfo().center; return !!(c && c.code && lk.code && c.code !== lk.code); };
+  const linked = () => { const lk = real() && A.centroLink && A.centroLink(); return !!(lk && A.centroActive() && !otroCentro(lk)); };
   const hide = () => ((A.CFG = A.CFG || {}).ctrHide = A.CFG.ctrHide || {});
   /* un paciente de la lista automática que recibe un asiento pasa a ser del centro (para publicar su historia) */
   const tp = A.touchPd; A.touchPd = function (pid) { try { const p = A.PAT && A.PAT(pid); if (p && p.ctrAuto) { const pd = A.pd(pid); if (!pd.ctr) pd.ctr = 1; } } catch (e) { /* nada */ } return tp.apply(this, arguments); };
