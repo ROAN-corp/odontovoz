@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.140.1', b: '1.246.0', d: '2026-12-21', items: [
+      ['Centro en red: pacientes también para quien administra', 'Los odontólogos que además administran el centro ahora reciben solos los pacientes del centro en su lista, igual que los demás.'],
+    ] },
     { v: '1.140.0', b: '1.245.0', d: '2026-12-21', items: [
       ['Agenda del centro: más precisa y con arrastre', 'Las columnas de los odontólogos ya no se pisan (el sombreado fuera de horario quedaba sobre el vecino). Al pasar el mouse por un espacio libre se ve la hora exacta (de a 15 minutos), y los turnos se mueven arrastrando el asa ⠿ a otra hora, como en tu agenda.'],
       ['La burbuja de la sala de espera se puede ocultar', 'Con la × la sacás de la pantalla: queda un botón arriba, al lado de las notificaciones, y una entrada «Sala de espera» en el menú ⋮ de la agenda para hacer pasar al paciente. En el menú de arriba a la izquierda podés mostrarla de nuevo.'],
