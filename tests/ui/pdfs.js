@@ -17,16 +17,16 @@ ok('todos los PDF llaman al membrete del consultorio', faltan.length === 0, falt
   await pg.addScriptTag({ path: path.join(ROOT, 'node_modules', 'jspdf', 'dist', 'jspdf.umd.min.js') });
   const res = await pg.evaluate(async () => {
     document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App; A.S.modal = null; A.CFG.demo = false;
-    A.CLINIC = 'Consultorio Aurora'; A.CFG.addr = 'Belgrano 155, Allen'; A.CFG.phone = '298 4513279'; A.CFG.mail = 'hola@aurora.com'; A.CFG.web = '@aurora.odonto';
+    A.CLINIC = 'Consultorio Aurora'; A.CFG.addr = 'Calle Falsa 123, Pueblo'; A.CFG.phone = '299 5550000'; A.CFG.mail = 'hola@aurora.com'; A.CFG.web = '@aurora.odonto';
     const c = document.createElement('canvas'); c.width = 120; c.height = 60; const g = c.getContext('2d'); g.fillStyle = '#0f766e'; g.fillRect(0, 0, 120, 60); A.CFG.logo = { src: c.toDataURL('image/png'), w: 120, h: 60 };
     const pid = A.PATS[1].id; A.S.fichaPid = pid; const out = {}; const sv = A.saveFile;
-    const grab = async (n, fn) => { let blob = null; A.saveFile = (name, b) => { blob = b; return Promise.resolve(true); }; try { await fn(); } catch (e) { out[n] = { err: String(e.message) }; A.saveFile = sv; return; } A.saveFile = sv; if (!blob) { out[n] = { err: 'no generó PDF' }; return; } const t = new TextDecoder('latin1').decode(new Uint8Array(await blob.arrayBuffer())); out[n] = { img: /\/Subtype\s*\/Image/.test(t), nombre: /Consultorio Aurora/i.test(t), dir: /Belgrano 155/.test(t), tel: /298 4513279/.test(t), mail: /hola@aurora\.com/.test(t), web: /@aurora\.odonto/.test(t) }; };
+    const grab = async (n, fn) => { let blob = null; A.saveFile = (name, b) => { blob = b; return Promise.resolve(true); }; try { await fn(); } catch (e) { out[n] = { err: String(e.message) }; A.saveFile = sv; return; } A.saveFile = sv; if (!blob) { out[n] = { err: 'no generó PDF' }; return; } const t = new TextDecoder('latin1').decode(new Uint8Array(await blob.arrayBuffer())); out[n] = { img: /\/Subtype\s*\/Image/.test(t), nombre: /Consultorio Aurora/i.test(t), dir: /Calle Falsa 123/.test(t), tel: /299 5550000/.test(t), mail: /hola@aurora\.com/.test(t), web: /@aurora\.odonto/.test(t) }; };
     await grab('historia clínica', () => A.acts.pdfHC({ getAttribute: () => pid }));
     await grab('estado de cuenta', () => A.acts.pdfCuenta({ getAttribute: () => pid }));
     await grab('informe para colega', async () => { A.pd(pid).notes.push({ id: A.uid(), date: A.today(), text: 'x', pro: A.PAT(pid).pro }); A.S.modal = { type: 'rp', pid, sel: { evo: true }, to: '', why: 'x', rec: '', rx: false, sign: false }; await A.acts.rpGo(); });
     await grab('tarjeta del implante', async () => { A.pd(pid).impl = [{ id: 'i1', tooth: '36', brand: 'Straumann', surgDate: '2026-09-10', ctls: [] }]; await A.acts.imCard(); });
     await grab('plan de tratamiento', async () => { A.pd(pid).tp = A.pd(pid).tp || {}; A.S.tab = 'ficha'; A.S.fichaTab = 'plan'; A.refresh(); A.acts.pdfPlanTp(); });
-    const paper = A.docPaperHTML({ title: 'Recibo', lead: 'x', sections: [] }, A.PAT(pid)); out.pantalla = { logo: /dp-head/.test(paper) && /<img/.test(paper), datos: /Belgrano 155/.test(paper) && /hola@aurora\.com/.test(paper) };
+    const paper = A.docPaperHTML({ title: 'Recibo', lead: 'x', sections: [] }, A.PAT(pid)); out.pantalla = { logo: /dp-head/.test(paper) && /<img/.test(paper), datos: /Calle Falsa 123/.test(paper) && /hola@aurora\.com/.test(paper) };
     return out;
   });
   await b.close();
