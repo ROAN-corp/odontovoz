@@ -1,6 +1,6 @@
 # OdontoVoz en Google Play · todo lo que hay que cargar
 
-Cuenta: Play Console de **organización** («Una empresa o un negocio») con el D-U-N-S de Rodrigo (pedido el 17/11/2026). Los datos de la cuenta tienen que ser **exactamente** los del D-U-N-S y ARCA: BOBADILLA RODRIGO NICOLAS · CUIT 20-36871177-3 · Manuel Belgrano 155, Allen, Río Negro 8328.
+Cuenta: Play Console de **organización** («Una empresa o un negocio») con el D-U-N-S de Rodrigo (pedido el 17/11/2026). Los datos de la cuenta tienen que ser **exactamente** los del D-U-N-S y ARCA (no se anotan acá: el repositorio es público).
 
 ## 1. El paquete
 
