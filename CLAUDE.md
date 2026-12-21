@@ -12,7 +12,7 @@ Leé esto antes de tocar nada. Versión actual: **1.134.0** (compilación 1.238.
 ## Direcciones
 - Web pública: https://odontovoz.com.ar/ con páginas propias (`/funciones/`, `/planes/`, `/probala/`, `/descargas/`, `/tutoriales/`, `/preguntas/`, `/seguridad/`, `/contacto/`) y menú lateral; fuente en `sitio/` (CSS en `sitio/css`, JS en `sitio/js`; los planes y el contacto se editan en `sitio/js/datos.js`; desde 1.52.1, la vieja roan-corp.github.io/odontovoz redirige)
 - App web: https://odontovoz.com.ar/app/
-- Panel de licencias: https://odontovoz.com.ar/admin.html (admins: rodribobadilla5630@gmail.com y angelagatielo@gmail.com, tabla `ov_admins`)
+- Panel de licencias: https://odontovoz.com.ar/admin.html (admins: ver la tabla, tabla `ov_admins`)
 - APK: https://github.com/ROAN-corp/odontovoz/releases/latest/download/OdontoVoz.apk
 - Supabase: proyecto `hcppfvioiaaejayzzhpa` (org ROAN). Site URL `https://odontovoz.com.ar/app/` (Redirect URLs: odontovoz.com.ar/**, www.odontovoz.com.ar/** y las viejas). La URL y la clave **publicable** están en `OV_CONFIG` dentro de `index.html`.
 
@@ -40,7 +40,7 @@ Leé esto antes de tocar nada. Versión actual: **1.134.0** (compilación 1.238.
 
 ## Datos de negocio
 - Precios en dólares (desde 1.27; USD 1 = $1.700 de referencia, el dólar oficial se actualiza solo los lunes: `.github/workflows/dolar.yml` → `sitio/dolar.json`, que leen la web y `A.DOLAR` en `src/app25.js`): Profesional USD 24,80 (= $42.160; +3 por consultorio extra), SalaVoz USD 154 (1 tótem + 1 televisor; +10 por cada equipo de más, `ov_accounts.sala_tot`/`sala_tv`, `supabase/sala-equipos.sql`), Consultorio o Centro USD 45 todo incluido (hasta 5 profesionales y 6 equipos), Empresa USD 96. Sin descuentos fijos («consultá por descuentos disponibles»). Prueba 7 días (14 para las primeras 50). Mantener iguales `PLAN` de `app19.js`, `USD` de `app25.js`, `ov_limits()` del SQL (`supabase/planes-1-27.sql`), `DEF` de `admin.html`, `sitio/js/datos.js` y `sitio/terminos.html`.
-- **Registro DNDA (hecho):** OdontoVoz 1.0 inscripto en el Registro de Obra Publicada – Software el 18/11/2026, legajo **RL-2026-111680189-APN-DNDA#MJ** (expediente EX-2026-110910062- -APN-DNDA#MJ; constancia RE-2026-111680201-APN-DNDA#MJ en TAD; obra `OdontoVoz-1.0-deposito.zip`, SHA-256 cf24222f…).
+- **Registro DNDA (hecho):** software inscripto. Números de legajo y expediente: fuera del repo (es público), pedírselos al usuario.
 - Soporte WhatsApp: Rodrigo 5492984513279 y Angel 5492984764428 (`A.SUPPORT` en `src/app5.js`).
 
 ## Mapa rápido de módulos (lo más tocado últimamente)
@@ -95,8 +95,8 @@ Leé esto antes de tocar nada. Versión actual: **1.134.0** (compilación 1.238.
 
 ## Pendiente
 - **Migración a la cuenta de Claude de la empresa** (20/11/2026): pasos y mensaje inicial en `docs/MIGRACION.md`. Prueba de pantallas: `node tests/ui/humo.js` (la vieja `tests/ui/humo.py` queda de respaldo).
-- **Marca INPI** ODONTOVOZ (14/11/2026, clases 9 y 42, a nombre de Rodrigo): esperar números de acta y notificaciones.
-- **Play Store**: D-U-N-S pedido el 17/11/2026 (hasta 30 días hábiles; datos: BOBADILLA RODRIGO NICOLAS, CUIT 20-36871177-3, Manuel Belgrano 155, Allen, Río Negro 8328). Ya listo de nuestro lado: `.aab` con API 36 (`.github/workflows/play.yml`), capturas en `play/`, textos y formularios en `docs/PLAY.md`. Después: cuenta de Play Console de empresa (la crea y paga el usuario), «Usar mi propia clave» con `odontovoz-firma.jks` (nunca subirlo), cuenta de prueba para revisores (la crea el usuario).
+- **Marca INPI**: datos del trámite fuera del repo (es público), pedírselos al usuario.
+- **Play Store**: D-U-N-S pedido el 17/11/2026 (hasta 30 días hábiles; los datos personales van fuera del repo). Ya listo de nuestro lado: `.aab` con API 36 (`.github/workflows/play.yml`), capturas en `play/`, textos y formularios en `docs/PLAY.md`. Después: cuenta de Play Console de empresa (la crea y paga el usuario), «Usar mi propia clave» con `odontovoz-firma.jks` (nunca subirlo), cuenta de prueba para revisores (la crea el usuario).
 - **IA de historias de papel** (plan completo en `docs/HC-PAPEL-IA.md`; **método para activarla cuando un cliente paga: §7**; **desde 1.57 el saldo de hojas por cuenta ya está armado** (`supabase/ia-uso.sql`; sin hojas no lee; se cargan desde `admin.html`; **sin hojas gratis, todo es pago**); falta correr el SQL, poner la clave y medir el costo): el usuario crea la clave en console.anthropic.com (límite USD 10/mes) y la pega en Supabase › Edge Functions › Secrets como `ANTHROPIC_API_KEY`. Después probar con 20–30 historias, medir costo por hoja y recién ahí poner precio (propuesta: 500/2.000/5.000 hojas a USD 49/149/299, primeras 100 gratis; tope diario `HC_READ_MAX` 600 hojas).
 - Valores de los planes de OSPe (604, etc.): cargarlos cuando el usuario los pase (la Federación de RN no los publica por plan; Neuquén no publica aranceles).
 - Probar el push con la app cerrada en dos celulares.
