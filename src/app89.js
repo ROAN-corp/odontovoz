@@ -196,7 +196,7 @@
       '<h2 id="ppPopT">' + esc(p.name || x.name) + '</h2><p class="pp-sub">' + esc([x.pros.map(proName).join(', '), x.room, p.cov || 'Particular'].filter(Boolean).join(' · ')) + (x.at ? ' · ' + new Date(x.at).toTimeString().slice(0, 5) : '') + '</p>' +
       (evos.length ? '<div class="pp-evo"><small>Lo que anotó en la evolución</small>' + evos.map(t => '<q>' + esc(t) + '</q>').join('') + '</div>' : '') +
       '<ul class="pp-its">' + x.items.map(e => '<li><span>' + esc(String(e.desc || '').split(' · ').slice(0, 3).join(' · ')) + '</span><b>' + money(e.amount) + '</b></li>').join('') + '</ul>' +
-      '<div class="pp-tot"><span>A cobrar</span><b>' + money(x.tot) + '</b></div>' + (x.prev ? '<p class="pp-prev">Además debía ' + money(x.prev) + ' de antes.</p>' : '') + (osc ? '<p class="pp-prev">' + money(osc) + ' se le cobran a la obra social.</p>' : '') +
+      '<div class="pp-tot"><span>A cobrar</span><b>' + money(x.tot - (x.fav || 0)) + '</b></div>' + (x.fav ? '<p class="pp-prev">Ya había pagado ' + money(x.fav) + ' (se descuenta).</p>' : '') + (x.prev ? '<p class="pp-prev">Además debía ' + money(x.prev) + ' de antes.</p>' : '') + (osc ? '<p class="pp-prev">' + money(osc) + ' se le cobran a la obra social.</p>' : '') +
       '<div class="pp-b"><button class="btn" data-act="ppPopFix" data-pid="' + pid + '">Corregir</button><button class="btn" data-act="ppPopLater">Más tarde</button><button class="btn primary" data-act="ppPopGo" data-pid="' + pid + '">Cobrar ahora</button></div>' +
       (queue.length > 1 ? '<p class="pp-more">Hay ' + (queue.length - 1) + ' más esperando</p>' : '') + '</div>';
   }

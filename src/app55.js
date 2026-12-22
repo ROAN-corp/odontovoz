@@ -6,6 +6,12 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.146.0', b: '1.253.0', d: '2026-12-22', items: [
+      ['La seña se descuenta sola al cobrar', 'Si el paciente ya dejó plata, «Cobrar» muestra las prácticas, lo que ya pagó y lo que falta. Si la seña cubre todo, tocás «Listo, usar lo que dejó».'],
+      ['Corregir un cobro o una práctica', 'En la Cuenta del paciente, cada renglón tiene «Corregir»: cómo se cobra, importe y medio de pago. Queda anotado quién lo cambió, cuándo y por qué.'],
+      ['Anular ya no deja plata «a favor» de más', 'Si se anula una práctica que estaba cubierta o bonificada, también se anula ese descuento. Lo que ya estaba mal se acomoda solo.'],
+      ['Las ventanas no vuelven arriba', 'Al cambiar una opción te quedás en el mismo lugar.'],
+    ] },
     { v: '1.145.0', b: '1.252.0', d: '2026-12-22', items: [
       ['WhatsApp en cada turno del Centro en red', 'Como en tu agenda: tocás el círculo verde y sale el recordatorio escrito. Verde claro = ya avisado o confirmado; gris = falta el celular.'],
     ] },

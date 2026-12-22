@@ -219,7 +219,7 @@
       const tot = keep.reduce((s, e) => s + e.amount, 0), sal = A.saldo(p.id);
       const ap = (A.S.days[keep[0].date] || []).filter(x => x.pid === p.id && x.type !== 'block' && pros.indexOf(x.pro) >= 0)[0];
       const room = ap && A.roomOf ? A.roomOf(ap) : null;
-      out.push({ pid: p.id, name: p.name, cov: p.cov, items: keep, tot, prev: Math.max(0, sal - tot), pros, date: keep[0].date, at: keep.map(e => e.cobAt || '').sort().pop(), who: keep[0].cob, room: room ? room.name : '', ap });
+      out.push({ pid: p.id, name: p.name, cov: p.cov, items: keep, tot, fav: Math.max(0, Math.min(tot, Math.round((tot - sal) * 100) / 100)), prev: Math.max(0, sal - tot), pros, date: keep[0].date, at: keep.map(e => e.cobAt || '').sort().pop(), who: keep[0].cob, room: room ? room.name : '', ap });
     });
     return out.sort((x, y) => (x.at < y.at ? -1 : 1));
   };
@@ -246,7 +246,7 @@
       const pro = it.pros.map(proName).join(', '), osTxt = it.cov ? ' · ' + esc(it.cov) : '';
       return '<li class="pc-it"><div class="pc-l"><button class="pc-nm" data-act="pcOpenPat" data-pid="' + it.pid + '" title="Ver la ficha de ' + esc(it.name) + '">' + esc(it.name) + ' <span aria-hidden="true">›</span></button><small>' + esc([it.room, pro].filter(Boolean).join(' · ')) + osTxt + (it.date !== today() ? ' · del ' + A.fmtDMY(it.date) : it.at ? ' · ' + new Date(it.at).toTimeString().slice(0, 5) : '') + (it.who === 'pro' && !isSolo() ? ' · lo cobra el profesional' : '') + '</small>' +
         '<span class="pc-det">' + it.items.map(e => esc(e.desc.split(' · ').slice(0, 2).join(' · '))).join(' · ') + '</span></div>' +
-        '<div class="pc-r"><b class="pc-amt">' + money(it.tot) + '</b>' + (it.prev ? '<small>+ debía ' + money(it.prev) + '</small>' : '') +
+        '<div class="pc-r"><b class="pc-amt">' + money(it.tot - it.fav) + '</b>' + (it.fav ? '<small>ya pagó ' + money(it.fav) + '</small>' : '') + (it.prev ? '<small>+ debía ' + money(it.prev) + '</small>' : '') +
         (canCobrar(it) ? '<button class="btn small primary" data-act="pcPay" data-pid="' + it.pid + '">Cobrar</button>' : '<small>espera en secretaría</small>') + '</div></li>';
     }).join('') + '</ul>';
     return h + '</section>';
@@ -332,7 +332,7 @@
     const grp = f => { const o = {}; rows.forEach(x => { const k = f(x); o[k] = (o[k] || 0) + x.e.amount; }); return Object.keys(o).sort((a, b) => o[b] - o[a]).map(k => [k, o[k]]); };
     const tbl = (t, l) => l.length ? '<h3 class="pd-h">' + t + '</h3><table class="tbl"><tbody>' + l.map(r => '<tr><td>' + esc(r[0]) + '</td><td class="num">' + money(r[1]) + '</td></tr>').join('') + '</tbody></table>' : '';
     const sd = curSede(), l = sd && A.locById ? A.locById(sd) : null, rooms = l && Array.isArray(l.rooms) && l.rooms.length;
-    let b = '<div class="pd-k"><div><span>Cobrado</span><b>' + money(tot) + '</b><small>' + rows.length + ' cobro' + (rows.length === 1 ? '' : 's') + '</small></div><div class="' + (L.length ? 'warn' : '') + '"><span>Falta cobrar</span><b>' + money(L.reduce((s, x) => s + x.tot, 0)) + '</b><small>' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + '</small></div></div>';
+    let b = '<div class="pd-k"><div><span>Cobrado</span><b>' + money(tot) + '</b><small>' + rows.length + ' cobro' + (rows.length === 1 ? '' : 's') + '</small></div><div class="' + (L.length ? 'warn' : '') + '"><span>Falta cobrar</span><b>' + money(L.reduce((s, x) => s + x.tot - x.fav, 0)) + '</b><small>' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + '</small></div></div>';
     b += tbl('Por forma de pago', grp(x => x.e.method || 'Otro'));
     if (rooms) b += tbl('Por consultorio', grp(x => x.e.room || 'Sin consultorio'));
     b += tbl('Por odontólogo', grp(x => proName(x.e.pro || x.p.pro)));

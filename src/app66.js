@@ -16,7 +16,7 @@
   const BOSS_CHG = ['catEdit', 'aranEdit', 'osAr', 'osField', 'dlSet', 'dlRulePct', 'liqPct', 'liqRulePct', 'liqMode', 'liqModBy', 'liqModPrice', 'fixF', 'stkPrice'];
   /* secretaría y asistente: dan turnos, cargan pacientes, cobran y suben archivos; no borran ni anulan lo hecho */
   const CARGA_ACT = ['apDelAsk', 'apDelGo', 'evDelAsk', 'evDelGo', 'evVoidAsk', 'evVoidGo', 'ledVoid', 'txVoid', 'mvDel', 'pmDel', 'pdGo', 'arOpen', 'arGo', 'mgOpen', 'mgGo', 'imDel', 'rxDel', 'odPlanDel',
-    'tpBudDelAsk', 'tpBudDelGo', 'tpDel', 'labDel', 'labItDel', 'labOneDel', 'leDel', 'leDelGo', 'pcDelAsk', 'pcDelGo', 'stkDel', 'tpFree', 'clReopen'];
+    'tpBudDelAsk', 'tpBudDelGo', 'tpDel', 'labDel', 'labItDel', 'labOneDel', 'leDel', 'leDelGo', 'pcDelAsk', 'pcDelGo', 'stkDel', 'tpFree', 'clReopen', 'lfOpen', 'lfSave', 'lfVoid'];
   /* 1.34: la secretaría administra agenda, pacientes, cobros, caja y cuentas: solo no toca lo clínico ni borra/archiva pacientes */
   const isSecre = () => role() === 'recepcion';
   const SECRE_BLOCK = ['evDelAsk', 'evDelGo', 'evVoidAsk', 'evVoidGo', 'txVoid', 'tpDel', 'imDel', 'rxDel', 'odPlanDel', 'pdGo', 'arOpen', 'arGo', 'pmDel'];

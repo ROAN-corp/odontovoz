@@ -1,6 +1,6 @@
 # OdontoVoz · nota de traspaso para Claude
 
-Leé esto antes de tocar nada. Versión actual: **1.145.0** (compilación 1.252.0), diciembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
+Leé esto antes de tocar nada. Versión actual: **1.146.0** (compilación 1.253.0), diciembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
 
 **Al empezar un tema nuevo, leé también `docs/ESTADO.md`** (resumen vivo de lo hecho, lo pendiente y los errores a no repetir). **Actualizalo cada vez que terminés un cambio** (versión, qué se hizo, pendientes), en pocas líneas.
 
@@ -58,6 +58,7 @@ Leé esto antes de tocar nada. Versión actual: **1.145.0** (compilación 1.252.
 - **OdontoLAB** (1.100): laboratorios conectados. `src/app182.js` (lado odontólogo), `sitio/lab.html` (página del laboratorio), `supabase/lab.sql`, sección «Laboratorios» de `admin.html`. Diseño en `docs/ODONTOLAB.md`. Pantalla «Laboratorios» del odontólogo: `src/app183.js` (pestaña `labos`, prueba `tests/ui/lab-pantalla.js`). Lado laboratorio: aplicación `sitio/lab/*` (`core/demo/vistas/app.js`, datos propios en `ov_lab_data`). Pruebas `tests/ui/lab.js`, `lab-pagina.js` y `lab-app.js`.
 
 ## Ojo (errores que ya pasaron)
+- Cuenta del paciente (1.146, `app205`): un ajuste con `adjFor` muere con su cargo (antes quedaba como «a favor»). Las correcciones no pisan: anulan y crean otro con `corr`/`why`/`by`. En «Cobrar», `m.tot` ya viene neto del saldo a favor.
 - El `MF.pracOk` visible es el de `app74`. Las cadenas de envoltorios (`poGo`, `ppGo`, `pracParse`) se encadenan por orden de módulo.
 - Aspecto «premium» (1.19): `app102` (CSS al final del body, letra Inter, degradados y adornos del odontograma con `MutationObserver`). Los estilos nuevos que tengan que pisar a los base van al final del `<body>`, no al `<head>`.
 - Foto del paciente (1.20): `app103` (`pd.avatar` + `pd.photoOK`, ventana `avEdit`, foto chiquita en buscador y lista). Ojo: en el odontograma, todo adorno encima de las caras necesita `pointer-events: none` (en 1.19 el `selbox` con relleno frenaba los toques).

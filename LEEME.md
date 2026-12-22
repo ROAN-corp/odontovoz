@@ -1,6 +1,13 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.146.0 (compilación 1.253.0)
+- Cobros (`app205`): en «Cobrar», lo que el paciente ya había pagado (seña, adelanto) se descuenta solo (se puede destildar). Si cubre todo, salda las prácticas sin crear otro cobro.
+- Cuenta del paciente: botón «Corregir» en cada movimiento (y en los ajustes, que antes no se podían tocar). Lo viejo queda tachado y lo nuevo guarda quién, cuándo y por qué. El asistente no puede.
+- Arreglado: al anular una práctica quedaban vivos sus ajustes («cubierto», «bonificado») y aparecían como saldo a favor. Ahora se anulan con ella, también los viejos.
+- Las ventanas ya no vuelven arriba al cambiar una opción. «Registrar cobro» y «Agregar cargo» muestran cómo va a quedar la cuenta.
+- Prueba: `node tests/ui/saldo-favor.js`.
+
 ## 1.145.0 (compilación 1.252.0)
 - Centro en red: botón de WhatsApp en cada turno de la agenda del centro (día, semana, lista y ventana del turno), propios y de vinculados (`A.cagWaBtn` en `app202`, usado por `app188`). Usa el mensaje editado en «Mensajes»; comparte la marca «Avisado» con «📲 Recordatorios»; en turnos propios también marca `rem: 'enviado'`. Gris = sin celular.
 - Los celulares de los vinculados dependen de `supabase/centro-agenda-tel.sql` (1.138): si ningún turno trae el dato, la agenda lo avisa abajo. Sin SQL nuevo. Prueba: `tests/ui/centro-recordar.js`.
