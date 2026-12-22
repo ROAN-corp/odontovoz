@@ -344,4 +344,41 @@ QID=$(L $LB "public.ov_lab_sync()->'quotes'->0->>'id'")
 [ "$(L $LB "public.ov_lab_quote_answer('$QID', 85000, 6, 'Zirconio')->>'ok'")" = "true" ]; ok $? "el laboratorio responde con precio y días"
 [ "$(L $DC "public.ov_lab_quote_pick('$QID', '$LB')->>'ok'")" = "true" ]; ok $? "el odontólogo elige y se arma la orden"
 [ "$(L $LB "(select count(*) from jsonb_array_elements(public.ov_lab_sync()->'orders') o where (o->>'price')::numeric = 85000)")" = "1" ]; ok $? "la orden queda con el precio cotizado"
+# SalaVoz: ficha FORN desde el tótem (sala-ficha.sql) y búsqueda en la agenda del centro (sala-centro.sql)
+FC=f1f1f1f1-0000-0000-0000-000000000001; FD=f1f1f1f1-0000-0000-0000-000000000002
+HOY="to_char(now() at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD')"
+cat > "$T/ficha.sql" <<EOF
+insert into auth.users (id, email) values ('$FC', 'fc@x.com'), ('$FD', 'fd@x.com') on conflict do nothing;
+insert into public.ov_accounts (owner, email, plan, status, trial_until, centro, sala) values ('$FC', 'fc@x.com', 'consultorio', 'activa', current_date + 30, true, true)
+  on conflict (owner) do update set centro = true, sala = true, status = 'activa', trial_until = excluded.trial_until;
+insert into public.ov_accounts (owner, email, plan, status, trial_until) values ('$FD', 'fd@x.com', 'basico', 'activa', current_date + 30)
+  on conflict (owner) do update set status = 'activa', trial_until = excluded.trial_until;
+insert into public.ov_center (owner, code, name) values ('$FC', 'FICHA001', 'Centro Ficha') on conflict do nothing;
+insert into public.ov_center_link (center, member, name, room, status) values ('$FC', '$FD', 'Dra. Ficha', '1', 'activo');
+insert into public.ov_sala_dev (token, owner, kind, name) values ('totemficha', '$FC', 'totem', 'Entrada');
+set test.uid = '$FC';
+insert into public.ov_records (owner, k, v) values ('$FC', 'cfg', '{"addr":"Calle 1, Ciudad Prueba"}') on conflict (owner, k) do update set v = excluded.v;
+set test.uid = '$FD';
+insert into public.ov_records (owner, k, v) values
+  ('$FD', 'pats', '[{"id":"x1","first":"Uno","last":"Inventado","dni":"30.111.222","phone":"2991234567","cov":"OSPE","age":30},{"id":"x2","first":"Uno","last":"Inventado","dni":"40999888","addr":"Otra casa"}]'),
+  ('$FD', 'pd:x1', '{"prof":{"addr":"Calle Falsa 123","loc":"Pueblo","birth":"1990-03-15","afil":"123"}}'),
+  ('$FD', 'pros', '[{"id":"p1","name":"Dra. Prueba","mat":"111","mats":[{"j":"Neuquén","n":"222"},{"j":"Río Negro","n":"999"}]}]');
+insert into public.ov_records (owner, k, v) select '$FD', 'day:' || $HOY, '[{"id":"a1","pid":"x1","pro":"p1","start":600}]'::jsonb;
+reset test.uid;
+insert into public.ov_sala_item (owner, k, dni, first, start, pro, st, member) values ('$FC', left('$FD', 8) || '~a1', '30111222', 'Uno', 600, 'Dra. Ficha', 'pendiente', '$FD');
+EOF
+P -f "$T/ficha.sql" >/dev/null 2>"$T/e"; ok $? "datos para la ficha del tótem" "$(cat "$T/e")"
+FK="f1f1f1f1~a1"; F() { Q "public.ov_sala_ficha('totemficha', '$1', '$FK')$2"; }
+[ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "sin activarlo, el tótem no entrega la ficha"
+P -c "insert into public.ov_sala_cfg (owner, cfg) values ('$FC', '{\"pf\":true}') on conflict (owner) do update set cfg = excluded.cfg" >/dev/null 2>&1
+[ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "ni antes de avisar que llegó"
+P -c "update public.ov_sala_item set st = 'llego' where owner = '$FC'" >/dev/null 2>&1
+[ "$(F 40999888 "->>'ok'")" = "false" ]; ok $? "ni con el documento de otra persona"
+R="$(F 30111222 "->'v'")"
+echo "$R" | grep -q '"addr": "Calle Falsa 123"' && echo "$R" | grep -q '"birth": "1990-03-15"' && echo "$R" | grep -q '"afil": "123"'; ok $? "trae los datos de la ficha del paciente, con la app del odontólogo cerrada" "$R"
+echo "$R" | grep -q '"mat": "999"' && echo "$R" | grep -q '"odon": "Dra. Prueba"' && echo "$R" | grep -q '"lugar": "Calle 1, Ciudad Prueba"'; ok $? "odontólogo, matrícula de Río Negro y lugar del centro" "$R"
+[ "$(F 30111222 "->>'ok'")" = "true" ] && [ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "se puede imprimir dos veces, no más"
+P -c "update public.ov_sala_item set prn = 0 where owner = '$FC'; update public.ov_center_link set status = 'baja' where center = '$FC'" >/dev/null 2>&1
+[ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "si el odontólogo ya no está en el centro, no se leen sus datos"
+
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

@@ -1,6 +1,12 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.150.0 (compilación 1.258.0)
+- SalaVoz: botón «Imprimir mi ficha de hoy» en el tótem (`sitio/sala.html`), **apagado hasta que se tilda** en los ajustes de SalaVoz (`cfg.pf`). El paciente pone el DNI, se avisa la llegada y salen **solo los datos sobre la ficha FORN de papel** por la impresora del equipo del tótem (mismas posiciones y ajuste fino que la app).
+- Los datos salen del servidor (`ov_sala_ficha`): funciona con la app del odontólogo cerrada; solo para quien ya llegó, máximo 2 impresiones, nunca de otra persona con otro documento. **SQL: correr `supabase/sala-ficha.sql`** (después de `sala-centro.sql`).
+- Arreglado: la ficha impresa ponía «30» de edad a quien no tenía fecha de nacimiento cargada.
+- Prueba: `node tests/ui/sala-ficha.js`. **Falta calibrar con una impresión real.**
+
 ## 1.149.0 (compilación 1.257.0)
 - Usuarios del equipo: tilde «Acceso completo» en cada secretaría (también en Permisos). Tildar = puesto Administración y permisos destildados en cero; destildar = Secretaría. Sin SQL nuevo.
 - Arreglado: al cambiar el puesto con la app abierta, la persona seguía con la vista recortada hasta reiniciar.

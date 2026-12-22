@@ -22,6 +22,7 @@
   A.salaCanManage = () => isOwner() || !!(A.memberRaw && A.memberRaw() && A.perm && A.perm('sala'));
   /* los ajustes viven en la configuración de la cuenta, que el equipo no puede guardar entera: se manda solo la parte de SalaVoz */
   const share = () => { if (isOwner() || !A.salaCanManage()) return; CL.api('/rest/v1/rpc/ov_sala_cfg_save', { method: 'POST', body: { p_sala: CF() } }).catch(e => { if (e && e.status === 404) A.toast('Falta correr el SQL nuevo (secretaria-total) para guardar estos ajustes para todos.'); }); };
+  A.salaShare = share;
   const proOf = a => A.PRO(a.pro) || {};
   const pros = () => (A.PROS || []).filter(p => p && p.active !== false);
 
@@ -51,7 +52,7 @@
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '' }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem ? true : undefined, px: +(c.frnOff || {}).x || undefined, py: +(c.frnOff || {}).y || undefined }; };
 
   /* ---------- quién está esperando (para este usuario) ---------- */
   const mineOnly = () => { const me = A.myProId && A.myProId(); return me || null; };

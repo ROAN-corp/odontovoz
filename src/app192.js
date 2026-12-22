@@ -19,7 +19,8 @@
     const p = A.PAT(a.pid) || {}, pr = (A.PRO && A.PRO(a.pro)) || {}, b = /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '';
     return {
       nombre: ((p.last || '') + (p.first ? ', ' + p.first : '')).toUpperCase() || String(p.name || '').toUpperCase(), domicilio: p.addr || '', localidad: p.loc || '', tel: p.phone || '', dni: p.dni || '',
-      dia: b ? b.slice(8) : '', mes: b ? b.slice(5, 7) : '', anio: b ? b.slice(2, 4) : '', edad: String(ageOf(b) || p.age || ''), os: (/part/i.test(p.cov || '') ? '' : (p.cov || '')),
+      dia: b ? b.slice(8) : '', mes: b ? b.slice(5, 7) : '', anio: b ? b.slice(2, 4) : '', edad: String(ageOf(b) !== '' ? ageOf(b) : (p.age && +p.age !== 30 ? p.age : '')),   /* 30 es el relleno cuando no se cargó */
+      os: (/part/i.test(p.cov || '') ? '' : (p.cov || '')),
       afil: String(p.afil || p.afiliado || '').replace(/\s+/g, ''), odon: String(pr.name || '').toUpperCase(), mat: (A.matRN ? A.matRN(pr) : pr.mat) || '', lugar: String((A.CFG && A.CFG.addr) || '').split(',').pop().trim().toUpperCase()
     };
   };
@@ -49,8 +50,10 @@
   A.chg.frnOver = el => {
     const k = el.getAttribute('data-k'), c = CF();
     if (k === 'mode') c.frnMode = el.value === 'datos' ? 'datos' : '';
+    else if (k === 'totem') c.frnTotem = !!el.checked;
     else { c.frnOff = c.frnOff || {}; c.frnOff[k] = Math.max(-30, Math.min(30, parseFloat(String(el.value).replace(',', '.')) || 0)); }
-    save();
+    save(); if (A.salaShare) A.salaShare(); if (A.salaSync) A.salaSync(true);   /* el tótem toma el cambio solo */
+    if (k === 'totem' && A.toast) A.toast(c.frnTotem ? 'El tótem va a mostrar «Imprimir mi ficha de hoy» en un par de minutos.' : 'Se saca el botón de la ficha del tótem.');
   };
   /* al llegar: si está elegido, imprime los datos sobre la ficha FORN en lugar de la ficha de atención */
   const prev = A.salaFicha;
@@ -62,7 +65,9 @@
       const o = off(), c = CF(), n = (k, l) => '<label>' + l + ' <input type="number" step="0.5" style="width:5.5em" data-chg="frnOver" data-k="' + k + '" value="' + o[k] + '"></label>';
       const h = document.createElement('div'); h.id = 'frnOverBox'; h.className = 'field';
       h.innerHTML = '<label for="frnMode">Qué se imprime al llegar el paciente</label><select id="frnMode" data-chg="frnOver" data-k="mode"><option value=""' + (c.frnMode === 'datos' ? '' : ' selected') + '>Ficha de atención completa</option><option value="datos"' + (c.frnMode === 'datos' ? ' selected' : '') + '>Solo los datos sobre la ficha FORN de papel (poné la ficha en la impresora)</option></select>' +
-        '<p class="small-note">Ajuste fino (mm): ' + n('x', '→ derecha') + ' ' + n('y', '↓ abajo') + ' <button type="button" class="btn small" data-act="frnOverTest">Imprimir prueba</button></p>';
+        '<p class="small-note">Ajuste fino (mm): ' + n('x', '→ derecha') + ' ' + n('y', '↓ abajo') + ' <button type="button" class="btn small" data-act="frnOverTest">Imprimir prueba</button></p>' +
+        '<label class="chk"><input type="checkbox" data-chg="frnOver" data-k="totem"' + (c.frnTotem ? ' checked' : '') + '> Botón «Imprimir mi ficha de hoy» en el tótem</label>' +
+        '<p class="small-note">El paciente pone su documento y sale su ficha FORN (solo los datos, sobre la hoja de papel que esté en la impresora del tótem). Quien sepa el DNI de otro paciente con turno hoy también podría imprimirla.</p>';
       const ap = m.querySelector('[data-k="autoPrint"]'); const l = ap && ap.closest('label'); if (l) l.after(h); else m.appendChild(h);
     }
     document.querySelectorAll('#salaList button[data-act="salaFicha"]').forEach(b => { if (b.nextElementSibling && b.nextElementSibling.getAttribute('data-act') === 'salaFichaForn') return; const x = document.createElement('button'); x.className = 'btn small'; x.setAttribute('data-act', 'salaFichaForn'); x.setAttribute('data-id', b.getAttribute('data-id')); x.textContent = 'Datos en ficha FORN'; b.after(x); });

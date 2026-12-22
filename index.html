@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.149.0';
+  A.VERSION = '1.150.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.257.0';
+  A.VBUILD = '1.258.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -19142,6 +19142,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.150.0', b: '1.258.0', d: '2026-12-22', items: [
+      ['El paciente imprime su ficha FORN en el tótem', 'Activalo en SalaVoz: el paciente pone su documento, toca «Imprimir mi ficha» y salen sus datos sobre la hoja de papel puesta en la impresora.']
+    ] },
     { v: '1.149.0', b: '1.257.0', d: '2026-12-22', items: [
       ['El tótem del centro encuentra a todos los pacientes', 'Busca en la agenda del centro aunque el odontólogo no tenga la app abierta, y los turnos dados por el centro quedan siempre en su consultorio.'],
       ['Secretaría con acceso completo, con un tilde', 'En Usuarios del equipo, cada secretaria tiene «Acceso completo»: ve y maneja todo, también odontograma e historia clínica. Destildado queda como siempre.'],
@@ -32818,6 +32821,7 @@ const OVMenu = (function () {
   A.salaCanManage = () => isOwner() || !!(A.memberRaw && A.memberRaw() && A.perm && A.perm('sala'));
   /* los ajustes viven en la configuración de la cuenta, que el equipo no puede guardar entera: se manda solo la parte de SalaVoz */
   const share = () => { if (isOwner() || !A.salaCanManage()) return; CL.api('/rest/v1/rpc/ov_sala_cfg_save', { method: 'POST', body: { p_sala: CF() } }).catch(e => { if (e && e.status === 404) A.toast('Falta correr el SQL nuevo (secretaria-total) para guardar estos ajustes para todos.'); }); };
+  A.salaShare = share;
   const proOf = a => A.PRO(a.pro) || {};
   const pros = () => (A.PROS || []).filter(p => p && p.active !== false);
 
@@ -32847,7 +32851,7 @@ const OVMenu = (function () {
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '' }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem ? true : undefined, px: +(c.frnOff || {}).x || undefined, py: +(c.frnOff || {}).y || undefined }; };
 
   /* ---------- quién está esperando (para este usuario) ---------- */
   const mineOnly = () => { const me = A.myProId && A.myProId(); return me || null; };
@@ -37107,7 +37111,8 @@ const OVMenu = (function () {
     const p = A.PAT(a.pid) || {}, pr = (A.PRO && A.PRO(a.pro)) || {}, b = /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '';
     return {
       nombre: ((p.last || '') + (p.first ? ', ' + p.first : '')).toUpperCase() || String(p.name || '').toUpperCase(), domicilio: p.addr || '', localidad: p.loc || '', tel: p.phone || '', dni: p.dni || '',
-      dia: b ? b.slice(8) : '', mes: b ? b.slice(5, 7) : '', anio: b ? b.slice(2, 4) : '', edad: String(ageOf(b) || p.age || ''), os: (/part/i.test(p.cov || '') ? '' : (p.cov || '')),
+      dia: b ? b.slice(8) : '', mes: b ? b.slice(5, 7) : '', anio: b ? b.slice(2, 4) : '', edad: String(ageOf(b) !== '' ? ageOf(b) : (p.age && +p.age !== 30 ? p.age : '')),   /* 30 es el relleno cuando no se cargó */
+      os: (/part/i.test(p.cov || '') ? '' : (p.cov || '')),
       afil: String(p.afil || p.afiliado || '').replace(/\s+/g, ''), odon: String(pr.name || '').toUpperCase(), mat: (A.matRN ? A.matRN(pr) : pr.mat) || '', lugar: String((A.CFG && A.CFG.addr) || '').split(',').pop().trim().toUpperCase()
     };
   };
@@ -37137,8 +37142,10 @@ const OVMenu = (function () {
   A.chg.frnOver = el => {
     const k = el.getAttribute('data-k'), c = CF();
     if (k === 'mode') c.frnMode = el.value === 'datos' ? 'datos' : '';
+    else if (k === 'totem') c.frnTotem = !!el.checked;
     else { c.frnOff = c.frnOff || {}; c.frnOff[k] = Math.max(-30, Math.min(30, parseFloat(String(el.value).replace(',', '.')) || 0)); }
-    save();
+    save(); if (A.salaShare) A.salaShare(); if (A.salaSync) A.salaSync(true);   /* el tótem toma el cambio solo */
+    if (k === 'totem' && A.toast) A.toast(c.frnTotem ? 'El tótem va a mostrar «Imprimir mi ficha de hoy» en un par de minutos.' : 'Se saca el botón de la ficha del tótem.');
   };
   /* al llegar: si está elegido, imprime los datos sobre la ficha FORN en lugar de la ficha de atención */
   const prev = A.salaFicha;
@@ -37150,7 +37157,9 @@ const OVMenu = (function () {
       const o = off(), c = CF(), n = (k, l) => '<label>' + l + ' <input type="number" step="0.5" style="width:5.5em" data-chg="frnOver" data-k="' + k + '" value="' + o[k] + '"></label>';
       const h = document.createElement('div'); h.id = 'frnOverBox'; h.className = 'field';
       h.innerHTML = '<label for="frnMode">Qué se imprime al llegar el paciente</label><select id="frnMode" data-chg="frnOver" data-k="mode"><option value=""' + (c.frnMode === 'datos' ? '' : ' selected') + '>Ficha de atención completa</option><option value="datos"' + (c.frnMode === 'datos' ? ' selected' : '') + '>Solo los datos sobre la ficha FORN de papel (poné la ficha en la impresora)</option></select>' +
-        '<p class="small-note">Ajuste fino (mm): ' + n('x', '→ derecha') + ' ' + n('y', '↓ abajo') + ' <button type="button" class="btn small" data-act="frnOverTest">Imprimir prueba</button></p>';
+        '<p class="small-note">Ajuste fino (mm): ' + n('x', '→ derecha') + ' ' + n('y', '↓ abajo') + ' <button type="button" class="btn small" data-act="frnOverTest">Imprimir prueba</button></p>' +
+        '<label class="chk"><input type="checkbox" data-chg="frnOver" data-k="totem"' + (c.frnTotem ? ' checked' : '') + '> Botón «Imprimir mi ficha de hoy» en el tótem</label>' +
+        '<p class="small-note">El paciente pone su documento y sale su ficha FORN (solo los datos, sobre la hoja de papel que esté en la impresora del tótem). Quien sepa el DNI de otro paciente con turno hoy también podría imprimirla.</p>';
       const ap = m.querySelector('[data-k="autoPrint"]'); const l = ap && ap.closest('label'); if (l) l.after(h); else m.appendChild(h);
     }
     document.querySelectorAll('#salaList button[data-act="salaFicha"]').forEach(b => { if (b.nextElementSibling && b.nextElementSibling.getAttribute('data-act') === 'salaFichaForn') return; const x = document.createElement('button'); x.className = 'btn small'; x.setAttribute('data-act', 'salaFichaForn'); x.setAttribute('data-id', b.getAttribute('data-id')); x.textContent = 'Datos en ficha FORN'; b.after(x); });
