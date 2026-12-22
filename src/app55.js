@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.144.0', b: '1.251.0', d: '2026-12-22', items: [
+      ['Planilla de facturación del mes, en PDF', 'Menú › Planilla de facturación del mes: junta sola lo que anotaste en «Facturado a obras sociales» de cada ficha (paciente, edad, obra social, prácticas y fecha), lista para el Colegio o la Federación.'],
+      ['Fecha en cada anotación', 'Al anotar lo facturado podés elegir la fecha de la práctica.'],
+    ] },
     { v: '1.143.0', b: '1.250.0', d: '2026-12-22', items: [
       ['La historia del centro, dentro de «Evolución clínica»', 'En un centro en red, lo que cargaron otros odontólogos se ve junto a lo tuyo, ordenado por fecha, con su autor y solo para leer. El buscador y los filtros también lo incluyen.'],
       ['La mudanza guarda quién escribió cada nota', 'Si el archivo trae la columna «Profesional», ese nombre queda como autor.'],

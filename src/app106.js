@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const A = window.App, S = A.S, esc = A.esc, $ = q => document.querySelector(q);
-  /* Cada nota: { id, mes: 'AAAA-MM', os, txt, at: 'AAAA-MM-DD', by }. Vive en pd.factNotes y se sincroniza con la ficha. */
+  /* Cada nota: { id, mes: 'AAAA-MM', os, txt, d: 'AAAA-MM-DD' (fecha de la práctica, 1.144), at: 'AAAA-MM-DD', by }. Vive en pd.factNotes y se sincroniza con la ficha. */
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const mesTxt = m => { const p = String(m || '').split('-'); return p.length === 2 ? A.cap(MESES[(+p[1] || 1) - 1]) + ' ' + p[0] : ''; };
   const list = pid => { const pd = A.pd(pid); return (pd.factNotes = pd.factNotes || []); };
@@ -14,19 +14,20 @@
   let formOpen = false; /* 1.21.1: el formulario se abre con «+ Anotar facturación» */
   document.addEventListener('input', e => {
     const f = e.target && e.target.closest && e.target.closest('.ofn-form'); if (!f) return;
-    draft = { pid: f.getAttribute('data-pid'), edit, mes: ($('#ofnMes') || {}).value, os: ($('#ofnOs') || {}).value, txt: ($('#ofnTxt') || {}).value };
+    draft = { pid: f.getAttribute('data-pid'), edit, mes: ($('#ofnMes') || {}).value, d: ($('#ofnFecha') || {}).value, os: ($('#ofnOs') || {}).value, txt: ($('#ofnTxt') || {}).value };
   });
 
   function sectionHTML(pid) {
     const p = A.PAT(pid) || {}, L = sorted(pid), d = draft && draft.pid === pid && draft.edit === edit ? draft : null;
     let e = edit && list(pid).filter(x => x.id === edit)[0];
-    if (d) e = Object.assign({}, e || {}, { mes: d.mes, os: d.os, txt: d.txt, _d: 1 });
+    if (d) e = Object.assign({}, e || {}, { mes: d.mes, d: d.d, os: d.os, txt: d.txt, _d: 1 });
     const show = formOpen || !!edit || !!d;
     let h = '<section class="card ofn-card" id="ofnCard"><div class="ofn-head"><h2>Facturado a obras sociales <span class="count">' + L.length + '</span></h2>' +
       (show ? '' : '<button class="btn small" data-act="ofnNew">+ Anotar facturación</button>') + '</div>' +
       '<p class="hint ofn-hint">Lo que le facturaste a la obra social, para no repetirlo. No cambia cobros ni liquidaciones.</p>' +
       (!show ? '' : '<form class="ofn-form" data-sub="ofnSave" data-pid="' + esc(pid) + '">' +
       '<div class="ofn-row"><label class="field"><span>Mes facturado</span><input class="inp" type="month" id="ofnMes" value="' + esc(e && e.mes ? e.mes : thisMonth()) + '" required></label>' +
+      '<label class="field"><span>Fecha</span><input class="inp" type="date" id="ofnFecha" value="' + esc((e && (e.d || e.at)) || A.today()) + '"></label>' +
       '<label class="field"><span>Obra social</span><input class="inp" id="ofnOs" value="' + esc(e ? e.os : (p.cov && !/particular/i.test(p.cov) ? p.cov : '')) + '" placeholder="Ej.: OSDE" autocomplete="off"></label></div>' +
       '<label class="field"><span>Qué facturaste</span><textarea class="inp" id="ofnTxt" rows="2" required placeholder="Ej.: consulta 01.01 · arreglo pieza 36 (OD) y 46 (MOD) · limpieza">' + esc(e ? e.txt : '') + '</textarea></label>' +
       '<div class="row-btns"><button class="btn primary" type="submit">' + (edit ? 'Guardar cambios' : 'Agregar nota') + '</button>' + '<button class="btn ghost" type="button" data-act="ofnCancel">Cancelar</button></div></form>');
@@ -36,8 +37,9 @@
           ? '<span class="ofn-q">¿Borrar?</span><button class="lnk bad" data-act="ofnDel" data-pid="' + esc(pid) + '" data-id="' + esc(n.id) + '">Sí, borrar</button><button class="lnk" data-act="ofnNo">No</button>'
           : '<button class="lnk" data-act="ofnEdit" data-pid="' + esc(pid) + '" data-id="' + esc(n.id) + '">Editar</button><button class="lnk" data-act="ofnAsk" data-pid="' + esc(pid) + '" data-id="' + esc(n.id) + '">Borrar</button>') + '</span></div>' +
         '<div class="ofn-txt">' + esc(n.txt).replace(/\n/g, '<br>') + '</div>' +
-        '<div class="ofn-meta">Anotado el ' + esc(A.fmtDMY(n.at)) + (n.by ? ' · ' + esc(n.by) : '') + '</div></li>').join('') + '</ol>';
+        '<div class="ofn-meta">' + (n.d && n.d !== n.at ? 'Fecha ' + esc(A.fmtDMY(n.d)) + ' · ' : '') + 'Anotado el ' + esc(A.fmtDMY(n.at)) + (n.by ? ' · ' + esc(n.by) : '') + '</div></li>').join('') + '</ol>';
     } else h += '<p class="hint ofn-empty">Todavía no hay notas de facturación para este paciente.</p>';
+    if (A.acts.viewCierreOpen) h += '<button class="lnk ofn-all" data-act="viewCierreOpen" data-m="' + esc(L.length ? L[0].mes : thisMonth()) + '">Planilla del mes (todos los pacientes) ›</button>';
     return h + '</section>';
   }
   function mount() {
@@ -53,11 +55,12 @@
   A.subs.ofnSave = (form, e) => {
     if (e && e.preventDefault) e.preventDefault();
     const pid = form.getAttribute('data-pid'), mes = ($('#ofnMes') || {}).value, os = (($('#ofnOs') || {}).value || '').trim(), txt = (($('#ofnTxt') || {}).value || '').trim();
+    const fecha = ($('#ofnFecha') || {}).value, d = /^\d{4}-\d{2}-\d{2}$/.test(fecha || '') ? fecha : A.today();
     if (!txt) { A.toast('Escribí qué facturaste.'); return; }
     if (!/^\d{4}-\d{2}$/.test(mes || '')) { A.toast('Elegí el mes facturado.'); return; }
     const L = list(pid), cur = edit && L.filter(x => x.id === edit)[0];
-    if (cur) Object.assign(cur, { mes, os, txt, at: A.today(), by: who() || cur.by });
-    else L.push({ id: A.uid(), mes, os, txt, at: A.today(), by: who() });
+    if (cur) Object.assign(cur, { mes, os, txt, d, at: A.today(), by: who() || cur.by });
+    else L.push({ id: A.uid(), mes, os, txt, d, at: A.today(), by: who() });
     const was = !!cur; edit = null; delAsk = null; draft = null; formOpen = false;
     A.touchPd(pid); mount(); A.toast(was ? 'Nota de facturación actualizada.' : 'Nota de facturación agregada.');
   };
@@ -97,8 +100,9 @@
     '.ofn-card h2 { font-size: 17px; }',
     '.ofn-hint { margin: 2px 0 8px !important; font-size: 12.5px; }',
     '.ofn-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }',
-    '.ofn-row { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 1fr); gap: 10px; }',
-    '@media (max-width: 480px) { .ofn-row { grid-template-columns: minmax(0, 1fr); } }',
+    '.ofn-row { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 160px) minmax(0, 1fr); gap: 10px; }',
+    '@media (max-width: 560px) { .ofn-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ofn-row .field:last-child { grid-column: 1 / -1; } }',
+    '.ofn-all { align-self: flex-start; margin-top: 8px; font-size: 13.5px; }',
     '.ofn-form textarea { resize: vertical; min-height: 56px; font: inherit; }',
     '.ofn-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }',
     '.ofn-it { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 7px 10px; background: var(--surface); display: flex; flex-direction: column; gap: 2px; }',

@@ -1,6 +1,12 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.144.0 (compilación 1.251.0)
+- Planilla de facturación del mes (`src/app204.js`): menú principal, enlace al pie de «Facturado a obras sociales» de la ficha y por voz («planilla de facturación», «planilla de diciembre»). Lee `pd.factNotes` por mes facturado (no calcula ni interpreta el texto), filtros por obra social / quién anotó, profesional que presenta, PDF con recuadro de firma, «Enviar»; opcionales: DNI y afiliado, firma y sello cargados. Sin SQL.
+- `app106`: la anotación suma «Fecha» (`n.d`), para que editarla no cambie la fecha de la planilla.
+- La edad sale de la fecha de nacimiento; el 30 de relleno de los pacientes sin edad no se manda.
+- Prueba: `tests/ui/cierre-facturacion.js`.
+
 ## 1.143.0 (compilación 1.250.0)
 - Centro en red: las notas de otros odontólogos (`ov_chc_list`) se muestran en «Evolución clínica» (`app15`), mezcladas por fecha, solo lectura, con autor; entran en buscador, filtros y «Ver más». No se guardan en la ficha. El aviso de consentimiento pasó ahí; el recuadro «Historia del centro» (`app159`) queda con sus botones.
 - Las notas copiadas con «me lo llevo» (`ext`) también quedan de solo lectura.
