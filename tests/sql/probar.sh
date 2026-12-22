@@ -431,4 +431,45 @@ P -c "set role anon; select public.ov_sala_fdata('$FC', '$FD', '{}', 'p1', 'x', 
 P -c "update public.ov_records set v = '[{\"id\":\"a1\",\"pid\":\"x1\",\"pro\":\"p1\",\"start\":600,\"loc\":\"otro\"}]' where owner = '$FD' and k like 'day:%'" >/dev/null 2>&1
 [ "$(RM $FS "jsonb_array_length(public.ov_sala_fichas()->'items')")" = "0" ]; ok $? "los turnos de su otro consultorio no entran"
 
+# turnero del centro con todos los que atienden (centro-turnero.sql)
+DIA2="to_char((now() at time zone 'America/Argentina/Buenos_Aires') + interval '2 days', 'YYYY-MM-DD')"
+cat > "$T/tur.sql" <<EOF
+insert into public.ov_booking (owner, slug, data) select '$FC', 'centroficha1', jsonb_build_object('pros', '[{"id":"c1","name":"Dr. De La Casa"},{"id":"c2","name":"Dra. Ficha"}]'::jsonb,
+  'types', '[{"k":"control","label":"Control"}]'::jsonb, 'slots', jsonb_build_object('control', jsonb_build_object($DIA2, '[["c1",600,30],["c1",630,30],["c2",660,30]]'::jsonb)))
+  on conflict (owner) do update set slug = excluded.slug, enabled = true, data = excluded.data;
+insert into public.ov_booking (owner, slug, data) select '$FD', 'dentficha01', jsonb_build_object('pros', '[{"id":"p1","name":"Dra. Prueba","spec":"General"}]'::jsonb,
+  'types', '[{"k":"control","label":"Control"}]'::jsonb, 'slots', '{}'::jsonb, 'cslots', jsonb_build_object('control', jsonb_build_object($DIA2, '[["p1",700,30],["p1",730,30]]'::jsonb)))
+  on conflict (owner) do update set slug = excluded.slug, enabled = true, data = excluded.data;
+EOF
+P -f "$T/tur.sql" >/dev/null 2>"$T/e"; ok $? "datos del turnero del centro" "$(cat "$T/e")"
+NM="(select string_agg(x->>'name', ',' order by x->>'name') from jsonb_array_elements(public.ov_cbook_get('FICHA001')->'dentists') x)"
+[ "$(Q "$NM")" = "Dr. De La Casa,Dra. Ficha" ]; ok $? "aparecen el vinculado y el profesional de la cuenta del centro, sin repetir al que está en los dos lados" "$(Q "$NM")"
+HC="$(Q "(select x->>'h' from jsonb_array_elements(public.ov_cbook_get('FICHA001')->'dentists') x where x->>'name' = 'Dr. De La Casa')")"
+D2="$(Q "$DIA2")"
+[ "$(Q "(select string_agg(x->>'t', ',') from jsonb_array_elements(public.ov_cbook_slots('FICHA001', 'control', '$HC')->'days'->'$D2') x)")" = "600,630" ]; ok $? "el profesional del centro muestra solo sus horarios"
+[ "$(Q "jsonb_array_length(public.ov_cbook_slots('FICHA001', 'control')->'days'->'$D2')")" = "4" ]; ok $? "sin elegir odontólogo se juntan los de todos"
+REQ="{\"type\":\"control\",\"date\":\"$D2\",\"start\":600,\"dur\":30,\"pro\":\"c1\",\"first\":\"Ana\",\"last\":\"Ficticia\",\"dni\":\"50111222\",\"phone\":\"2995550000\"}"
+[ "$(Q "public.ov_cbook_request('FICHA001', '$HC', '$REQ')->>'ok'")" = "true" ]; ok $? "se puede pedir turno con el profesional del centro"
+[ "$(Q "owner::text from public.ov_booking_req where data->>'dni' = '50111222'")" = "$FC" ]; ok $? "el pedido llega a la cuenta del centro"
+[ "$(Q "jsonb_array_length(public.ov_cbook_slots('FICHA001', 'control')->'days'->'$D2')")" = "3" ]; ok $? "y ese horario deja de ofrecerse"
+HD="$(Q "(select x->>'h' from jsonb_array_elements(public.ov_cbook_get('FICHA001')->'dentists') x where x->>'name' = 'Dra. Ficha')")"
+REQ2="{\"type\":\"control\",\"date\":\"$D2\",\"start\":700,\"dur\":30,\"pro\":\"p1\",\"first\":\"Beto\",\"last\":\"Ficticio\",\"dni\":\"50111333\",\"phone\":\"2995550001\"}"
+[ "$(Q "public.ov_cbook_request('FICHA001', '$HD', '$REQ2')->>'ok'")" = "true" ] && [ "$(Q "owner::text from public.ov_booking_req where data->>'dni' = '50111333'")" = "$FD" ]; ok $? "con el vinculado, el pedido le llega a él"
+[ "$(Q "public.ov_sala_dev_info('totemficha')->>'cc'")" = "FICHA001" ]; ok $? "el tótem del centro usa el turnero del centro"
+[ "$(Q "public.ov_cbook_of_slug('centroficha1')->>'code'")" = "FICHA001" ] && [ "$(Q "public.ov_cbook_of_slug('dentficha01') = '{}'::jsonb")" = "t" ]; ok $? "el link viejo del centro lleva al del centro; el de un odontólogo no"
+ST() { RM "$1" "(select x->>'$3' from jsonb_array_elements(public.ov_center_book_status()->'items') x where x->>'name' = '$2')"; }
+[ "$(ST $FC "Dra. Ficha" st)" = "ok" ] && [ "$(ST $FC "Dr. De La Casa" st)" = "ok" ]; ok $? "la administración ve quién está publicado" "$(RM $FC "public.ov_center_book_status()")"
+[ "$(RM $FD "public.ov_center_book_status()->>'ok'")" = "false" ]; ok $? "un odontólogo vinculado sin rol no ve ese estado"
+P -c "update public.ov_booking set data = jsonb_set(data, '{cslots}', '{}'::jsonb) where owner = '$FD'" >/dev/null 2>&1
+[ "$(ST $FC "Dra. Ficha" st)" = "sinhorarios" ]; ok $? "avisa si no cargó horarios en el consultorio del centro"
+P -c "update public.ov_booking set enabled = false where owner = '$FD'" >/dev/null 2>&1
+[ "$(ST $FC "Dra. Ficha" st)" = "apagado" ]; ok $? "avisa si tiene el turnero apagado"
+P -c "update public.ov_booking set enabled = true where owner = '$FD'" >/dev/null 2>&1
+[ "$(RM $FD "public.ov_center_book_set('$FD', false)")" = "f" ]; ok $? "un odontólogo sin rol no puede ocultar a nadie"
+[ "$(RM $FC "public.ov_center_book_set('$FD', false)")" = "t" ] && [ "$(Q "(select count(*) from jsonb_array_elements(public.ov_cbook_get('FICHA001')->'dentists') x where x->>'name' = 'Dra. Ficha')")" = "0" ]; ok $? "la administración lo puede ocultar del turnero"
+[ "$(ST $FC "Dra. Ficha" web)" = "false" ]; ok $? "y queda anotado como oculto"
+RM $FC "public.ov_center_book_set('$FD', true)" >/dev/null
+P -c "set role anon; select public.ov_cbook_src('$FC', 'FICHA001')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "la lista interna no se puede pedir de afuera"
+P -c "set role anon; select public.ov_center_book_status()" >/dev/null 2>&1; [ $? != 0 ]; ok $? "ni el estado sin sesión"
+
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

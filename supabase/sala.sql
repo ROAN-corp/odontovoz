@@ -225,6 +225,8 @@ revoke all on function public.ov_sala_call(text, text, text) from public, anon;
 grant execute on function public.ov_sala_call(text, text, text) to authenticated;
 
 -- ---------- equipos públicos: el tótem y el televisor (necesitan su código) ----------
+/* ov_sala_dev_info solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_dev_info') then execute $fn$
 create or replace function public.ov_sala_dev_info(p_token text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare d public.ov_sala_dev; c jsonb;
@@ -235,6 +237,7 @@ begin
   select cfg into c from public.ov_sala_cfg where owner = d.owner;
   return jsonb_build_object('ok', true, 'kind', d.kind, 'name', d.name, 'cfg', coalesce(c, '{}'::jsonb));
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_dev_info(text) from public;
 grant execute on function public.ov_sala_dev_info(text) to anon, authenticated;
 

@@ -60,7 +60,7 @@ const srv = {
   await tt.keyboard.press('Escape'); await tt.close();
   /* ---------- televisor ---------- */
   const tvp = await mkpage(1280, 720);
-  await tvp.addInitScript(() => { window.__said = []; const real = window.speechSynthesis; window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, 'speechSynthesis', { value: { speak: u => window.__said.push(u.text), cancel() {}, getVoices: () => [] }, configurable: true }); void real; });
+  await tvp.addInitScript(() => { window.__said = []; const real = window.speechSynthesis; window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, 'speechSynthesis', { value: { speak: u => { window.__said.push(u.text); if (u.text.trim()) setTimeout(() => { if (u.onstart) u.onstart(); if (u.onend) u.onend(); }, 30); }, cancel() {}, getVoices: () => [{ lang: 'es-AR', name: 'x' }] }, configurable: true }); void real; });
   await tvp.goto('file://' + path.join(ROOT, 'sitio', 'sala.html') + '?t=Vtok1'); await tvp.waitForTimeout(900); await tvp.click('#snd');
   t = await txt(tvp); ok('televisor: muestra la sala de espera con nombre e inicial y el consultorio al que va', /María P\./.test(t) && /10:05 hs/.test(t) && /Consultorio 5/.test(t));
   ok('televisor: no muestra DNI ni profesional del paciente', !/30111222/.test(t));
@@ -73,7 +73,7 @@ const srv = {
   const v0 = (await tvp.evaluate(() => window.__said)).length;
   await tvp.click('#vz'); await tvp.waitForTimeout(200); ok('televisor: se puede apagar la voz con un botón', /Voz: no/.test(await txt(tvp)));
   srv.items.t2.st = 'en-atencion'; srv.items.t2.called = Date.now() + 5; srv.items.t2.room = 'Consultorio 3'; await tvp.waitForFunction(() => /Consultorio 3/.test(document.body.innerText), null, { timeout: 30000 });
-  ok('televisor: con la voz apagada llama en pantalla pero no habla', /Consultorio 3/.test(await txt(tvp)) && (await tvp.evaluate(() => window.__said)).length === v0);
+  ok('televisor: con la voz apagada llama en pantalla pero no habla', /Consultorio 3/.test(await txt(tvp)) && !(await tvp.evaluate(() => window.__said)).some(x => /Consultorio 3/.test(x)), JSON.stringify(await tvp.evaluate(() => window.__said)) + ' ' + v0);
   await tvp.click('#vz'); await tvp.click('#vt'); await tvp.waitForTimeout(1500);
   ok('televisor: «Probar» dice una frase de prueba aunque la voz esté apagada', (await tvp.evaluate(() => window.__said)).some(x => /Prueba de voz/.test(x)));
   ok('televisor: ya no la muestra como esperando', !/María P\. 10:05/.test(await tvp.evaluate(() => document.querySelector('#wl').innerText.replace(/\s+/g, ' '))));

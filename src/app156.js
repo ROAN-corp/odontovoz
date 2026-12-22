@@ -52,7 +52,8 @@
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem !== false, px: +(c.frnOff || {}).x || undefined, py: +(c.frnOff || {}).y || undefined }; };
+  const tvNum = (v, d, lo, hi) => (v === undefined || v === null || v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, Math.round(+v))));
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: tvNum(c.tvRep, 2, 1, 10), cs: tvNum(c.tvSec, 20, 5, 600), rg: tvNum(c.tvGap, 1, 0, 60), hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem !== false, px: +(c.frnOff || {}).x || undefined, py: +(c.frnOff || {}).y || undefined }; };
 
   /* ---------- 1.151: la sala del centro, para la administración y la secretaría ----------
      Los pacientes de los odontólogos no están en la agenda de esta cuenta: vienen del servidor (tótem o «Llegó» en la agenda del centro). */
@@ -318,7 +319,11 @@
       '<div class="field"><label for="slPriv">Cómo se muestran los pacientes en el televisor</label><select id="slPriv" data-chg="salaCfg" data-k="priv"><option value="ini"' + (priv() === 'ini' ? ' selected' : '') + '>Nombre e inicial del apellido (María P.) · recomendado</option><option value="first"' + (priv() === 'first' ? ' selected' : '') + '>Solo el nombre (María)</option><option value="full"' + (priv() === 'full' ? ' selected' : '') + '>Nombre y apellido completos</option></select></div>' +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="tvVoice"' + (c.tvVoice !== false ? ' checked' : '') + '> El televisor dice en voz alta a quién llama</label>' +
       '<label>PIN para salir del modo quiosco <span class="small-note">(4 a 8 números; vacío = sin PIN)</span><input id="slPin" inputmode="numeric" maxlength="8" autocomplete="off" name="sv-pin-equipo" data-lpignore="true" data-1p-ignore="true" data-chg="salaCfg" data-k="pin" value="' + esc(c.pinTxt || '') + '" placeholder="Ej.: 4812"></label>' +
-      '<label>Cuántas veces dice el nombre <select data-chg="salaCfg" data-k="tvRep">' + [1, 2, 3].map(n => '<option value="' + n + '"' + ((+c.tvRep || 2) === n ? ' selected' : '') + '>' + n + (n === 1 ? ' vez' : ' veces') + '</option>').join('') + '</select></label>' +
+      '<h3 class="sl-h">Llamado en el televisor</h3>' +
+      '<label>Cuántos segundos queda el llamado en grande <input type="number" inputmode="numeric" min="5" max="600" data-chg="salaCfg" data-k="tvSec" value="' + tvNum(c.tvSec, 20, 5, 600) + '"></label>' +
+      '<label>Cuántas veces dice el nombre <input type="number" inputmode="numeric" min="1" max="10" data-chg="salaCfg" data-k="tvRep" value="' + tvNum(c.tvRep, 2, 1, 10) + '"></label>' +
+      '<label>Segundos de pausa entre una vez y la otra <input type="number" inputmode="numeric" min="0" max="60" data-chg="salaCfg" data-k="tvGap" value="' + tvNum(c.tvGap, 1, 0, 60) + '"></label>' +
+      '<p class="small-note">Si hay otro paciente para llamar, el televisor pasa al siguiente sin esperar todo el tiempo. El televisor toma el cambio solo. Después de encenderlo hay que apretar OK una vez para que suene.</p>' +
       (A.centroOn && A.centroOn() ? '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="hcShared"' + (c.hcShared ? ' checked' : '') + '> Centro con historia clínica compartida: el tótem también pide el consentimiento para compartirla entre los odontólogos</label>' : '') +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="autoPrint"' + (c.autoPrint ? ' checked' : '') + '> Imprimir la ficha de atención apenas el paciente marca que llegó (en este equipo)</label>' +
       '<label class="chk"><input type="checkbox" id="slVoz" data-chg="salaVoz"' + (voiceOn() ? ' checked' : '') + '> Avisar por voz cuando llega un paciente (solo en este equipo)</label>' +
@@ -347,7 +352,7 @@
     }
     else if (k === 'priv') c.priv = el.value;
     else if (k === 'ads') c.ads = el.value.slice(0, 600);
-    else if (k === 'tvRep') c.tvRep = Math.min(3, Math.max(1, parseInt(el.value, 10) || 2));
+    else if (k === 'tvRep' || k === 'tvSec' || k === 'tvGap') { c[k] = tvNum(el.value, k === 'tvSec' ? 20 : k === 'tvRep' ? 2 : 1, k === 'tvSec' ? 5 : k === 'tvRep' ? 1 : 0, k === 'tvSec' ? 600 : k === 'tvRep' ? 10 : 60); el.value = c[k]; A.toast('Guardado. El televisor lo toma en unos segundos.'); }
     else c[k] = !!el.checked;
     save(); share(); A.salaSync(true);
   };

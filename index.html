@@ -19143,6 +19143,8 @@ const OVMenu = (function () {
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
     { v: '1.152.0', b: '1.260.0', d: '2026-12-22', items: [
+      ['El turnero del centro muestra a todos', 'El tótem, el QR y tu link llevan al turnero del centro. En Centro en red › Configuración › Turnero ves quién aparece y por qué.'],
+      ['El televisor llama más tiempo y como quieras', 'En los ajustes de SalaVoz elegís cuántos segundos queda el llamado y cuántas veces se repite. Si el televisor no tiene voz, anuncia el consultorio con una grabada.'],
       ['Fichas FORN desde la recepción', 'En SalaVoz, «Fichas FORN de hoy» muestra los pacientes de todos los odontólogos del centro para imprimir una o todas.'],
       ['El botón de la ficha ya aparece en el tótem', '«Imprimir mi ficha de hoy» viene prendido. Se apaga desde los ajustes de SalaVoz.']
     ] },
@@ -32859,7 +32861,8 @@ const OVMenu = (function () {
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem !== false, px: +(c.frnOff || {}).x || undefined, py: +(c.frnOff || {}).y || undefined }; };
+  const tvNum = (v, d, lo, hi) => (v === undefined || v === null || v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, Math.round(+v))));
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: tvNum(c.tvRep, 2, 1, 10), cs: tvNum(c.tvSec, 20, 5, 600), rg: tvNum(c.tvGap, 1, 0, 60), hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem !== false, px: +(c.frnOff || {}).x || undefined, py: +(c.frnOff || {}).y || undefined }; };
 
   /* ---------- 1.151: la sala del centro, para la administración y la secretaría ----------
      Los pacientes de los odontólogos no están en la agenda de esta cuenta: vienen del servidor (tótem o «Llegó» en la agenda del centro). */
@@ -33125,7 +33128,11 @@ const OVMenu = (function () {
       '<div class="field"><label for="slPriv">Cómo se muestran los pacientes en el televisor</label><select id="slPriv" data-chg="salaCfg" data-k="priv"><option value="ini"' + (priv() === 'ini' ? ' selected' : '') + '>Nombre e inicial del apellido (María P.) · recomendado</option><option value="first"' + (priv() === 'first' ? ' selected' : '') + '>Solo el nombre (María)</option><option value="full"' + (priv() === 'full' ? ' selected' : '') + '>Nombre y apellido completos</option></select></div>' +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="tvVoice"' + (c.tvVoice !== false ? ' checked' : '') + '> El televisor dice en voz alta a quién llama</label>' +
       '<label>PIN para salir del modo quiosco <span class="small-note">(4 a 8 números; vacío = sin PIN)</span><input id="slPin" inputmode="numeric" maxlength="8" autocomplete="off" name="sv-pin-equipo" data-lpignore="true" data-1p-ignore="true" data-chg="salaCfg" data-k="pin" value="' + esc(c.pinTxt || '') + '" placeholder="Ej.: 4812"></label>' +
-      '<label>Cuántas veces dice el nombre <select data-chg="salaCfg" data-k="tvRep">' + [1, 2, 3].map(n => '<option value="' + n + '"' + ((+c.tvRep || 2) === n ? ' selected' : '') + '>' + n + (n === 1 ? ' vez' : ' veces') + '</option>').join('') + '</select></label>' +
+      '<h3 class="sl-h">Llamado en el televisor</h3>' +
+      '<label>Cuántos segundos queda el llamado en grande <input type="number" inputmode="numeric" min="5" max="600" data-chg="salaCfg" data-k="tvSec" value="' + tvNum(c.tvSec, 20, 5, 600) + '"></label>' +
+      '<label>Cuántas veces dice el nombre <input type="number" inputmode="numeric" min="1" max="10" data-chg="salaCfg" data-k="tvRep" value="' + tvNum(c.tvRep, 2, 1, 10) + '"></label>' +
+      '<label>Segundos de pausa entre una vez y la otra <input type="number" inputmode="numeric" min="0" max="60" data-chg="salaCfg" data-k="tvGap" value="' + tvNum(c.tvGap, 1, 0, 60) + '"></label>' +
+      '<p class="small-note">Si hay otro paciente para llamar, el televisor pasa al siguiente sin esperar todo el tiempo. El televisor toma el cambio solo. Después de encenderlo hay que apretar OK una vez para que suene.</p>' +
       (A.centroOn && A.centroOn() ? '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="hcShared"' + (c.hcShared ? ' checked' : '') + '> Centro con historia clínica compartida: el tótem también pide el consentimiento para compartirla entre los odontólogos</label>' : '') +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="autoPrint"' + (c.autoPrint ? ' checked' : '') + '> Imprimir la ficha de atención apenas el paciente marca que llegó (en este equipo)</label>' +
       '<label class="chk"><input type="checkbox" id="slVoz" data-chg="salaVoz"' + (voiceOn() ? ' checked' : '') + '> Avisar por voz cuando llega un paciente (solo en este equipo)</label>' +
@@ -33154,7 +33161,7 @@ const OVMenu = (function () {
     }
     else if (k === 'priv') c.priv = el.value;
     else if (k === 'ads') c.ads = el.value.slice(0, 600);
-    else if (k === 'tvRep') c.tvRep = Math.min(3, Math.max(1, parseInt(el.value, 10) || 2));
+    else if (k === 'tvRep' || k === 'tvSec' || k === 'tvGap') { c[k] = tvNum(el.value, k === 'tvSec' ? 20 : k === 'tvRep' ? 2 : 1, k === 'tvSec' ? 5 : k === 'tvRep' ? 1 : 0, k === 'tvSec' ? 600 : k === 'tvRep' ? 10 : 60); el.value = c[k]; A.toast('Guardado. El televisor lo toma en unos segundos.'); }
     else c[k] = !!el.checked;
     save(); share(); A.salaSync(true);
   };
@@ -36740,7 +36747,8 @@ const OVMenu = (function () {
     return b + (A.ctrJoinHTML ? A.ctrJoinHTML() : '') + (A.ctrMsg && A.ctrMsg() ? '<p class="m-msg">' + esc(A.ctrMsg()) + '</p>' : '');
   }
   /* 1.134: lo primero es la agenda (lo que usa la secretaría todo el día); invitar, odontólogos y datos del centro están en «Configuración» */
-  const CONF = ['inicio', 'odon', 'invit', 'perfil'];
+  const CONF = ['inicio', 'odon', 'invit', 'perfil', 'turnero'];
+  A.cagGo = t => { A.acts.cagOpen(); G.tab = t; A.render.ctrpan(); };
   const tabsFor = () => {
     const t = [], ag = can || boss();
     if (!ag) t.push(['inicio', 'Inicio']);
@@ -36755,10 +36763,10 @@ const OVMenu = (function () {
     const I = A.centroInfo && A.centroInfo(), nm = (I && I.center && I.center.name) || (I && I.link && I.link.name) || (G.data && G.data.name) || '';
     const np = boss() ? (A.centroInfo().center.links || []).filter(l => l.status === 'pendiente').length : 0, T = tabsFor();
     if (!T.some(x => x[0] === G.tab) && !(boss() && CONF.indexOf(G.tab) >= 0)) G.tab = (can || boss()) ? 'agenda' : 'inicio';
-    const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'perfil' ? (A.ctrPerfilHTML ? A.ctrPerfilHTML() : '') : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
+    const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'perfil' ? (A.ctrPerfilHTML ? A.ctrPerfilHTML() : '') : G.tab === 'turnero' ? (A.ctrTurneroHTML ? A.ctrTurneroHTML() : '') : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
     host.innerHTML = '<div class="cag"><div class="ag-bar"><h1 class="ag-title">Centro en red<small>' + esc(nm) + '</small></h1></div>' +
       '<div class="seg cag-seg" role="tablist" aria-label="Secciones">' + T.map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0] || (boss() && x[1] === 'Configuración' && CONF.indexOf(G.tab) >= 0)) + '">' + x[1] + (x[1] === 'Configuración' && np ? ' (' + np + ')' : '') + '</button>').join('') + '</div>' +
-      (boss() && CONF.indexOf(G.tab) >= 0 ? '<div class="seg cag-seg cag-sub" role="tablist" aria-label="Configuración del centro">' + [['inicio', 'Resumen'], ['odon', 'Odontólogos' + (np ? ' (' + np + ')' : '')], ['invit', 'Invitaciones'], ['perfil', 'Datos del centro']].map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' : '') +
+      (boss() && CONF.indexOf(G.tab) >= 0 ? '<div class="seg cag-seg cag-sub" role="tablist" aria-label="Configuración del centro">' + [['inicio', 'Resumen'], ['odon', 'Odontólogos' + (np ? ' (' + np + ')' : '')], ['invit', 'Invitaciones'], ['turnero', 'Turnero'], ['perfil', 'Datos del centro']].map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' : '') +
       body + '</div>';
     const gw = host.querySelector('.cag-gw'); if (gw && G.slide) { gw.classList.add('slide-' + G.slide); G.slide = ''; } if (G.nb) { const nb = G.nb; setTimeout(() => { if (G.nb === nb) G.nb = null; }, 900); }
     const st = $('#cagStrip'), sb = st && st.querySelector('.wk[aria-pressed="true"]');
@@ -38848,6 +38856,64 @@ const OVMenu = (function () {
   const css = document.createElement('style'); css.id = 'ovApp206';
   css.textContent = '.ap-reg{margin:16px 0 4px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--ink-2);text-align:right}.ap-reg p{margin:2px 0}.ap-reg b{color:var(--ok);font-weight:700}#panelHost .ap-reg{padding-bottom:92px}';   /* abajo queda el micrófono flotante */
   document.body.appendChild(css);
+})();
+/* ===== 1.152: Centro en red · turnero online del centro: el link, quién aparece y por qué, mostrar u ocultar a alguien ===== */
+(function () {
+  'use strict';
+  const A = window.App; if (!A || !A.acts || !A.cloud || !A.cloud.api) return;
+  const S = A.S, CL = A.cloud;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cen = () => { const i = A.centroInfo && A.centroInfo(); return (i && i.center) || null; };
+  const url = () => 'https://odontovoz.com.ar/centro.html?c=' + encodeURIComponent((cen() || {}).code || '');
+  let st = null, at = 0, busy = false, err = '';
+  const repaint = () => { if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); };
+  async function load() {
+    if (busy || !cen()) return; busy = true;
+    try { const r = await CL.api('/rest/v1/rpc/ov_center_book_status', { method: 'POST', body: {} }); st = (r && r.ok) ? (r.items || []) : []; err = ''; }
+    catch (e) { st = []; err = e && e.status === 404 ? 'Falta correr el SQL nuevo (centro-turnero) para ver quién aparece.' : 'No hay conexión: probá de nuevo.'; }
+    at = Date.now(); busy = false; repaint();
+  }
+  const why = x => {
+    if (x.web === false) return 'Oculto: no aparece en el turnero.';
+    if (x.st === 'ok') return '✓ Aparece · ' + x.n + (x.n === 1 ? ' horario libre' : ' horarios libres');
+    if (x.st === 'licencia') return '✗ No aparece: su cuenta de OdontoVoz no está activa.';
+    if (x.st === 'apagado') return '✗ No aparece: en su app tiene que entrar a «Turnero online» y dejar tildado «Recibir pedidos online».';
+    return x.m ? '✗ Sin horarios: en su app tiene que cargar sus horarios en el consultorio del centro (Agenda › Horarios) y abrirla con internet.' : '✗ Sin horarios libres: cargalos en Ajustes › Profesionales.';
+  };
+  const linkRow = () => '<div class="tl-u"><input readonly value="' + esc(url()) + '" aria-label="Link del turnero del centro" onclick="this.select()"><button class="btn small primary" data-act="ctrTurCopy">Copiar</button><button class="btn small" data-act="ctrTurWa">WhatsApp</button><a class="btn small" style="text-decoration:none" href="' + esc(url()) + '" target="_blank" rel="noopener">Abrir</a></div>';
+  A.ctrTurneroHTML = () => {
+    if (!cen()) return '<p class="small-note">Solo la administración del centro puede ver esto.</p>';
+    if (!busy && (st === null || Date.now() - at > 30000)) setTimeout(load, 0);
+    const rows = (st || []).map(x => '<li class="sl-row"><div class="sl-who"><b>' + esc(x.name || 'Odontólogo') + '</b><span>' + esc(why(x)) + '</span></div><div class="sl-b">' +
+      (x.m ? '<label class="chk"><input type="checkbox" data-chg="ctrWeb" data-m="' + esc(x.m) + '"' + (x.web !== false ? ' checked' : '') + '> Mostrar en el turnero</label>' : '') + '</div></li>').join('');
+    return '<h3 class="sl-h">Turnero online del centro</h3><p class="small-note">Este es el link para tus pacientes: muestra a todos los que atienden en el centro. El tótem usa el mismo en «Quiero sacar un turno».</p>' + linkRow() +
+      (err ? '<p class="m-msg">' + esc(err) + '</p>' : '') +
+      (st === null ? '<p class="small-note">Buscando…</p>' : rows ? '<ul class="sl-ul">' + rows + '</ul>' : err ? '' : '<p class="small-note">Todavía no hay odontólogos vinculados.</p>') +
+      '<p class="small-note">Los horarios libres los publica solo la app de cada odontólogo. Los motivos y lo que dura cada turno los elige cada uno en su «Turnero online».</p>' +
+      '<div class="row-btns"><button class="btn small" data-act="ctrTurLoad">Actualizar</button></div>';
+  };
+  A.acts.ctrTurLoad = () => { st = null; load(); repaint(); };
+  A.acts.ctrTurCopy = () => { const u = url(); try { navigator.clipboard.writeText(u).then(() => A.toast('Link copiado.'), () => A.toast('Copialo a mano: ' + u)); } catch (e) { A.toast('Copialo a mano: ' + u); } };
+  A.acts.ctrTurWa = () => window.open('https://wa.me/?text=' + encodeURIComponent('Hola! Podés sacar tu turno en ' + ((cen() || {}).name || A.CLINIC || 'el centro') + ' desde este link: ' + url()), '_blank', 'noopener');
+  A.chg.ctrWeb = async el => {
+    const on = !!el.checked;
+    try { const ok = await CL.api('/rest/v1/rpc/ov_center_book_set', { method: 'POST', body: { p_member: el.getAttribute('data-m'), p_on: on } }); if (ok === false) throw new Error('no'); A.toast(on ? 'Ahora aparece en el turnero.' : 'Ya no aparece en el turnero.'); }
+    catch (e) { A.toast('No se pudo guardar. Revisá la conexión.'); }
+    load();
+  };
+  /* en «Turnero online» de una cuenta que es centro: primero el link del centro, que es el que hay que repartir */
+  function box() {
+    const h = document.getElementById('tnHost'); if (!h || !document.body.classList.contains('tn-on')) return;
+    const old = h.querySelector('#tnCentro'); if (!cen()) { if (old) old.remove(); return; }
+    if (old) return;
+    h.insertAdjacentHTML('afterbegin', '<div class="tn-link" id="tnCentro"><b>Sos un centro: a tus pacientes mandales este link</b>' + linkRow() + '<p class="hint" style="margin:4px 0 0">Muestra a todos los odontólogos del centro. El de abajo es solo el de esta cuenta.</p><div class="row-btns"><button class="btn small primary" data-act="ctrTurVer">Ver quién aparece</button></div></div>');
+  }
+  A.acts.ctrTurVer = () => { if (A.acts.tnClose) A.acts.tnClose(); st = null; if (A.cagGo) A.cagGo('turnero'); };
+  /* esa pantalla se redibuja sola: se repone el recuadro */
+  let seen = null;
+  function watch() { const h = document.getElementById('tnHost'); if (h && h !== seen) { seen = h; new MutationObserver(box).observe(h, { childList: true }); } box(); }
+  const prevTn = A.acts.tnOpen;
+  if (prevTn) A.acts.tnOpen = function () { const r = prevTn.apply(this, arguments); setTimeout(watch, 0); setTimeout(watch, 600); return r; };
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

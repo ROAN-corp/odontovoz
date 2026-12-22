@@ -186,6 +186,8 @@ create or replace function public.ov_cbook_handle(m uuid, code text) returns tex
 language sql immutable as $$ select substr(md5(m::text || coalesce(code, '')), 1, 10) $$;
 revoke all on function public.ov_cbook_handle(uuid, text) from public, anon, authenticated;
 
+/* ov_cbook_get solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cbook_get') then execute $fn$
 create or replace function public.ov_cbook_get(p_code text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare c public.ov_center; D jsonb; M jsonb;
@@ -202,10 +204,13 @@ begin
    where l.center = c.owner and l.status = 'activo' and coalesce(b.data->'cslots', b.data->'slots', '{}'::jsonb) ? (t->>'k');
   return jsonb_build_object('ok', true, 'name', c.name, 'dentists', D, 'motives', M);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cbook_get(text) from public;
 grant execute on function public.ov_cbook_get(text) to anon, authenticated;
 
 -- horarios libres de un motivo, de todos los odontólogos que lo atienden (o solo de uno): {"2026-12-30": [{"t":900,"d":30,"h":"…","pro":"pr1"}, …], …}
+/* ov_cbook_slots solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cbook_slots') then execute $fn$
 create or replace function public.ov_cbook_slots(p_code text, p_k text, p_h text default null) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare c public.ov_center; today text := to_char(now() at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD'); lim text := to_char((now() at time zone 'America/Argentina/Buenos_Aires') + interval '45 days', 'YYYY-MM-DD'); R jsonb;
@@ -221,10 +226,13 @@ begin
      group by s.key) z;
   return jsonb_build_object('ok', true, 'days', R);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cbook_slots(text, text, text) from public;
 grant execute on function public.ov_cbook_slots(text, text, text) to anon, authenticated;
 
 -- pedir el turno con un odontólogo del centro: cae en SU agenda (mismo pedido que su turnero), pero solo en los horarios de su consultorio del centro
+/* ov_cbook_request solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cbook_request') then execute $fn$
 create or replace function public.ov_cbook_request(p_code text, p_h text, p_req jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -272,10 +280,13 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'code', ocode);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cbook_request(text, text, jsonb) from public;
 grant execute on function public.ov_cbook_request(text, text, jsonb) to anon, authenticated;
 
 -- «ya me atendí en el centro»: con el DNI y los últimos 4 números del celular, los odontólogos que lo atendieron
+/* ov_cbook_mine solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cbook_mine') then execute $fn$
 create or replace function public.ov_cbook_mine(p_code text, p_dni text, p_tel text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare c public.ov_center; d text := regexp_replace(coalesce(p_dni, ''), '\D', '', 'g'); t4 text := right(regexp_replace(coalesce(p_tel, ''), '\D', '', 'g'), 4); n int; P public.ov_center_pat; dl jsonb; tok text;
@@ -297,5 +308,6 @@ begin
      and (l.member = P.by_member or exists (select 1 from public.ov_center_hc h where h.center = c.owner and h.dni = d and h.author = l.member));
   return jsonb_build_object('ok', true, 'first', P.data->>'first', 'dentists', dl);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cbook_mine(text, text, text) from public;
 grant execute on function public.ov_cbook_mine(text, text, text) to anon, authenticated;

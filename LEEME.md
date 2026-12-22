@@ -5,7 +5,10 @@
 - SalaVoz del centro: «Fichas FORN de hoy» en la recepción lista los turnos de **todos** los odontólogos (`ov_sala_fichas`), imprime una o todas en un solo PDF, y hay «Ficha FORN» en cada paciente de la sala de espera.
 - En la app, el celular y la tablet el PDF de la ficha se entrega para imprimir (antes, en la app, no pasaba nada).
 - Tótem: «Imprimir mi ficha de hoy» viene **prendido**; se apaga en los ajustes de SalaVoz.
-- **SQL: correr `supabase/sala-fichas.sql`.**
+- Turnero del centro en red: el tótem («Quiero sacar un turno»), su QR y el link de la cuenta del centro abren `sitio/centro.html` con todos los que atienden (antes solo se veía el turnero propio de la cuenta del centro). Incluye a los profesionales de la cuenta del centro y a los odontólogos vinculados con el turnero prendido y horarios en el consultorio del centro.
+- Centro en red › Configuración › Turnero (`src/app207.js`): link para copiar o mandar, quién aparece, por qué no aparece cada uno y «Mostrar en el turnero».
+- Televisor: cuántos segundos queda el llamado (20 de entrada), cuántas veces se repite y la pausa, en los ajustes de SalaVoz. Si el equipo no puede decir nombres, anuncia el consultorio con voz grabada (`sitio/voz/`). Vale también para televisores viejos (`sitio/tv/`).
+- **SQL: correr `supabase/sala-fichas.sql` y `supabase/centro-turnero.sql`.** Pruebas: `tests/ui/sala-tv.js`, `tests/ui/turnero-todos.js`.
 
 ## 1.151.0 (compilación 1.259.0)
 - SalaVoz del centro: la administración y la secretaría ven la sala de espera de **todos** los odontólogos, con aviso por voz, «Pasar al consultorio», «Ya pasó», burbuja y «Pasar» en la agenda de Centro en red (`ov_sala_room`, `ov_sala_room_call`). El llamado le llega a la app del odontólogo (turno «en atención»).

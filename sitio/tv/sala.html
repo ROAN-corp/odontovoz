@@ -10,6 +10,7 @@ html,body{margin:0;height:100%;background:#08484b;color:#fff;font-family:Arial,H
 #top{height:11%;padding:0 3%;overflow:hidden}
 #ttl{float:left;font-size:38px;line-height:11vh;font-weight:bold}
 #clk{float:right;font-size:38px;line-height:11vh}
+#snd{position:absolute;left:0;right:0;bottom:0;padding:8px;text-align:center;background:#f5c453;color:#08302f;font-size:22px;font-weight:bold;z-index:5}
 #left{float:left;width:58%;height:84%;margin-left:2%;background:#0c6a6e;border-radius:18px;text-align:center;position:relative}
 #call{position:absolute;top:50%;left:0;right:0;margin-top:-16vh;padding:0 20px}
 .who{font-size:9vw;font-weight:bold;line-height:1.1}
@@ -29,7 +30,7 @@ html,body{margin:0;height:100%;background:#08484b;color:#fff;font-family:Arial,H
 <div id="top"><div id="ttl">OdontoVoz</div><div id="clk"></div></div>
 <div id="left"><div id="call"><div class="none">Esperá a que te llamemos</div></div><div id="prev"></div></div>
 <div id="right"><h2>En espera</h2><ul id="wl"><li>Cargando…</li></ul></div>
-<div id="off">Sin conexión. Reintentando…</div>
+<div id="snd">Apretá OK en el control para activar el sonido</div><div id="off">Sin conexión. Reintentando…</div>
 <script>
 var SB_URL = 'https://hcppfvioiaaejayzzhpa.supabase.co', SB_KEY = 'sb_publishable_N-Qc-l7kJc4A7rvX68ko7Q_CiTI2HtU';
 function $(i) { return document.getElementById(i); }
@@ -56,19 +57,59 @@ function nm(c) { return ((c.first || '') + ' ' + (c.ini || '')).replace(/^\s+|\s
 function clock() { var d = new Date(); $('clk').innerHTML = two(d.getHours()) + ':' + two(d.getMinutes()); }
 var lastAt = -1, queue = [], present = null, state = null, offline = false, cfg = {};
 function beep() { try { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; var c = new C(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 784; g.gain.value = 0.3; o.connect(g); g.connect(c.destination); o.start(); setTimeout(function () { try { o.stop(); c.close(); } catch (e) { /* nada */ } }, 700); } catch (e) { /* nada */ } }
-function say(t) { try { if (cfg.v === false || !window.speechSynthesis) return; var u = new SpeechSynthesisUtterance(t); u.lang = 'es-AR'; window.speechSynthesis.speak(u); } catch (e) { /* nada */ } }
+/* voz: la del televisor si tiene; si no puede decir nombres, el consultorio con voz grabada */
+var ttsBad = false, soundOk = false, clip = null; try { clip = new Audio(); } catch (e) { /* nada */ }
+function clipFor(room) { var m = /(\d+)/.exec(room || ''); return '../voz/' + (m && +m[1] >= 1 && +m[1] <= 20 ? 'consultorio-' + (+m[1]) : /recep/i.test(room || '') ? 'recepcion' : 'llamado') + '.mp3'; }
+function playClip(room, cb) {
+  var done = false; function fin() { if (!done) { done = true; cb(); } }
+  try { window.__lastClip = clipFor(room); clip.muted = false; clip.onended = fin; clip.onerror = fin; clip.src = window.__lastClip; var p = clip.play(); if (p && p['catch']) p['catch'](fin); } catch (e) { fin(); }
+  setTimeout(fin, 6000);
+}
+function announce(room, text, cb) {
+  var ss = window.speechSynthesis, all = [], es = [], i;
+  try { all = ss.getVoices() || []; } catch (e) { all = []; }
+  for (i = 0; i < all.length; i++) { if (/^es/i.test(all[i].lang)) es.push(all[i]); }
+  if (ttsBad || !ss || !window.SpeechSynthesisUtterance || (all.length && !es.length)) { playClip(room, cb); return; }
+  var done = false, started = false, fell = false;
+  function fin() { if (!done) { done = true; cb(); } }
+  function fall() { if (fell || done) return; fell = true; ttsBad = true; try { ss.cancel(); } catch (e) { /* nada */ } playClip(room, fin); }
+  try {
+    var u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; if (es[0]) u.voice = es[0];
+    u.onstart = function () { started = true; }; u.onend = function () { if (!fell) fin(); }; u.onerror = function () { if (fell) return; if (started) fin(); else fall(); };
+    ss.speak(u);
+    setTimeout(function () { if (!started && !done && !ss.speaking && !all.length) fall(); }, 3500);
+  } catch (e) { fall(); return; }
+  setTimeout(function () { if (!fell) fin(); }, Math.min(12000, 4000 + text.length * 90));
+}
+function unlock() {
+  if (soundOk) return; soundOk = true; var h = $('snd'); if (h) h.style.display = 'none';
+  try { clip.muted = true; clip.src = '../voz/llamado.mp3'; var p = clip.play(); if (p && p.then) p.then(function () { clip.pause(); clip.muted = false; }, function () { clip.muted = false; }); else clip.muted = false; } catch (e) { /* nada */ }
+}
+document.onkeydown = unlock; document.onclick = unlock;
 function showBig(c) { $('call').innerHTML = c ? '<div class="who">' + esc(nm(c)) + '</div><div class="to">&rarr; ' + esc(c.room || 'Consultorio') + '</div>' : '<div class="none">Esper&aacute; a que te llamemos</div>'; }
 function drawPrev() {
   var cs = (state && state.calls) || [], out = [], i;
   for (i = 0; i < cs.length && out.length < 5; i++) { if (!present || present.at !== cs[i].at) out.push(esc(nm(cs[i])) + ' &rarr; ' + esc(cs[i].room || '')); }
   $('prev').innerHTML = out.length ? 'Ya llamados: ' + out.join(' &nbsp;·&nbsp; ') : '';
 }
+/* tiempos que elige el consultorio en los ajustes de SalaVoz */
+function num(v, d, lo, hi) { v = parseFloat(v); if (isNaN(v)) return d; return Math.max(lo, Math.min(hi, v)); }
+function gone(c) { var cs = state && state.calls, i; if (!cs) return false; for (i = 0; i < cs.length; i++) { if (cs[i].at === c.at) return false; } return true; }
 function pump() {
   if (present || !queue.length) return;
   present = queue.shift(); showBig(present); drawPrev(); beep();
-  var c = present;
-  setTimeout(function () { say(nm(c) + ', pasá al ' + (c.room || 'consultorio') + '.'); }, 1000);
-  setTimeout(function () { present = null; showBig(null); drawPrev(); pump(); }, 9000);
+  var c = present, t0 = new Date().getTime(), n = num(cfg.rp, 2, 1, 10), gap = num(cfg.rg, 1, 0, 60) * 1000, hold = num(cfg.cs, 20, 5, 600) * 1000, k = 0, said = 0, tm;
+  function speak() {
+    if (present !== c) return;
+    if (cfg.v === false || k >= n || (k && gone(c))) { said = new Date().getTime(); return; }
+    k++; announce(c.room, nm(c) + ', pasá al ' + (c.room || 'consultorio') + '.', function () { setTimeout(speak, k >= n ? 0 : Math.max(400, gap)); });
+  }
+  setTimeout(speak, 1000);
+  tm = setInterval(function () {
+    var now = new Date().getTime(), e = now - t0;
+    if (!said || now < said + 2000) return;
+    if (e >= hold || (queue.length && e >= 8000) || (e >= 5000 && gone(c))) { clearInterval(tm); present = null; showBig(null); drawPrev(); pump(); }
+  }, 500);
 }
 function draw(st) {
   var w = st.wait || [], h = '', i;

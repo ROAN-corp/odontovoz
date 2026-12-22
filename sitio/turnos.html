@@ -330,6 +330,8 @@ body.kiosk { font-size: 24px; line-height: 1.4; }
   });
   async function load(keep) {
     if (!slug) { app.innerHTML = '<div class="empty">Este link está incompleto. Pedile al consultorio que te lo vuelva a mandar.</div>'; $('#cla').textContent = ''; return; }
+    /* un centro en red: el link de la cuenta del centro lleva al turnero del centro, donde están todos (el de un solo profesional no cambia) */
+    if (!onlyPro && !KIOSK) { try { const cc = await rpc('ov_cbook_of_slug', { p_slug: slug }); if (cc && cc.code) { location.replace(new URL('centro.html?c=' + encodeURIComponent(cc.code), location.href).href); return; } } catch (e) { /* sin la función nueva: queda como antes */ } }
     try { D = await rpc('ov_booking_get', { p_slug: slug }); } catch (e) { app.innerHTML = '<div class="empty">No pudimos cargar los horarios. Revisá tu conexión y recargá la página.</div>'; return; }
     if (!D) { app.innerHTML = '<div class="empty">Este turnero no está disponible en este momento. Comunicate con el consultorio.</div>'; $('#cla').textContent = ''; return; }
     D.types = D.types || []; D.pros = D.pros || [];

@@ -234,6 +234,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     const title = (info.cfg && info.cfg.t) || '';
     let dni = '', idle = null, mode = 'arrive';
     const BK = String((info.cfg && info.cfg.bk) || '').replace(/[^a-z0-9]/g, '');
+    const CC = String(info.cc || '').replace(/[^A-Za-z0-9]/g, '');      /* centro en red: los turnos se sacan en el turnero del centro, con todos */
     let lastD = '';
     const PF = () => !(info.cfg && info.cfg.pf === false);      /* botón «Imprimir mi ficha»: prendido, salvo que el consultorio lo apague en los ajustes de SalaVoz */
     const sheet = document.getElementById('ficha');
@@ -242,7 +243,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     const fmt = d => d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     /* pantalla de inicio: dos caminos grandes (si el consultorio tiene turnero online); si no, directo el documento */
     function start() {
-      if (!BK) { home(); return; }
+      if (!BK && !CC) { home(); return; }
       arm(90);
       app.innerHTML = '<div class="screen tt" data-idle><h1>Bienvenido/a' + (title ? ' a <b>' + esc(title) + '</b>' : '') + '</h1><div class="sub">Tocá la opción que necesitás</div>' +
         '<div class="choices"><button class="choice sun" data-go="arrive"><span class="ic">✅</span><b>Ya tengo un turno hoy</b><small>Avisá que llegaste</small></button>' +
@@ -258,11 +259,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         '<button class="big alt" data-x="home">‹ Volver</button></div>';
       try { const q = qrcode(0, 'M'); q.addData(bookUrl()); q.make(); document.getElementById('qrBox').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); } catch (e) { const b = document.getElementById('qrBox'); if (b) b.parentNode.remove(); }
     }
-    const bookUrl = () => new URL('turnos.html?c=' + BK, location.href).href;
+    const bookUrl = () => new URL(CC ? 'centro.html?c=' + CC : 'turnos.html?c=' + BK, location.href).href;
     /* abre el turnero dentro del tótem: m = 'old' (ya es paciente: viene con sus datos) o 'new' (paciente nuevo: empieza por sus datos) */
     function openBook(q) {
       clearTimeout(idle); q = q || {};
-      const u = new URL('turnos.html', location.href); u.searchParams.set('c', BK); u.searchParams.set('kiosk', '1'); u.searchParams.set('m', q.m || 'new');
+      const u = new URL(CC ? 'centro.html' : 'turnos.html', location.href); u.searchParams.set('c', CC || BK); u.searchParams.set('kiosk', '1'); u.searchParams.set('m', q.m || 'new');
       ['dni', 'first', 'last', 'cov'].forEach(k => { if (q[k]) u.searchParams.set(k, q[k]); });
       app.innerHTML = '<div class="bk"><div class="top"><span>Pedí tu turno en <b>' + esc(title || 'el consultorio') + '</b></span><button data-x="home">‹ Volver al inicio</button></div><iframe title="Turnos" src="' + esc(u.href) + '"></iframe></div>';
     }
@@ -287,8 +288,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         '<div class="sub">' + (err ? esc(err) : mode !== 'arrive' ? 'Escribí tu número de documento' : 'Escribí tu número de documento para avisar que llegaste') + '</div>' +
         '<div class="dni' + (dni ? '' : ' ph') + '" id="dniBox">' + (dni ? esc(fmt(dni)) : 'Tu DNI') + '</div>' +
         '<div class="pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button data-d="' + n + '">' + n + '</button>').join('') + '<button class="del" data-x="del">Borrar</button><button data-d="0">0</button><button class="go" data-x="go">Aceptar</button></div>' +
-        (!BK && PF() && mode === 'arrive' ? '<button class="big alt" data-go="print">🖨️ Imprimir mi ficha de hoy</button>' : '') +
-        (BK || mode === 'print' ? '<button class="big alt" data-x="home">‹ Volver</button>' : '') + '</div>';
+        (!BK && !CC && PF() && mode === 'arrive' ? '<button class="big alt" data-go="print">🖨️ Imprimir mi ficha de hoy</button>' : '') +
+        (BK || CC || mode === 'print' ? '<button class="big alt" data-x="home">‹ Volver</button>' : '') + '</div>';
     }
     function showBox() { const b = document.getElementById('dniBox'); if (!b) return; b.textContent = dni ? fmt(dni) : 'Tu DNI'; b.className = 'dni' + (dni ? '' : ' ph'); arm(60); }
     const TERMS_V = '1';
@@ -377,7 +378,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       else if (b.dataset.prn) printFicha(b.dataset.prn, b.dataset.st, dni || lastD);
       else if (b.dataset.here) { b.disabled = true; here(); }
       else if (b.dataset.go === 'new') newTurn();
-      else if (b.dataset.go === 'old') { mode = 'book'; dni = ''; home(); }
+      else if (b.dataset.go === 'old') { if (CC) openBook({ m: 'old' }); else { mode = 'book'; dni = ''; home(); } }   /* el turnero del centro pide DNI y celular */
       else if (b.dataset.go === 'fresh') openBook({ m: 'new' });
       else if (b.dataset.go === 'newdni') { const d = dni; dni = ''; openBook({ m: 'new', dni: d }); }
       else if (b.dataset.arr) arrive(b.dataset.arr);
@@ -410,54 +411,78 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     const VK = 'odontovoz.tvVoz';
     const voiceOn = () => { try { return localStorage.getItem(VK) !== '0'; } catch (e) { return true; } };
     const paintVz = () => { const b = $('vz'); if (b) b.textContent = voiceOn() ? '🗣 Voz: sí' : '🔇 Voz: no'; };
-    const esVoices = () => { try { return (window.speechSynthesis.getVoices() || []).filter(v => /^es/i.test(v.lang)); } catch (e) { return []; } };
+    const voices = () => { try { return window.speechSynthesis.getVoices() || []; } catch (e) { return []; } };
+    const esVoices = () => voices().filter(v => /^es/i.test(v.lang));
+    /* si el televisor no puede decir nombres (sin voz propia o sin español), anuncia el consultorio con voz grabada */
+    let ttsBad = !window.speechSynthesis || !window.SpeechSynthesisUtterance;
+    const clip = new Audio();
+    const clipFor = room => { const m = /(\d+)/.exec(room || ''); return 'voz/' + (m && +m[1] >= 1 && +m[1] <= 20 ? 'consultorio-' + +m[1] : /recep/i.test(room || '') ? 'recepcion' : 'llamado') + '.mp3'; };
+    const noTts = () => ttsBad || (voices().length > 0 && !esVoices().length);
+    const paintNote = () => { const n = $('vnote'); if (n && noTts()) { n.textContent = 'Este televisor no puede decir nombres: anuncia el consultorio con voz grabada.'; n.classList.remove('hide'); } };
     const unlock = () => {
       if (soundOk) return; soundOk = true; const b = $('snd'); if (b) b.remove();
       try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) { /* nada */ }
-      /* si el equipo no tiene voz en español, se avisa en pantalla (el timbre suena igual) */
-      setTimeout(() => { const n = $('vnote'); if (n && window.speechSynthesis && !esVoices().length) { n.textContent = 'Este equipo no tiene voz en español: suena el timbre, pero no dice el nombre.'; n.classList.remove('hide'); } }, 2500);
+      try { clip.muted = true; clip.src = 'voz/llamado.mp3'; const p = clip.play(); if (p && p.then) p.then(() => { clip.pause(); clip.muted = false; }).catch(() => { clip.muted = false; }); else clip.muted = false; } catch (e) { /* nada */ }
+      setTimeout(paintNote, 2500);
     };
     ['click', 'keydown', 'touchstart', 'pointerdown', 'mousedown'].forEach(ev => document.addEventListener(ev, unlock));
     /* algunos equipos (mini PC en modo quiosco) dejan sonar sin tocar nada: se prueba solo */
     try { const u0 = new SpeechSynthesisUtterance(' '); u0.volume = 0; u0.onstart = unlock; window.speechSynthesis.speak(u0); } catch (e) { /* nada */ }
     paintVz();
     $('vz').onclick = e => { e.stopPropagation(); try { localStorage.setItem(VK, voiceOn() ? '0' : '1'); } catch (x) { /* nada */ } paintVz(); };
-    $('vt').onclick = e => { e.stopPropagation(); unlock(); beep(); setTimeout(() => say('Prueba de voz. María P., pasá al Consultorio 1.', true), 900); };
+    $('vt').onclick = e => { e.stopPropagation(); unlock(); beep(); setTimeout(() => announce('Consultorio 1', 'Prueba de voz. María P., pasá al Consultorio 1.'), 900); };
     function beep() { try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 784; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.35, c.currentTime + .04); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .9); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 1); setTimeout(() => { try { c.close(); } catch (e) { /* nada */ } }, 1500); } catch (e) { /* nada */ } }
-    function say(text, force) {
-      if (!soundOk || (!force && !voiceOn())) return; const ss = window.speechSynthesis; if (!ss || !text) return;
-      try { const u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; u.rate = .95; const es = (ss.getVoices() || []).filter(v => /^es/i.test(v.lang)); const p = es.filter(v => /AR|419|US|MX/i.test(v.lang))[0] || es[0]; if (p) u.voice = p; ss.speak(u); } catch (e) { /* nada */ }
+    function playClip(room) {
+      return new Promise(res => {
+        let done = false; const fin = () => { if (!done) { done = true; res(); } };
+        try { window.__lastClip = clipFor(room); clip.muted = false; clip.onended = fin; clip.onerror = fin; clip.src = window.__lastClip; const p = clip.play(); if (p && p.catch) p.catch(fin); } catch (e) { fin(); }
+        setTimeout(fin, 6000);
+      });
+    }
+    /* dice el texto y avisa cuando terminó; si la voz del equipo no arranca, pasa a la grabada */
+    function announce(room, text) {
+      if (noTts()) { paintNote(); return playClip(room); }
+      return new Promise(res => {
+        let done = false, started = false, fell = false;
+        const fin = () => { if (!done) { done = true; res(); } };
+        const fall = () => { if (fell || done) return; fell = true; ttsBad = true; try { window.speechSynthesis.cancel(); } catch (e) { /* nada */ } paintNote(); playClip(room).then(fin); };
+        try {
+          const ss = window.speechSynthesis, u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; u.rate = .95;
+          const es = esVoices(), p = es.filter(v => /AR|419|US|MX/i.test(v.lang))[0] || es[0]; if (p) u.voice = p;
+          u.onstart = () => { started = true; }; u.onend = () => { if (!fell) fin(); }; u.onerror = () => { if (fell) return; if (started) fin(); else fall(); };
+          ss.speak(u);
+          setTimeout(() => { if (!started && !done && !ss.speaking && !voices().length) fall(); }, 3500);   /* equipos que «hablan» en silencio */
+        } catch (e) { fall(); return; }
+        setTimeout(() => { if (!fell) fin(); }, Math.min(12000, 4000 + text.length * 90));
+      });
     }
     const nm = c => ((c.first || '') + ' ' + (c.ini || '')).trim();
     /* los llamados se presentan de a uno, en orden: timbre, nombre dicho las veces configuradas (2 por defecto), 2 segundos quieto, y recién ahí el que sigue.
        Después de presentado queda en «Llamados» hasta que el profesional marque que ya pasó. */
     let queue = [], presenting = null, lastAt = -1;
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    function sayEnd(text) {
-      return new Promise(res => {
-        if (!soundOk || !voiceOn() || cfg.v === false || !window.speechSynthesis || !text) { res(); return; }
-        let done = false; const fin = () => { if (!done) { done = true; res(); } };
-        try {
-          const ss = window.speechSynthesis, u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; u.rate = .95;
-          const es = (ss.getVoices() || []).filter(v => /^es/i.test(v.lang)); const p = es.filter(v => /AR|419|US|MX/i.test(v.lang))[0] || es[0]; if (p) u.voice = p;
-          u.onend = fin; u.onerror = fin; ss.speak(u);
-        } catch (e) { fin(); }
-        setTimeout(fin, Math.min(9000, 2500 + text.length * 90));
-      });
-    }
     function showBig(c) {
       const el = $('call'); if (!el) return;
       if (c) { el.innerHTML = '<div class="who">' + esc(nm(c)) + '</div><div class="to">→ ' + esc(c.room || 'Consultorio') + '</div>'; el.classList.add('flash'); }
       else { el.innerHTML = '<div class="none">Esperá a que te llamemos</div>'; el.classList.remove('flash'); }
     }
+    /* tiempos que elige el consultorio en los ajustes de SalaVoz */
+    const num = (v, d, lo, hi) => (v === undefined || v === null || v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, +v)));
+    const gone = c => !!(state && state.calls && !state.calls.some(x => x.at === c.at));      /* ya pasó (o se lo volvió a llamar) */
     async function pump() {
       if (presenting || !queue.length) return;
-      const c = queue.shift(); presenting = c; showBig(c); drawRes();
+      const c = queue.shift(); presenting = c; const t0 = Date.now(); showBig(c); drawRes();
       window.__lastCall = nm(c) + ' → ' + (c.room || '');
       beep(); await wait(1100);
-      const t = nm(c) + ', pasá al ' + (c.room || 'consultorio') + '.', n = Math.max(1, Math.min(4, +cfg.rp || 2));
-      if (cfg.v !== false && soundOk && voiceOn()) { for (let k = 0; k < n; k++) { await sayEnd(t); if (k < n - 1) await wait(900); } await wait(2000); }
-      else await wait(6000);
+      const t = nm(c) + ', pasá al ' + (c.room || 'consultorio') + '.', n = num(cfg.rp, 2, 1, 10), gap = num(cfg.rg, 1, 0, 60) * 1000, hold = num(cfg.cs, 20, 5, 600) * 1000;
+      if (cfg.v !== false && soundOk && voiceOn()) for (let k = 0; k < n; k++) { await announce(c.room, t); if (k < n - 1) { await wait(Math.max(400, gap)); if (gone(c) || !voiceOn()) break; } }
+      /* queda en grande el tiempo elegido; si hay otro esperando se adelanta (nunca antes de 8 segundos) y si ya pasó se saca */
+      const min = Date.now() - t0 + 2000;
+      while (Date.now() - t0 < Math.max(hold, min)) {
+        const e = Date.now() - t0;
+        if (e >= min && ((queue.length && e >= 8000) || (e >= 5000 && gone(c)))) break;
+        await wait(500);
+      }
       presenting = null; showBig(null); drawRes(); pump();
     }
     function drawRes() {
