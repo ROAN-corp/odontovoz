@@ -19,7 +19,7 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   await pg.goto('file://' + path.join(ROOT, 'index.html') + '?centro=c7k2m9qx'); await pg.waitForTimeout(1800);
   await pg.exposeFunction('__srv', (fn, body) => srv.rpc(fn, body));
   const t = () => pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
-  await pg.evaluate(() => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App; A.DEMO = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.ownerId = 'u1'; A.cloud.lic = {}; A.cloud.api = (p, op) => window.__srv(p.split('/rpc/')[1], op && op.body); A.afterRefresh(); });
+  await pg.evaluate(() => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App; A.DEMO = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.ownerId = 'u1'; A.cloud.lic = { contact_phone: '2984000000' }; A.cloud.api = (p, op) => window.__srv(p.split('/rpc/')[1], op && op.body); A.afterRefresh(); });
   await pg.waitForTimeout(300);
   ok('una cuenta común no ve «Centro en red» en el menú', !(await pg.$('#drCentro')));
   await pg.waitForTimeout(2500); await pg.waitForTimeout(1600);
@@ -34,7 +34,7 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   await pg.click('[data-act="ctrLeave"]'); await pg.waitForTimeout(400); ok('puede salir del centro', srv.calls.some(c => /ov_center_leave/.test(c)));
   /* cuenta del centro */
   srv.me = { center: { code: 'C7K2M9QX', name: 'Centro de prueba', links: [{ member: 'm1', name: 'Dra. Pérez', email: 'perez@ejemplo.test', room: '5', status: 'pendiente' }, { member: 'm2', name: 'Dr. Ruiz', email: 'ruiz@ejemplo.test', room: '7', status: 'activo' }] }, link: null };
-  await pg.evaluate(async () => { const A = window.App; A.cloud.lic = { centro: true }; await A.centroLoad(); A.acts.ctrOpen(); }); await pg.waitForTimeout(600); await pg.evaluate(() => window.App.acts.cagTab({ getAttribute: () => 'inicio' })); await pg.waitForTimeout(400); s = await t(); const s0 = s; await pg.evaluate(() => window.App.acts.cagTab({ getAttribute: () => 'odon' })); await pg.waitForTimeout(600); s = s0 + ' ' + await t();
+  await pg.evaluate(async () => { const A = window.App; A.cloud.lic = { centro: true, contact_phone: '2984000000' }; await A.centroLoad(); A.acts.ctrOpen(); }); await pg.waitForTimeout(600); await pg.evaluate(() => window.App.acts.cagTab({ getAttribute: () => 'inicio' })); await pg.waitForTimeout(400); s = await t(); const s0 = s; await pg.evaluate(() => window.App.acts.cagTab({ getAttribute: () => 'odon' })); await pg.waitForTimeout(600); s = s0 + ' ' + await t();
   ok('el centro ve su código, el link para invitar y sus odontólogos', /C7K2M9QX/.test(s) && /Copiar el link para invitar/.test(s) && /Dra\. Pérez/.test(s) && /Dr\. Ruiz/.test(s) && /Esperando aprobación/.test(s) && /Aprobado/.test(s));
   await pg.fill('#ctrRm1', '6'); await pg.click('[data-act="ctrSet"][data-m="m1"][data-st="activo"]'); await pg.waitForTimeout(400);
   ok('el centro aprueba a un odontólogo con su consultorio', srv.calls.some(c => /ov_center_set/.test(c) && /"p_member":"m1"/.test(c) && /"p_status":"activo"/.test(c) && /"p_room":"6"/.test(c)));
@@ -53,7 +53,7 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   ok('manda la lista con nombre y consultorio de cada uno', srv.calls.some(c => /ov_center_invite/.test(c) && /Dra\. Pérez/.test(c) && /"room":"7"/.test(c) && /"admin":true/.test(c)));
   /* un odontólogo vinculado: pacientes del centro, historia compartida y SalaVoz del centro */
   srv.me = { center: null, link: { center: 'c1', name: 'Centro de prueba', room: '5', status: 'activo', sala: true, code: 'C7K2M9QX', h: 'abc123def0' } };
-  const r6 = await pg.evaluate(async () => { const A = window.App; A.cloud.lic = {}; await A.centroLoad(); return { sala: A.salaOn(), room: A.salaRoom('pr1'), act: A.centroActive() }; });
+  const r6 = await pg.evaluate(async () => { const A = window.App; A.cloud.lic = { contact_phone: '2984000000' }; await A.centroLoad(); return { sala: A.salaOn(), room: A.salaRoom('pr1'), act: A.centroActive() }; });
   ok('un odontólogo vinculado usa la SalaVoz del centro, con su consultorio fijo', r6.sala === true && r6.room === 'Consultorio 5' && r6.act === true, JSON.stringify(r6));
   await pg.evaluate(() => window.App.acts.ctrOpen()); await pg.waitForTimeout(500);
   s = await t(); ok('el odontólogo vinculado ve su link personal para el centro, con el identificador propio', /Tu link personal para el centro/.test(s) && /Copiar mi link personal/.test(s) && (await pg.$$eval('[data-act="ctrCopy"]', els => els.some(e => /centro\.html\?c=C7K2M9QX&d=abc123def0/.test(e.getAttribute('data-t'))))));

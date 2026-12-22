@@ -19,7 +19,7 @@ let n = 0, bad = 0; const ok = (t, c, x) => { n++; if (!c) bad++; console.log((c
     return null; });
   await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
   await pg.evaluate(async () => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App, w = ms => new Promise(r => setTimeout(r, ms));
-    A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.lic = {};
+    A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.lic = { contact_phone: '2984000000' };
     A.cloud.api = (p, o) => window.__srv(p.split('/rpc/')[1], o && o.body); A.refresh(); await w(300); A.centroInfo = () => ({ center: { code: 'CT', name: 'C', links: [] } }); A.isSolo = () => true; A.acts.cagOpen(); await w(900); });
   const names = () => pg.evaluate(() => [...document.querySelectorAll('.cag-gw .blk .nm')].map(e => e.textContent));
   const times = () => pg.evaluate(() => [...document.querySelectorAll('.cag-gw .blk')].map(e => { const g = e.querySelector('.cag-grip'), t = e.querySelector('.t'); return e.querySelector('.nm').textContent + ' ' + (t ? t.textContent : ''); }));

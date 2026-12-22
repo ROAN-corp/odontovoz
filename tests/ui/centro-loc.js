@@ -14,7 +14,7 @@ const srv = { calls: [], me: { center: null, link: { center: 'c1', name: 'Archiv
   await pg.exposeFunction('__srv', (fn, body) => srv.rpc(fn, body));
   const r1 = await pg.evaluate(async () => {
     document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App; A.DEMO = false; A.CFG.demo = false; A.S.setup = Object.assign(A.S.setup || {}, { type: 'solo' }); A.CFG.locs = [];
-    A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.ownerId = 'u1'; A.cloud.lic = {};
+    A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.ownerId = 'u1'; A.cloud.lic = { contact_phone: '2984000000' };
     A.cloud.api = (p, op) => window.__srv(p.indexOf('/rpc/') >= 0 ? p.split('/rpc/')[1] : 'rest', op && op.body);
     const pr = A.PROS[0]; pr.sched = {}; for (let d = 0; d < 7; d++) pr.sched[d] = [[540, 720], [840, 1020]]; A.CFG.days = [0, 1, 2, 3, 4, 5, 6]; pr.extra = []; pr.freq = {};
     await A.centroLoad(); const L = A.locs(), o = { n: L.length, cen: A.CFG.centroLoc, kind: (L[1] || {}).kind, name: (L[1] || {}).name, propio: L[0] && L[0].kind };
@@ -32,7 +32,7 @@ const srv = { calls: [], me: { center: null, link: { center: 'c1', name: 'Archiv
   const r2 = await pg.evaluate(async () => {
     const A = window.App, t = A.today(), c0 = A.locs()[0].id, c1 = A.locs()[1].id, pat = A.PATS[2], pat2 = A.PATS[3]; pat.dni = '30111222'; pat2.dni = '28999888';
     A.mutate([t], () => { A.day(t).length = 0; A.day(t).push({ id: 'ac1', pid: pat.id, pro: A.PROS[0].id, date: t, start: 900, dur: 30, loc: c1, status: 'pendiente', what: 'Control' }, { id: 'ap1', pid: pat2.id, pro: A.PROS[0].id, date: t, start: 600, dur: 30, loc: c0, status: 'pendiente', what: 'Control' }); });
-    A.cloud.lic = {}; await A.salaSync(true); return { ok: A.salaOn() };
+    A.cloud.lic = { contact_phone: '2984000000' }; await A.salaSync(true); return { ok: A.salaOn() };
   });
   const s1 = srv.calls.filter(c => c.fn === 'ov_sala_sync');
   ok('sin SalaVoz propia, a la sala del centro va solo lo del consultorio del centro', s1.length === 1 && s1[0].b.p_dest === 'centro' && s1[0].b.p_list.length === 1 && s1[0].b.p_list[0].k === 'ac1' && s1[0].b.p_list[0].room === 'Consultorio 5', JSON.stringify(s1.map(c => [c.b.p_dest, c.b.p_list.map(x => x.k + ':' + x.room)])));
