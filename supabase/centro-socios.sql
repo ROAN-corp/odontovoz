@@ -7,6 +7,8 @@ alter table public.ov_center_link add column if not exists admin boolean not nul
 alter table public.ov_center_inv add column if not exists admin boolean not null default false;
 
 -- ¿quién llama administra un centro? Devuelve la cuenta del centro (o null)
+/* ov_center_boss solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_center_boss') then execute $fn$
 create or replace function public.ov_center_boss() returns uuid
 language plpgsql stable security definer set search_path = public as $$
 declare me uuid := auth.uid(); o uuid; c uuid;
@@ -17,6 +19,7 @@ begin
   select l.center into c from public.ov_center_link l where l.member = me and l.status = 'activo' and l.admin and public.ov_center_on(l.center) limit 1;
   return c;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_center_boss() from public, anon;
 grant execute on function public.ov_center_boss() to authenticated;
 

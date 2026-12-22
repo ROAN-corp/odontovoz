@@ -75,6 +75,8 @@ end $$;
 revoke all on function public.ov_center_of(uuid) from public, anon, authenticated;
 
 -- ---------- pacientes del centro ----------
+/* ov_cpat_put solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cpat_put') then execute $fn$
 create or replace function public.ov_cpat_put(p_list jsonb) returns int
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); c uuid := public.ov_center_of(auth.uid()); x jsonb; d text; n int := 0;
@@ -94,9 +96,12 @@ begin
   end loop;
   return n;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cpat_put(jsonb) from public, anon;
 grant execute on function public.ov_cpat_put(jsonb) to authenticated;
 
+/* ov_cpat_search solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cpat_search') then execute $fn$
 create or replace function public.ov_cpat_search(p_q text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare c uuid := public.ov_center_of(auth.uid()); q text := lower(trim(coalesce(p_q, ''))); qd text := regexp_replace(coalesce(p_q, ''), '\D', '', 'g');
@@ -107,6 +112,7 @@ begin
       from public.ov_center_pat p where p.center = c and ((length(qd) >= 3 and p.dni like qd || '%') or lower(coalesce(p.data->>'first', '') || ' ' || coalesce(p.data->>'last', '')) like '%' || q || '%')
       order by p.upd desc limit 20) z), '[]'::jsonb);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cpat_search(text) from public, anon;
 grant execute on function public.ov_cpat_search(text) to authenticated;
 

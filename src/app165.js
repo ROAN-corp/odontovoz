@@ -8,9 +8,10 @@
     ['agall', 'Ver las agendas de los colegas', 'Si lo destildás, solo ve la agenda de su profesional.'],
     ['patedit', 'Agregar y sacar pacientes', 'Si lo destildás, puede abrir las fichas pero no crear ni borrar pacientes.'],
     ['cajaall', 'Ver la caja del consultorio (grupal)', 'Todo lo que se cobra y se paga en el consultorio.'],
-    ['cajamine', 'Tener una caja personal', 'Ve la caja, pero solo lo que cobró él (si no tiene el tilde grupal).']
+    ['cajamine', 'Tener una caja personal', 'Ve la caja, pero solo lo que cobró él (si no tiene el tilde grupal).'],
+    ['ctr', 'Centro en red: acceso total', 'Además de la agenda: odontólogos, invitaciones, pacientes y datos del centro.', () => !!(A.centroOn && A.centroOn())]
   ];
-  const DEF = { agedit: () => true, agall: () => true, patedit: () => true, cajaall: r => r === 'admin' || r === 'recepcion', cajamine: () => false };
+  const DEF = { agedit: () => true, agall: () => true, patedit: () => true, cajaall: r => r === 'admin' || r === 'recepcion', cajamine: () => false, ctr: r => r === 'admin' };
   A.permDefault = (role, k) => (DEF[k] ? DEF[k](role) : true);
   /* el dueño y los socios (memberNow() = null) pueden todo */
   A.perm = k => { const m = A.memberNow && A.memberNow(); if (!m) return true; const v = m.perms && m.perms[k]; return typeof v === 'boolean' ? v : A.permDefault(m.role, k); };

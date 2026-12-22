@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.147.0', b: '1.255.0', d: '2026-12-22', items: [
+      ['Centro en red: un turno movido se puede volver a mover', 'El botón ⠿ queda también en los turnos ya movidos y en los recién dados, y el turno se ve enseguida a la hora nueva.'],
+      ['Quién dio y movió cada turno', 'Abajo de cada turno: cuándo se cargó, quién lo movió o canceló y si se mandó el recordatorio por WhatsApp (y quién). En el centro vale desde que se corre el SQL nuevo.'],
+      ['Acceso total a Centro en red', 'Los usuarios de Administración ya pueden administrarlo. A una secretaria se lo das en Usuarios del equipo › Permisos › «Centro en red: acceso total».'],
+    ] },
     { v: '1.146.1', b: '1.254.0', d: '2026-12-22', items: [
       ['Excepciones de porcentaje: se guarda la rama elegida', 'En el acuerdo de cada profesional, «+ Excepción» guardaba «Diagnóstico y prevención» en vez de la que elegías. Revisá las que hayan quedado mal y borralas con la ✕.'],
     ] },

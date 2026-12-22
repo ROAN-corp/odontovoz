@@ -127,7 +127,7 @@
   document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('ctr-hc') && d.getAttribute('data-pid')) hcOpen[d.getAttribute('data-pid')] = d.open; }, true);
   const dmy = d => (A.fmtDMY ? A.fmtDMY(String(d).slice(0, 10)) : d);
   /* paciente del centro (o que llegó de su directorio): se puede leer lo de los otros. El permiso lo decide el servidor (vínculo activo y consentimiento) */
-  const shared = pid => { const p = pid && A.PAT(pid), pd = A.S.pd && A.S.pd[pid]; return !!(active() && p && digits(p.dni).length >= 6 && ((pd && pd.ctr) || p.ctrAuto)); };
+  const shared = pid => { const p = pid && A.PAT(pid), pd = A.S.pd && A.S.pd[pid]; return !!(canPub() && p && digits(p.dni).length >= 6 && ((pd && pd.ctr) || p.ctrAuto)); };
   const keyOf = pid => ((CL.session && CL.session.user && CL.session.user.id) || '') + '|' + digits(A.PAT(pid).dni);
   const forget = pid => { if (A.PAT(pid)) delete cache[keyOf(pid)]; };
   const repaint = pid => { if (S.fichaPid !== pid) return; if (A.evCenterPaint) A.evCenterPaint(pid); paintCard(); };
@@ -152,7 +152,7 @@
     return h;
   }
   function paintCard() {
-    const pid = S.fichaPid, view = $('#view-ficha'); if (!pid || !view || view.hidden || !active()) return;
+    const pid = S.fichaPid, view = $('#view-ficha'); if (!pid || !view || view.hidden || !canPub()) return;   /* 1.147: al equipo de la cuenta del centro no se le muestra historia clínica */
     const p = A.PAT(pid), dni = p && digits(p.dni); if (!dni || dni.length < 6) return;
     const pd0 = A.S.pd && A.S.pd[pid];
     if ((!pd0 || !pd0.ctr) && !p.ctrAuto) {                  /* paciente solo mío: no se consulta ni se publica nada */

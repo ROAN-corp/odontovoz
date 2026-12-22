@@ -24,9 +24,10 @@
   A.cagWaBtn = (t, day, pro, big) => {
     if (NO[t.st]) return '';
     const k = t.id ? day + '|o|' + t.id : t.i ? day + '|' + t.h + '|' + t.i : alt(t, day), a = t.id && A.apptById ? A.apptById(t.id) : null, sm = sentMap();
-    REG[k] = { name: t.n || 'Paciente', phone: t.p || '', s: t.s, pro: pro || '', own: t.id || '', day };
-    const tel = !!(A.waLink && A.waLink(t.p, 'x')), sent = !!(sm[k] || (!t.id && sm[alt(t, day)]) || (a && (a.rem === 'enviado' || a.rem === 'confirmo')) || t.st === 'confirmado');
-    const tip = !tel ? 'Sin celular cargado' : sent ? 'Ya avisado: mandar de nuevo' : 'Recordatorio por WhatsApp';
+    REG[k] = { name: t.n || 'Paciente', phone: t.p || '', s: t.s, pro: pro || '', own: t.id || '', day, h: t.h || '', i: t.i || '' };
+    const shared = !t.id && A.cagRemSent ? A.cagRemSent(t, day) : null;
+    const tel = !!(A.waLink && A.waLink(t.p, 'x')), sent = !!(sm[k] || (!t.id && sm[alt(t, day)]) || shared || (a && (a.rem === 'enviado' || a.rem === 'confirmo')) || t.st === 'confirmado');
+    const tip = !tel ? 'Sin celular cargado' : sent ? 'Ya avisado' + (shared && shared.who ? ' por ' + shared.who : '') + ': mandar de nuevo' : 'Recordatorio por WhatsApp';
     return '<button type="button" class="' + (big ? 'btn cag-wabig' : 'wab') + (!tel ? ' notel' : sent ? ' sent' : '') + '" data-act="cagWa" data-k="' + esc(k) + '" aria-label="' + esc(tip + ': ' + (t.n || 'Paciente')) + '" title="' + tip + '">' + SVG + (big ? '<span>' + tip + (tel ? ' · ' + esc(t.p) : '') + '</span>' : '') + '</button>';
   };
   const redraw = () => { if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); if (S.modal && (S.modal.type === 'cagRem' || S.modal.type === 'cagAppt')) A.renderModal(); };
@@ -35,6 +36,7 @@
     if (!url) { A.toast(it.name + ' no tiene un celular cargado. ' + (it.own ? 'Cargalo en su ficha (con código de área).' : 'Tiene que estar en la ficha del paciente del odontólogo.'), null, 5000); return; }
     if (A.waOpen) A.waOpen(url); else window.open(url, '_blank', 'noopener');
     markSent(k);
+    if (!it.own && it.h && A.cagRemMark) A.cagRemMark({ h: it.h, i: it.i, n: it.name, s: it.s }, day);
     const a = it.own && A.apptById ? A.apptById(it.own) : null;
     if (a && a.rem !== 'confirmo') A.mutate([a.date], () => { a.rem = 'enviado'; }, 'Recordatorio enviado a ' + it.name + '.');
     setTimeout(redraw, 300);
@@ -50,7 +52,7 @@
       });
       const d = A.cagNorm(await A.cagApi('ov_cag_list', { p_from: day, p_to: day })), nm = {};
       (d.dentists || []).forEach(x => { nm[x.m] = x.name || 'Odontólogo'; });
-      ((d.days || {})[day] || []).forEach(r => { if (SKIP[r.s] || r.s === 'horario') return; items.push({ s: r.t, name: r.n || 'Paciente', phone: r.p || '', pro: nm[r.m] || 'Odontólogo', w: r.w || '', k: day + '|' + r.m + '|' + r.i }); });
+      ((d.days || {})[day] || []).forEach(r => { if (SKIP[r.s] || r.s === 'horario') return; items.push({ s: r.t, name: r.n || 'Paciente', phone: r.p || '', pro: nm[r.m] || 'Odontólogo', w: r.w || '', k: day + '|' + r.m + '|' + r.i, h: r.m, i: r.i, kk: r.k || '' }); });
       items.sort((x, y) => x.s - y.s || (x.pro < y.pro ? -1 : 1));
     } catch (e) { if (S.modal === m) m.err = 'No se pudo traer la agenda. Revisá la conexión.'; }
     if (S.modal === m && m.day === day) { m.items = items; A.renderModal(); }
@@ -76,9 +78,10 @@
       '<div class="row-btns"><button class="btn small" data-act="cagRemDay" data-n="0" aria-pressed="' + (m.day === A.today()) + '">Hoy</button><button class="btn small" data-act="cagRemDay" data-n="9" aria-pressed="' + (m.day === tom) + '">Mañana</button></div>';
     if (m.err) return A.modalShell('Recordatorios por WhatsApp', b + '<p class="m-msg">' + esc(m.err) + '</p>', '<button class="btn" data-act="closeModal">Cerrar</button>', true);
     if (!L) return A.modalShell('Recordatorios por WhatsApp', b + '<p class="small-note">Buscando los turnos…</p>', '<button class="btn" data-act="closeModal">Cerrar</button>', true);
-    const n = L.filter(x => sent[x.k]).length;
+    const was = x => sent[x.k] || (!x.own && A.cagRemSent ? A.cagRemSent({ h: x.h, i: x.i, k: x.kk, n: x.name }, m.day) : null);
+    const n = L && L.filter(was).length;
     b += L.length ? '<p class="small-note"><b>' + L.length + '</b> turno' + (L.length === 1 ? '' : 's') + ' · avisados ' + n + ' de ' + L.length + '</p><ul class="do-list wa">' + L.map(x => '<li><span class="mono">' + A.mm(x.s) + '</span> <span class="nm">' + esc(x.name) + '</span> <small>con ' + esc(x.pro) + (x.w ? ' · ' + esc(x.w) : '') + '</small> ' +
-      (A.waLink && A.waLink(x.phone, 'x') ? '<button class="btn small' + (sent[x.k] ? ' ghost' : ' primary') + '" data-act="cagRemGo" data-k="' + esc(x.k) + '">' + (sent[x.k] ? 'Avisado ✓' : 'Avisar por WhatsApp') + '</button>' : '<span class="chip warn">sin teléfono</span>') + '</li>').join('') + '</ul>' +
+      (A.waLink && A.waLink(x.phone, 'x') ? '<button class="btn small' + (was(x) ? ' ghost' : ' primary') + '" data-act="cagRemGo" data-k="' + esc(x.k) + '">' + (was(x) ? 'Avisado ✓' + (was(x).who ? ' · ' + esc(was(x).who) : '') : 'Avisar por WhatsApp') + '</button>' : '<span class="chip warn">sin teléfono</span>') + '</li>').join('') + '</ul>' +
       '<p class="small-note">Se abre el chat con el mensaje escrito: solo tocás enviar. «Sin teléfono» = falta cargarlo en la ficha del paciente (o el odontólogo todavía no actualizó OdontoVoz).</p>'
       : '<p class="small-note">No hay turnos para avisar ese día.</p>';
     return A.modalShell('Recordatorios por WhatsApp', b, '<button class="btn" data-act="cagRemCopy">Copiar la lista</button><button class="btn primary" data-act="closeModal">Listo</button>', true);

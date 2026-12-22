@@ -1,5 +1,7 @@
 -- 1.138: la agenda del centro guarda también el teléfono del paciente (para el recordatorio por WhatsApp de la secretaría) y la hora de llegada.
 -- Se puede volver a correr.
+/* ov_cag_put solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cag_put') then execute $fn$
 create or replace function public.ov_cag_put(p_from text, p_days jsonb) returns int
 language plpgsql security definer set search_path = public as $$
 declare me uuid := public.ov_owner(); c uuid; k text; v jsonb; n int := 0;
@@ -19,5 +21,6 @@ begin
   end loop;
   return n;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cag_put(text, jsonb) from public, anon;
 grant execute on function public.ov_cag_put(text, jsonb) to authenticated;

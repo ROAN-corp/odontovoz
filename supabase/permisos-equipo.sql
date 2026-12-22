@@ -13,6 +13,8 @@
 
 alter table public.ov_members add column if not exists perms jsonb not null default '{}'::jsonb;
 
+/* ov_member_perms solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_member_perms') then execute $fn$
 create or replace function public.ov_member_perms(p_member uuid, p_perms jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); o uuid := public.ov_owner(); clean jsonb := '{}'::jsonb; k text;
@@ -26,6 +28,7 @@ begin
   update public.ov_members set perms = clean where member = p_member and owner = o;
   return jsonb_build_object('ok', true, 'perms', clean);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_member_perms(uuid, jsonb) from public, anon;
 grant execute on function public.ov_member_perms(uuid, jsonb) to authenticated;
 

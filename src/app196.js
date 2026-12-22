@@ -17,14 +17,14 @@
   setTimeout(() => { mark(); try { if (on() && real() && !sessionStorage.getItem('odontovoz.ctrSoloGo') && S.tab === 'inicio' && A.acts.cagOpen) { sessionStorage.setItem('odontovoz.ctrSoloGo', '1'); A.acts.cagOpen(); } } catch (e) { /* nada */ } }, 6000);
   /* tarjeta en «Datos del centro» */
   const hPrev = A.ctrPerfilHTML;
-  A.ctrPerfilHTML = () => (hPrev ? hPrev() : '') + '<div class="cag-sec"><h2>Esta cuenta</h2><label class="chk"><input type="checkbox" data-chg="ctrSoloAdm"' + (on() ? ' checked' : '') + '> Esta cuenta es solo de administración: sin odontólogo ni agenda propia</label><p class="small-note">Sirve para la cuenta que arma el centro y que usan las secretarias. Se esconde la agenda de esta cuenta y no sale ningún odontólogo propio en «Agenda de todos». Los odontólogos del centro entran con su propia cuenta y no se tocan. Lo podés volver a cambiar cuando quieras.</p></div>';
+  A.ctrPerfilHTML = () => (hPrev ? hPrev() : '') + (A.memberRaw && A.memberRaw() && A.memberRaw().role !== 'admin' && !(A.isSocio && A.isSocio()) ? '' : '<div class="cag-sec"><h2>Esta cuenta</h2><label class="chk"><input type="checkbox" data-chg="ctrSoloAdm"' + (on() ? ' checked' : '') + '> Esta cuenta es solo de administración: sin odontólogo ni agenda propia</label><p class="small-note">Sirve para la cuenta que arma el centro y que usan las secretarias. Se esconde la agenda de esta cuenta y no sale ningún odontólogo propio en «Agenda de todos». Los odontólogos del centro entran con su propia cuenta y no se tocan. Lo podés volver a cambiar cuando quieras.</p></div>');
   A.chg.ctrSoloAdm = el => { if (el.checked) A.CFG.ctrSoloAdm = true; else delete A.CFG.ctrSoloAdm; (A.saveNow || A.save)(); mark(); A.toast(el.checked ? 'Listo: esta cuenta ya no muestra agenda propia.' : 'Esta cuenta vuelve a mostrar su agenda.'); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); };
   /* si la cuenta no figura como centro, se dice por qué (antes solo decía «no estás en ningún centro») */
   A.ctrDiag = () => {
     if (isBoss() || !real()) return '';
     const mail = (CL.session && CL.session.user && CL.session.user.email) || '', own = !!(CL.session && CL.session.user && CL.ownerId && CL.session.user.id === CL.ownerId);
     const hab = A.centroOn && A.centroOn();
-    let why = hab ? 'El servidor no devolvió el centro de esta cuenta. Probá «Cerrar sesión» y volver a entrar, o avisá a ROAN.' : (own ? 'Esta cuenta todavía no está habilitada como centro. ROAN la habilita desde el panel de licencias (opción «Centro en red»).' : 'Entraste con un usuario del equipo que no administra el centro. Entrá con la cuenta principal o pedile al titular que te haga administrador.');
+    let why = hab ? 'El servidor no devolvió el centro de esta cuenta. Probá «Cerrar sesión» y volver a entrar, o avisá a ROAN.' : (own ? 'Esta cuenta todavía no está habilitada como centro. ROAN la habilita desde el panel de licencias (opción «Centro en red»).' : 'Entraste con un usuario del equipo que no administra el centro. Pedile al titular que te dé «Centro en red: acceso total» (Ajustes › Usuarios del equipo › Permisos).');
     return '<div class="cag-ban bad"><b>No aparecen las opciones para administrar el centro</b><span>' + esc(why) + (mail ? ' Cuenta actual: ' + esc(mail) + '.' : '') + '</span></div>';
   };
 })();

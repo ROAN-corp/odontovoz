@@ -11,7 +11,9 @@
   /* ¿esta cuenta es un centro (lo habilita ROAN desde el panel)? */
   A.centroOn = () => !!(real() && lic() && lic().centro === true);
   /* administran el centro: el titular de la cuenta, sus socios (equipo) y los odontólogos con el rol «Administra el centro» (el servidor lo decide; acá solo se abre la ventana) */
-  const canSee = () => isOwner() || !!(A.isSocio && A.isSocio());
+  /* 1.147: también las personas del equipo de la cuenta del centro con «acceso total» (Administración lo trae; a la Secretaría se le da con el tilde) */
+  const isStaff = () => !!(A.centroOn() && A.memberRaw && A.memberRaw() && A.perm && A.perm('ctr'));
+  const canSee = () => isOwner() || !!(A.isSocio && A.isSocio()) || isStaff();
   const linked = () => ls.get('odontovoz.centroLink', '') === '1';
   const shown = () => real() && canSee() && (A.centroOn() || linked() || !!(info && (info.center || info.link)));
   let info = null, msg = '', pre = '', tok = '', draft = {}, invs = null;

@@ -39,7 +39,8 @@
         if (!a || a.type === 'block' || a.status === 'cancelado') return;
         if (cl && a.loc && a.loc !== cl) return;                       /* lo de otro consultorio propio no se publica */
         const p = A.PAT && A.PAT(a.pid);
-        rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || ''), p: String((p && p.phone) || '').slice(0, 24) });
+        const g = a.reg && a.reg[0] && a.reg[0].act === 'dado' && !a.code ? { w: a.reg[0].who, a: a.reg[0].at } : undefined;
+        rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || ''), p: String((p && p.phone) || '').slice(0, 24), k: a.code || undefined, g });
       });
       /* 1.134: los días y horarios que atiende en el centro (para que la agenda de todos muestre solo a quien trabaja ese día): una marca por intervalo, o «no atiende» */
       const hrs = hrsOn(d); if (hrs) { if (hrs.length) hrs.forEach((r, j) => rows.push({ i: '~h' + j, t: r[0], d: Math.max(0, r[1] - r[0]), n: '', w: '', s: 'horario' })); else rows.push({ i: '~h', t: 0, d: 0, n: '', w: '', s: 'horario' }); }
@@ -154,11 +155,13 @@
   G.mv = G.mv || {};
   /* 1.145: celular de los turnos que diste desde acá (el pedido todavía sin bajar no lo trae) */
   const telMemo = {}, telKey = (h, day, t, n) => h + '|' + day + '|' + t + '|' + n;
-  function applyMv(D) {
+  function applyMv(D, acts) {
     const now = Date.now(); if (!D || !D.days) return D;
+    const pend = {}; (acts || G.acts || []).forEach(x => { const k = x.m + '|' + x.appt; if (x.act === 'mover' && x.status === 'pendiente' && x.data && !pend[k]) pend[k] = x.data; });   /* el más nuevo viene primero */
     Object.keys(D.days).forEach(day => (D.days[day] || []).forEach(r => {
-      const k = r.m + '|' + r.i, o = G.mv[k]; if (!o || o.day !== day) return;
-      if (now - o.at > 180000 || (r.t !== o.from && r.t !== o.to)) delete G.mv[k]; else r.t = o.to;
+      const k = r.m + '|' + r.i, o = G.mv[k], q = pend[k];
+      if (o && o.day === day) { if (now - o.at > 180000 || (r.t !== o.from && r.t !== o.to)) delete G.mv[k]; else r.t = o.to; }
+      if (q && q.date === day && !(o && o.day === day && now - o.at < 15000)) r.t = +q.start;
     }));
     return D;
   }
@@ -181,7 +184,7 @@
       const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day];
       const t0 = Date.now(), d = await api('ov_cag_list', { p_from: rr[0], p_to: rr[1] }); let ac = G.acts; try { ac = (await api('ov_cag_acts_list')) || []; } catch (e) { /* nada */ }
       if (S.modal || G.book || G.busy) return;
-      const before = JSON.stringify([G.data, G.acts]); normHrs(d); applyOvr(d); mvSettle(ac); applyMv(d);
+      const before = JSON.stringify([G.data, G.acts]); normHrs(d); applyOvr(d); mvSettle(ac); applyMv(d, ac);
       G.opt = (G.opt || []).filter(o => o.at > t0);   /* el servidor ya trae esos turnos: la copia provisoria sobra */
       if (JSON.stringify([d, ac]) !== before) {
         const old = {}; Object.keys((G.data || {}).days || {}).forEach(k => (G.data.days[k] || []).forEach(r => { old[r.m + '|' + r.i] = r.s; }));
@@ -259,9 +262,10 @@
     const ex = t.id ? ' data-act="openAppt" data-id="' + esc(t.id) + '" data-appt="' + esc(t.id) + '"' : lk ? ' data-act="cagApptOpen" data-h="' + esc(t.h) + '" data-i="' + esc(t.i) + '" data-d="' + esc(t.day) + '"' : '';
     const cls = 'blk st-' + stKey(t.st) + (t.st === 'pedido' || pa ? ' cag-pend' : '') + (t.d <= 15 ? ' sz-xs' : t.d <= 30 ? ' sz-s' : '') + (n > 1 ? ' narrow' : '') + (G.nb && G.nb.h === t.h && G.nb.t === t.s && G.nb.d === t.day ? ' blk-new' : '');
     const style = 'top:' + ((t.s - g0) / 15 * SH) + 'px;height:' + hgt + 'px;left:calc(' + (lane / n * 100) + '% + 2px);width:calc(' + (100 / n) + '% - 4px)';
-    const note = (t.st === 'pedido' ? 'Pedido nuevo' : '') + (pa ? ' ⏳ Pedido enviado' : '');
-    /* 1.140: asa ⠿ para arrastrar el turno a otra hora (como en la agenda de siempre) */
-    const grip = (t.id || lk) && !pa && ['pedido', 'cancelado', 'atendido', 'ausente', 'llego', 'en-atencion'].indexOf(t.st) < 0 ? '<button class="grip cag-grip" data-act="noop" data-cg="1" data-id="' + esc(t.id || '') + '" data-h="' + esc(t.h || '') + '" data-i="' + esc(t.i || '') + '" data-day="' + esc(t.day || '') + '" data-s="' + t.s + '" data-du="' + t.d + '" aria-label="Arrastrar para mover" title="Arrastrar para mover">⠿</button>' : '';
+    const pv = pa && pa.act === 'mover' && pa.data && pa.data.date && pa.data.date !== t.day ? ': pasa al ' + pa.data.date.slice(8, 10) + '/' + pa.data.date.slice(5, 7) + ' ' + A.mm(+pa.data.start) : '';
+    const note = (t.st === 'pedido' ? 'Pedido nuevo' : '') + (pa ? ' ⏳ Pedido enviado' + pv : '');
+    /* 1.140: asa ⠿ para arrastrar el turno a otra hora (como en la agenda de siempre). 1.147: también en los recién dados y en los ya movidos */
+    const grip = (t.id || lk) && !pv && !(pa && pa.act === 'cancelar') && ['cancelado', 'atendido', 'ausente', 'llego', 'en-atencion'].indexOf(t.st) < 0 ? '<button class="grip cag-grip" data-act="noop" data-cg="1" data-id="' + esc(t.id || '') + '" data-h="' + esc(t.h || '') + '" data-i="' + esc(t.i || '') + '" data-day="' + esc(t.day || '') + '" data-s="' + t.s + '" data-du="' + t.d + '" aria-label="Arrastrar para mover" title="Arrastrar para mover">⠿</button>' : '';
     const ttl = esc(t.n + ' · ' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + (t.w ? ' · ' + t.w : '') + ' · ' + stTxt(t.st)), wa = waB(t, day), gc = cls + (grip ? ' cag-g' : '');
     if (t.d <= 15) return '<div class="' + gc + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="n"><span class="nm">' + esc(t.n) + '</span>' + (t.w ? '<span class="mot">· ' + esc(t.w) + '</span>' : '') + wa + '</div></div>';
     return '<div class="' + gc + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="t"><span>' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + '</span>' + wa + '</div><div class="n"><span class="nm">' + esc(t.n) + '</span></div><div class="k">' + esc(t.w || '') + (note ? (t.w ? ' · ' : '') + esc(note) : '') + '</div></div>';
@@ -482,7 +486,7 @@
     const h = el.getAttribute('data-h'), i = el.getAttribute('data-i'), d = el.getAttribute('data-d');
     const r = (((G.data || {}).days || {})[d] || []).filter(x => x.m === h && String(x.i) === i)[0]; if (!r) return;
     const dn = ((G.data && G.data.dentists) || []).filter(x => x.m === h)[0];
-    S.modal = { type: 'cagAppt', h, i, d, r, dn: (dn && dn.name) || 'Odontólogo', msg: '' }; A.renderModal();
+    S.modal = { type: 'cagAppt', h, i, d, r, dn: (dn && dn.name) || 'Odontólogo', msg: '' }; A.renderModal(); if (A.cagRegLoad) A.cagRegLoad(S.modal);
   };
   MF.cagAppt = m => {
     const r = m.r, pa = (G.acts || []).filter(a => a.m === m.h && a.appt === String(m.i)).slice(0, 1)[0];
@@ -493,7 +497,7 @@
       '<h3 class="sl-h">Estado del turno</h3><div class="row-btns"><button class="btn primary" data-act="cagApptAct" data-a="estado" data-st="llego">✔ Llegó el paciente</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="confirmado">Confirmado</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="ausente">No vino</button></div><p class="small-note">«Llegó» le avisa al odontólogo y el paciente aparece en la sala de espera y en los televisores.</p>' +
       '<h3 class="sl-h">Cambiar el motivo</h3><div class="row2"><div class="field"><input id="caW" type="text" value="' + esc(r.w || '') + '" aria-label="Motivo"></div><button class="btn" data-act="cagApptAct" data-a="motivo">Cambiar</button></div>' +
       '<h3 class="sl-h">Mover</h3><div class="row2"><div class="field"><input id="caD" type="date" value="' + esc(m.d) + '" aria-label="Día"></div><div class="field"><input id="caT" type="time" value="' + esc(A.mm(r.t)) + '" aria-label="Hora"></div><button class="btn" data-act="cagApptAct" data-a="mover">Mover</button></div>' +
-      (m.r.s === 'pedido' ? '<p class="small-note">Este turno recién se dio: la agenda del odontólogo todavía no lo recibió. Podés marcar igual que llegó; se le aplica apenas lo reciba.</p>' : '') + '<p class="small-note">Los cambios los aplica la agenda del odontólogo en un minuto. Si el horario nuevo está ocupado, no se mueve y te lo avisa acá.</p>' + (m.msg ? '<p class="m-msg">' + esc(m.msg) + '</p>' : ''),
+      (m.r.s === 'pedido' ? '<p class="small-note">Este turno recién se dio: la agenda del odontólogo todavía no lo recibió. Podés marcar igual que llegó; se le aplica apenas lo reciba.</p>' : '') + '<p class="small-note">Los cambios los aplica la agenda del odontólogo en un minuto. Si el horario nuevo está ocupado, no se mueve y te lo avisa acá.</p>' + (m.msg ? '<p class="m-msg">' + esc(m.msg) + '</p>' : '') + (A.cagRegHTML ? A.cagRegHTML(m) : ''),
       '<button class="btn" data-act="closeModal">Cerrar</button><button class="btn danger" data-act="cagApptAct" data-a="cancelar">Cancelar el turno</button>', true);
   };
   A.acts.cagApptAct = async el => {
@@ -516,6 +520,7 @@
         const d = r.data || {}; let a = null, ak = '';
         for (const k in S.days) { const f = (S.days[k] || []).filter(x => String(x.id) === String(r.appt) || (x.code && String(x.code) === String(r.appt)))[0]; if (f) { a = f; ak = k; break; } }
         let st = 'aplicado', note = '';
+        A.regAs = d.byName ? d.byName + ' (centro)' : 'El centro';
         if (!a || a.status === 'cancelado') { st = 'rechazado'; note = 'El turno ya no está en la agenda'; }
         else if (r.act === 'estado') {
           const ns = String(d.st || '');
@@ -533,13 +538,14 @@
           if (A.conflicts && A.conflicts(n, a.id).length) { st = 'rechazado'; note = 'Ese horario está ocupado'; }
           else { const od = ak; A.mutate([od, d.date], () => { const L = A.day(od), x = L.indexOf(a); if (x >= 0) L.splice(x, 1); a.date = d.date; a.start = +d.start; A.day(d.date).push(a); }); }
         }
+        A.regAs = '';
         const what = r.act === 'estado' ? (d.st === 'llego' ? 'marcaron que llegó' : 'cambiaron el estado del turno') : r.act === 'cancelar' ? 'cancelaron el turno' : r.act === 'motivo' ? 'cambiaron el motivo' : 'movieron el turno', pn = (A.PAT && a && A.PAT(a.pid) && A.PAT(a.pid).name) || 'un paciente';
         if (A.nfAdd) A.nfAdd({ id: 'cagact:' + r.id, k: 'info', t: st === 'aplicado' ? 'El centro cambió un turno' : 'El centro pidió un cambio que no se pudo hacer', b: st === 'aplicado' ? 'La secretaría del centro ' + what + ' de ' + pn + '.' : 'No se pudo: ' + note + '.', act: '' });
         A.toast(st === 'aplicado' ? 'El centro ' + what + ' de ' + pn + '.' : 'Pedido del centro no aplicado: ' + note + '.');
         try { await api('ov_cag_act_done', { p_id: r.id, p_status: st, p_note: note }); } catch (e) { /* se reintenta */ }
       }
       A.saveNow(); A.refresh(); publish(true);
-    } finally { claiming = false; }
+    } finally { claiming = false; A.regAs = ''; }
   }
   A.cagClaimActs = claimActs;
   setInterval(claimActs, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) claimActs(); }); setTimeout(claimActs, 11000);

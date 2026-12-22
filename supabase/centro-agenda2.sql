@@ -23,6 +23,8 @@ alter table public.ov_center_agenda_acts add constraint ov_center_agenda_acts_ac
 alter table public.ov_center_agenda_acts enable row level security;   -- sin reglas: solo por las funciones de abajo
 
 -- el centro deja un pedido sobre un turno publicado de un odontólogo (p_h = su código en la agenda del centro)
+/* ov_cag_act solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cag_act') then execute $fn$
 create or replace function public.ov_cag_act(p_h text, p_appt text, p_act text, p_data jsonb) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare c uuid := public.ov_cag_who(); ce public.ov_center; l public.ov_center_link; nid uuid; d jsonb := coalesce(p_data, '{}'::jsonb);
@@ -41,6 +43,7 @@ begin
     returning ov_center_agenda_acts.id into nid;
   return nid;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cag_act(text, text, text, jsonb) from public, anon;
 grant execute on function public.ov_cag_act(text, text, text, jsonb) to authenticated;
 

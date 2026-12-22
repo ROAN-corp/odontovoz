@@ -385,16 +385,17 @@
   A.acts.tmRevoke = async el => { try { await rpc('ov_invite_revoke', { p_code: el.getAttribute('data-code') }); A.toast('Invitación cancelada.'); } catch (e) { A.toast(e.message || 'Sin conexión.'); } loadTeam(); };
   /* 1.77: permisos con tilde por persona (ov_member_perms). Lo que no está guardado vale lo de siempre según el puesto. */
   A.acts.tmPerms = el => { const z = memberOf(el.getAttribute('data-id')); if (!z.member) return; S.modal = { type: 'tmPerms', id: z.member, name: z.name || z.username || z.email || '', role: z.role, perms: Object.assign({}, z.perms || {}) }; A.renderModal(); };
+  const permList = () => (A.permKeys || []).filter(k => !k[3] || k[3]());   /* 1.147: el de Centro en red solo en cuentas que son centro */
   MF.tmPerms = m => {
-    const ks = A.permKeys || [];
+    const ks = permList();
     const rows = ks.map(k => { const on = typeof m.perms[k[0]] === 'boolean' ? m.perms[k[0]] : A.permDefault(m.role, k[0]); return '<label class="tp-row"><input type="checkbox" data-chg="tmPerm" data-k="' + k[0] + '"' + (on ? ' checked' : '') + '><span><b>' + esc(k[1]) + '</b><small>' + esc(k[2]) + '</small></span></label>'; }).join('');
     return A.modalShell('Permisos de ' + (m.name || 'la persona'), '<p class="hint" style="margin-top:0">Tildá lo que puede hacer (' + esc(RN[m.role] || m.role) + '). Se aplica la próxima vez que abra la app.</p><div class="tp-list">' + rows + '</div><div class="hint" id="tpMsg2"></div>', '<button class="btn" data-act="teamOpen">Volver</button>');
   };
   A.chg.tmPerm = async el => {
     const m = S.modal; if (!m || m.type !== 'tmPerms') return;
     m.perms[el.getAttribute('data-k')] = !!el.checked;
-    const all = {}; (A.permKeys || []).forEach(k => { all[k[0]] = typeof m.perms[k[0]] === 'boolean' ? m.perms[k[0]] : A.permDefault(m.role, k[0]); });
-    try { const r = await rpc('ov_member_perms', { p_member: m.id, p_perms: all }); if (!r || !r.ok) A.toast((r && r.msg) || 'No se pudo guardar.'); else { A.toast('Guardado.'); const z = memberOf(m.id); z.perms = r.perms; } } catch (e) { A.toast(e.message || 'Sin conexión.'); }
+    const all = {}; permList().forEach(k => { all[k[0]] = typeof m.perms[k[0]] === 'boolean' ? m.perms[k[0]] : A.permDefault(m.role, k[0]); });
+    try { const r = await rpc('ov_member_perms', { p_member: m.id, p_perms: all }); if (!r || !r.ok) A.toast((r && r.msg) || 'No se pudo guardar.'); else { A.toast('ctr' in all && r.perms && !('ctr' in r.perms) ? 'Falta correr el SQL nuevo (centro-registro) para el permiso de Centro en red.' : 'Guardado.'); const z = memberOf(m.id); z.perms = r.perms; } } catch (e) { A.toast(e.message || 'Sin conexión.'); }
   };
   async function setMember(id, patch, okMsg) {
     try {

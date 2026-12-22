@@ -1,6 +1,13 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.147.0 (compilación 1.255.0)
+- Centro en red: el asa ⠿ ya no desaparece al mover un turno (antes quedaba «Pedido enviado» sin asa y el WhatsApp ocupaba su lugar). Los movimientos pendientes se ven a la hora pedida en todas las computadoras.
+- Registro por turno (`app206`): quién lo cargó, movió, canceló y avisó por WhatsApp; en la agenda de siempre (`a.reg`) y en Centro en red (`ov_center_agenda_log`). La marca de «avisado» del centro es compartida.
+- Acceso total a Centro en red: rol Administración por defecto; a otros con el tilde `ctr` en Permisos.
+- **SQL: correr `supabase/centro-registro.sql`** y después `select ov_health();`. Sin eso: no hay registro del centro ni acceso para el equipo (lo demás anda igual).
+- Prueba: `node tests/ui/centro-registro.js`.
+
 ## 1.146.1 (compilación 1.254.0)
 - Arreglado: «+ Excepción» del acuerdo de un profesional guardaba «Diagnóstico y prevención» (leía el formulario oculto de Liquidaciones). Prueba: `node tests/ui/excepciones.js`.
 

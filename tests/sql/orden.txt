@@ -56,3 +56,4 @@ centro-turno
 centro-push
 centro-agenda-tel
 mudanza-centro
+centro-registro
