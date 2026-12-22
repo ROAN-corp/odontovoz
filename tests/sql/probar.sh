@@ -442,7 +442,7 @@ insert into public.ov_booking (owner, slug, data) select '$FD', 'dentficha01', j
   on conflict (owner) do update set slug = excluded.slug, enabled = true, data = excluded.data;
 EOF
 P -f "$T/tur.sql" >/dev/null 2>"$T/e"; ok $? "datos del turnero del centro" "$(cat "$T/e")"
-NM="(select string_agg(x->>'name', ',' order by x->>'name') from jsonb_array_elements(public.ov_cbook_get('FICHA001')->'dentists') x)"
+NM="(select string_agg(x->>'name', ',' order by x->>'name' collate "C") from jsonb_array_elements(public.ov_cbook_get('FICHA001')->'dentists') x)"
 [ "$(Q "$NM")" = "Dr. De La Casa,Dra. Ficha" ]; ok $? "aparecen el vinculado y el profesional de la cuenta del centro, sin repetir al que está en los dos lados" "$(Q "$NM")"
 HC="$(Q "(select x->>'h' from jsonb_array_elements(public.ov_cbook_get('FICHA001')->'dentists') x where x->>'name' = 'Dr. De La Casa')")"
 D2="$(Q "$DIA2")"
