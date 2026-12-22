@@ -27,7 +27,7 @@
         const pro = (A.myProId && A.myProId()) || undefined, at = new Date().toISOString();
         fresh.forEach(r => {
           const n = (S.newPats = S.newPats || []).length + 1;
-          const p = A.derive({ id: 'x' + n + '-' + A.devTag(), first: r.first || 'Paciente', last: r.last || '', age: r.age || 30, cov: r.cov || 'Particular', dni: digits(r.dni), phone: r.phone || '', email: r.email || '', seed: [], debt: 0, conds: [], pro: pro || 'pr1', custom: true, ctrAuto: at });
+          const p = A.derive({ id: 'x' + n + '-' + A.devTag(), first: r.first || 'Paciente', last: r.last || '', age: r.age || 0, cov: r.cov || 'Particular', dni: digits(r.dni), phone: r.phone || '', email: r.email || '', seed: [], debt: 0, conds: [], pro: pro || 'pr1', custom: true, ctrAuto: at });
           S.newPats.push(p); A.PATS.push(p); if (A.PIDX) A.PIDX[p.id] = p; added++;
         });
         A.save();

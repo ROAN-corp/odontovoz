@@ -130,6 +130,7 @@ P -c "set test.uid = '$U'; select public.ov_sala_dev_del('$TV')" >/dev/null 2>&1
 P -c "set test.uid = '$U'; select public.ov_admin_sala('$U', false)" >/dev/null 2>&1
 [ "$(Q "(public.ov_sala_find('$TT', '30111222')->>'ok')")" = "false" ]; ok $? "al quitar el servicio, el tótem deja de funcionar"
 P -c "update public.ov_accounts set sala = true where owner = '$U'" >/dev/null 2>&1
+P -c "set test.uid = '$U'; select public.ov_sala_dev_del('$TT')" >/dev/null 2>&1   # el plan incluye un tótem
 TT2="$(P -At -c "set test.uid = '$U'; select public.ov_sala_dev_new('totem', 'Entrada 2')" | tail -1)"
 P -c "set test.uid = '$U'; select public.ov_sala_sync('[{\"k\":\"b1\",\"dni\":\"27333444\",\"first\":\"Rosa\",\"ini\":\"L.\",\"start\":600,\"pro\":\"Dr. X\",\"st\":\"pendiente\"}]'::jsonb)" >/dev/null 2>&1
 [ "$(Q "(public.ov_sala_find('$TT2', '27333444')->>'acc') is null")" = "t" ]; ok $? "un paciente que nunca aceptó los términos figura sin aceptar"
@@ -245,6 +246,24 @@ P -c "update public.ov_booking set data = data || jsonb_build_object('slots', js
 [ "$(Q "data->>'src' from public.ov_booking_req where owner = '$A2' and data->>'dni' = '20111000'")" = "centro" ]; ok $? "el pedido llega marcado como del centro"
 [ "$(Q "jsonb_array_length(coalesce(data->'cslots'->'control'->'$DIA', '[]'::jsonb)) from public.ov_booking where owner = '$A2'")" = "0" ]; ok $? "el horario pedido sale de los disponibles del centro"
 [ "$(Q "jsonb_array_length(data->'slots'->'control'->'$DIA') from public.ov_booking where owner = '$A2'")" = "3" ]; ok $? "y no toca los horarios de su otro consultorio"
+# mudanza al centro: turnos en tanda a la agenda del odontólogo (mudanza-centro.sql)
+DIA2="$(Q "to_char((now() at time zone 'America/Argentina/Buenos_Aires') + interval '4 days', 'YYYY-MM-DD')")"
+P -c "delete from public.ov_push_q; delete from public.ov_push_tokens where owner = '$A2'; insert into public.ov_push_tokens (member, owner, device, token) values ('$A2', '$A2', 'd1', 'tok-de-prueba-mudanza')" >/dev/null 2>&1
+P -c "update public.ov_booking set data = data || jsonb_build_object('slots', jsonb_build_object('control', jsonb_build_object('$DIA2', '[[\"p1\",600,30],[\"p1\",660,30]]'::jsonb))) where owner = '$A2'" >/dev/null 2>&1
+LOTE="'[{\"date\":\"$DIA2\",\"start\":600,\"dur\":30,\"first\":\"Ana\",\"last\":\"Mudada\",\"dni\":\"25.000.111\",\"phone\":\"299 555-7777\",\"cov\":\"OSDE\",\"note\":\"Control\"},{\"date\":\"$DIA2\",\"start\":630,\"first\":\"Sin\",\"last\":\"Datos\"},{\"date\":\"2020-01-01\",\"start\":600,\"first\":\"Viejo\",\"last\":\"Turno\"}]'::jsonb"
+M() { P -At -c "set test.uid = '$1'; select public.ov_cag_import('$2', $3)$4" | tail -1; }
+[ "$(M $U $H "$LOTE" "->>'n'")" = "2" ]; ok $? "la mudanza carga los turnos futuros del odontólogo (también sin DNI ni celular)"
+[ "$(Q "count(*) from public.ov_booking_req where owner = '$A2' and data->>'src' = 'mudanza' and status = 'nuevo'")" = "2" ]; ok $? "quedan para que los baje su app"
+[ "$(Q "count(*) from public.ov_push_q where owner = '$A2'")" = "0" ]; ok $? "sin mandarle un aviso por cada uno"
+[ "$(Q "count(*) from public.ov_booking_req where owner = '$A2' and data->>'src' = 'mudanza' and created_at > now() - interval '1 day'")" = "0" ]; ok $? "no cuentan para el tope de pedidos del turnero"
+[ "$(Q "jsonb_array_length(data->'slots'->'control'->'$DIA2') from public.ov_booking where owner = '$A2'")" = "1" ]; ok $? "el horario ocupado deja de ofrecerse"
+[ "$(M $U $H "$LOTE" "->>'dup'")" = "2" ]; ok $? "mandar la misma tanda de nuevo no duplica"
+[ "$(Q "count(*) from public.ov_center_pat where center = '$U' and dni = '25000111'")" = "1" ]; ok $? "el paciente con DNI queda en el directorio del centro"
+[ "$(M $D4 $H "$LOTE" "->>'ok'")" = "false" ]; ok $? "quien no administra el centro no puede cargar turnos en tanda"
+P -c "insert into public.ov_booking_req (owner, code, data) select '$A2', 'OV-L' || i, jsonb_build_object('src', 'mudanza', 'date', '$DIA2', 'start', 700) from generate_series(1, 250) i" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$A2'; select count(*) from public.ov_booking_claim()" | tail -1)" = "200" ]; ok $? "la app baja de a 200 pedidos"
+[ "$(Q "count(*) > 0 from public.ov_booking_req where owner = '$A2' and status = 'nuevo'")" = "t" ]; ok $? "los demás quedan para la tanda siguiente"
+P -c "delete from public.ov_booking_req where owner = '$A2' and data->>'src' = 'mudanza'; delete from public.ov_push_tokens where owner = '$A2'; delete from public.ov_push_q" >/dev/null 2>&1
 [ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'h'" | tail -1)" = "$H" ]; ok $? "el odontólogo ve su identificador para armar el link personal (el mismo que usa el turnero del centro)"
 [ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_me()->'link'->>'code'" | tail -1)" = "$CODE" ]; ok $? "y el código del centro"
 # OdontoLAB: laboratorios dentales conectados (lab.sql)

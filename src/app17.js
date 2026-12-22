@@ -329,21 +329,53 @@
     if (d.pro && A.PRO(d.pro)) return d.pro;
     const st = +d.start, cl = A.centroLocId && A.centroLocId(), ps = A.PROS || [];
     const at = (p, onlyCl) => { try { return (A.hoursFor(p, d.date) || []).some(r => r[0] <= st && st < r[1] && (!onlyCl || r[2] === cl)); } catch (e) { return false; } };
-    let p = cl && d.src === 'centro' ? ps.filter(x => at(x, true))[0] : null;
+    let p = cl && (d.src === 'centro' || d.src === 'mudanza') ? ps.filter(x => at(x, true))[0] : null;
     if (!p) p = ps.filter(x => at(x, false))[0];
     if (!p && A.myProId && A.myProId() && A.PRO(A.myProId())) return A.myProId();
     return (p || ps[0] || {}).id;
   }
+  /* 1.142: turnos de la mudanza del centro (llegan en tanda, desde el programa anterior): un solo aviso y sin duplicar.
+     El paciente se busca por DNI (con nombre parecido) o por nombre completo; si hay dos que se llaman igual, decide el celular; si no, ficha nueva. */
+  const dg = s => String(s || '').replace(/\D/g, '');
+  function mudPatient(d) {
+    const dni = dg(d.dni), ph = dg(d.phone), nm = ((d.first || '') + ' ' + (d.last || '')).trim(), nn = A.norm(nm);
+    const full = x => ((x.first || '') + ' ' + (x.last || '')).trim();
+    let pat = dni ? A.PATS.filter(x => !x.deleted && dg(x.dni) === dni && (!A._mudSame || A._mudSame(nm, full(x))))[0] : null;
+    if (!pat && nn) {
+      let l = A.PATS.filter(x => !x.deleted && (A.norm(full(x)) === nn || A.norm(((x.last || '') + ' ' + (x.first || '')).trim()) === nn) && (!dni || !dg(x.dni) || dg(x.dni) === dni));
+      if (l.length > 1) l = ph.length >= 8 ? l.filter(x => dg(x.phone).slice(-8) === ph.slice(-8)) : [];
+      if (l.length === 1) pat = l[0];
+    }
+    if (!pat) { pat = A.addPatient({ first: d.first, last: d.last, dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular' }); A.setProfile(pat.id, { age: 0 }); }
+    else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
+    return pat;
+  }
+  function loadMud(rows) {
+    const list = [], cl = A.centroLocId && A.centroLocId();
+    rows.forEach(r => {
+      const d = r.data || {}; if (!d.date || d.start == null) return;
+      const pat = mudPatient(d), t = +d.start;
+      if (A.day(d.date).concat(list.filter(x => x.date === d.date)).some(a => a.pid === pat.id && a.start === t)) return;
+      const a = { id: A.uid(), pid: pat.id, pro: pickPro(d), date: d.date, start: t, dur: +d.dur || 30, what: String(d.note || '').slice(0, 60) || 'Control', status: 'pendiente', imp: true, centro: true, code: r.code, note: 'Turno traído del sistema anterior' };
+      const loc = cl || (A.locAt && A.locAt(a.date, a.start, a.pro)); if (loc) a.loc = loc;
+      list.push(a);
+    });
+    if (!list.length) return;
+    A.mutate(list.map(a => a.date), () => { list.forEach(a => A.day(a.date).push(a)); });
+    A.toast('Se sumaron ' + list.length + (list.length === 1 ? ' turno' : ' turnos') + ' del sistema anterior a tu agenda.');
+  }
   async function claim() {
-    if (!real() || O().on === false || O().link === false || (CL.readonly)) return;
+    /* vinculado a un centro: lo de la secretaría y la mudanza llega aunque el turnero propio esté apagado */
+    if (!real() || CL.readonly || ((O().on === false || O().link === false) && !(A.centroLink && A.centroLink()))) return;
     let rows = []; try { rows = await CL.api('/rest/v1/rpc/ov_booking_claim', { method: 'POST', body: {} }) || []; } catch (e) { return; }
     if (!rows.length) return;
-    rows.forEach(r => {
+    loadMud(rows.filter(r => (r.data || {}).src === 'mudanza'));
+    rows.filter(r => (r.data || {}).src !== 'mudanza').forEach(r => {
       const d = r.data || {}, dni = String(d.dni || '').replace(/\D/g, '');
       const nn = A.norm ? A.norm(((d.first || '') + ' ' + (d.last || '')).trim()) : '';
       let pat = dni ? A.PATS.filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0] : null;
       if (!pat && !dni && nn) pat = A.PATS.filter(x => A.norm(x.name || '') === nn || A.norm(((x.first || '') + ' ' + (x.last || '')).trim()) === nn || A.norm(((x.last || '') + ' ' + (x.first || '')).trim()) === nn)[0] || null;
-      if (!pat) pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro });
+      if (!pat) { pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro }); A.setProfile(pat.id, { age: 0 }); }
       else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
       const a = { id: A.uid(), pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, centro: d.src === 'centro' ? true : undefined, code: r.code, onlineAt: r.created_at, note: d.note || '' };
       if (A.locAt) { const l = A.locAt(a.date, a.start, a.pro); if (l) a.loc = l; }
@@ -352,6 +384,7 @@
       try { if ('Notification' in window && Notification.permission === 'granted') new Notification(d.src === 'centro' ? 'Turno nuevo del centro' : 'Turno pedido online', { body: pat.name + ' · ' + A.fmtShort(a.date) + ' ' + A.mm(a.start), icon: 'icon-192.png', tag: 'ov-online-' + r.id }); } catch (e) { /* nada */ }
     });
     A.saveNow(); A.refresh(); publish(true);
+    if (rows.length >= 200) setTimeout(claim, 1500);   /* el servidor entrega de a 200 */
   }
   let pt = null;
   const saveNowP2 = A.saveNow;

@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.142.0', b: '1.248.0', d: '2026-12-22', items: [
+      ['Mudanza al Centro en red: cada turno a su odontólogo', 'Al traer la agenda de otro programa elegís de quién son los turnos de cada profesional. A los odontólogos del centro les llegan a su agenda, todos juntos y con un solo aviso.'],
+      ['La mudanza no pierde datos', 'Quien solo estaba en la agenda ahora conserva el teléfono y la obra social, y si no se sabe la edad no se inventa.'],
+    ] },
     { v: '1.141.0', b: '1.247.0', d: '2026-12-21', items: [
       ['Centro en red: el turno que movés ya no se duplica', 'Al arrastrar un turno se ve enseguida en la hora nueva, una sola vez, con «Pedido enviado» hasta que el odontólogo lo recibe. Si no puede moverlo (horario ocupado), vuelve a su lugar y te avisa.'],
       ['Centro en red: dar un turno o un sobreturno es más fácil', '«+ Turno» arriba y «+» en la columna de cada odontólogo abren el formulario con el primer hueco libre. Tocando un turno aparece «+ Sobreturno a las…».'],

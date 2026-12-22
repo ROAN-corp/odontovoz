@@ -55,3 +55,4 @@ centro-perfil
 centro-turno
 centro-push
 centro-agenda-tel
+mudanza-centro

@@ -1,6 +1,13 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.142.0 (compilación 1.248.0)
+- Mudanza (`app53`): paso «¿De quién son los turnos?» (profesionales propios y odontólogos vinculados; con dos coincidencias no adivina). Los de vinculados van con `ov_cag_import` en tandas de 200, solo de hoy en adelante y sin duplicar. El paciente que solo estaba en la agenda conserva teléfono, correo y obra social.
+- SQL nuevo `supabase/mudanza-centro.sql` (**correrlo en Supabase**): `ov_cag_import`; `ov_booking_claim` entrega de a 200; sin aviso push por cada turno de mudanza.
+- App del odontólogo (`app17`): recibe la tanda con un solo aviso, sin duplicar pacientes ni turnos.
+- Edad desconocida: se muestra sin dato (antes 30) y no se la trata como menor al firmar.
+- Pruebas: `tests/ui/mudanza-centro.js` y casos nuevos en `tests/sql/probar.sh` (se arregló la de SalaVoz que pedía un segundo tótem).
+
 ## 1.141.0 (compilación 1.247.0)
 - Agenda del centro (`app188`): el duplicado al mover venía de la copia provisoria `G.opt` (se ocultaba comparando solo la hora y reaparecía al moverse el turno real): ahora se descarta apenas llega una respuesta posterior del servidor. Lo movido se ve ya en la hora nueva (`G.mv`, hasta que se publique, se rechace o pasen 3 min). «+ Turno» y «+» por columna (primer hueco libre), «+ Sobreturno a las…» en la ventana del turno, y la vista semana vuelve a dar turnos en el día tocado.
 - «Ver» del aviso de turno nuevo (`app35`): va al día en la agenda y marca el turno; no abre la ficha resumida.

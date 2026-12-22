@@ -48,6 +48,8 @@ jobs:
           node tests/ui/centro.js
           node tests/ui/turnero-centro.js
           node tests/ui/centro-loc.js
+          node tests/ui/centro-agenda-mecanica.js
+          node tests/ui/mudanza-centro.js
 
   # Los SQL de Supabase: se aplican todos en orden en una base común, se vuelve a correr cada uno solo y no tiene que cambiar nada
   # (así volver a correr un archivo viejo no pisa lo nuevo). Ver docs/SQL.md.

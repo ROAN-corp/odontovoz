@@ -1,10 +1,11 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 21/12/2026 · versión **1.141.0** (compilación 1.247.0).
+Última actualización: 21/12/2026 · versión **1.142.0** (compilación 1.248.0).
 
+- **1.142.0:** mudanza al Centro en red: se elige de quién son los turnos (`app53`), a los vinculados les llegan en tanda (`supabase/mudanza-centro.sql`, `app17`), se conservan teléfono y obra social y no se inventa la edad. **Falta correr `mudanza-centro.sql` en Supabase.** Probado con datos inventados.
 - **1.141.0:** agenda del Centro en red (`app188`): el turno movido ya no se ve duplicado (la copia provisoria se descarta con la respuesta del servidor; lo movido se ve ya en la hora nueva), «+ Turno»/«+» por columna/«Sobreturno a las…», y «Ver» del aviso lleva al turno en la agenda (`app35`). Falta SQL: nada.
-- **1.140.1:** los odontólogos que administran el centro también reciben los pacientes del centro (`app194`). Pendiente: en la mudanza, los turnos no se asignan al odontólogo vinculado y al paciente que solo está en la agenda se le pone 30 años y se pierden teléfono y obra social.
+- **1.140.1:** los odontólogos que administran el centro también reciben los pacientes del centro (`app194`).
 - **Web para Google (21/12, en main):** `sitio/favicon.ico`, datos estructurados y `og:site_name` en la portada. Falta: pedir indexación en Search Console.
 - **Web con más movimiento (1.138.1, en main):** `sitio/js/fx.js` + final de `sitio/css/diseno.css` (entrada de la portada, barra de lectura, sombra de la barra al bajar, inclinación de capturas). **No cambiar textos de la web: los revisó una abogada.** «firma digital» → «firma electrónica» en el recibo de la app (`index.html`) y «Firma de la app» en descargas.
 - **Pendiente (Castelli):** pasarle a ajustar `app197` con un Excel real de cierre de obra social y su Excel actual (anonimizados).
@@ -12,7 +13,7 @@
 ## Mudanza BlipDoc → Centro en red (en curso)
 - Cliente nuevo: pasar pacientes y agenda de los odontólogos vinculados. En BlipDoc **solo leer**. La sesión en la nube no controla el navegador: hace falta Claude in Chrome desde la compu del usuario.
 - Plan B sin control: `scripts/mudanza/explorar.js` (botón «solo mira», informe sin datos de pacientes).
-- Falta: importador para el Centro en red (hoy `ov_cag_book` solo acepta turnos futuros, como pedido al odontólogo).
+- Importador listo (1.142.0). Falta: archivo real de BlipDoc (formato `odontovoz-mudanza` o Excel con pacientes y turnos, con columna de profesional).
 
 ## 1. Cómo trabajamos con el usuario
 - Rodrigo (odontólogo) y Angel (socio fundador, **no** es odontólogo: nunca poner «Odontólogo» a su nombre). Hablarles en castellano rioplatense, corto y simple.

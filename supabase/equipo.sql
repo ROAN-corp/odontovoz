@@ -397,10 +397,13 @@ drop policy if exists "ov_booking_write" on public.ov_booking;
 create policy "ov_booking_own" on public.ov_booking for all to authenticated using (owner = public.ov_owner()) with check (owner = public.ov_owner());
 drop policy if exists "ov_booking_req_own" on public.ov_booking_req;
 create policy "ov_booking_req_own" on public.ov_booking_req for all to authenticated using (owner = public.ov_owner()) with check (owner = public.ov_owner());
+/* ov_booking_claim solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_booking_claim') then execute $fn$
 create or replace function public.ov_booking_claim() returns setof public.ov_booking_req
 language sql security definer set search_path = public as $$
   update public.ov_booking_req set status = 'cargado' where owner = public.ov_owner() and status = 'nuevo' returning *;
 $$;
+$fn$; end if; end $guard$;
 
 -- borrar mis datos: solo el dueño
 create or replace function public.ov_delete_my_data() returns void
