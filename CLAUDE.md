@@ -90,6 +90,7 @@ Leé esto antes de tocar nada. Versión actual: **1.152.0** (compilación 1.260.
 - Comparar datos de la nube siempre con `J()` de `cloud.js`, nunca `JSON.stringify`.
 - En `css.textContent = '…' + '…'` una coma en lugar de `+` deja solo el último pedazo.
 - Si cambia la primera línea de un módulo, `inline-src.js` lo agrega como nuevo: borrar el bloque viejo de `index.html`.
+- El SQL que se le manda al usuario para pegar empieza con `set lock_timeout = '8s';` (en 1.152 un `alter table` quedó en «running» esperando la tabla y frena también a la app mientras espera).
 - **SQL de Supabase** (`docs/SQL.md`): un archivo nuevo va al final de `tests/sql/orden.txt`; si reemplaza una función o regla de otro, correr `python3 scripts/guardar-sql.py`, sumar su marca en `supabase/salud.sql` y que `bash tests/sql/probar.sh` dé todo bien. Nunca copiar definiciones en un archivo «resumen» (se desactualiza).
 - Antes de crear un `A.acts.X` / `A.chg.X` nuevo, buscar con grep que ese nombre no exista (en 1.12 `naPick` pisó la elección de paciente del turno nuevo).
 - Antes de subir, `git pull --rebase` de `main` (puede haber otra conversación trabajando).
