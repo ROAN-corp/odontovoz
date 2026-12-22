@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.146.0';
+  A.VERSION = '1.146.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.253.0';
+  A.VBUILD = '1.254.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -19123,6 +19123,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.146.1', b: '1.254.0', d: '2026-12-22', items: [
+      ['Excepciones de porcentaje: se guarda la rama elegida', 'En el acuerdo de cada profesional, «+ Excepción» guardaba «Diagnóstico y prevención» en vez de la que elegías. Revisá las que hayan quedado mal y borralas con la ✕.'],
+    ] },
     { v: '1.146.0', b: '1.253.0', d: '2026-12-22', items: [
       ['La seña se descuenta sola al cobrar', 'Si el paciente ya dejó plata, «Cobrar» muestra las prácticas, lo que ya pagó y lo que falta. Si la seña cubre todo, tocás «Listo, usar lo que dejó».'],
       ['Corregir un cobro o una práctica', 'En la Cuenta del paciente, cada renglón tiene «Corregir»: cómo se cobra, importe y medio de pago. Queda anotado quién lo cambió, cuándo y por qué.'],
@@ -21148,8 +21151,10 @@ const OVMenu = (function () {
   A.chg.dlRulePct = el => { const c = cfgOf(el.getAttribute('data-id')), r = c.rules[+el.getAttribute('data-i')]; if (r) r.pct = pctNum(el.value); redraw(); };
   A.acts.dlRuleDel = el => { cfgOf(el.getAttribute('data-id')).rules.splice(+el.getAttribute('data-i'), 1); redraw(); };
   A.acts.dlRuleAdd = el => {
-    const c = cfgOf(el.getAttribute('data-id')), k = ($('#dlCat') || {}).value, p = ($('#dlCatPct') || {}).value;
-    if (!k || p === '' || isNaN(parseFloat(String(p).replace(',', '.')))) { const m = $('#dlMsg'); if (m) m.textContent = 'Elegí la categoría y poné el porcentaje.'; return; }
+    /* el formulario puede estar dos veces en la página (Ajustes y Liquidaciones, que queda cargada): se lee el del botón tocado */
+    const box = (el.closest && el.closest('.dl-add')) || document, form = (el.closest && el.closest('.dl-box')) || document;
+    const c = cfgOf(el.getAttribute('data-id')), k = (box.querySelector('#dlCat') || {}).value, p = (box.querySelector('#dlCatPct') || {}).value;
+    if (!k || p === '' || isNaN(parseFloat(String(p).replace(',', '.')))) { const m = form.querySelector('#dlMsg'); if (m) m.textContent = 'Elegí la categoría y poné el porcentaje.'; return; }
     const i = c.rules.findIndex(r => r.t === 'cat' && r.key === k), r = { t: 'cat', key: k, pct: pctNum(p) };
     if (i >= 0) c.rules[i] = r; else c.rules.push(r); redraw();
   };

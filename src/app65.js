@@ -92,8 +92,10 @@
   A.chg.dlRulePct = el => { const c = cfgOf(el.getAttribute('data-id')), r = c.rules[+el.getAttribute('data-i')]; if (r) r.pct = pctNum(el.value); redraw(); };
   A.acts.dlRuleDel = el => { cfgOf(el.getAttribute('data-id')).rules.splice(+el.getAttribute('data-i'), 1); redraw(); };
   A.acts.dlRuleAdd = el => {
-    const c = cfgOf(el.getAttribute('data-id')), k = ($('#dlCat') || {}).value, p = ($('#dlCatPct') || {}).value;
-    if (!k || p === '' || isNaN(parseFloat(String(p).replace(',', '.')))) { const m = $('#dlMsg'); if (m) m.textContent = 'Elegí la categoría y poné el porcentaje.'; return; }
+    /* el formulario puede estar dos veces en la página (Ajustes y Liquidaciones, que queda cargada): se lee el del botón tocado */
+    const box = (el.closest && el.closest('.dl-add')) || document, form = (el.closest && el.closest('.dl-box')) || document;
+    const c = cfgOf(el.getAttribute('data-id')), k = (box.querySelector('#dlCat') || {}).value, p = (box.querySelector('#dlCatPct') || {}).value;
+    if (!k || p === '' || isNaN(parseFloat(String(p).replace(',', '.')))) { const m = form.querySelector('#dlMsg'); if (m) m.textContent = 'Elegí la categoría y poné el porcentaje.'; return; }
     const i = c.rules.findIndex(r => r.t === 'cat' && r.key === k), r = { t: 'cat', key: k, pct: pctNum(p) };
     if (i >= 0) c.rules[i] = r; else c.rules.push(r); redraw();
   };

@@ -1,8 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 22/12/2026 · versión **1.146.0** (compilación 1.253.0).
+Última actualización: 22/12/2026 · versión **1.146.1** (compilación 1.254.0).
 
+- **1.146.1:** «+ Excepción» de porcentaje guardaba «Diagnóstico» (id repetido entre Ajustes y Liquidaciones). Las mal guardadas las borran ellos. Ojo: `$('#id')` en formularios que se muestran en dos lados lee la copia oculta.
 - **1.146.0:** cobros (`app205`): la seña/saldo a favor se descuenta solo al cobrar, «Corregir» en la cuenta con registro, anular ya no deja ajustes huérfanos (plata a favor fantasma) y las ventanas no saltan. Casos de Castelli del 22/12. Ojo: si lo que corrige la secretaria «vuelve solo», falta `supabase/secretaria.sql`.
 - **1.145.0:** WhatsApp en cada turno de la agenda del Centro en red (`app188`/`app202`). Pendiente: confirmar que en el centro lleguen los celulares de los vinculados (si salen en gris, correr `supabase/centro-agenda-tel.sql`).
 - **1.144.0:** planilla de facturación del mes (`app204`): junta las anotaciones «Facturado a obras sociales» del mes y baja el PDF para el Colegio/Federación. Pedido de Rodrigo para presentar diciembre. Pendiente: que la pruebe con sus datos y diga si la Federación pide algo más (afiliado y DNI ya se pueden agregar).

@@ -1,6 +1,9 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.146.1 (compilación 1.254.0)
+- Arreglado: «+ Excepción» del acuerdo de un profesional guardaba «Diagnóstico y prevención» (leía el formulario oculto de Liquidaciones). Prueba: `node tests/ui/excepciones.js`.
+
 ## 1.146.0 (compilación 1.253.0)
 - Cobros (`app205`): en «Cobrar», lo que el paciente ya había pagado (seña, adelanto) se descuenta solo (se puede destildar). Si cubre todo, salda las prácticas sin crear otro cobro.
 - Cuenta del paciente: botón «Corregir» en cada movimiento (y en los ajustes, que antes no se podían tocar). Lo viejo queda tachado y lo nuevo guarda quién, cuándo y por qué. El asistente no puede.
