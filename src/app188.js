@@ -215,7 +215,7 @@
       if (q && (p.name || '').toLowerCase().indexOf(q) < 0 && 'cuenta del centro'.indexOf(q) < 0) return;
       const r = day.filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').sort((x, y) => x.start - y.start);
       out.push('<section class="cag-col cag-own"><header><b>' + esc(p.name || 'Profesional') + '</b><span>De la cuenta del centro</span></header>' +
-        (r.length ? '<ul>' + r.map(a => { const pt = A.PAT && A.PAT(a.pid); return '<li class="cag-t ' + stCls(a.status) + '"><button class="cag-tb" data-act="openAppt" data-id="' + esc(a.id) + '"><b>' + A.mm(a.start) + '</b><span class="cag-n">' + esc((pt && pt.name) || 'Paciente') + '</span><small>' + esc(a.what || '') + (a.what ? ' · ' : '') + esc(stTxt(a.status)) + '</small></button>' + waB({ id: a.id, s: a.start, n: (pt && pt.name) || 'Paciente', st: a.status, p: (pt && pt.phone) || '' }, G.day) + (pt ? '<button class="btn small" data-act="cagCuenta" data-pid="' + esc(a.pid) + '">Cuenta y cobro</button>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small-note">Sin turnos este día.</p>') +
+        (r.length ? '<ul>' + r.map(a => { const pt = A.PAT && A.PAT(a.pid); return '<li class="cag-t ' + stCls(a.status) + '"><button class="cag-tb" data-act="openAppt" data-id="' + esc(a.id) + '"><b>' + A.mm(a.start) + '</b>' + nmH({ id: a.id, n: (pt && pt.name) || 'Paciente' }, 'cag-n') + '<small>' + esc(a.what || '') + (a.what ? ' · ' : '') + esc(stTxt(a.status)) + '</small></button>' + waB({ id: a.id, s: a.start, n: (pt && pt.name) || 'Paciente', st: a.status, p: (pt && pt.phone) || '' }, G.day) + (pt ? '<button class="btn small" data-act="cagCuenta" data-pid="' + esc(a.pid) + '">Cuenta y cobro</button>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small-note">Sin turnos este día.</p>') +
         '<button class="btn small" data-act="cagNewOwn" data-pro="' + esc(p.id) + '">+ Turno con este odontólogo</button></section>');
     });
     return out;
@@ -255,6 +255,7 @@
     list.forEach(t => { if (cl.length && t.s >= end) { flush(); cl = []; end = 0; } cl.push(t); end = Math.max(end, t.s + t.d); });
     if (cl.length) flush(); return res;
   };
+  const nmH = (t, cls) => (A.cagName ? A.cagName(t, cls) : '<span class="' + cls + '">' + esc(t.n) + '</span>');
   const stKey = s => ({ pedido: 'pendiente' }[s] || s || 'pendiente');
   const waB = (t, day, big) => (A.cagWaBtn ? A.cagWaBtn(t, day, t.h ? names()[t.h] || '' : '', big) : '');
   function blkHTML(t, g0, lane, n, day) {
@@ -267,8 +268,8 @@
     /* 1.140: asa ⠿ para arrastrar el turno a otra hora (como en la agenda de siempre). 1.147: también en los recién dados y en los ya movidos */
     const grip = (t.id || lk) && !pv && !(pa && pa.act === 'cancelar') && ['cancelado', 'atendido', 'ausente', 'llego', 'en-atencion'].indexOf(t.st) < 0 ? '<button class="grip cag-grip" data-act="noop" data-cg="1" data-id="' + esc(t.id || '') + '" data-h="' + esc(t.h || '') + '" data-i="' + esc(t.i || '') + '" data-day="' + esc(t.day || '') + '" data-s="' + t.s + '" data-du="' + t.d + '" aria-label="Arrastrar para mover" title="Arrastrar para mover">⠿</button>' : '';
     const ttl = esc(t.n + ' · ' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + (t.w ? ' · ' + t.w : '') + ' · ' + stTxt(t.st)), wa = waB(t, day), gc = cls + (grip ? ' cag-g' : '');
-    if (t.d <= 15) return '<div class="' + gc + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="n"><span class="nm">' + esc(t.n) + '</span>' + (t.w ? '<span class="mot">· ' + esc(t.w) + '</span>' : '') + wa + '</div></div>';
-    return '<div class="' + gc + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="t"><span>' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + '</span>' + wa + '</div><div class="n"><span class="nm">' + esc(t.n) + '</span></div><div class="k">' + esc(t.w || '') + (note ? (t.w ? ' · ' : '') + esc(note) : '') + '</div></div>';
+    if (t.d <= 15) return '<div class="' + gc + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="n">' + nmH(t, 'nm') + '' + (t.w ? '<span class="mot">· ' + esc(t.w) + '</span>' : '') + wa + '</div></div>';
+    return '<div class="' + gc + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="t"><span>' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + '</span>' + wa + '</div><div class="n">' + nmH(t, 'nm') + '</div><div class="k">' + esc(t.w || '') + (note ? (t.w ? ' · ' : '') + esc(note) : '') + '</div></div>';
   }
   function gridHTML(cols0) {
     let cols = cols0 || colsOf(G.day); if (!cols0 && G.sel) cols = cols.filter(c => c.key === G.sel); if (!cols.length) return '<p class="small-note">' + (G.busy ? 'Trayendo las agendas…' : 'No hay odontólogos para mostrar.') + '</p>';
@@ -361,7 +362,7 @@
     b += (list.length || own.length) ? '<div class="cag-grid">' + own.join('') + list.map(x => {
       const r = by[x.m] || [];
       return '<section class="cag-col"><header><b>' + esc(x.name || 'Odontólogo') + '</b><span>Consultorio ' + esc(x.room || '—') + '</span></header>' +
-        (r.length ? '<ul>' + r.map(t => '<li class="cag-t ' + stCls(t.s) + '"><b>' + A.mm(t.t) + '</b><span class="cag-n">' + esc(t.n || '') + '</span><small>' + esc(t.w || '') + (t.w ? ' · ' : '') + esc(stTxt(t.s)) + '</small>' + waB({ h: x.m, i: t.i, s: t.t, n: t.n || '', st: t.s, p: t.p || '' }, G.day) + '</li>').join('') + '</ul>' : '<p class="cag-e">Sin turnos</p>') +
+        (r.length ? '<ul>' + r.map(t => '<li class="cag-t ' + stCls(t.s) + '"><b>' + A.mm(t.t) + '</b>' + nmH({ h: x.m, i: t.i, day: G.day, n: t.n || '' }, 'cag-n') + '<small>' + esc(t.w || '') + (t.w ? ' · ' : '') + esc(stTxt(t.s)) + '</small>' + waB({ h: x.m, i: t.i, s: t.t, n: t.n || '', st: t.s, p: t.p || '' }, G.day) + '</li>').join('') + '</ul>' : '<p class="cag-e">Sin turnos</p>') +
         '<button class="btn small" data-act="cagNew" data-h="' + esc(x.m) + '">+ Turno con este odontólogo</button></section>';
     }).join('') + '</div>' : '<p class="small-note">' + ((D.dentists || []).length ? 'No hay odontólogos con ese nombre.' : 'Todavía no hay odontólogos vinculados. Invitalos desde la solapa «Odontólogos».') + '</p>';
     return b + '<p class="small-note">Ves hora, paciente, motivo y estado. No ves cobros ni aranceles: eso es de cada odontólogo. Los turnos que das a odontólogos vinculados le llegan a su agenda en un minuto; los de la cuenta del centro se anotan directo y desde «Cuenta y cobro» se cobra.</p>';
@@ -496,7 +497,7 @@
     const st = pa ? (pa.status === 'pendiente' ? '⏳ Pedido enviado: esperando que ' + esc(m.dn) + ' lo aplique.' : pa.status === 'aplicado' ? '✔ El último pedido ya se aplicó.' : '✖ No se pudo aplicar: ' + esc(pa.note || 'el odontólogo no pudo hacerlo') + '.') : '';
     return A.modalShell('Turno de ' + m.dn,
       '<p class="m-lead"><b>' + esc(A.fmtLong(m.d)) + ' · ' + A.mm(r.t) + '</b><br>' + esc(r.n || 'Paciente') + (r.w ? ' · ' + esc(r.w) : '') + ' · ' + esc(stTxt(r.s)) + '</p>' + (st ? '<p class="small-note">' + st + '</p>' : '') +
-      '<div class="row-btns">' + waB({ h: m.h, i: m.i, s: r.t, n: r.n || '', st: r.s, p: r.p || telMemo[telKey(m.h, m.d, r.t, r.n || '')] || '' }, m.d, true) + '<button class="btn" data-act="cagSobre">+ Sobreturno a las ' + A.mm(r.t) + '</button></div>' +
+      '<div class="row-btns">' + waB({ h: m.h, i: m.i, s: r.t, n: r.n || '', st: r.s, p: r.p || telMemo[telKey(m.h, m.d, r.t, r.n || '')] || '' }, m.d, true) + '<button class="btn" data-act="cagSobre">+ Sobreturno a las ' + A.mm(r.t) + '</button>' + (A.cagHCBtn ? A.cagHCBtn({ h: m.h, i: m.i, day: m.d }) : '') + '</div>' +
       '<h3 class="sl-h">Estado del turno</h3><div class="row-btns"><button class="btn primary" data-act="cagApptAct" data-a="estado" data-st="llego">✔ Llegó el paciente</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="confirmado">Confirmado</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="ausente">No vino</button></div><p class="small-note">«Llegó» le avisa al odontólogo y el paciente aparece en la sala de espera y en los televisores.</p>' +
       '<h3 class="sl-h">Cambiar el motivo</h3><div class="row2"><div class="field"><input id="caW" type="text" value="' + esc(r.w || '') + '" aria-label="Motivo"></div><button class="btn" data-act="cagApptAct" data-a="motivo">Cambiar</button></div>' +
       '<h3 class="sl-h">Mover</h3><div class="row2"><div class="field"><input id="caD" type="date" value="' + esc(m.d) + '" aria-label="Día"></div><div class="field"><input id="caT" type="time" value="' + esc(A.mm(r.t)) + '" aria-label="Hora"></div><button class="btn" data-act="cagApptAct" data-a="mover">Mover</button></div>' +

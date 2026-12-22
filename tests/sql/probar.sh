@@ -472,4 +472,27 @@ RM $FC "public.ov_center_book_set('$FD', true)" >/dev/null
 P -c "set role anon; select public.ov_cbook_src('$FC', 'FICHA001')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "la lista interna no se puede pedir de afuera"
 P -c "set role anon; select public.ov_center_book_status()" >/dev/null 2>&1; [ $? != 0 ]; ok $? "ni el estado sin sesión"
 
+# Historia clínica desde la agenda del centro (centro-hc.sql)
+HS=f1f1f1f1-0000-0000-0000-000000000009; HP=f1f1f1f1-0000-0000-0000-00000000000a
+P -c "insert into auth.users (id, email) values ('$HS', 'hs@x.com'), ('$HP', 'hp@x.com') on conflict do nothing;
+  delete from public.ov_accounts where owner in ('$HS', '$HP');
+  insert into public.ov_members (owner, member, username, name, role, active) values ('$FC', '$HS', 'hsecre', 'Secre Prueba', 'recepcion', true), ('$FC', '$HP', 'hprof', 'Prof Prueba', 'profesional', true);
+  update public.ov_records set v = '[{\"id\":\"a1\",\"pid\":\"x1\",\"pro\":\"p1\",\"start\":600}]' where owner = '$FD' and k like 'day:%';
+  insert into public.ov_center_pat (center, dni, data, by_member) values ('$FC', '30111222', '{}'::jsonb, '$FD') on conflict (center, dni) do update set cons_at = null;
+  insert into public.ov_center_hc (center, dni, id, author, author_name, date, kind, text) values ('$FC', '30111222', 'h-centro', '$FC', 'Del Centro', current_date, 'nota', 'del centro'), ('$FC', '30111222', 'h-indep', '$FD', 'Dra. Ficha', current_date, 'nota', 'del independiente');" >/dev/null 2>"$T/e"; ok $? "datos para la historia desde la agenda" "$(cat "$T/e")"
+CH="$(Q "public.ov_cbook_handle('$FD', (select code from public.ov_center where owner = '$FC'))")"
+P -c "insert into public.ov_center_agenda (member, center, day, rows) values ('$FD', '$FC', to_char(now() at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD'), '[{\"i\":\"a1\",\"t\":600,\"d\":30,\"n\":\"Uno Inventado\"},{\"i\":\"z9\",\"t\":660,\"d\":30,\"n\":\"Dos Probando\"}]') on conflict (member, day) do update set rows = excluded.rows" >/dev/null 2>"$T/e"; ok $? "el turno está publicado en la agenda del centro" "$(cat "$T/e")"
+[ "$(RM $HS "public.ov_cag_patient('$CH', 'a1')->>'dni'")" = "30111222" ] && [ "$(RM $HS "public.ov_cag_patient('$CH', 'z9')->>'dni'")" = "" ]; ok $? "la secretaría identifica al paciente de un turno publicado" "$(RM $HS "public.ov_cag_patient('$CH', 'z9')")"
+[ "$(RM $HS "public.ov_cag_patient('$CH', 'no-existe')->>'ok'")" = "false" ]; ok $? "un turno que no está en la agenda del centro no dice nada"
+HL="(select string_agg(x->>'text', ',' order by x->>'text') from jsonb_array_elements(public.ov_chc_list('30111222')->'entries') x)"
+[ "$(RM $HS "$HL")" = "del centro" ]; ok $? "la secretaría ve lo del centro; sin consentimiento, no lo de un independiente" "$(RM $HS "$HL")"
+P -c "update public.ov_center_pat set cons_at = now() where center = '$FC' and dni = '30111222'" >/dev/null 2>&1
+[ "$(RM $HS "$HL")" = "del centro,del independiente" ]; ok $? "con consentimiento ve todo"
+[ "$(Q "(select count(*) from public.ov_center_hc_access where member = '$HS')")" != "0" ]; ok $? "queda anotado quién la miró"
+[ "$(RM $HP "public.ov_chc_list('30111222')->>'ok'")" = "false" ] && [ "$(RM $HP "public.ov_cag_patient('$CH', 'a1')->>'ok'")" = "false" ]; ok $? "otro puesto del equipo no, salvo que se lo tilde"
+[ "$(RM $FC "public.ov_member_perms('$HS', '{\"hc\":false,\"ctr\":true}')->'perms'->>'hc'")" = "false" ]; ok $? "el dueño puede destildarlo"
+[ "$(RM $HS "public.ov_chc_list('30111222')->>'ok'")" = "false" ] && [ "$(RM $HS "public.ov_cag_patient('$CH', 'a1')->>'ok'")" = "false" ]; ok $? "destildada deja de verla"
+[ "$(RM $FC "public.ov_member_perms('$HP', '{\"hc\":true}')->>'ok'")" = "true" ] && [ "$(RM $HP "public.ov_chc_list('30111222')->>'ok'")" = "true" ]; ok $? "tildado a otra persona, la ve"
+P -c "set role anon; select public.ov_cag_patient('$CH', 'a1')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "sin sesión no se puede pedir"
+
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

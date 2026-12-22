@@ -6,14 +6,18 @@
   const clean = s => String(s == null ? '' : s).replace(/[−–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...');
   const CF = () => { const c = ((A.CFG = A.CFG || {}).sala = (A.CFG.sala || {})); return c; };
   const save = () => { try { A.saveNow ? A.saveNow() : A.save && A.save(); } catch (e) { /* nada */ } };
-  /* campos: x, y (mm, línea base) en A4 apaisado; a = alineación */
+  /* campos: x, y (mm, línea base) sobre el cartón FORN, medidos sobre una foto del cartón preimpreso (referencia de 210 × 148); a = alineación.
+     PAGE: cómo se arma la hoja (k = mm reales del cartón por mm de la referencia). a4 = la ficha va al medio de la bandeja y la impresora está en A4
+     (es como salió impreso el primer cartón: de ahí el corrimiento x, y); card = la impresora tiene el papel en 20 × 14 cm. */
   const F = {
-    nombre: { x: 91, y: 44.6, w: 84 }, domicilio: { x: 34, y: 52.8, w: 110 }, localidad: { x: 183, y: 52.8, w: 60 }, tel: { x: 251, y: 52.8, w: 40 },
-    dni: { x: 31, y: 61.4, w: 40 }, dia: { x: 141, y: 61.4, a: 'c' }, mes: { x: 149.4, y: 61.4, a: 'c' }, anio: { x: 157.5, y: 61.4, a: 'c' }, edad: { x: 177, y: 61.4, w: 14 }, os: { x: 221, y: 61.4, w: 70 },
-    odon: { x: 207, y: 75.5, w: 80 }, mat: { x: 254, y: 87.4, w: 32 }, lugar: { x: 239, y: 98.6, w: 48 }
+    nombre: { x: 59.5, y: 32.2, w: 55 }, domicilio: { x: 25, y: 37.4, w: 77 }, localidad: { x: 122, y: 37.4, w: 40 }, tel: { x: 171.5, y: 37.3, w: 30 },
+    dni: { x: 22, y: 43.6, w: 38 }, dia: { x: 94.8, y: 44, a: 'c' }, mes: { x: 100.7, y: 44, a: 'c' }, anio: { x: 106.4, y: 44, a: 'c' }, edad: { x: 119, y: 44, w: 9 }, os: { x: 149, y: 44, w: 50 },
+    odon: { x: 141, y: 52.3, w: 58 }, mat: { x: 172, y: 60.3, w: 27 }, lugar: { x: 140, y: 64.6, w: 61 }
   };
-  const BOX = { x: 198.6, y: 43.8, n: 15, w: 6.1 };
-  const off = () => { const o = CF().frnOff || {}; return { x: +o.x || 0, y: +o.y || 0 }; };
+  const BOX = { x: 132.7, y: 30.5, n: 15, w: 4.513 };
+  const PAGE = { a4: { W: 297, H: 210, k: 0.944, x: 108, y: 36 }, card: { W: 200, H: 140, k: 0.944, x: 0, y: 0 } };
+  const paper = () => (CF().frnPaper === 'card' ? 'card' : 'a4');
+  const off = () => { const o = CF().frnAdj || {}; return { x: +o.x || 0, y: +o.y || 0 }; };   /* 1.153: clave nueva, los ajustes viejos eran sobre las posiciones equivocadas */
   const ageOf = b => { if (!/^\d{4}-\d{2}-\d{2}$/.test(b || '')) return ''; const t = A.today(); let a = +t.slice(0, 4) - +b.slice(0, 4); if (t.slice(5) < b.slice(5)) a--; return a >= 0 ? a : ''; };
   A.frnOverData = (a) => {
     const p = A.PAT(a.pid) || {}, pr = (A.PRO && A.PRO(a.pro)) || {}, b = /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '';
@@ -26,11 +30,12 @@
   };
   A.frnOverPdf = (v, opt) => {
     const J = window.jspdf && window.jspdf.jsPDF; if (!J) return null;
-    const more = opt && opt.doc, d = more || new J({ unit: 'mm', format: 'a4', orientation: 'landscape' }), o = off(); if (more) d.addPage('a4', 'landscape'); d.setTextColor(0, 0, 0); d.setFont('helvetica', 'normal');
-    const put = (k, t) => { const f = F[k]; t = clean(t); if (!t) return; let s = 10; d.setFontSize(s); if (f.w) { while (s > 6 && d.getTextWidth(t) > f.w) { s -= 0.5; d.setFontSize(s); } } d.text(t, f.x + o.x, f.y + o.y, f.a === 'c' ? { align: 'center' } : undefined); };
+    const P = PAGE[paper()], size = P.W === 297 ? 'a4' : [P.H, P.W];
+    const more = opt && opt.doc, d = more || new J({ unit: 'mm', format: size, orientation: 'landscape' }), o = off(); if (more) d.addPage(size, 'landscape'); d.setTextColor(0, 0, 0); d.setFont('helvetica', 'normal');
+    const X = x => P.x + x * P.k + o.x, Y = y => P.y + y * P.k + o.y;
+    const put = (k, t) => { const f = F[k]; t = clean(t); if (!t) return; let s = 10; d.setFontSize(s); if (f.w) { while (s > 6 && d.getTextWidth(t) > f.w * P.k) { s -= 0.5; d.setFontSize(s); } } d.text(t, X(f.x), Y(f.y), f.a === 'c' ? { align: 'center' } : undefined); };
     Object.keys(F).forEach(k => put(k, v[k]));
-    d.setFontSize(10); String(v.afil || '').slice(0, BOX.n).split('').forEach((c, i) => d.text(c, BOX.x + i * BOX.w + BOX.w / 2 + o.x, BOX.y + o.y, { align: 'center' }));
-    if (opt && opt.test) { d.setDrawColor(200, 0, 0); d.setLineWidth(0.1); d.setFontSize(5); d.setTextColor(200, 0, 0); for (let x = 0; x <= 297; x += 10) { d.line(x, 0, x, 210); d.text(String(x), x + 0.5, 3); } for (let y = 0; y <= 210; y += 10) { d.line(0, y, 297, y); d.text(String(y), 0.5, y - 0.5); } }
+    d.setFontSize(10); String(v.afil || '').slice(0, BOX.n).split('').forEach((c, i) => d.text(c, X(BOX.x + i * BOX.w + BOX.w / 2), Y(BOX.y), { align: 'center' }));
     return d;
   };
   const printD = (d, name) => {
@@ -44,20 +49,23 @@
       f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(url, '_blank'); } setTimeout(() => { try { f.remove(); URL.revokeObjectURL(url); } catch (e) { /* nada */ } }, 60000); };
     } catch (e) { d.save(name); }
   };
+  /* hoja de prueba: todos los campos llenos con datos de mentira, para ver dónde cae cada uno */
+  const SAMPLE = { nombre: 'PRUEBA, FICHA', domicilio: 'Calle de prueba 123', localidad: 'Localidad', tel: '000 0000000', dni: '11222333', dia: '01', mes: '02', anio: '90', edad: '36', os: 'Obra social', afil: '123456789012345', odon: 'ODONTÓLOGO DE PRUEBA', mat: '0000', lugar: 'LUGAR Y FECHA DE PRUEBA' };
   A.salaFichaForn = (id, opt) => {
     const a = A.apptById(id); if (!a || !A.PAT(a.pid)) return null;
     const d = A.frnOverPdf(A.frnOverData(a)); if (!d) { A.toast && A.toast('No se pudo preparar la ficha (falta cargar el generador de PDF).'); return null; }
     if (opt && opt.print) printD(d, 'datos-ficha-forn.pdf'); else d.save('datos-ficha-forn.pdf'); return d;
   };
   A.acts.salaFichaForn = el => { A.salaFichaForn(el.getAttribute('data-id'), { print: true }); };
-  A.acts.frnOverTest = () => { const d = A.frnOverPdf(A.frnOverData({ pid: ((A.PATS || [])[0] || {}).id, pro: (((A.PROS || [])[0]) || {}).id }), { test: true }); if (d) printD(d, 'prueba-ficha-forn.pdf'); };
+  A.acts.frnOverTest = () => { const d = A.frnOverPdf(SAMPLE); if (d) printD(d, 'prueba-ficha-forn.pdf'); };
   A.chg.frnOver = el => {
     const k = el.getAttribute('data-k'), c = CF();
     if (k === 'mode') c.frnMode = el.value === 'datos' ? 'datos' : '';
     else if (k === 'totem') c.frnTotem = !!el.checked;
-    else { c.frnOff = c.frnOff || {}; c.frnOff[k] = Math.max(-30, Math.min(30, parseFloat(String(el.value).replace(',', '.')) || 0)); }
+    else if (k === 'paper') c.frnPaper = el.value === 'card' ? 'card' : '';
+    else { c.frnAdj = c.frnAdj || {}; c.frnAdj[k] = Math.max(-120, Math.min(120, parseFloat(String(el.value).replace(',', '.')) || 0)); }
     save(); if (A.salaShare) A.salaShare(); if (A.salaSync) A.salaSync(true);   /* el tótem toma el cambio solo */
-    if (k === 'totem' && A.toast) A.toast(c.frnTotem ? 'El tótem va a mostrar «Imprimir mi ficha de hoy» en un par de minutos.' : 'Se saca el botón de la ficha del tótem.');
+    if (k === 'totem' && A.toast) A.toast(c.frnTotem ? 'En un par de minutos el tótem imprime la ficha cuando el paciente confirma que llegó.' : 'El tótem deja de imprimir la ficha.');
   };
   /* ---------- 1.152: fichas del día. La recepción del centro no tiene esos turnos en su agenda: los arma el servidor. ---------- */
   A.frnFromServer = v => {
@@ -121,10 +129,11 @@
     const m = document.querySelector('.sl-cfg'); if (m && !m.querySelector('#frnOverBox')) {
       const o = off(), c = CF(), n = (k, l) => '<label>' + l + ' <input type="number" step="0.5" style="width:5.5em" data-chg="frnOver" data-k="' + k + '" value="' + o[k] + '"></label>';
       const h = document.createElement('div'); h.id = 'frnOverBox'; h.className = 'field';
-      h.innerHTML = '<label for="frnMode">Qué se imprime al llegar el paciente</label><select id="frnMode" data-chg="frnOver" data-k="mode"><option value=""' + (c.frnMode === 'datos' ? '' : ' selected') + '>Ficha de atención completa</option><option value="datos"' + (c.frnMode === 'datos' ? ' selected' : '') + '>Solo los datos sobre la ficha FORN de papel (poné la ficha en la impresora)</option></select>' +
+      h.innerHTML = '<label for="frnPaper">Cómo entra la ficha FORN en la impresora</label><select id="frnPaper" data-chg="frnOver" data-k="paper"><option value="">En A4, al medio de la bandeja</option><option value="card"' + (c.frnPaper === 'card' ? ' selected' : '') + '>Con papel de 20 × 14 cm</option></select>' +
+        '<label for="frnMode">Qué se imprime al llegar el paciente</label><select id="frnMode" data-chg="frnOver" data-k="mode"><option value=""' + (c.frnMode === 'datos' ? '' : ' selected') + '>Ficha de atención completa</option><option value="datos"' + (c.frnMode === 'datos' ? ' selected' : '') + '>Solo los datos sobre la ficha FORN de papel (poné la ficha en la impresora)</option></select>' +
         '<p class="small-note">Ajuste fino (mm): ' + n('x', '→ derecha') + ' ' + n('y', '↓ abajo') + ' <button type="button" class="btn small" data-act="frnOverTest">Imprimir prueba</button></p>' +
-        '<label class="chk"><input type="checkbox" data-chg="frnOver" data-k="totem"' + (c.frnTotem !== false ? ' checked' : '') + '> Botón «Imprimir mi ficha de hoy» en el tótem</label>' +
-        '<p class="small-note">El paciente pone su documento y sale su ficha FORN (solo los datos, sobre la hoja de papel que esté en la impresora del tótem). Quien sepa el DNI de otro paciente con turno hoy también podría imprimirla.</p>';
+        '<label class="chk"><input type="checkbox" style="width:18px;height:18px;min-height:0;padding:0" data-chg="frnOver" data-k="totem"' + (c.frnTotem !== false ? ' checked' : '') + '> El tótem imprime la ficha FORN cuando el paciente confirma que llegó</label>' +
+        '<p class="small-note">Salen solo los datos, sobre la ficha de papel que esté en la impresora del tótem. Para que no pida confirmar cada vez, abrí el tótem en Chrome con la opción «--kiosk-printing».</p>';
       const ap = m.querySelector('[data-k="autoPrint"]'); const l = ap && ap.closest('label'); if (l) l.after(h); else m.appendChild(h);
     }
     document.querySelectorAll('#salaList button[data-act="salaFicha"]').forEach(b => { if (b.nextElementSibling && b.nextElementSibling.getAttribute('data-act') === 'salaFichaForn') return; const x = document.createElement('button'); x.className = 'btn small'; x.setAttribute('data-act', 'salaFichaForn'); x.setAttribute('data-id', b.getAttribute('data-id')); x.textContent = 'Datos en ficha FORN'; b.after(x); });

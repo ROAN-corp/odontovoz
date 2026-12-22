@@ -150,6 +150,8 @@ revoke all on function public.ov_chc_add(text, jsonb) from public, anon;
 grant execute on function public.ov_chc_add(text, jsonb) to authenticated;
 
 -- ver la historia del paciente: lo propio siempre; lo de otros odontólogos solo si el paciente aceptó compartirla. Queda registrado quién la consultó.
+/* ov_chc_list solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_chc_list') then execute $fn$
 create or replace function public.ov_chc_list(p_dni text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); c uuid := public.ov_center_of(auth.uid()); d text := regexp_replace(coalesce(p_dni, ''), '\D', '', 'g'); cons boolean; E jsonb;
@@ -163,6 +165,7 @@ begin
     from public.ov_center_hc h where h.center = c and h.dni = d and (h.author = me or cons);
   return jsonb_build_object('ok', true, 'cons', cons, 'entries', E);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_chc_list(text) from public, anon;
 grant execute on function public.ov_chc_list(text) to authenticated;
 

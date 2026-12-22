@@ -1,6 +1,12 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.153.0 (compilación 1.261.0)
+- Centro en red: tocar el **nombre** de un paciente en la agenda del centro abre su historia clínica (`src/app208.js`), solo lectura: datos, antecedentes, lo que falta hacer y la evolución propia más la compartida del centro (sin consentimiento, no la de los odontólogos independientes). Queda anotado quién la abrió. Tocar el resto del turno sigue abriendo el turno. Permiso por persona «ver historias clínicas» (Administración y Secretaría lo traen). También hay botón en la ventana del turno y en la ficha.
+- Tótem: «Confirmar que llegué» avisa y la ficha FORN **sale sola**; se sacó «Imprimir mi ficha de hoy». Si ya figuraba en la sala, ofrece «No tengo mi ficha».
+- Ficha FORN de papel: posiciones medidas sobre una foto del cartón (unos 20 × 14 cm; antes se mandaba todo como A4 y salía corrido). Dos formas: la ficha al medio de la bandeja con la impresora en A4 (de entrada) o papel de 20 × 14. Los ajustes finos viejos se descartan (`cfg.sala.frnAdj`). Para que el tótem imprima sin preguntar, Chrome con `--kiosk-printing`.
+- **SQL: correr `supabase/centro-hc.sql`.** Pruebas: `tests/ui/centro-hc.js`, `tests/ui/sala-ficha.js`.
+
 ## 1.152.0 (compilación 1.260.0)
 - SalaVoz del centro: «Fichas FORN de hoy» en la recepción lista los turnos de **todos** los odontólogos (`ov_sala_fichas`), imprime una o todas en un solo PDF, y hay «Ficha FORN» en cada paciente de la sala de espera.
 - En la app, el celular y la tablet el PDF de la ficha se entrega para imprimir (antes, en la app, no pasaba nada).

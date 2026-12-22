@@ -58,6 +58,7 @@ begin
     public.ov_fn_has('ov_sala_find', 'ov_sala_center_fill'), public.ov_fn_has('ov_sala_center_fill', 'ov_center_agenda'), public.ov_fn_has('ov_sala_arrive', 'ov_center_agenda'), public.ov_fn_has('ov_sala_sync', 'no se pierde la llegada'),
     public.ov_fn_has('ov_cbook_request', 'ov_cbook_src'), public.ov_fn_has('ov_cbook_get', 'ov_cbook_src'), public.ov_fn_has('ov_cbook_slots', 'ov_cbook_src'), public.ov_fn_has('ov_cbook_mine', 'ov_cbook_src'), public.ov_fn_has('ov_sala_dev_info', 'ov_cbook_src'), public.ov_fn_has('ov_cbook_of_slug', 'ov_cbook_src'), public.ov_fn_has('ov_center_book_status', 'ov_center_boss'),
     public.ov_fn_has('ov_sala_ficha', 'La ficha se pide en recepción'), public.ov_fn_has('ov_sala_ficha', 'ov_sala_fdata'), public.ov_fn_has('ov_sala_fichas', 'ov_sala_boss'),
+    public.ov_fn_has('ov_center_hc_reader', null), public.ov_fn_has('ov_chc_list', 'ov_center_hc_reader'), public.ov_fn_has('ov_cag_patient', null), public.ov_fn_has('ov_member_perms', '''hc'''),  -- historia desde la agenda del centro (centro-hc.sql)
     public.ov_fn_has('ov_sala_center_fill', 'fichas de cada odontólogo del centro'), public.ov_fn_has('ov_sala_find', 'aviso-%'), public.ov_fn_has('ov_sala_pat_find', 'ov_sala_center_pat'), public.ov_fn_has('ov_sala_sync', 'llamó recepción'), public.ov_fn_has('ov_sala_room', 'ov_center_agenda_acts'), public.ov_fn_has('ov_sala_room_call', 'ov_sala_boss'), public.ov_fn_has('ov_sala_here', 'aviso-')
   ] loop if x is not null then f := array_append(f, x); end if; end loop;
   /* tablas que tienen que estar */

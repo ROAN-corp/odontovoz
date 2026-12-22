@@ -405,7 +405,7 @@
     const m = S.modal; if (!m || m.type !== 'tmPerms') return;
     m.perms[el.getAttribute('data-k')] = !!el.checked;
     const all = {}; permList().forEach(k => { all[k[0]] = typeof m.perms[k[0]] === 'boolean' ? m.perms[k[0]] : A.permDefault(m.role, k[0]); });
-    try { const r = await rpc('ov_member_perms', { p_member: m.id, p_perms: all }); if (!r || !r.ok) A.toast((r && r.msg) || 'No se pudo guardar.'); else { A.toast(['ctr', 'sala'].some(k => k in all && r.perms && !(k in r.perms)) ? 'Falta correr el SQL nuevo (secretaria-total) para ese permiso.' : 'Guardado.'); const z = memberOf(m.id); z.perms = r.perms; } } catch (e) { A.toast(e.message || 'Sin conexión.'); }
+    try { const r = await rpc('ov_member_perms', { p_member: m.id, p_perms: all }); if (!r || !r.ok) A.toast((r && r.msg) || 'No se pudo guardar.'); else { A.toast(['ctr', 'sala', 'hc'].some(k => k in all && r.perms && !(k in r.perms)) ? 'Falta correr el SQL nuevo (' + (r.perms && !('ctr' in r.perms) && 'ctr' in all ? 'secretaria-total' : 'centro-hc') + ') para ese permiso.' : 'Guardado.'); const z = memberOf(m.id); z.perms = r.perms; } } catch (e) { A.toast(e.message || 'Sin conexión.'); }
   };
   async function setMember(id, patch, okMsg) {
     try {

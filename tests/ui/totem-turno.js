@@ -19,9 +19,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   });
   await pg.goto(base + 'sala.html?t=Ttok1'); await pg.waitForTimeout(600);
   const txt = () => pg.evaluate(() => document.body.innerText);
-  ok('inicio con los dos caminos grandes y el botón de la ficha (viene prendido)', (await pg.$$('.choice')).length === 3 && /Ya tengo un turno hoy/.test(await txt()) && /Quiero sacar un turno/.test(await txt()) && /Imprimir mi ficha de hoy/.test(await txt()));
+  ok('inicio con los dos caminos grandes, sin botón aparte para la ficha', (await pg.$$('.choice')).length === 2 && /Ya tengo un turno hoy/.test(await txt()) && /Quiero sacar un turno/.test(await txt()) && !/Imprimir/.test(await txt()));
   await pg.click('[data-go="arrive"]'); ok('«ya tengo turno» abre el documento', !!(await pg.$('#dniBox')) && /avisar que llegaste/.test(await txt()));
-  await pg.click('[data-x="home"]'); ok('volver deja el inicio', (await pg.$$('.choice')).length === 3);
+  await pg.click('[data-x="home"]'); ok('volver deja el inicio', (await pg.$$('.choice')).length === 2);
   await pg.click('[data-go="new"]'); ok('sacar turno: ya soy paciente / nuevo', /Ya soy paciente/.test(await txt()) && /Soy paciente nuevo/.test(await txt()));
   ok('hay código QR', !!(await pg.$('#qrBox svg')));
   await pg.click('[data-go="fresh"]'); await pg.waitForTimeout(800);
@@ -64,9 +64,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/pn
   ok('ofrece seguir desde el celular con un QR', !!(await fr2.$('.kqr svg')));
   ok('el pedido se manda sin teléfono y marcado como del tótem', reqs.length === 1 && (reqs[0].p_req || {}).kiosk === '1' && !(reqs[0].p_req || {}).phone, JSON.stringify(reqs));
   await fr2.click('[data-a="kdone"]'); await pg.waitForTimeout(400);
-  ok('«Listo, terminé» vuelve al inicio', (await pg.$$('.choice')).length === 3);
+  ok('«Listo, terminé» vuelve al inicio', (await pg.$$('.choice')).length === 2);
   await pg.evaluate(() => window.postMessage({ ov: 'turnoIdle' }, location.origin)); await pg.waitForTimeout(300);
-  ok('si no hay actividad vuelve al inicio', (await pg.$$('.choice')).length === 3);
+  ok('si no hay actividad vuelve al inicio', (await pg.$$('.choice')).length === 2);
   /* modo quiosco: pantalla completa y salida con PIN */
   ok('quiosco: hay un botón «Pantalla completa»', !!(await pg.$('#kfs')));
   await pg.evaluate(() => { window.__fs = false; window.__exits = 0; Object.defineProperty(document, 'fullscreenElement', { get: () => (window.__fs ? document.documentElement : null), configurable: true }); document.documentElement.requestFullscreen = () => { window.__fs = true; document.dispatchEvent(new Event('fullscreenchange')); return Promise.resolve(); }; document.exitFullscreen = () => { window.__fs = false; window.__exits++; document.dispatchEvent(new Event('fullscreenchange')); return Promise.resolve(); }; });

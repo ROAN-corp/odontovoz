@@ -105,8 +105,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .klock button { border: 0; border-radius: 999px; padding: 14px; font-size: 18px; font-weight: 700; background: #0b6b6f; color: #fff; }
 .klock button.alt { background: #e6eeed; color: #0f2a2b; }
 .klock .kerr { color: #b3261e; font-weight: 700; min-height: 1.2em; }
-.choice.wide { grid-column: 1 / -1; flex-direction: row; justify-content: center; padding: 2.4vmin 3vmin; }
-.choice.wide .ic { font-size: clamp(36px, 7vmin, 76px); }
 #ficha { display: none; }
 @media print {
   @page { size: A4 landscape; margin: 0; }
@@ -204,13 +202,24 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   }
 
   /* ficha FORN: solo los datos, sobre la hoja de papel que está en la impresora. Mismas posiciones que la app (src/app192.js). */
+  /* x, y (mm, línea base) sobre el cartón FORN, medidos sobre una foto del cartón preimpreso (referencia de 210 × 148); a = alineación.
+     PAGE: cómo se arma la hoja (k = mm reales del cartón por mm de la referencia). a4 = la ficha va al medio de la bandeja y la impresora está en A4
+     (es como salió impreso el primer cartón: de ahí el corrimiento x, y); card = la impresora tiene el papel en 20 × 14 cm. */
   const FRN_F = {
-    nombre: { x: 91, y: 44.6, w: 84 }, domicilio: { x: 34, y: 52.8, w: 110 }, localidad: { x: 183, y: 52.8, w: 60 }, tel: { x: 251, y: 52.8, w: 40 },
-    dni: { x: 31, y: 61.4, w: 40 }, dia: { x: 141, y: 61.4, a: 'c' }, mes: { x: 149.4, y: 61.4, a: 'c' }, anio: { x: 157.5, y: 61.4, a: 'c' }, edad: { x: 177, y: 61.4, w: 14 }, os: { x: 221, y: 61.4, w: 70 },
-    odon: { x: 207, y: 75.5, w: 80 }, mat: { x: 254, y: 87.4, w: 32 }, lugar: { x: 239, y: 98.6, w: 48 }
+    nombre: { x: 59.5, y: 32.2, w: 55 }, domicilio: { x: 25, y: 37.4, w: 77 }, localidad: { x: 122, y: 37.4, w: 40 }, tel: { x: 171.5, y: 37.3, w: 30 },
+    dni: { x: 22, y: 43.6, w: 38 }, dia: { x: 94.8, y: 44, a: 'c' }, mes: { x: 100.7, y: 44, a: 'c' }, anio: { x: 106.4, y: 44, a: 'c' }, edad: { x: 119, y: 44, w: 9 }, os: { x: 149, y: 44, w: 50 },
+    odon: { x: 141, y: 52.3, w: 58 }, mat: { x: 172, y: 60.3, w: 27 }, lugar: { x: 140, y: 64.6, w: 61 }
   };
-  const FRN_BOX = { x: 198.6, y: 43.8, n: 15, w: 6.1 };
-  function fichaSvg(d, ox, oy) {
+  const FRN_BOX = { x: 132.7, y: 30.5, n: 15, w: 4.513 };
+  const FRN_PAGE = { a4: { W: 297, H: 210, k: 0.944, x: 108, y: 36 }, card: { W: 200, H: 140, k: 0.944, x: 0, y: 0 } };
+  /* el tamaño de la hoja al imprimir depende de cómo entra el cartón en la impresora */
+  function pageCss(P) {
+    let st = document.getElementById('pgSize'); if (!st) { st = document.createElement('style'); st.id = 'pgSize'; document.head.appendChild(st); }
+    st.textContent = '@media print { @page { size: ' + (P.W === 297 ? 'A4 landscape' : P.W + 'mm ' + P.H + 'mm') + '; margin: 0; } body > #ficha { width: ' + P.W + 'mm; height: ' + (P.H - 1) + 'mm; } #ficha svg { width: ' + P.W + 'mm; height: ' + P.H + 'mm; } }';
+  }
+  function fichaSvg(d, ox, oy, pz) {
+    const P = FRN_PAGE[pz === 'card' ? 'card' : 'a4'], X = x => P.x + x * P.k + ox, Y = y => P.y + y * P.k + oy;
+    pageCss(P);
     const b = /^\d{4}-\d\d-\d\d$/.test(d.birth || '') ? d.birth : '', now = new Date(), p2 = n => String(n).padStart(2, '0');
     const hoy = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate());
     let age = ''; if (b) { age = +hoy.slice(0, 4) - +b.slice(0, 4); if (hoy.slice(5) < b.slice(5)) age--; if (age < 0) age = ''; }
@@ -222,11 +231,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     };
     const clean = t => String(t == null ? '' : t).replace(/[\u2212\u2013\u2014]/g, '-').trim(), PT = 25.4 / 72, cx = document.createElement('canvas').getContext('2d');
     const width = (t, pt) => { cx.font = '100px Helvetica, Arial, sans-serif'; return cx.measureText(t).width / 100 * pt * PT; };
-    const text = (t, x, y, pt, mid) => '<text x="' + (x + ox).toFixed(2) + '" y="' + (y + oy).toFixed(2) + '" font-size="' + (pt * PT).toFixed(3) + '"' + (mid ? ' text-anchor="middle"' : '') + '>' + esc(t) + '</text>';
+    const text = (t, x, y, pt, mid) => '<text x="' + X(x).toFixed(2) + '" y="' + Y(y).toFixed(2) + '" font-size="' + (pt * PT).toFixed(3) + '"' + (mid ? ' text-anchor="middle"' : '') + '>' + esc(t) + '</text>';
     let out = '';
-    Object.keys(FRN_F).forEach(k => { const f = FRN_F[k], t = clean(v[k]); if (!t) return; let pt = 10; if (f.w) while (pt > 6 && width(t, pt) > f.w) pt -= .5; out += text(t, f.x, f.y, pt, f.a === 'c'); });
+    Object.keys(FRN_F).forEach(k => { const f = FRN_F[k], t = clean(v[k]); if (!t) return; let pt = 10; if (f.w) while (pt > 6 && width(t, pt) > f.w * P.k) pt -= .5; out += text(t, f.x, f.y, pt, f.a === 'c'); });
     String(d.afil || '').replace(/\s+/g, '').slice(0, FRN_BOX.n).split('').forEach((c, i) => { out += text(c, FRN_BOX.x + i * FRN_BOX.w + FRN_BOX.w / 2, FRN_BOX.y, 10, true); });
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 297 210" width="297mm" height="210mm" fill="#000" font-family="Helvetica, Arial, sans-serif">' + out + '</svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + P.W + ' ' + P.H + '" width="' + P.W + 'mm" height="' + P.H + 'mm" fill="#000" font-family="Helvetica, Arial, sans-serif">' + out + '</svg>';
   }
 
   /* =================== TÓTEM =================== */
@@ -236,9 +245,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     const BK = String((info.cfg && info.cfg.bk) || '').replace(/[^a-z0-9]/g, '');
     const CC = String(info.cc || '').replace(/[^A-Za-z0-9]/g, '');      /* centro en red: los turnos se sacan en el turnero del centro, con todos */
     let lastD = '';
-    const PF = () => !(info.cfg && info.cfg.pf === false);      /* botón «Imprimir mi ficha»: prendido, salvo que el consultorio lo apague en los ajustes de SalaVoz */
+    const PF = () => !(info.cfg && info.cfg.pf === false);      /* la ficha FORN sale sola al confirmar la llegada, salvo que el consultorio lo apague en los ajustes de SalaVoz */
     const sheet = document.getElementById('ficha');
-    const reset = () => { dni = ''; lastD = ''; mode = 'arrive'; sheet.innerHTML = ''; clearTimeout(idle); start(); };
+    let turn = 0;                /* si alguien vuelve al inicio, lo que llegue tarde del pedido anterior se descarta */
+    const reset = () => { turn++; dni = ''; lastD = ''; mode = 'arrive'; sheet.innerHTML = ''; clearTimeout(idle); start(); };
     const arm = s => { clearTimeout(idle); idle = setTimeout(reset, (s || 40) * 1000); };
     const fmt = d => d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     /* pantalla de inicio: dos caminos grandes (si el consultorio tiene turnero online); si no, directo el documento */
@@ -247,8 +257,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       arm(90);
       app.innerHTML = '<div class="screen tt" data-idle><h1>Bienvenido/a' + (title ? ' a <b>' + esc(title) + '</b>' : '') + '</h1><div class="sub">Tocá la opción que necesitás</div>' +
         '<div class="choices"><button class="choice sun" data-go="arrive"><span class="ic">✅</span><b>Ya tengo un turno hoy</b><small>Avisá que llegaste</small></button>' +
-        '<button class="choice" data-go="new"><span class="ic">📅</span><b>Quiero sacar un turno</b><small>Elegí profesional, día y horario</small></button>' +
-        (PF() ? '<button class="choice wide" data-go="print"><span class="ic">🖨️</span><b>Imprimir mi ficha de hoy</b></button>' : '') + '</div></div>';
+        '<button class="choice" data-go="new"><span class="ic">📅</span><b>Quiero sacar un turno</b><small>Elegí profesional, día y horario</small></button></div></div>';
     }
     function newTurn() {
       arm(90);
@@ -284,12 +293,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     });
     function home(err) {
       arm(60);
-      app.innerHTML = '<div class="screen tt"' + (mode === 'arrive' && !err ? ' data-idle' : '') + '><h1>' + (mode === 'book' ? 'Sacar un turno' : mode === 'print' ? 'Imprimir mi ficha de hoy' : 'Bienvenido/a' + (title ? ' a <b>' + esc(title) + '</b>' : '')) + '</h1>' +
+      app.innerHTML = '<div class="screen tt"' + (mode === 'arrive' && !err ? ' data-idle' : '') + '><h1>' + (mode === 'book' ? 'Sacar un turno' : 'Bienvenido/a' + (title ? ' a <b>' + esc(title) + '</b>' : '')) + '</h1>' +
         '<div class="sub">' + (err ? esc(err) : mode !== 'arrive' ? 'Escribí tu número de documento' : 'Escribí tu número de documento para avisar que llegaste') + '</div>' +
         '<div class="dni' + (dni ? '' : ' ph') + '" id="dniBox">' + (dni ? esc(fmt(dni)) : 'Tu DNI') + '</div>' +
         '<div class="pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button data-d="' + n + '">' + n + '</button>').join('') + '<button class="del" data-x="del">Borrar</button><button data-d="0">0</button><button class="go" data-x="go">Aceptar</button></div>' +
-        (!BK && !CC && PF() && mode === 'arrive' ? '<button class="big alt" data-go="print">🖨️ Imprimir mi ficha de hoy</button>' : '') +
-        (BK || CC || mode === 'print' ? '<button class="big alt" data-x="home">‹ Volver</button>' : '') + '</div>';
+        (BK || CC ? '<button class="big alt" data-x="home">‹ Volver</button>' : '') + '</div>';
     }
     function showBox() { const b = document.getElementById('dniBox'); if (!b) return; b.textContent = dni ? fmt(dni) : 'Tu DNI'; b.className = 'dni' + (dni ? '' : ' ph'); arm(60); }
     const TERMS_V = '1';
@@ -319,25 +327,27 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     }
     function showItems(items) {
       const first = items[0].first || '';
-      const prn = i => '<button class="big" data-prn="' + esc(i.k) + '" data-st="' + esc(i.st) + '">🖨️ Imprimir mi ficha</button>';
+      /* quien ya figura en la sala (lo marcaron en recepción) puede pedir su ficha; el servidor no la imprime más de dos veces */
+      const falta = i => (PF() ? '<button class="big alt" data-prn="' + esc(i.k) + '">🖨️ No tengo mi ficha</button>' : '');
       app.innerHTML = '<div class="screen tt"><h1>Hola' + (first ? ', <b>' + esc(first) + '</b>' : '') + '</h1><div class="sub">' + (items.length > 1 ? 'Elegí tu turno' : 'Este es tu turno de hoy') + '</div>' +
         items.map(i => {
           const lab = '<div class="card"><b>' + mm(i.start || 0) + ' hs</b> · ' + esc(i.pro || '') + '</div>';
-          if (mode === 'print') return lab + prn(i);
-          if (i.st === 'llego') return lab + '<div class="sub">Ya avisamos que estás acá. Esperá a que te llamemos por la pantalla.</div>' + (PF() ? prn(i) : '');
-          if (i.st === 'en-atencion') return lab + '<div class="sub">Ya te están atendiendo.</div>' + (PF() ? prn(i) : '');
+          if (i.st === 'llego') return lab + '<div class="sub">Ya estás en sala de espera. Esperá a que te llamemos por la pantalla.</div>' + falta(i);
+          if (i.st === 'en-atencion') return lab + '<div class="sub">Ya te están atendiendo.</div>';
           return lab + '<button class="big" data-arr="' + esc(i.k) + '">Confirmar que llegué</button>';
         }).join('') + '<button class="big alt" data-x="home">No soy yo</button></div>';
       arm(40);
     }
 
     async function arrive(k) {
-      let r; try { r = await rpc('ov_sala_arrive', { p_token: T, p_dni: dni, p_k: k }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en recepción.' }; }
+      const mine = turn, d = dni;
+      let r; try { r = await rpc('ov_sala_arrive', { p_token: T, p_dni: d, p_k: k }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en recepción.' }; }
+      if (mine !== turn) return;
       if (!r.ok) { dni = ''; home(r.msg); arm(12); return; }
-      lastD = dni; dni = ''; clearTimeout(idle);
-      app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>¡Listo!</h1><div class="sub">Avisamos que llegaste. Tomá asiento: te llamamos por la pantalla.</div>' +
-        (PF() ? '<button class="big" data-prn="' + esc(k) + '" data-st="llego">🖨️ Imprimir mi ficha</button><button class="big alt" data-x="home">Terminar</button>' : '<div class="bar"></div>') + '</div>';
-      idle = setTimeout(reset, PF() ? 25000 : 9000);
+      dni = ''; lastD = ''; clearTimeout(idle);
+      if (PF()) { printFicha(k, d); return; }
+      app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>Ya estás en sala de espera</h1><div class="sub">Tomá asiento: te llamamos por la pantalla.</div><div class="bar"></div></div>';
+      idle = setTimeout(reset, 9000);
     }
     async function here() {
       const d = lastD; lastD = '';
@@ -347,21 +357,23 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         : '<div class="screen tt"><div class="ok">!</div><h1>Avisá en recepción</h1><div class="sub">' + esc((r && r.msg) || '') + '</div><button class="big" data-x="home">Volver al inicio</button></div>';
       idle = setTimeout(reset, 9000);
     }
-    async function printFicha(k, st, d) {
-      clearTimeout(idle);
-      app.innerHTML = '<div class="screen tt"><div class="msg">Preparando tu ficha…</div></div>';
-      let r = null;
-      try {
-        if (st === 'pendiente' || st === 'confirmado') { const a = await rpc('ov_sala_arrive', { p_token: T, p_dni: d, p_k: k }); if (!a.ok) r = a; }
-        if (!r) r = await rpc('ov_sala_ficha', { p_token: T, p_dni: d, p_k: k });
-      } catch (e) { r = { ok: false, msg: 'No hay conexión. Pedí la ficha en recepción.' }; }
+    /* ya avisó que llegó: se pide su ficha y sale sola por la impresora */
+    async function printFicha(k, d) {
+      const mine = turn; clearTimeout(idle);
+      app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>Ya estás en sala de espera</h1><div class="sub">Preparando tu ficha…</div></div>';
+      let r; try { r = await rpc('ov_sala_ficha', { p_token: T, p_dni: d, p_k: k }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Pedí la ficha en recepción.' }; }
+      if (mine !== turn) return;
       dni = ''; lastD = '';
-      if (!r || !r.ok) { app.innerHTML = '<div class="screen tt"><div class="ok">!</div><h1>No se pudo imprimir</h1><div class="sub">' + esc((r && r.msg) || 'Pedí la ficha en recepción.') + '</div><button class="big" data-x="home">Volver al inicio</button></div>'; idle = setTimeout(reset, 12000); return; }
-      sheet.innerHTML = fichaSvg(r.v, +(info.cfg || {}).px || 0, +(info.cfg || {}).py || 0);
-      app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>Tu ficha sale por la impresora</h1><div class="sub">Retirala y entregala en recepción. Ya avisamos que llegaste.</div><button class="big" data-x="home">Listo</button></div>';
-      idle = setTimeout(reset, 45000);
-      setTimeout(() => { try { window.print(); } catch (e) { /* nada */ } }, 250);
+      if (!r || !r.ok) {
+        app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>Ya estás en sala de espera</h1><div class="sub">Tomá asiento: te llamamos por la pantalla.<br>' + esc((r && r.msg) || 'Pedí tu ficha en recepción.') + '</div><button class="big" data-x="home">Listo</button></div>';
+        idle = setTimeout(reset, 12000); return;
+      }
+      sheet.innerHTML = fichaSvg(r.v, +(info.cfg || {}).px || 0, +(info.cfg || {}).py || 0, (info.cfg || {}).pz);
+      app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>Ya estás en sala de espera</h1><div class="sub">Retirá tu ficha de la impresora y esperá que te llamemos por la pantalla.</div><button class="big" data-x="home">Listo</button><button class="big alt" data-again="1">¿No salió? Imprimir de nuevo</button></div>';
+      idle = setTimeout(reset, 25000);
+      setTimeout(() => { if (mine === turn) printSheet(); }, 250);
     }
+    const printSheet = () => { try { window.print(); } catch (e) { /* nada */ } };
     async function acceptTerms() {
       let r; try { r = await rpc('ov_sala_accept', { p_token: T, p_dni: dni, p_ver: TERMS_V }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en el centro.' }; }
       if (!r.ok) { dni = ''; pend = null; home(r.msg); arm(12); return; }
@@ -374,14 +386,14 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       else if (b.dataset.x === 'go') go();
       else if (b.dataset.x === 'home') reset();
       else if (b.dataset.go === 'arrive') { mode = 'arrive'; home(); }
-      else if (b.dataset.go === 'print') { mode = 'print'; dni = ''; home(); }
-      else if (b.dataset.prn) printFicha(b.dataset.prn, b.dataset.st, dni || lastD);
+      else if (b.dataset.prn) { b.disabled = true; printFicha(b.dataset.prn, dni); }
+      else if (b.dataset.again) { printSheet(); clearTimeout(idle); idle = setTimeout(reset, 25000); }
       else if (b.dataset.here) { b.disabled = true; here(); }
       else if (b.dataset.go === 'new') newTurn();
       else if (b.dataset.go === 'old') { if (CC) openBook({ m: 'old' }); else { mode = 'book'; dni = ''; home(); } }   /* el turnero del centro pide DNI y celular */
       else if (b.dataset.go === 'fresh') openBook({ m: 'new' });
       else if (b.dataset.go === 'newdni') { const d = dni; dni = ''; openBook({ m: 'new', dni: d }); }
-      else if (b.dataset.arr) arrive(b.dataset.arr);
+      else if (b.dataset.arr) { b.disabled = true; arrive(b.dataset.arr); }
       else if (b.dataset.ok) acceptTerms();
       else if (b.dataset.no) { dni = ''; pend = null; app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>Está bien</h1><div class="sub">No pasa nada: te atendemos igual. Avisale a tu odontólogo que llegaste.</div><div class="bar"></div></div>'; clearTimeout(idle); idle = setTimeout(reset, 9000); }
     };

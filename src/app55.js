@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.153.0', b: '1.261.0', d: '2026-12-22', items: [
+      ['Tocás el nombre y se abre la historia clínica', 'En la agenda de Centro en red, tocá el nombre del paciente. La secretaría la ve sin poder cambiar nada; el dueño puede sacarle ese permiso.'],
+      ['El tótem imprime la ficha al llegar', 'El paciente pone su documento, toca «Confirmar que llegué» y sale sola su ficha FORN. Ya no hay un botón aparte.'],
+      ['La ficha FORN sale en su lugar', 'Acomodamos los datos al tamaño real de la ficha de papel. Si tu impresora necesita otro ajuste, está en SalaVoz.']
+    ] },
     { v: '1.152.0', b: '1.260.0', d: '2026-12-22', items: [
       ['El turnero del centro muestra a todos', 'El tótem, el QR y tu link llevan al turnero del centro. En Centro en red › Configuración › Turnero ves quién aparece y por qué.'],
       ['El televisor llama más tiempo y como quieras', 'En los ajustes de SalaVoz elegís cuántos segundos queda el llamado y cuántas veces se repite. Si el televisor no tiene voz, anuncia el consultorio con una grabada.'],
