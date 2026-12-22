@@ -56,7 +56,7 @@ const srv = {
   ok('tótem: reconoce al paciente y muestra su turno', /Hola, María/.test(t) && /15:30 hs/.test(t) && /Dra\. Pérez/.test(t) && /Confirmar que llegué/.test(t));
   ok('tótem: no muestra DNI, teléfono ni apellido completo', !/30\.?111\.?222/.test(t.replace(/Tu DNI/g, '')) && !/Pérez González/.test(t));
   await tt.click('[data-arr]'); await tt.waitForTimeout(400); t = await txt(tt);
-  ok('tótem: confirma la llegada y pide esperar la llamada', /¡Listo!/.test(t) && /te llamamos por la pantalla/.test(t) && srv.items.t1.st === 'llego');
+  ok('tótem: confirma la llegada y pide esperar la llamada', /Ya estás en sala de espera/.test(t) && /te llamamos por la pantalla/.test(t) && srv.items.t1.st === 'llego');
   await tt.keyboard.press('Escape'); await tt.close();
   /* ---------- televisor ---------- */
   const tvp = await mkpage(1280, 720);

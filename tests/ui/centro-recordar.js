@@ -55,7 +55,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME ||
     o.noAbreTurno = !A.S.modal; o.marcado = wb('Paco Pérez').classList.contains('sent') && !wb('Junto Uno').classList.contains('sent');
     url = ''; wb('Sin Tel').click(); await w(300); o.avisaSinTel = !url && /no tiene un celular/.test(document.body.innerText);
     wb('Propio Paciente').click(); await w(700); o.propio = /4666666/.test(url) && A.apptById('own1').rem === 'enviado' && !A.S.modal && wb('Propio Paciente').classList.contains('sent');
-    blk('Junto Dos').querySelector('.nm').click(); await w(400); const big = q('.modal .cag-wabig'); o.ventana = !!big && /299 4123459/.test(big.textContent);
+    blk('Junto Dos').click(); await w(400); const big = q('.modal .cag-wabig'); o.ventana = !!big && /299 4123459/.test(big.textContent);
     url = ''; if (big) big.click(); await w(600); o.desdeVentana = /5492994123459/.test(url) && !!A.S.modal; A.S.modal = null; A.renderModal(); await w(300);
     o.sinAviso = !/centro-agenda-tel/.test(document.body.innerText);
     await window.__setTurnos([{ m: 'hA', i: 'a1', t: 600, d: 30, n: 'Paco Pérez', w: '', s: 'pendiente' }, { m: 'hA', i: 'a2', t: 660, d: 30, n: 'Sin Tel', w: '', s: 'pendiente' }]); A.acts.cagReload(); await w(700); o.aviso = /centro-agenda-tel/.test(document.body.innerText);
