@@ -56,7 +56,7 @@ begin
     public.ov_fn_has('ov_sala_dev_new', 'ov_sala_boss'), public.ov_fn_has('ov_sala_dev_list', 'ov_sala_boss'), public.ov_fn_has('ov_sala_dev_codes', 'ov_sala_boss'),
     public.ov_fn_has('ov_sala_dev_del', 'ov_sala_boss'), public.ov_fn_has('ov_sala_limits', 'ov_sala_boss'), public.ov_fn_has('ov_sala_cfg_save', 'ov_sala_boss'),
     public.ov_fn_has('ov_sala_find', 'ov_sala_center_fill'), public.ov_fn_has('ov_sala_center_fill', 'ov_center_agenda'), public.ov_fn_has('ov_sala_arrive', 'ov_center_agenda'), public.ov_fn_has('ov_sala_sync', 'no se pierde la llegada'),
-    public.ov_fn_has('ov_sala_ficha', 'La ficha se pide en recepción'),
+    public.ov_fn_has('ov_sala_ficha', 'La ficha se pide en recepción'), public.ov_fn_has('ov_sala_ficha', 'ov_sala_fdata'), public.ov_fn_has('ov_sala_fichas', 'ov_sala_boss'),
     public.ov_fn_has('ov_sala_center_fill', 'fichas de cada odontólogo del centro'), public.ov_fn_has('ov_sala_find', 'aviso-%'), public.ov_fn_has('ov_sala_pat_find', 'ov_sala_center_pat'), public.ov_fn_has('ov_sala_sync', 'llamó recepción'), public.ov_fn_has('ov_sala_room', 'ov_center_agenda_acts'), public.ov_fn_has('ov_sala_room_call', 'ov_sala_boss'), public.ov_fn_has('ov_sala_here', 'aviso-')
   ] loop if x is not null then f := array_append(f, x); end if; end loop;
   /* tablas que tienen que estar */

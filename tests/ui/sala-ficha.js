@@ -22,9 +22,11 @@ const FICHA = { last: 'Inventado', first: 'Uno', addr: 'Calle Falsa 123', loc: '
   const dni = async pg => { for (const n of '30111222') await pg.click('button[data-d="' + n + '"]'); await pg.click('button[data-x="go"]'); await pg.waitForTimeout(400); };
   const item = st => [{ k: 'a1', first: 'Uno', ini: 'I.', start: 600, pro: 'Dra. Prueba', st }];
 
-  /* apagado: el tótem queda como antes */
+  /* sin tocar ningún ajuste el botón está; apagado, el tótem queda como antes */
   let t = await totem({ t: 'Consultorio Prueba' }, item('pendiente'));
-  ok(!(await t.pg.$('[data-go="print"]')), 'sin activarlo no aparece el botón de la ficha'); await dni(t.pg);
+  ok(!!(await t.pg.$('[data-go="print"]')), 'sin tocar ajustes aparece el botón de la ficha');
+  t = await totem({ t: 'Consultorio Prueba', pf: false }, item('pendiente'));
+  ok(!(await t.pg.$('[data-go="print"]')), 'apagado en los ajustes no aparece el botón de la ficha'); await dni(t.pg);
   ok(!(await t.pg.$('[data-prn]')) && !!(await t.pg.$('[data-arr]')), 'y la llegada sigue igual');
 
   /* activado, sin turnero online: botón debajo del teclado */

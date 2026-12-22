@@ -7,12 +7,14 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
   const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(CHROME ? { executablePath: CHROME } : {}) }), errs = [];
   async function app(kind) {
     const calls = [], srv = { room: [], called: [] };
-    const pg = await (await b.newContext({ viewport: { width: 1200, height: 820 } })).newPage(); pg.on('pageerror', e => errs.push(e.message));
-    await pg.addInitScript(() => { window.__said = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, 'speechSynthesis', { value: { speak: u => window.__said.push(u.text), cancel() {}, getVoices: () => [] }, configurable: true }); });
+    const pg = await (await b.newContext(Object.assign({ viewport: { width: 1200, height: 820 } }, kind === 'secre' ? { userAgent: 'Mozilla/5.0 (Linux; Android 14; Tablet) AppleWebKit/537.36 Chrome/120 Safari/537.36' } : {}))).newPage(); pg.on('pageerror', e => errs.push(e.message));
+    await pg.addInitScript(() => {   /* el marco de impresión no carga el PDF: sin pantalla, deja el navegador dibujando una vez por segundo */
+      Object.defineProperty(HTMLIFrameElement.prototype, 'src', { set(v) { this.setAttribute('data-src', v); }, get() { return this.getAttribute('data-src') || ''; }, configurable: true }); window.__said = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, 'speechSynthesis', { value: { speak: u => window.__said.push(u.text), cancel() {}, getVoices: () => [] }, configurable: true }); });
     await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
     await pg.exposeFunction('__srv', (fn, body) => {
       calls.push([fn, body]);
       if (fn === 'ov_sala_room') return { ok: true, items: srv.room };
+      if (fn === 'ov_sala_fichas') return { ok: true, items: [{ k: 'aaaa1111~z9', start: 660, pro: 'Dra. Prueba', v: { last: 'Inventado', first: 'Juan', dni: '30111222', birth: '1990-03-15', cov: 'OSPE', afil: '123', odon: 'Dra. Prueba' } }, { k: 'bbbb2222~y1', start: 690, pro: 'Dr. Ejemplo', v: { last: 'Ficticia', first: 'Ana', cov: '', age: 30 } }] };
       if (fn === 'ov_sala_room_call') { const x = srv.room.find(i => i.k === body.p_k); if (x) { x.st = 'en-atencion'; x.sc = true; } return true; }
       if (fn === 'ov_sala_room_del') { srv.room = srv.room.filter(i => i.k !== body.p_k); return true; }
       if (fn === 'ov_sala_done') { srv.room = srv.room.filter(i => i.k !== body.p_k); return true; }
@@ -54,6 +56,31 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
     ok(/DNI 55666777/.test(av) && /sin turno encontrado/.test(av) && /Llamar a recepción/.test(av), who + ': el aviso sin turno se ve con el documento', av);
     await t.pg.click('#salaList button[data-act="salaAvisoOk"]'); await t.pg.waitForTimeout(500);
     ok(!t.srv.room.length, who + ': y se puede quitar');
+    await t.pg.close();
+  }
+
+  /* 1.152: fichas FORN del día (la secretaría en tablet, la administración en PC) */
+  for (const kind of ['centro', 'secre']) {
+    const who = kind === 'centro' ? 'administración en PC' : 'secretaría en tablet';
+    const t = await app(kind); await t.pg.addScriptTag({ path: path.join(ROOT, 'node_modules/jspdf/dist/jspdf.umd.min.js') });
+    await t.pg.evaluate(() => { const A = window.App; window.__files = []; A.saveFile = async (name, blob) => { window.__files.push({ name, size: blob.size }); return true; };
+      window.__pages = []; const f = A.frnOverPdf; A.frnOverPdf = (v, o) => { const d = f(v, o); if (d) window.__pages.push({ n: v.nombre, pages: d.getNumberOfPages() }); return d; }; });
+    await t.pg.evaluate(() => window.App.acts.salaOpen()); await t.pg.waitForTimeout(400);
+    ok(/Fichas FORN de hoy/.test(await t.pg.$eval('[data-act="salaFichasHoy"]', e => e.textContent)), who + ': botón «Fichas FORN de hoy»');
+    await t.pg.click('[data-act="salaFichasHoy"]'); await t.pg.waitForTimeout(600);
+    const l = await t.pg.$eval('#salaFichas', e => e.textContent);
+    ok(/INVENTADO, JUAN/.test(l) && /FICTICIA, ANA/.test(l) && /Dr\. Ejemplo/.test(l) && /falta DNI/.test(l), who + ': lista con los pacientes de todos los odontólogos', l);
+    if (SHOT && kind === 'secre') await t.pg.screenshot({ path: path.join(SHOT, 'fichas.png') });
+    await t.pg.click('#salaFichas button[data-act="salaFichaK"][data-k="bbbb2222~y1"]'); await t.pg.waitForTimeout(500);
+    await t.pg.click('[data-act="salaFichaTodas"]'); await t.pg.waitForTimeout(500);
+    const r = await t.pg.evaluate(() => ({ pages: window.__pages.slice(), files: window.__files.slice(), frame: document.querySelectorAll('iframe[data-src^="blob:"]').length }));
+    ok(r.pages[0] && r.pages[0].n === 'FICTICIA, ANA' && r.pages[0].pages === 1, who + ': imprime la ficha elegida', r.pages);
+    ok(r.pages.length === 3 && r.pages[2].pages === 2, who + ': «Imprimir todas» arma una hoja por paciente en un solo PDF', r.pages);
+    if (kind === 'secre') ok(r.files.length === 2 && r.files[1].size > 500 && !r.frame, who + ': en la tablet entrega el PDF para imprimir', r);
+    else ok(!r.files.length && r.frame === 2, who + ': en la PC abre la impresión', r);
+    await t.pg.evaluate(() => window.App.renderModal()); ok(/INVENTADO, JUAN/.test(await t.pg.$eval('#salaFichas', e => e.textContent)), who + ': la lista no se borra al redibujar');
+    t.srv.room = [Object.assign({}, juan)]; await sync(t.pg); await t.pg.click('#salaList button[data-act="salaFichaK"]'); await t.pg.waitForTimeout(500);
+    ok((await t.pg.evaluate(() => window.__pages.length)) === 4, who + ': también desde el que está en la sala de espera');
     await t.pg.close();
   }
 

@@ -3,6 +3,7 @@
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
 Última actualización: 22/12/2026 · versión **1.149.0** (compilación 1.257.0).
 
+- **1.152.0:** fichas FORN desde la recepción del centro (todos los odontólogos) y botón del tótem prendido de entrada. **Falta:** correr `supabase/sala-fichas.sql`, probar la impresora y calibrar los milímetros con una foto.
 - **1.151.0:** la secretaría y la administración del centro manejan la sala de espera de todos; el tótem busca por DNI en las fichas de cada odontólogo y deja avisar en recepción. Publicada el 22/12 y el usuario corrió el SQL. **Falta:** probarlo en el centro.
 - **1.150.0:** botón «Imprimir mi ficha» en el tótem (ficha FORN de papel en su impresora), se activa en SalaVoz. Publicada el 22/12 y el usuario corrió el SQL. **Falta:** tildarlo en SalaVoz, calibrar con una impresión real y confirmar que la impresora está en el equipo del tótem.
 - **1.149.0 (tótem del centro):** no encontraba pacientes porque dependía de la app abierta de cada odontólogo y porque lo dado fuera de horario caía en su consultorio propio. `supabase/sala-centro.sql` busca en la agenda del centro. Publicada el 22/12 y el usuario avisó que corrió el SQL. **Falta** la foto del resumen que devuelve y que prueben con un turno nuevo.

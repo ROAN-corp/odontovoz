@@ -26,7 +26,7 @@
   };
   A.frnOverPdf = (v, opt) => {
     const J = window.jspdf && window.jspdf.jsPDF; if (!J) return null;
-    const d = new J({ unit: 'mm', format: 'a4', orientation: 'landscape' }), o = off(); d.setTextColor(0, 0, 0); d.setFont('helvetica', 'normal');
+    const more = opt && opt.doc, d = more || new J({ unit: 'mm', format: 'a4', orientation: 'landscape' }), o = off(); if (more) d.addPage('a4', 'landscape'); d.setTextColor(0, 0, 0); d.setFont('helvetica', 'normal');
     const put = (k, t) => { const f = F[k]; t = clean(t); if (!t) return; let s = 10; d.setFontSize(s); if (f.w) { while (s > 6 && d.getTextWidth(t) > f.w) { s -= 0.5; d.setFontSize(s); } } d.text(t, f.x + o.x, f.y + o.y, f.a === 'c' ? { align: 'center' } : undefined); };
     Object.keys(F).forEach(k => put(k, v[k]));
     d.setFontSize(10); String(v.afil || '').slice(0, BOX.n).split('').forEach((c, i) => d.text(c, BOX.x + i * BOX.w + BOX.w / 2 + o.x, BOX.y + o.y, { align: 'center' }));
@@ -34,7 +34,11 @@
     return d;
   };
   const printD = (d, name) => {
-    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) { d.save(name); return; }
+    /* en la app, el celular y la tablet no se puede imprimir desde un marco escondido: se abre el menú para compartir o el PDF se descarga */
+    if ((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || /Android|iPhone|iPad/i.test(navigator.userAgent || '')) {
+      Promise.resolve(A.saveFile(name, d.output('blob'))).then(ok => { if (ok && A.toast) A.toast('Para imprimir: elegí la impresora en el menú, o abrí el PDF y tocá «Imprimir».'); });
+      return;
+    }
     try {
       const url = URL.createObjectURL(d.output('blob')), f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src = url; document.body.appendChild(f);
       f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(url, '_blank'); } setTimeout(() => { try { f.remove(); URL.revokeObjectURL(url); } catch (e) { /* nada */ } }, 60000); };
@@ -55,6 +59,59 @@
     save(); if (A.salaShare) A.salaShare(); if (A.salaSync) A.salaSync(true);   /* el tótem toma el cambio solo */
     if (k === 'totem' && A.toast) A.toast(c.frnTotem ? 'El tótem va a mostrar «Imprimir mi ficha de hoy» en un par de minutos.' : 'Se saca el botón de la ficha del tótem.');
   };
+  /* ---------- 1.152: fichas del día. La recepción del centro no tiene esos turnos en su agenda: los arma el servidor. ---------- */
+  A.frnFromServer = v => {
+    const b = /^\d{4}-\d{2}-\d{2}$/.test(v.birth || '') ? v.birth : '', last = String(v.last || ''), first = String(v.first || '');
+    return {
+      nombre: (last + (first ? ', ' + first : '')).toUpperCase() || String(v.name || '').toUpperCase(), domicilio: v.addr || '', localidad: v.loc || '', tel: v.tel || '', dni: v.dni || '',
+      dia: b ? b.slice(8) : '', mes: b ? b.slice(5, 7) : '', anio: b ? b.slice(2, 4) : '', edad: String(ageOf(b) !== '' ? ageOf(b) : (v.age && +v.age !== 30 ? v.age : '')),
+      os: (/part/i.test(v.cov || '') ? '' : (v.cov || '')), afil: String(v.afil || '').replace(/\s+/g, ''), odon: String(v.odon || '').toUpperCase(), mat: v.mat || '', lugar: String(v.lugar || '').split(',').pop().trim().toUpperCase()
+    };
+  };
+  let day = null;                                           /* null = lista cerrada */
+  const mm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+  const local = () => { const me = !(A.isBoss && A.isBoss()) && A.myProId && A.myProId(); return (A.day(A.today()) || []).filter(a => a && a.type !== 'block' && ['pendiente', 'confirmado', 'llego', 'en-atencion'].indexOf(a.status) >= 0 && (!me || a.pro === me) && A.PAT(a.pid))
+    .map(a => ({ k: a.id, start: a.start, pro: ((A.PRO && A.PRO(a.pro)) || {}).name || '', v: A.frnOverData(a) })); };
+  const allToday = async () => {
+    let msg = '', srv = [];
+    try { const r = await A.cloud.api('/rest/v1/rpc/ov_sala_fichas', { method: 'POST', body: {} }); if (r && r.ok) srv = r.items || []; }
+    catch (e) { msg = e && e.status === 404 ? 'Falta correr el SQL nuevo (sala-fichas) para ver los turnos de los odontólogos.' : 'No hay conexión: solo aparecen los turnos de este equipo.'; }
+    const list = local();
+    srv.forEach(x => { const v = A.frnFromServer(x.v || {}); if (!list.some(o => o.start === x.start && v.dni && o.v.dni === v.dni)) list.push({ k: x.k, start: x.start, pro: x.pro || '', v }); });
+    return { list: list.sort((a, b) => a.start - b.start), msg };
+  };
+  const printList = (l, name) => {
+    let d = null; for (const x of l) { d = A.frnOverPdf(x.v, d ? { doc: d } : undefined); if (!d) break; }
+    if (!d) { A.toast('No se pudo preparar la ficha (falta cargar el generador de PDF).'); return null; }
+    printD(d, name); return d;
+  };
+  A.salaFichasHTML = () => {
+    if (!day) return '';
+    if (day.busy) return '<p class="small-note">Buscando los turnos de hoy…</p>';
+    const rows = day.list.map(x => {
+      const v = x.v, miss = [!v.dni && 'DNI', v.os && !v.afil && 'N° de afiliado', !v.dia && 'nacimiento'].filter(Boolean);
+      return '<li class="sl-row"><div class="sl-who"><b>' + esc(v.nombre || 'Paciente') + '</b><span>Turno ' + mm(x.start || 0) + ' · ' + esc(x.pro) + (v.os ? ' · ' + esc(v.os) : '') + (miss.length ? ' · falta ' + esc(miss.join(', ')) : '') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaFichaK" data-k="' + esc(x.k) + '">Imprimir</button></div></li>';
+    }).join('');
+    return '<p class="sl-lbl">Fichas FORN de hoy (' + day.list.length + ')</p>' + (day.msg ? '<p class="m-msg">' + esc(day.msg) + '</p>' : '') +
+      (rows ? '<ul class="sl-ul">' + rows + '</ul><div class="row-btns"><button class="btn small primary" data-act="salaFichaTodas">Imprimir todas</button><button class="btn small" data-act="salaFichaCerrar">Cerrar lista</button></div>' : '<p class="small-note">No hay turnos para hoy en el centro.</p>');
+  };
+  const paint = () => { const h = document.getElementById('salaFichas'); if (h) h.innerHTML = A.salaFichasHTML(); };
+  A.salaFichasLoad = async () => { day = { list: [], busy: true }; paint(); const r = await allToday(); if (day) { day = r; paint(); } return r; };
+  A.acts.salaFichaK = async el => {
+    const k = el.getAttribute('data-k'); let x = day && !day.busy && day.list.find(o => o.k === k);
+    if (!x) x = (await allToday()).list.find(o => o.k === k);
+    if (!x) { A.toast('No encontré los datos de ese turno. Probá desde «Fichas FORN de hoy».'); return; }
+    printList([x], 'datos-ficha-forn.pdf');
+  };
+  A.acts.salaFichaTodas = () => { if (day && day.list.length) printList(day.list, 'fichas-forn-hoy.pdf'); };
+  A.acts.salaFichaCerrar = () => { day = null; paint(); };
+  const prevHoy = A.acts.salaFichasHoy, prevOpen = A.acts.salaOpen;
+  A.acts.salaOpen = el => { day = null; return prevOpen && prevOpen(el); };
+  A.acts.salaFichasHoy = el => {
+    if (A.salaDesk && A.salaDesk()) return A.salaFichasLoad();
+    if (CF().frnMode === 'datos') { const l = local(); if (!l.length) { A.toast('No hay turnos para imprimir.'); return; } printList(l, 'fichas-forn-hoy.pdf'); return; }
+    return prevHoy(el);
+  };
   /* al llegar: si está elegido, imprime los datos sobre la ficha FORN en lugar de la ficha de atención */
   const prev = A.salaFicha;
   A.salaFicha = function (id, opt) { if (opt && opt.print && CF().autoPrint && CF().frnMode === 'datos' && opt.auto !== false && !opt.manual) { return A.salaFichaForn(id, { print: true }); } return prev.apply(this, arguments); };
@@ -66,7 +123,7 @@
       const h = document.createElement('div'); h.id = 'frnOverBox'; h.className = 'field';
       h.innerHTML = '<label for="frnMode">Qué se imprime al llegar el paciente</label><select id="frnMode" data-chg="frnOver" data-k="mode"><option value=""' + (c.frnMode === 'datos' ? '' : ' selected') + '>Ficha de atención completa</option><option value="datos"' + (c.frnMode === 'datos' ? ' selected' : '') + '>Solo los datos sobre la ficha FORN de papel (poné la ficha en la impresora)</option></select>' +
         '<p class="small-note">Ajuste fino (mm): ' + n('x', '→ derecha') + ' ' + n('y', '↓ abajo') + ' <button type="button" class="btn small" data-act="frnOverTest">Imprimir prueba</button></p>' +
-        '<label class="chk"><input type="checkbox" data-chg="frnOver" data-k="totem"' + (c.frnTotem ? ' checked' : '') + '> Botón «Imprimir mi ficha de hoy» en el tótem</label>' +
+        '<label class="chk"><input type="checkbox" data-chg="frnOver" data-k="totem"' + (c.frnTotem !== false ? ' checked' : '') + '> Botón «Imprimir mi ficha de hoy» en el tótem</label>' +
         '<p class="small-note">El paciente pone su documento y sale su ficha FORN (solo los datos, sobre la hoja de papel que esté en la impresora del tótem). Quien sepa el DNI de otro paciente con turno hoy también podría imprimirla.</p>';
       const ap = m.querySelector('[data-k="autoPrint"]'); const l = ap && ap.closest('label'); if (l) l.after(h); else m.appendChild(h);
     }

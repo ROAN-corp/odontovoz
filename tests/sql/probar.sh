@@ -369,8 +369,9 @@ insert into public.ov_sala_item (owner, k, dni, first, start, pro, st, member) v
 EOF
 P -f "$T/ficha.sql" >/dev/null 2>"$T/e"; ok $? "datos para la ficha del tótem" "$(cat "$T/e")"
 FK="f1f1f1f1~a1"; F() { Q "public.ov_sala_ficha('totemficha', '$1', '$FK')$2"; }
-[ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "sin activarlo, el tótem no entrega la ficha"
-P -c "insert into public.ov_sala_cfg (owner, cfg) values ('$FC', '{\"pf\":true}') on conflict (owner) do update set cfg = excluded.cfg" >/dev/null 2>&1
+P -c "insert into public.ov_sala_cfg (owner, cfg) values ('$FC', '{\"pf\":false}') on conflict (owner) do update set cfg = excluded.cfg; update public.ov_sala_item set st = 'llego' where owner = '$FC'" >/dev/null 2>&1
+[ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "apagado en los ajustes, el tótem no entrega la ficha"
+P -c "update public.ov_sala_cfg set cfg = '{}' where owner = '$FC'; update public.ov_sala_item set st = 'pendiente' where owner = '$FC'" >/dev/null 2>&1
 [ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "ni antes de avisar que llegó"
 P -c "update public.ov_sala_item set st = 'llego' where owner = '$FC'" >/dev/null 2>&1
 [ "$(F 40999888 "->>'ok'")" = "false" ]; ok $? "ni con el documento de otra persona"
@@ -419,5 +420,15 @@ echo "$R" | grep -q '"called": \[\]'; ok $? "el aviso del llamado se entrega una
 P -c "delete from public.ov_sala_item where owner = '$FC'; insert into public.ov_center_agenda (member, center, day, rows) values ('$FD', '$FC', to_char(now() at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD'), '[{\"i\":\"z9\",\"t\":660,\"d\":30,\"n\":\"Dos Probando\",\"s\":\"llego\",\"a\":\"10:55\"}]') on conflict (member, day) do update set rows = excluded.rows" >/dev/null 2>"$T/e"; ok $? "turno marcado «Llegó» en la agenda del centro" "$(cat "$T/e")"
 [ "$(RM $FS "public.ov_sala_room()->'items'->0->>'name'")" = "Dos Probando" ]; ok $? "lo marcado en la agenda también entra en la sala de espera"
 [ "$(Q "public.ov_sala_tv('tvficha')->'wait'->0->>'first'")" = "Dos" ]; ok $? "y en el televisor"
+
+# fichas FORN del día para recepción (sala-fichas.sql)
+R="$(RM $FS "public.ov_sala_fichas()")"
+echo "$R" | grep -q '"ok": true' && echo "$R" | grep -q '"k": "f1f1f1f1~a1"' && echo "$R" | grep -q '"addr": "Calle Falsa 123"' && echo "$R" | grep -q '"mat": "999"'; ok $? "la secretaria recibe las fichas de hoy de los odontólogos del centro" "$R"
+[ "$(RM $FC "jsonb_array_length(public.ov_sala_fichas()->'items')")" = "1" ]; ok $? "y la cuenta del centro también"
+[ "$(RM $FD "public.ov_sala_fichas()->>'ok'")" = "false" ]; ok $? "un odontólogo vinculado no recibe las fichas de los demás"
+P -c "set role anon; select public.ov_sala_fichas()" >/dev/null 2>&1; [ $? != 0 ]; ok $? "sin sesión no se pueden pedir"
+P -c "set role anon; select public.ov_sala_fdata('$FC', '$FD', '{}', 'p1', 'x', '1')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "el armado interno de la ficha no se puede llamar de afuera"
+P -c "update public.ov_records set v = '[{\"id\":\"a1\",\"pid\":\"x1\",\"pro\":\"p1\",\"start\":600,\"loc\":\"otro\"}]' where owner = '$FD' and k like 'day:%'" >/dev/null 2>&1
+[ "$(RM $FS "jsonb_array_length(public.ov_sala_fichas()->'items')")" = "0" ]; ok $? "los turnos de su otro consultorio no entran"
 
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

@@ -3,6 +3,8 @@
 
 alter table public.ov_sala_item add column if not exists prn int not null default 0;
 
+/* ov_sala_ficha solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_ficha') then execute $fn$
 create or replace function public.ov_sala_ficha(p_token text, p_dni text, p_k text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -56,5 +58,6 @@ begin
     'afil', coalesce(nullif(pa->>'afil', ''), pa->>'afiliado', ''), 'odon', coalesce(pr->>'name', i.pro, ''),
     'mat', coalesce(mat, pr->>'mat', ''), 'lugar', coalesce(lugar, '')));
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_ficha(text, text, text) from public;
 grant execute on function public.ov_sala_ficha(text, text, text) to anon, authenticated;

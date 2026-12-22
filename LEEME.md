@@ -1,6 +1,12 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.152.0 (compilación 1.260.0)
+- SalaVoz del centro: «Fichas FORN de hoy» en la recepción lista los turnos de **todos** los odontólogos (`ov_sala_fichas`), imprime una o todas en un solo PDF, y hay «Ficha FORN» en cada paciente de la sala de espera.
+- En la app, el celular y la tablet el PDF de la ficha se entrega para imprimir (antes, en la app, no pasaba nada).
+- Tótem: «Imprimir mi ficha de hoy» viene **prendido**; se apaga en los ajustes de SalaVoz.
+- **SQL: correr `supabase/sala-fichas.sql`.**
+
 ## 1.151.0 (compilación 1.259.0)
 - SalaVoz del centro: la administración y la secretaría ven la sala de espera de **todos** los odontólogos, con aviso por voz, «Pasar al consultorio», «Ya pasó», burbuja y «Pasar» en la agenda de Centro en red (`ov_sala_room`, `ov_sala_room_call`). El llamado le llega a la app del odontólogo (turno «en atención»).
 - Tótem: reconoce por DNI en las fichas de cada odontólogo (antes solo por el nombre en el directorio del centro); «Ya soy paciente» también. Si no hay turno, «Avisar que estoy acá» (aparece en recepción).

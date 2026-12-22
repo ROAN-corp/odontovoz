@@ -235,7 +235,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     let dni = '', idle = null, mode = 'arrive';
     const BK = String((info.cfg && info.cfg.bk) || '').replace(/[^a-z0-9]/g, '');
     let lastD = '';
-    const PF = () => !!(info.cfg && info.cfg.pf);      /* botón «Imprimir mi ficha»: lo activa el consultorio en los ajustes de SalaVoz */
+    const PF = () => !(info.cfg && info.cfg.pf === false);      /* botón «Imprimir mi ficha»: prendido, salvo que el consultorio lo apague en los ajustes de SalaVoz */
     const sheet = document.getElementById('ficha');
     const reset = () => { dni = ''; lastD = ''; mode = 'arrive'; sheet.innerHTML = ''; clearTimeout(idle); start(); };
     const arm = s => { clearTimeout(idle); idle = setTimeout(reset, (s || 40) * 1000); };
@@ -356,7 +356,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       } catch (e) { r = { ok: false, msg: 'No hay conexión. Pedí la ficha en recepción.' }; }
       dni = ''; lastD = '';
       if (!r || !r.ok) { app.innerHTML = '<div class="screen tt"><div class="ok">!</div><h1>No se pudo imprimir</h1><div class="sub">' + esc((r && r.msg) || 'Pedí la ficha en recepción.') + '</div><button class="big" data-x="home">Volver al inicio</button></div>'; idle = setTimeout(reset, 12000); return; }
-      sheet.innerHTML = fichaSvg(r.v, +info.cfg.px || 0, +info.cfg.py || 0);
+      sheet.innerHTML = fichaSvg(r.v, +(info.cfg || {}).px || 0, +(info.cfg || {}).py || 0);
       app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>Tu ficha sale por la impresora</h1><div class="sub">Retirala y entregala en recepción. Ya avisamos que llegaste.</div><button class="big" data-x="home">Listo</button></div>';
       idle = setTimeout(reset, 45000);
       setTimeout(() => { try { window.print(); } catch (e) { /* nada */ } }, 250);

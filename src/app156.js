@@ -52,7 +52,7 @@
     });
     return out.slice(0, 400);
   };
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem ? true : undefined, px: +(c.frnOff || {}).x || undefined, py: +(c.frnOff || {}).y || undefined }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem !== false, px: +(c.frnOff || {}).x || undefined, py: +(c.frnOff || {}).y || undefined }; };
 
   /* ---------- 1.151: la sala del centro, para la administración y la secretaría ----------
      Los pacientes de los odontólogos no están en la agenda de esta cuenta: vienen del servidor (tótem o «Llegó» en la agenda del centro). */
@@ -80,6 +80,7 @@
     roomSeen = roomSeen || new Set(); wait.forEach(a => roomSeen.add(a.k));
     if (changed) { updPill(); listRefresh(); if (A.ctrRoomPaint) A.ctrRoomPaint(); }
   };
+  A.salaDesk = deskOn;
   A.salaRemote = appt => remote().find(a => a.k.slice(9) === String(appt)) || null;
 
   /* ---------- quién está esperando (para este usuario) ---------- */
@@ -293,6 +294,7 @@
     const info = a.aviso ? 'DNI ' + a.dni + ' · avisó en el tótem a las ' + (a.arr || '—') + ' · sin turno encontrado' : (called ? 'Llamado, todavía no entró · ' + whereTo(a) : 'Turno ' + mm(a.start || 0) + ' · llegó ' + (a.arr || '—') + ' · ' + a.proName);
     return '<li class="sl-row' + (called ? ' sl-in' : '') + '"><div class="sl-who"><b>' + esc(a.name) + '</b><span>' + esc(info) + '</span></div><div class="sl-b">' +
       '<button class="btn small' + (called ? '' : ' primary') + '" data-act="salaPasar" data-id="' + esc(a.id) + '">' + (called ? 'Volver a llamar' : a.aviso ? 'Llamar a recepción' : 'Pasar al ' + esc(whereTo(a))) + '</button>' +
+      (a.aviso ? '' : '<button class="btn small" data-act="salaFichaK" data-k="' + esc(a.k) + '">Ficha FORN</button>') +
       (a.aviso ? '<button class="btn small" data-act="salaAvisoOk" data-id="' + esc(a.id) + '">Quitar</button>' : called ? '<button class="btn small primary" data-act="salaDone" data-id="' + esc(a.id) + '">Ya pasó</button>' : '') + '</div></li>';
   }
   function listHTML() {
@@ -324,7 +326,7 @@
   }
   MF.sala = () => {
     const body = '<p class="m-lead">Recepción automática: el paciente marca su llegada en el tótem, se avisa por voz al profesional y el televisor lo llama al consultorio.</p>' +
-      '<div class="row-btns"><button class="btn primary" data-act="salaSig">Pasar al siguiente</button><button class="btn" data-act="salaFichasHoy">Imprimir fichas de hoy</button></div>' +
+      '<div class="row-btns"><button class="btn primary" data-act="salaSig">Pasar al siguiente</button><button class="btn" data-act="salaFichasHoy">' + (deskOn() ? 'Fichas FORN de hoy' : 'Imprimir fichas de hoy') + '</button></div><div id="salaFichas">' + (A.salaFichasHTML ? A.salaFichasHTML() : '') + '</div>' +
       '<h3 class="sl-h">En la sala de espera</h3><div id="salaList">' + listHTML() + '</div>' +
       '<h3 class="sl-h">Equipos (tótem y televisores)</h3><div id="salaDevs">' + devHTML() + '</div>' +
       '<details class="sl-det"><summary>Ajustes de SalaVoz</summary>' + cfgHTML() + '</details>';
