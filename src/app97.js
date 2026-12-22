@@ -88,7 +88,7 @@
     const cur = bar.querySelector('.ftab[aria-selected="true"]') || bar.querySelector('.ftab');
     if (!sel) { sel = document.createElement('button'); sel.className = 'fsel'; sel.setAttribute('data-act', 'fselToggle'); sel.setAttribute('aria-haspopup', 'true'); bar.before(sel); }
     const n = bar.querySelectorAll('.ftab').length, ck = cur ? cur.getAttribute('data-tab') : '', lab = cur ? (cur.childNodes.length ? Array.prototype.filter.call(cur.childNodes, x => x.nodeType === 3).map(x => x.textContent).join('').trim() || cur.textContent.trim() : '') : '', open = bar.classList.contains('ft-open'), html = '<span class="fs-ic">' + (ICON[ck] || DEF_IC) + '</span><span class="fs-t"><small>Estás en</small><b>' + esc(lab) + '</b></span><span class="fs-more">' + (open ? 'Cerrar' : 'Cambiar sección') + ' <b aria-hidden="true">' + (open ? '▴' : '▾') + '</b></span>';
-    if (sel.innerHTML !== html) sel.innerHTML = html;
+    if (sel.__html !== html) { sel.innerHTML = html; sel.__html = html; }      /* comparar con innerHTML daba siempre distinto (los dibujos) y se redibujaba sin parar */
     sel.setAttribute('aria-expanded', String(bar.classList.contains('ft-open')));
     sel.classList.toggle('fs-pulse', LS.get('odontovoz.fselUsed', 0) < 4);
   }

@@ -1,6 +1,13 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.143.0 (compilación 1.250.0)
+- Centro en red: las notas de otros odontólogos (`ov_chc_list`) se muestran en «Evolución clínica» (`app15`), mezcladas por fecha, solo lectura, con autor; entran en buscador, filtros y «Ver más». No se guardan en la ficha. El aviso de consentimiento pasó ahí; el recuadro «Historia del centro» (`app159`) queda con sus botones.
+- Las notas copiadas con «me lo llevo» (`ext`) también quedan de solo lectura.
+- Mudanza (`app53`): la columna «Profesional» de las evoluciones queda como autor (`n.autor`); se publica sin matrícula ajena. Las ya importadas no cambian: se muestran como «Sistema anterior».
+- Arreglos: un usuario socio de la cuenta del centro marcaba como enviadas notas que el servidor no recibía (ahora las manda el titular; botón «Revisar que esté todo enviado» en Centro en red). `app97` redibujaba el selector de secciones sin parar (y por eso «Editar» desaparecía al filtrar).
+- Sin SQL nuevo. Pruebas: `tests/ui/centro-historia.js` y casos en `tests/sql/probar.sh`.
+
 ## 1.142.1 (compilación 1.249.0)
 - Mudanza (`app53`): la lista de odontólogos del centro se pide siempre que haya conexión (no depende de que la licencia ya esté cargada). Pruebas del centro: `contact_phone` de mentira para que el aviso del celular no las trabe en máquinas lentas.
 

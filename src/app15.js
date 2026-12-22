@@ -15,6 +15,38 @@
   const LABRX = /^Laboratorio: /;
   const labOf = (pid, n) => { const labs = A.pd(pid).labs || []; if (n.lab) return labs.filter(l => l.id === n.lab)[0] || null; if (!LABRX.test(n.text)) return null; return labs.filter(l => n.text.indexOf('Laboratorio: ' + l.work) === 0 && (!l.hist || !l.hist[0] || l.hist[0].d === n.date))[0] || null; };
   const kindOf = n => (n.auto ? 'auto' : n.voice ? 'voz' : 'manual');
+
+  /* 1.143: en un centro en red, lo que cargaron otros se ve junto a lo propio. Se lee del servidor (app159) y NO se guarda en la ficha, así no se duplica */
+  const ctrOf = pid => (A.ctrHistory ? A.ctrHistory(pid) : null);
+  function others(pid) {
+    const c = ctrOf(pid), d = c && c.data; if (!d || !d.ok) return [];
+    const mine = {}; (A.pd(pid).notes || []).forEach(n => { mine[n.id] = 1; });
+    const E = (d.entries || []).filter(e => !e.mine), voids = {}, base = {};
+    E.forEach(e => { if (e.kind === 'anulacion' && e.ref) voids[e.ref] = e; else base[e.id] = 1; });
+    return E.filter(e => !(e.kind === 'anulacion' && base[e.ref]) && !mine['ctr-' + e.id] && !mine[e.id]).map(e => {
+      const v = voids[e.id], n = { id: 'ctr-' + e.id, date: String(e.date).slice(0, 10), text: String(e.text || ''), auto: e.kind === 'practica', ctrx: { name: e.name || '', mat: e.mat || '', room: e.room || '' } };
+      if (v) n.void = { date: String(v.date).slice(0, 10), why: String(v.text || '').replace(/^Anulada: /, '') };
+      return n;
+    });
+  }
+  const allNotes = pid => (A.pd(pid).notes || []).concat(others(pid));
+  /* ajena = de otro odontólogo (leída del centro o copiada con «me lo llevo»): solo lectura */
+  const foreign = n => !!(n.ctrx || n.ext);
+  const blankName = s => !s || /^profesional$/i.test(String(s).trim());
+  const imported = n => !!n.imp || /^\[Sistema anterior\]/.test(n.text || '');
+  function authorOf(n) {
+    const x = n.ctrx || n.ext; if (x) return blankName(x.name) ? (imported(n) ? 'Sistema anterior' : 'Odontólogo del centro') : x.name;
+    if (n.autor) return n.autor;
+    const pr = A.PRO(n.pro) || {}; if (imported(n) && blankName(pr.name)) return 'Sistema anterior';
+    return pr.short || pr.name || '';
+  }
+  /* para el filtro «Profesional»: los propios por su código; los demás por nombre (si el nombre es el de un propio, se juntan) */
+  function authorKey(n) {
+    const pr = A.PRO(n.pro) || {};
+    if (!foreign(n) && !n.autor && !(imported(n) && blankName(pr.name))) return n.pro;
+    const a = authorOf(n), own = (A.PROS || []).filter(p => !blankName(p.name) && (N(p.name) === N(a) || N(p.short) === N(a)))[0];
+    return own ? own.id : 'a:' + a;
+  }
   const KIND = { manual: 'Escritas', voz: 'Dictadas', auto: 'Automáticas' };
 
   /* 1.76: lo que se pasó al odontograma no se repite como una nota roja más: la nota automática «Se realizó: …» se esconde
@@ -23,11 +55,11 @@
   const SEREAL = /^Se realizó: /;
   let MG = { hide: {}, icon: {} };
   function merge(pid) {
-    const all = (A.pd(pid).notes || []).filter(n => !isVoid(n)), out = { hide: {}, icon: {} }, man = all.filter(n => !n.auto);
+    const all = allNotes(pid).filter(n => !isVoid(n)), out = { hide: {}, icon: {} }, man = all.filter(n => !n.auto), src = n => (n.ctrx ? 'c:' + n.ctrx.name : '');
     all.forEach(a => {
       if (!a.auto || !SEREAL.test(a.text)) return;
       const label = a.text.replace(SEREAL, '').replace(/\.\s*$/, ''), teeth = label.match(/(?:^|\D)[1-8][1-8](?!\d)/g), words = N(label).split(/\s+/).filter(w => w.length > 4);
-      const m = man.filter(x => x.date === a.date && (() => { const t = N(x.text); if (teeth) return teeth.some(z => new RegExp('(^|\\D)' + z.replace(/\D/g, '') + '(?!\\d)').test(t)); return words.some(w => t.indexOf(w.slice(0, 5)) >= 0); })())[0];
+      const m = man.filter(x => x.date === a.date && src(x) === src(a) && (() => { const t = N(x.text); if (teeth) return teeth.some(z => new RegExp('(^|\\D)' + z.replace(/\D/g, '') + '(?!\\d)').test(t)); return words.some(w => t.indexOf(w.slice(0, 5)) >= 0); })())[0];
       if (m) { out.hide[a.id] = 1; (out.icon[m.id] = out.icon[m.id] || []).push(label); }
     });
     return out;
@@ -35,17 +67,17 @@
   const ODO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3c-2.5 0-4 2-4 4.5 0 2 .8 3.4 1.4 5.1.7 1.9.7 4.1 1.5 6.5.4 1.2 1.8 1.3 2.3.1.7-1.8 1-4.2 2.3-4.2h1c1.3 0 1.6 2.4 2.3 4.2.5 1.2 1.9 1.1 2.3-.1.8-2.4.8-4.6 1.5-6.5.6-1.7 1.4-3.1 1.4-5.1C21 5 19.5 3 17 3c-1.8 0-2.9 1-5 1S8.8 3 7 3z"/></svg>';
 
   const F = pid => { if (!S.evF || S.evF.pid !== pid) S.evF = { pid, q: '', pro: '', kind: '', from: '', to: '', anul: false, n: PASO, open: {} }; return S.evF; };
-  const sorted = pid => (A.pd(pid).notes || []).map((n, i) => ({ n, i })).sort((a, b) => (a.n.date < b.n.date ? 1 : a.n.date > b.n.date ? -1 : a.i - b.i)).map(x => x.n);
+  const sorted = pid => allNotes(pid).map((n, i) => ({ n, i })).sort((a, b) => (a.n.date < b.n.date ? 1 : a.n.date > b.n.date ? -1 : a.i - b.i)).map(x => x.n);
   function filtered(pid) {
     const f = F(pid), words = N(f.q).split(/\s+/).filter(Boolean); MG = merge(pid);
     return sorted(pid).filter(n => {
       if (isVoid(n) && !f.anul) return false;
       if (MG.hide[n.id] && f.kind !== 'auto') return false;
-      if (f.pro && n.pro !== f.pro) return false;
+      if (f.pro && authorKey(n) !== f.pro) return false;
       if (f.kind && kindOf(n) !== f.kind) return false;
       if (f.from && n.date < f.from) return false;
       if (f.to && n.date > f.to) return false;
-      if (words.length) { const t = N(n.text + ' ' + (MG.icon[n.id] || []).join(' ') + ' ' + A.fmtDMY(n.date) + ' ' + ((A.PRO(n.pro) || {}).name || '')); if (!words.every(w => t.indexOf(w) >= 0)) return false; }
+      if (words.length) { const t = N(n.text + ' ' + (MG.icon[n.id] || []).join(' ') + ' ' + A.fmtDMY(n.date) + ' ' + authorOf(n) + ' ' + (foreign(n) ? '' : (A.PRO(n.pro) || {}).name || '')); if (!words.every(w => t.indexOf(w) >= 0)) return false; }
       return true;
     });
   }
@@ -63,25 +95,36 @@
   const monthLabel = d => { const p = String(d || '').split('-'); return p.length < 2 ? 'Sin fecha' : MESES[+p[1] - 1] + ' ' + p[0]; };
 
   function noteLI(n, f) {
-    const pr = A.PRO(n.pro) || {}, long = n.text.length > 320, open = f.open[n.id] || N(f.q);
-    let h = '<li class="ev-n' + (n.auto ? ' done' : '') + (isVoid(n) ? ' void' : '') + '"><div class="meta"><span>' + A.fmtDMY(n.date) + '</span><span>' + esc(pr.short || pr.name || '') + '</span>' +
+    const long = n.text.length > 320, open = f.open[n.id] || N(f.q), x = n.ctrx || n.ext;
+    let h = '<li class="ev-n' + (n.auto ? ' done' : '') + (isVoid(n) ? ' void' : '') + (foreign(n) ? ' ev-ajena' : '') + '"><div class="meta"><span>' + A.fmtDMY(n.date) + '</span>' +
+      (x ? '<span class="ctr-ext" title="La cargó otro odontólogo del centro: solo lectura">📋 del centro · ' + esc(authorOf(n)) + (x.mat ? ' · ' + esc(x.mat) : '') + (x.room ? ' · Cons. ' + esc(x.room) : '') + '</span>' : '<span>' + esc(authorOf(n)) + '</span>') +
       (n.auto ? '<span>automática</span>' : n.voice ? '<span>dictada</span>' : '') + (isVoid(n) ? '<span class="ev-tag">anulada</span>' : '') +
       (MG.icon[n.id] ? '<button class="ev-odo" data-act="fichaTab" data-tab="odon" title="También se pasó al odontograma: ' + esc(MG.icon[n.id].join(' · ')) + '" aria-label="También se pasó al odontograma: ' + esc(MG.icon[n.id].join(', ')) + '">' + ODO + '</button>' : '') + '</div>';
     h += '<div class="ev-txt' + (long && !open ? ' clamp' : '') + '">' + mark(n.text, f.q) + '</div>';
     if (isVoid(n)) h += '<div class="ev-why">Anulada el ' + A.fmtDMY(n.void.date) + (n.void.by ? ' por ' + esc((A.PRO(n.void.by) || {}).short || '') : '') + ': ' + esc(n.void.why) + '</div>';
-    h += '<div class="ev-acts">' + (long && !N(f.q) ? '<button class="lnk" data-act="evOpen" data-id="' + n.id + '">' + (f.open[n.id] ? 'Ver menos' : 'Ver completa') + '</button>' : '') +
-      '<button class="lnk" data-act="evCopy" data-id="' + n.id + '">Copiar</button>' +
-      (n.imp && !isVoid(n) ? '<button class="lnk" data-act="mvnAsk" data-id="' + n.id + '">No es de este paciente</button>' : '') +
-      (isVoid(n) ? '<button class="lnk" data-act="evRestore" data-id="' + n.id + '">Quitar la anulación</button>' :
-        canDelete(n) ? '<button class="lnk bad" data-act="evDelAsk" data-id="' + n.id + '">Borrar</button>' : '<button class="lnk bad" data-act="evVoidAsk" data-id="' + n.id + '">Anular</button>') + '</div></li>';
+    const id = esc(n.id);
+    h += '<div class="ev-acts">' + (long && !N(f.q) ? '<button class="lnk" data-act="evOpen" data-id="' + id + '">' + (f.open[n.id] ? 'Ver menos' : 'Ver completa') + '</button>' : '') +
+      '<button class="lnk" data-act="evCopy" data-id="' + id + '">Copiar</button>' +
+      (foreign(n) ? '' :
+        (n.imp && !isVoid(n) ? '<button class="lnk" data-act="mvnAsk" data-id="' + id + '">No es de este paciente</button>' : '') +
+        (isVoid(n) ? '<button class="lnk" data-act="evRestore" data-id="' + id + '">Quitar la anulación</button>' :
+          canDelete(n) ? '<button class="lnk bad" data-act="evDelAsk" data-id="' + id + '">Borrar</button>' : '<button class="lnk bad" data-act="evVoidAsk" data-id="' + id + '">Anular</button>')) + '</div></li>';
     return h;
   }
+  /* avisos de la historia del centro: trayendo, sin conexión o falta el consentimiento del paciente */
+  function centerNote(pid) {
+    const c = ctrOf(pid); if (!c) return '';
+    if (!c.data) return c.err ? '<div class="ctr-warn">No se pudo traer la historia del centro: por ahora ves solo lo tuyo. <button class="btn small" data-act="ctrRetry" data-pid="' + esc(pid) + '">Reintentar</button></div>' : '<p class="small-note ev-ctr-load">Trayendo la historia del centro…</p>';
+    if (c.data.ok && !c.data.cons) return '<div class="ctr-warn">El paciente todavía no aceptó compartir su historia clínica con los otros odontólogos del centro: por ahora ves solo lo que cargaste vos. <button class="btn small" data-act="ctrCons" data-pid="' + esc(pid) + '">El paciente aceptó</button></div>';
+    return '';
+  }
+  const countText = all => { const v = all.filter(n => !isVoid(n)), c = v.filter(n => n.ctrx).length; return v.length + ' nota' + (v.length === 1 ? '' : 's') + (c ? ' · ' + c + ' del centro' : ''); };
   function listHTML(pid) {
-    const f = F(pid), all = A.pd(pid).notes || [], list = filtered(pid), shown = list.slice(0, f.n), nVoid = all.filter(isVoid).length;
+    const f = F(pid), all = allNotes(pid), list = filtered(pid), shown = list.slice(0, f.n), nVoid = all.filter(isVoid).length;
     const busy = f.q || f.pro || f.kind || f.from || f.to;
-    let h = '<div class="ev-count">' + (busy ? (list.length ? list.length + ' nota' + (list.length > 1 ? 's' : '') + ' encontrada' + (list.length > 1 ? 's' : '') : 'No hay notas con esos filtros') : all.filter(n => !isVoid(n)).length + ' notas') +
+    let h = centerNote(pid) + '<div class="ev-count">' + (busy ? (list.length ? list.length + ' nota' + (list.length > 1 ? 's' : '') + ' encontrada' + (list.length > 1 ? 's' : '') : 'No hay notas con esos filtros') : countText(all)) +
       (busy ? ' · <button class="lnk" data-act="evClear">Ver todas</button>' : '') + '</div>';
-    if (!all.length) return '<div class="empty">Todavía no hay notas.</div>';
+    if (!all.length) return centerNote(pid) + '<div class="empty">Todavía no hay notas.</div>';
     if (!list.length) return h;
     h += '<ul class="timeline ev-list">'; let m = '';
     shown.forEach(n => { const ml = monthLabel(n.date); if (ml !== m) { m = ml; h += '<li class="ev-month">' + esc(ml) + '</li>'; } h += noteLI(n, f); });
@@ -91,26 +134,39 @@
     return h;
   }
   function toolsHTML(pid) {
-    const f = F(pid), pros = A.PROS || [], all = A.pd(pid).notes || [], nVoid = all.filter(isVoid).length;
+    const f = F(pid), pros = A.PROS || [], all = allNotes(pid), nVoid = all.filter(isVoid).length;
     if (all.length < 2 && !nVoid) return '';
+    const opts = (A.isSolo() ? [] : pros).map(p => ({ v: p.id, t: p.short || p.name })), seen = {}; opts.forEach(o => { seen[o.v] = 1; });
+    const extra = []; all.forEach(n => { const k = authorKey(n); if (String(k).indexOf('a:') === 0 && !seen[k]) { seen[k] = 1; extra.push({ v: k, t: k.slice(2) }); } });
+    extra.sort((a, b) => a.t.localeCompare(b.t));
+    if (extra.length && !opts.length) pros.forEach(p => { if (all.some(n => authorKey(n) === p.id)) opts.push({ v: p.id, t: p.short || p.name }); });
+    const who = opts.concat(extra);
     return '<div class="ev-tools"><div class="field ev-q"><label for="evQ" class="sr">Buscar en la evolución</label><input id="evQ" type="search" data-in="evQ" autocomplete="off" placeholder="Buscar en las notas: «36», «endodoncia», «ibuprofeno»…" value="' + esc(f.q) + '"></div>' +
       '<div class="ev-flt">' +
       '<select data-chg="evKind" aria-label="Tipo de nota"><option value="">Todas</option>' + Object.keys(KIND).map(k => '<option value="' + k + '"' + (f.kind === k ? ' selected' : '') + '>' + KIND[k] + '</option>').join('') + '</select>' +
-      (!A.isSolo() && pros.length > 1 ? '<select data-chg="evPro" aria-label="Profesional"><option value="">Todos los profesionales</option>' + pros.map(p => '<option value="' + p.id + '"' + (f.pro === p.id ? ' selected' : '') + '>' + esc(p.short || p.name) + '</option>').join('') + '</select>' : '') +
+      (who.length > 1 ? '<select data-chg="evPro" aria-label="Profesional"><option value="">Todos los profesionales</option>' + who.map(o => '<option value="' + esc(o.v) + '"' + (f.pro === o.v ? ' selected' : '') + '>' + esc(o.t) + '</option>').join('') + '</select>' : '') +
       '<label class="ev-d">Desde <input type="date" data-chg="evFrom" value="' + esc(f.from) + '"></label><label class="ev-d">Hasta <input type="date" data-chg="evTo" value="' + esc(f.to) + '"></label>' +
       (nVoid ? '<label class="chk ev-a"><input type="checkbox" data-chg="evAnul"' + (f.anul ? ' checked' : '') + '> Mostrar anuladas (' + nVoid + ')</label>' : '') +
       '</div></div>';
   }
-  const paintList = () => { const host = $('#evList'); if (host && S.fichaPid) host.innerHTML = listHTML(S.fichaPid); };
+  A.evPainted = A.evPainted || [];                      /* otros módulos suman sus adornos a cada nota: se repiten al redibujar la lista */
+  const paintList = () => { const host = $('#evList'); if (host && S.fichaPid) { host.innerHTML = listHTML(S.fichaPid); A.evPainted.forEach(f => { try { f(); } catch (e) { /* nada */ } }); } };
+  const headCount = (card, pid) => { const cnt = card.querySelector('h2 .count'); if (cnt) cnt.textContent = countText(allNotes(pid)); };
+  /* llegó la historia del centro: se redibuja la lista sin tocar lo que se esté escribiendo */
+  A.evCenterPaint = pid => {
+    if (S.fichaPid !== pid) return; const list = $('#evList'); if (!list) return; const card = list.closest('section'), tools = card.querySelector('#evTools');
+    if (tools && !tools.contains(document.activeElement)) tools.innerHTML = toolsHTML(pid);
+    paintList(); headCount(card, pid);
+  };
 
   /* se monta sobre la tarjeta «Evolución clínica» que arma la ficha */
   function mount() {
     if (S.tab !== 'ficha' || !S.fichaPid) return;
     const ta = $('#noteTxt'); if (!ta) return; const card = ta.closest('section'); if (!card || card.querySelector('#evList')) return;
     const pid = S.fichaPid, old = card.querySelector('ul.timeline') || card.querySelector(':scope > .empty');
-    const box = document.createElement('div'); box.className = 'ev-box'; box.innerHTML = toolsHTML(pid) + '<div id="evList">' + listHTML(pid) + '</div>';
+    const box = document.createElement('div'); box.className = 'ev-box'; box.innerHTML = '<div id="evTools">' + toolsHTML(pid) + '</div><div id="evList">' + listHTML(pid) + '</div>';
     if (old) old.replaceWith(box); else { const btns = card.querySelector('.row-btns'); if (btns) btns.after(box); }
-    const cnt = card.querySelector('h2 .count'); if (cnt) { const k = (A.pd(pid).notes || []).filter(n => !isVoid(n)).length; cnt.textContent = k + ' nota' + (k === 1 ? '' : 's'); }
+    headCount(card, pid);
     const note = card.querySelector('.small-note:last-child'); if (note && /Ley 26\.529/.test(note.textContent)) note.textContent = 'Las notas automáticas salen del odontograma y del plan cuando algo pasa a «realizado». Las automáticas (laboratorio, recetas, tratamientos) se pueden borrar siempre. Las que escribís vos se borran el mismo día; las de días anteriores se anulan con un motivo: no desaparecen de la historia clínica (Ley 26.529).';
   }
   const afterPrev = A.afterRefresh; A.afterRefresh = () => { if (afterPrev) afterPrev(); try { mount(); } catch (e) { if (A.logError) A.logError('evol', e); } };
@@ -127,7 +183,7 @@
   A.acts.evOpen = el => { const o = F(S.fichaPid).open, id = el.getAttribute('data-id'); o[id] = !o[id]; paintList(); };
   A.acts.evClear = () => { const f = F(S.fichaPid); Object.assign(f, { q: '', pro: '', kind: '', from: '', to: '', n: PASO }); S.evF = f; A.refresh(); };
   A.acts.evCopy = el => {
-    const n = byId(el.getAttribute('data-id')); if (!n) return; const t = A.fmtDMY(n.date) + ' · ' + n.text;
+    const id = el.getAttribute('data-id'), n = allNotes(S.fichaPid).filter(x => x.id === id)[0]; if (!n) return; const t = A.fmtDMY(n.date) + ' · ' + n.text;
     try { navigator.clipboard.writeText(t).then(() => A.toast('Nota copiada.'), () => A.toast('No se pudo copiar.')); } catch (e) { A.toast('No se pudo copiar.'); }
   };
   const byId = id => (A.pd(S.fichaPid).notes || []).filter(n => n.id === id)[0];
@@ -214,6 +270,7 @@
     '.ev-acts{display:flex;gap:14px;margin-top:4px}.ev-acts .lnk,.ev-count .lnk{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--accent,#0d6b6b);cursor:pointer;text-decoration:underline;min-height:28px}.ev-acts .lnk.bad{color:var(--pat,#b3261e)}' +
     '.ev-n.void .ev-txt{text-decoration:line-through;opacity:.6}.ev-why{font-size:13px;color:var(--pat,#b3261e);margin-top:2px}.ev-tag{color:var(--pat,#b3261e);font-weight:700}' +
     '.pp-nums .clr{color:var(--pat,#b3261e);font-weight:800}.ev-q-box{margin:8px 0;padding:8px 12px;border-left:3px solid var(--line);white-space:pre-wrap;max-height:30vh;overflow:auto;color:var(--ink-2)}';
+  css.textContent += '.ev-ajena{opacity:.96}.ev-ctr-load{margin:0 0 8px}';
   css.textContent += '.ev-odo{display:inline-flex;align-items:center;margin-left:auto;padding:1px 4px;border:0;border-radius:8px;background:transparent;color:var(--accent);opacity:.5;cursor:pointer}.ev-odo:hover,.ev-odo:focus-visible{opacity:1;background:var(--accent-soft)}.ev-n .meta{align-items:center}';
   document.head.appendChild(css);
 })();

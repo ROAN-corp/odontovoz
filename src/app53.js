@@ -26,6 +26,8 @@
     time: /^(hora|time|hora inicio|hora desde|hora turno|start|inicio|desde|start time|hora de inicio|hora del turno|hora de turno|horario|hora cita)$/,
     dur: /^(duracion|dur|duration|minutos|tiempo)$/,
     pro: /(profesional|odontologo|doctor|dentista|prestador|medico|agenda|usuario)/,
+    /* autor de una evolución: la columna tiene que ser esa (no «antecedentes médicos») */
+    author: /^(profesional|odontologo|odontologa|doctor|doctora|dentista|prestador|medico|agenda|usuario|dr|dra|professional|provider|autor|author|atendido por|realizado por|registrado por|cargado por|profesional asignado|profesional tratante|(profesional|odontologo|doctor) (nombre|name)|(nombre|name) (del )?(profesional|odontologo|doctor))$/,
     why: /^(motivo|tratamiento|prestacion|practica|tipo|tipo turno|concepto|observacion|observaciones|asunto|title|titulo)$/,
     status: /^(estado|status|situacion)$/,
     text: /^(evolucion|evoluciones|observacion|observaciones|descripcion|detalle|texto|nota|notas|comentario|comentarios|anotacion|diagnostico|tratamiento realizado|procedimiento|prestacion|practica|indicaciones)$/,
@@ -92,6 +94,8 @@
   const rpc = (fn, body) => A.cloud.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
   const proName = o => val(o, RE.pro);
   const nameWords = t => N(t).replace(/['´’`]/g, '').split(' ').filter(w => w.length > 2 && !/^(dr|dra|od|odont|lic|doc|doctor|doctora|odontologo|odontologa)$/.test(w));
+  /* ¿ese nombre es un profesional de esta cuenta? Solo si coinciden todas las palabras: ante la duda no se adivina */
+  const ownAuthor = name => { const w = nameWords(name).sort().join(' '); const hit = w ? (A.PROS || []).filter(p => p && !(/^profesional$/i.test(p.name || '')) && nameWords(p.name).sort().join(' ') === w) : []; return hit.length === 1 ? hit[0] : null; };
   const cancelled = o => /cancel|anulad|suspend/.test(N(val(o, RE.status)));
   function groups(m) {
     const today = A.today(), by = {};
@@ -333,7 +337,10 @@
       const d = parseDate(val(o, RE.date)) || today, pd = A.pd(p.id);
       pd.notes = pd.notes || [];
       if (pd.notes.some(x => x.imp && x.date === d && x.text.indexOf(text.slice(0, 60)) >= 0)) return;
-      pd.notes.push({ id: A.uid(), date: d, pro: p.pro, text: '[Sistema anterior] ' + text.slice(0, 4000), imp: true });
+      let au = val(o, RE.author).slice(0, 80); if (/^(profesional|sin asignar|-+)$/i.test(au)) au = '';
+      const mine = au ? ownAuthor(au) : null, note = { id: A.uid(), date: d, pro: mine ? mine.id : p.pro, text: '[Sistema anterior] ' + text.slice(0, 4000), imp: true };
+      if (au && !mine) note.autor = au;                  /* quién la escribió, como venía en el archivo */
+      pd.notes.push(note);
       touched[p.id] = 1; nt++;
     });
     Object.keys(touched).forEach(pid => { const pd = A.pd(pid); pd.notes.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)); A.touchPd(pid); });

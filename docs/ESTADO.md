@@ -1,8 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 21/12/2026 · versión **1.142.1** (compilación 1.249.0).
+Última actualización: 21/12/2026 · versión **1.143.0** (compilación 1.250.0).
 
+- **1.143.0:** la historia del centro se ve dentro de «Evolución clínica» (`app15`/`app159`, solo lectura, sin copiar a la ficha) y la mudanza guarda el autor. Arreglado: usuario socio marcaba notas como enviadas sin que llegaran (en la cuenta del centro, tocar «Revisar que esté todo enviado»); redibujo continuo en `app97`. Sin SQL nuevo. Pendiente: las ~19.800 ya importadas no tienen autor (se podría guardar aparte si está el archivo original).
 - **1.142.1:** la mudanza pide la lista de odontólogos del centro aunque la licencia todavía no haya cargado (si no, proponía todo al primer profesional). Pruebas: con cuenta sin celular de contacto se abre un aviso a los 20 s y traba las pruebas en GitHub: cargar `contact_phone` en `cloud.lic`.
 - **1.142.0:** mudanza al Centro en red: se elige de quién son los turnos (`app53`), a los vinculados les llegan en tanda (`supabase/mudanza-centro.sql`, `app17`), se conservan teléfono y obra social y no se inventa la edad. **Falta correr `mudanza-centro.sql` en Supabase.** Probado con datos inventados.
 - **1.141.0:** agenda del Centro en red (`app188`): el turno movido ya no se ve duplicado (la copia provisoria se descarta con la respuesta del servidor; lo movido se ve ya en la hora nueva), «+ Turno»/«+» por columna/«Sobreturno a las…», y «Ver» del aviso lleva al turno en la agenda (`app35`). Falta SQL: nada.

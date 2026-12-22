@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.143.0', b: '1.250.0', d: '2026-12-22', items: [
+      ['La historia del centro, dentro de «Evolución clínica»', 'En un centro en red, lo que cargaron otros odontólogos se ve junto a lo tuyo, ordenado por fecha, con su autor y solo para leer. El buscador y los filtros también lo incluyen.'],
+      ['La mudanza guarda quién escribió cada nota', 'Si el archivo trae la columna «Profesional», ese nombre queda como autor.'],
+      ['Arreglos', 'Las notas cargadas por un usuario socio ya no quedan sin enviarse al centro. La ficha gasta menos batería.'],
+    ] },
     { v: '1.142.1', b: '1.249.0', d: '2026-12-22', items: [
       ['Mudanza: la lista de odontólogos del centro aparece siempre', 'Si importabas apenas abierta la app, podía no mostrar a los odontólogos del centro.'],
     ] },

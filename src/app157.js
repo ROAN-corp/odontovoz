@@ -34,6 +34,7 @@
     } catch (e) { /* nada */ } finally { busy = false; }
   }
   const arPrev = A.afterRefresh; A.afterRefresh = function () { const r = arPrev ? arPrev.apply(this, arguments) : undefined; setTimeout(paint, 60); return r; };
+  (A.evPainted = A.evPainted || []).push(() => setTimeout(paint, 60));
   A.hcSealState = () => res;
   const css = document.createElement('style'); css.id = 'ovApp157';
   css.textContent = '.ev-seal{font-size:11.5px;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:6px;white-space:nowrap}.ev-seal.bad{color:var(--red);border-color:var(--red);font-weight:700}';

@@ -8,7 +8,7 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
     if (fn === 'ov_cpat_search') return /zeta/i.test(b.p_q) ? [{ dni: '27111999', first: 'Zeta', last: 'Gómez', phone: '2995550001', cov: 'OSDE', age: 55, cons: false }] : [{ dni: '30111222', first: 'María', last: 'Pérez', phone: '2995551234', cov: 'Particular', age: 40, cons: false }];
     if (fn === 'ov_cpat_put') return (b.p_list || []).length;
     if (fn === 'ov_chc_add') return (b.p_list || []).length;
-    if (fn === 'ov_chc_list') return { ok: true, cons: !!this.cons, entries: [{ id: 'e1', date: '2026-11-20', kind: 'nota', text: 'Obturación pieza 36', name: 'Dr. Ruiz', mat: 'MP 9', room: '7', mine: false }] };
+    if (fn === 'ov_chc_list') return { ok: true, cons: !!this.cons, entries: this.cons ? [{ id: 'e1', date: '2026-11-20', kind: 'nota', text: 'Obturación pieza 36', name: 'Dr. Ruiz', mat: 'MP 9', room: '7', mine: false }] : [] };
     if (fn === 'ov_cpat_consent') { this.cons = true; return true; }
     if (fn === 'ov_chc_access_log') return [{ at: '2026-12-01T10:00:00Z', who: 'Dr. Ruiz' }];
     return null; } };
@@ -65,12 +65,11 @@ await pg.evaluate(() => window.App.acts.cagTab({ getAttribute: () => 'pac' })); 
   const r7 = await pg.evaluate(() => { const A = window.App, p = A.PATS.filter(x => String(x.dni).replace(/\D/g, '') === '30111222')[0]; return p ? { first: p.first, last: p.last, ctr: !!A.pd(p.id).ctr, ficha: A.S.fichaPid === p.id, pid: p.id } : null; });
   ok('«Traer a mi consultorio» crea su ficha en MI cuenta y la abre', r7 && r7.first === 'María' && r7.last === 'Pérez' && r7.ctr && r7.ficha, JSON.stringify(r7));
   await pg.waitForTimeout(900); s = await t();
-  ok('la historia del centro viene cerrada, en una sola línea con lo último', /Historia del centro/.test(s) && /Obturación pieza 36/.test(s) && !/MP 9/.test(s));
-  await pg.click('#ctrHc summary'); await pg.waitForTimeout(200); s = await t();
-  ok('en la ficha aparece «Historia del centro» con lo que hizo otro odontólogo, con su autor', /Historia del centro/.test(s) && /Obturación pieza 36/.test(s) && /Dr\. Ruiz/.test(s) && /MP 9/.test(s) && /inalterable/.test(s));
-  ok('avisa que el paciente todavía no aceptó compartir su historia', /todavía no aceptó compartir/.test(s));
-  await pg.click('[data-act="ctrCons"]'); await pg.waitForTimeout(500);
+  ok('sin consentimiento, «Evolución clínica» lo avisa y no muestra nada ajeno', /todavía no aceptó compartir/.test(s) && !/Obturación pieza 36/.test(s) && /Falta el consentimiento/.test(s), s.slice(0, 200));
+  await pg.click('#evList [data-act="ctrCons"]'); await pg.waitForTimeout(700); s = await t();
   ok('se puede registrar que el paciente aceptó', srv.calls.some(c => /ov_cpat_consent/.test(c) && /30111222/.test(c)));
+  ok('al aceptar, la nota del otro odontólogo aparece en «Evolución clínica», con su autor', /del centro · Dr\. Ruiz · MP 9 · Cons\. 7/.test(s) && /Obturación pieza 36/.test(s), s.slice(0, 300));
+  ok('la ajena es de solo lectura (sin Editar, Borrar ni Anular)', (await pg.$$('#evList li.ev-ajena')).length === 1 && !(await pg.$('#evList li.ev-ajena [data-act="evDelAsk"], #evList li.ev-ajena [data-act="evVoidAsk"], #evList li.ev-ajena [data-act="evEdit"]')));
   /* sin pasos de más: el centro aparece dentro del buscador de siempre */
   await pg.evaluate(() => { const A = window.App; A.S.modal = null; A.renderModal(); A.S.tab = 'inicio'; A.refresh(); });
   await pg.fill('#topQ', 'zeta'); await pg.waitForTimeout(900); s = await t();

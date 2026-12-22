@@ -207,6 +207,25 @@ P -c "set test.uid = '$D3'; select public.ov_chc_add('30111222', '[{\"id\":\"n1\
 [ "$(Q "text from public.ov_center_hc where id = 'n1'")" = "Obturación pieza 36" ]; ok $? "publicar con el mismo código no pisa un asiento existente"
 [ "$(P -At -c "set test.uid = '$U'; select jsonb_array_length(public.ov_chc_access_log('30111222'))" | tail -1)" != "0" ]; ok $? "queda registrado quién consultó la historia y el dueño del centro lo ve"
 [ "$(P -At -c "set test.uid = '$D4'; select public.ov_chc_list('30111222')->>'ok'" | tail -1)" = "false" ]; ok $? "quien no es del centro no puede consultar historias"
+# 1.143: la historia del centro dentro de «Evolución clínica»: quién la puede leer (otro centro, pendiente, dado de baja)
+D5=55555555-5555-5555-5555-555555555555; D6=66666666-6666-6666-6666-666666666666
+P -c "insert into auth.users (id, email) values ('$D5', 'otro5@x.com'), ('$D6', 'odo6@x.com') on conflict do nothing; insert into public.ov_accounts (owner, email) values ('$D5', 'otro5@x.com'), ('$D6', 'odo6@x.com') on conflict do nothing; update public.ov_accounts set status = 'activa', trial_until = (now() at time zone 'America/Argentina/Buenos_Aires')::date + 30 where owner in ('$D4', '$D5', '$D6')" >/dev/null 2>&1
+P -c "set test.uid = '$U'; select public.ov_admin_centro('$D4', true, 'Otro centro')" >/dev/null 2>&1
+CODE2="$(Q "code from public.ov_center where owner = '$D4'")"
+P -c "set test.uid = '$D5'; select public.ov_center_join('$CODE2', 'Dr. De Otro', '1')" >/dev/null 2>&1
+P -c "set test.uid = '$D4'; select public.ov_center_set('$D5', 'activo', '1')" >/dev/null 2>&1
+P -c "set test.uid = '$D5'; select public.ov_cpat_consent('30111222', 'decl')" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$D5'; select jsonb_array_length(public.ov_chc_list('30111222')->'entries')" | tail -1)" = "0" ]; ok $? "un odontólogo de otro centro no ve nada del mismo DNI, ni con consentimiento en el suyo"
+P -c "set test.uid = '$D5'; select public.ov_chc_add('30111222', '[{\"id\":\"otro1\",\"date\":\"2026-11-22\",\"text\":\"Nota del otro centro\"}]'::jsonb)" >/dev/null 2>&1
+echo "$(P -At -c "set test.uid = '$A2'; select public.ov_chc_list('30111222')" | tail -1)" | grep -q 'otro centro'; [ $? != 0 ]; ok $? "y lo que carga el otro centro no aparece en este"
+P -c "set test.uid = '$D6'; select public.ov_center_join('$CODE', 'Dr. Seis', '3')" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$D6'; select public.ov_chc_list('30111222')->>'ok'" | tail -1)" = "false" ]; ok $? "pendiente de aprobación no puede leer la historia"
+P -c "set test.uid = '$U'; select public.ov_center_set('$D6', 'activo', '3')" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$D6'; select jsonb_array_length(public.ov_chc_list('30111222')->'entries')" | tail -1)" = "1" ]; ok $? "aprobado y con consentimiento, la lee"
+P -c "set test.uid = '$U'; select public.ov_center_set('$D6', 'baja')" >/dev/null 2>&1
+[ "$(P -At -c "set test.uid = '$D6'; select public.ov_chc_list('30111222')->>'ok'" | tail -1)" = "false" ]; ok $? "dado de baja deja de leerla"
+[ "$(P -At -c "set test.uid = '$U'; select public.ov_chc_add('30111222', '[{\"id\":\"imp1\",\"date\":\"2024-01-05\",\"text\":\"[Sistema anterior] Control\",\"name\":\"Dra. Importada\"}]'::jsonb)" | tail -1)" = "1" ] && [ "$(P -At -c "set test.uid = '$U'; select public.ov_chc_add('30111222', '[{\"id\":\"imp1\",\"date\":\"2024-01-05\",\"text\":\"[Sistema anterior] Control\",\"name\":\"Otra\"}]'::jsonb)" | tail -1)" = "0" ] && [ "$(Q "author_name from public.ov_center_hc where id = 'imp1'")" = "Dra. Importada" ]; ok $? "volver a enviar una nota no la repite ni le cambia el autor"
+P -c "delete from public.ov_center_link where member in ('$D5', '$D6'); update public.ov_accounts set centro = false where owner = '$D4'" >/dev/null 2>&1
 # turnero del centro
 DIA="$(Q "to_char((now() at time zone 'America/Argentina/Buenos_Aires') + interval '3 days', 'YYYY-MM-DD')")"
 P -c "delete from public.ov_booking where owner = '$A2'; insert into public.ov_booking (owner, slug, enabled, data) values ('$A2', 'dra0perez01', true, jsonb_build_object('types', '[{\"k\":\"control\",\"label\":\"Control\",\"dur\":30},{\"k\":\"endo\",\"label\":\"Endodoncia\",\"dur\":60}]'::jsonb, 'pros', '[{\"id\":\"p1\",\"name\":\"Dra. Pérez\",\"spec\":\"General\"}]'::jsonb, 'slots', jsonb_build_object('control', jsonb_build_object('$DIA', '[[\"p1\",600,30],[\"p1\",630,30]]'::jsonb))))" >/dev/null 2>&1

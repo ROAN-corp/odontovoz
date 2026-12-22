@@ -3,7 +3,7 @@
   'use strict';
   const A = window.App, S = A.S, esc = A.esc, MF = A.modalFns, $ = q => document.querySelector(q);
   const byId = id => ((A.pd(S.fichaPid) || {}).notes || []).filter(n => n.id === id)[0];
-  const canEdit = n => !!(n && n.id && !n.void && !n.auto && !n.signed && !n.docId);
+  const canEdit = n => !!(n && n.id && !n.void && !n.auto && !n.signed && !n.docId && !n.ext);
   const carga = () => !!(A.isCarga && A.isCarga());
   const meName = () => { const p = A.PRO ? A.PRO(S.me) : null; return (p && (p.short || p.name)) || ''; };
 
@@ -53,6 +53,7 @@
     });
   }
   const arPrev = A.afterRefresh; A.afterRefresh = function () { const r = arPrev ? arPrev.apply(this, arguments) : undefined; setTimeout(paint, 30); return r; };
+  (A.evPainted = A.evPainted || []).push(paint);
   const host = $('#view-ficha'); if (host && window.MutationObserver) new MutationObserver(() => { clearTimeout(paint.t); paint.t = setTimeout(paint, 40); }).observe(host, { childList: true, subtree: true });
 
   /* en el PDF de la historia, las editadas llevan una marca */
