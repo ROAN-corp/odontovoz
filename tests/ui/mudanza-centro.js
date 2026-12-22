@@ -18,7 +18,7 @@ let n = 0, bad = 0; const ok = (t, c, x) => { n++; if (!c) bad++; console.log((c
   });
   await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
   await pg.evaluate(async () => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App, w = ms => new Promise(r => setTimeout(r, ms));
-    A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.lic = { centro: true, contact_phone: '2984000000' };
+    A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.lic = { contact_phone: '2984000000' }; /* la lista del centro se pide igual aunque la licencia todavía no diga nada */
     A.cloud.api = async (p, o) => { if (p.indexOf('/rpc/') < 0) return []; const r = await window.__srv(p.split('/rpc/')[1], o && o.body); if (r && r.__err) { const e = new Error('could not find the function'); e.status = r.__err; throw e; } return r; };
     A.refresh(); await w(200); });
   const day = k => pg.evaluate(k => window.App.add(window.App.today(), k), k);

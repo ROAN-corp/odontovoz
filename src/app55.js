@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.142.1', b: '1.249.0', d: '2026-12-22', items: [
+      ['Mudanza: la lista de odontólogos del centro aparece siempre', 'Si importabas apenas abierta la app, podía no mostrar a los odontólogos del centro.'],
+    ] },
     { v: '1.142.0', b: '1.248.0', d: '2026-12-22', items: [
       ['Mudanza al Centro en red: cada turno a su odontólogo', 'Al traer la agenda de otro programa elegís de quién son los turnos de cada profesional. A los odontólogos del centro les llegan a su agenda, todos juntos y con un solo aviso.'],
       ['La mudanza no pierde datos', 'Quien solo estaba en la agenda ahora conserva el teléfono y la obra social, y si no se sabe la edad no se inventa.'],

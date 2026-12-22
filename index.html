@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.142.0';
+  A.VERSION = '1.142.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.248.0';
+  A.VBUILD = '1.249.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -18391,7 +18391,7 @@ const OVMenu = (function () {
   }
   function whoHTML(m) {
     const G = groups(m), opts = whoOpts(m);
-    if (m.links === null) return '<p class="hint">Buscando los odontólogos del centro…</p>';
+    if (m.links === null) return isCtr() ? '<p class="hint">Buscando los odontólogos del centro…</p>' : '';
     if (!G.length || (opts.length < 2 && !m.linksErr)) return '';
     const op = (o, v) => '<option value="' + esc(o.v) + '"' + (o.v === v ? ' selected' : '') + '>' + esc(o.name) + '</option>';
     const own = opts.filter(o => !o.link), link = opts.filter(o => o.link);
@@ -18403,12 +18403,14 @@ const OVMenu = (function () {
       (link.length ? '<p class="hint">A los odontólogos del centro les aparecen en su agenda cuando abren OdontoVoz. Solo se les mandan los de hoy en adelante.</p>' : '') + '</div>';
   }
   A.chg.muWho = el => { const m = S.modal; if (!m || !m.extra) return; const g = groups(m)[+el.getAttribute('data-i')]; if (g) (m.who = m.who || {})[g.k] = el.value; };
+  /* se pide siempre (la licencia puede no haber llegado todavía): quien no administra un centro recibe «sin permiso» y sigue como siempre */
+  const isCtr = () => !!((A.centroOn && A.centroOn()) || (A.centroInfo && A.centroInfo() && A.centroInfo().center));
   function loadLinks(m) {
     if (m.links !== undefined) return;
-    if (!realNet() || !(A.centroOn && A.centroOn() || A.centroActive && A.centroActive())) { m.links = []; return; }
+    if (!realNet()) { m.links = []; return; }
     m.links = null;
     rpc('ov_cag_list', { p_from: A.today(), p_to: A.today() }).then(d => { m.links = (d && d.dentists) || []; }, e => {
-      m.links = []; m.linksErr = !/sin permiso/i.test(String(e && e.message));
+      m.links = []; m.linksErr = isCtr() && !/sin permiso/i.test(String(e && e.message));
     }).then(() => { if (S.modal === m) A.renderModal(); });
   }
 
@@ -18455,7 +18457,7 @@ const OVMenu = (function () {
     const m = S.modal; if (!m || m.busy) return;
     const who = {};
     if (m.extra && m.extra.appts.length) {
-      if (m.links === null) { say('Un momento: estoy trayendo los odontólogos del centro.'); return; }
+      if (m.links === null) { say('Un momento: estoy preparando la lista de profesionales.'); return; }
       if (m.linksErr) { say('No pude traer los odontólogos del centro. Revisá la conexión y volvé a elegir el archivo.'); return; }
       const G = groups(m); G.forEach(g => { who[g.k] = whoOf(m, g.k); });
       const miss = G.filter(g => !who[g.k]);
@@ -19057,6 +19059,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.142.1', b: '1.249.0', d: '2026-12-22', items: [
+      ['Mudanza: la lista de odontólogos del centro aparece siempre', 'Si importabas apenas abierta la app, podía no mostrar a los odontólogos del centro.'],
+    ] },
     { v: '1.142.0', b: '1.248.0', d: '2026-12-22', items: [
       ['Mudanza al Centro en red: cada turno a su odontólogo', 'Al traer la agenda de otro programa elegís de quién son los turnos de cada profesional. A los odontólogos del centro les llegan a su agenda, todos juntos y con un solo aviso.'],
       ['La mudanza no pierde datos', 'Quien solo estaba en la agenda ahora conserva el teléfono y la obra social, y si no se sabe la edad no se inventa.'],

@@ -114,7 +114,7 @@
   }
   function whoHTML(m) {
     const G = groups(m), opts = whoOpts(m);
-    if (m.links === null) return '<p class="hint">Buscando los odontólogos del centro…</p>';
+    if (m.links === null) return isCtr() ? '<p class="hint">Buscando los odontólogos del centro…</p>' : '';
     if (!G.length || (opts.length < 2 && !m.linksErr)) return '';
     const op = (o, v) => '<option value="' + esc(o.v) + '"' + (o.v === v ? ' selected' : '') + '>' + esc(o.name) + '</option>';
     const own = opts.filter(o => !o.link), link = opts.filter(o => o.link);
@@ -126,12 +126,14 @@
       (link.length ? '<p class="hint">A los odontólogos del centro les aparecen en su agenda cuando abren OdontoVoz. Solo se les mandan los de hoy en adelante.</p>' : '') + '</div>';
   }
   A.chg.muWho = el => { const m = S.modal; if (!m || !m.extra) return; const g = groups(m)[+el.getAttribute('data-i')]; if (g) (m.who = m.who || {})[g.k] = el.value; };
+  /* se pide siempre (la licencia puede no haber llegado todavía): quien no administra un centro recibe «sin permiso» y sigue como siempre */
+  const isCtr = () => !!((A.centroOn && A.centroOn()) || (A.centroInfo && A.centroInfo() && A.centroInfo().center));
   function loadLinks(m) {
     if (m.links !== undefined) return;
-    if (!realNet() || !(A.centroOn && A.centroOn() || A.centroActive && A.centroActive())) { m.links = []; return; }
+    if (!realNet()) { m.links = []; return; }
     m.links = null;
     rpc('ov_cag_list', { p_from: A.today(), p_to: A.today() }).then(d => { m.links = (d && d.dentists) || []; }, e => {
-      m.links = []; m.linksErr = !/sin permiso/i.test(String(e && e.message));
+      m.links = []; m.linksErr = isCtr() && !/sin permiso/i.test(String(e && e.message));
     }).then(() => { if (S.modal === m) A.renderModal(); });
   }
 
@@ -178,7 +180,7 @@
     const m = S.modal; if (!m || m.busy) return;
     const who = {};
     if (m.extra && m.extra.appts.length) {
-      if (m.links === null) { say('Un momento: estoy trayendo los odontólogos del centro.'); return; }
+      if (m.links === null) { say('Un momento: estoy preparando la lista de profesionales.'); return; }
       if (m.linksErr) { say('No pude traer los odontólogos del centro. Revisá la conexión y volvé a elegir el archivo.'); return; }
       const G = groups(m); G.forEach(g => { who[g.k] = whoOf(m, g.k); });
       const miss = G.filter(g => !who[g.k]);

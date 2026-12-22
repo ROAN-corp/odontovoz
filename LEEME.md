@@ -1,6 +1,9 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.142.1 (compilación 1.249.0)
+- Mudanza (`app53`): la lista de odontólogos del centro se pide siempre que haya conexión (no depende de que la licencia ya esté cargada). Pruebas del centro: `contact_phone` de mentira para que el aviso del celular no las trabe en máquinas lentas.
+
 ## 1.142.0 (compilación 1.248.0)
 - Mudanza (`app53`): paso «¿De quién son los turnos?» (profesionales propios y odontólogos vinculados; con dos coincidencias no adivina). Los de vinculados van con `ov_cag_import` en tandas de 200, solo de hoy en adelante y sin duplicar. El paciente que solo estaba en la agenda conserva teléfono, correo y obra social.
 - SQL nuevo `supabase/mudanza-centro.sql` (**correrlo en Supabase**): `ov_cag_import`; `ov_booking_claim` entrega de a 200; sin aviso push por cada turno de mudanza.
