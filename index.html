@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.148.0';
+  A.VERSION = '1.149.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.256.0';
+  A.VBUILD = '1.257.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -11134,7 +11134,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       if (!pat) { pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro }); A.setProfile(pat.id, { age: 0 }); }
       else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
       const aid = A.uid(), a = { id: aid, regId: aid, reg: [{ at: r.created_at || new Date().toISOString(), who: d.byName || (d.src === 'centro' ? 'Secretaría del centro' : 'El paciente (turnero online)'), act: 'dado' }], pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, centro: d.src === 'centro' ? true : undefined, code: r.code, onlineAt: r.created_at, note: d.note || '' };
-      if (A.locAt) { const l = A.locAt(a.date, a.start, a.pro); if (l) a.loc = l; }
+      { const cl = d.src === 'centro' && A.centroLocId && A.centroLocId(), l = cl || (A.locAt && A.locAt(a.date, a.start, a.pro)); if (l) a.loc = l; }   /* 1.149: lo que dio el centro va a su consultorio aunque sea fuera de horario */
       A.mutate([a.date], () => { A.day(a.date).push(a); });
       A.toast((d.src === 'centro' ? 'Turno dado por la secretaría del centro: ' : 'Turno pedido online: ') + pat.name + ', ' + A.fmtShort(a.date) + ' ' + A.mm(a.start) + '. Confirmalo por WhatsApp.');
       try { if ('Notification' in window && Notification.permission === 'granted') new Notification(d.src === 'centro' ? 'Turno nuevo del centro' : 'Turno pedido online', { body: pat.name + ' · ' + A.fmtShort(a.date) + ' ' + A.mm(a.start), icon: 'icon-192.png', tag: 'ov-online-' + r.id }); } catch (e) { /* nada */ }
@@ -14036,6 +14036,11 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   const rn = m => (m && m.socio && m.role === 'admin' ? RN.socio : RN[m && m.role] || (m && m.role) || '');
   A.isSocio = isSocio;
   A.mbRole = role; A.isMember = () => !!mb();
+  /* cambió el puesto o un permiso: se redibuja (si no está escribiendo en algo) */
+  A.onMember = () => {
+    const m = rawMb(), f = document.activeElement;
+    try { if (m) enforce(m); if (!(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) A.refresh(); } catch (e) { /* nada */ }   /* primero el puesto, después dibujar */
+  };
   /* profesional con el que atiende este usuario del equipo (de cualquier puesto), o null */
   A.mbPro = () => { const m = rawMb(); return m && m.pro && A.PROS.some(p => p.id === m.pro) ? m.pro : null; };
   /* 1.23.2: el dueño de la cuenta que también atiende elige con qué profesional (se guarda en la cuenta: A.CFG.ownerPro) */
@@ -14201,9 +14206,11 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   };
 
   /* la pantalla según el puesto */
-  let meDone = false;
+  let meDone = false, lastRole = '';
   function enforce(m) {
     const r = m.role;
+    if (lastRole === 'recepcion' && r === 'admin') S.role = 'profesional';   /* le dieron acceso completo con la app abierta */
+    lastRole = r;
     if (r === 'recepcion') { S.role = 'recepcion'; if (S.uimode === 'atencion') S.uimode = 'admin'; }
     else if (r === 'profesional' || r === 'asistente') S.role = 'profesional';
     /* 1.23.1: un socio con puesto Administración que también atiende abre su agenda y firma como su profesional (y sigue viendo todo) */
@@ -14219,7 +14226,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (o && !o.proId && (!m || m.role === 'admin') && A.myProId()) o = Object.assign({}, o, { proId: A.myProId() });
     return ssPrev.call(this, o);
   };
-  { const st = document.createElement('style'); st.textContent = '.tm-me{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:6px}'; document.head.appendChild(st); }
+  { const st = document.createElement('style'); st.textContent = '.tm-full{display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);width:100%}.tm-full small{display:block;color:var(--ink-2)}.tm-me{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:6px}'; document.head.appendChild(st); }
   const arPrev = A.afterRefresh;
   A.afterRefresh = () => {
     const m = mb(), b = document.body;
@@ -14278,6 +14285,9 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   };
 
   let TEAM = null, teamErr = '', NEWINV = null, NEWSUB = null, teamBusy = false;
+  /* 1.149: «Acceso completo» con un tilde. Es el puesto Administración (lo controla el servidor) sin ningún permiso destildado */
+  const fullBox = (id, role) => '<label class="chk tm-full"><input type="checkbox" data-chg="tmFull" data-id="' + esc(id) + '"' + (role === 'admin' ? ' checked' : '') + '><span><b>Acceso completo</b><small>Tildado: ve y maneja todo, también odontograma e historia clínica, precios, configuración y borrar pacientes. Destildado: Secretaría (agenda, pacientes sin lo clínico, firmas y cobros).</small></span></label>';
+  const canFull = (role, socio) => role === 'recepcion' || (role === 'admin' && !socio);
   const noAcc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const sugUser = n => { const w = noAcc(n).replace(/[^a-z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean); return w.length ? (w.length > 1 ? w[0] + '.' + w[w.length - 1] : w[0]).slice(0, 30) : ''; };
   const sugPass = () => { const al = 'abcdefghjkmnpqrstuvwxyz', d = '23456789'; let p = ''; for (let i = 0; i < 5; i++) p += al[Math.floor(Math.random() * al.length)]; for (let i = 0; i < 3; i++) p += d[Math.floor(Math.random() * d.length)]; return p; };
@@ -14346,7 +14356,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     /* personas */
     x += '<h3 style="margin-top:14px">Personas con usuario <span class="count">' + TEAM.members.filter(z => z.active).length + '</span></h3>';
     x += TEAM.members.length ? '<div class="tm-list">' + TEAM.members.map(z => '<div class="tm-row' + (z.active ? '' : ' tm-off') + '"><div class="tm-who"><b>' + esc(z.name || z.username || z.email || 'Sin nombre') + '</b><span>' + (z.sub ? 'Usuario: <b>' + esc(z.username || '') + '</b>' : esc(z.email || '')) + '</span>' + (z.active && z.role === 'admin' && z.pro && A.PROS.some(q => q.id === z.pro) ? '<span><b>Administra y atiende</b> · ' + esc(A.PROS.filter(q => q.id === z.pro)[0].name) + '</span>' : '') + '<span>' + (z.active ? 'Último uso: ' + esc(fmtWhen(z.last_seen)) + ' · ' + z.devices + ' equipo' + (z.devices === 1 ? '' : 's') : 'Sin acceso') + '</span></div>' +
-      (z.active ? '<div class="tm-ctl"><select aria-label="Puesto" data-chg="tmSet" data-k="role" data-id="' + esc(z.member) + '">' + roleOpts(z.role === 'admin' && z.socio ? 'socio' : z.role) + '</select>' + (manyLocs() ? '<select aria-label="Consultorio" data-chg="tmSet" data-k="sede" data-id="' + esc(z.member) + '">' + sedeOpts(z.sede, z.role === 'admin') + '</select>' : '') + (z.role === 'profesional' || z.role === 'asistente' || z.role === 'admin' ? '<select aria-label="' + (z.role === 'admin' ? 'Atiende como' : 'Profesional') + '" data-chg="tmSet" data-k="pro" data-id="' + esc(z.member) + '">' + proOpts(z.pro, z.role === 'admin') + '</select>' : '') + '<button class="btn small" data-act="tmPerms" data-id="' + esc(z.member) + '">Permisos</button>' + (z.sub ? '<button class="btn small" data-act="tmPass" data-id="' + esc(z.member) + '">Cambiar contraseña</button>' : '') + '<button class="btn small danger" data-act="tmOff" data-id="' + esc(z.member) + '">Quitar acceso</button></div>' : '<div class="tm-ctl"><button class="btn small" data-act="tmOn" data-id="' + esc(z.member) + '">Devolver acceso</button></div>') + '</div>').join('') + '</div>' : '<div class="empty">Todavía no creaste usuarios.</div>';
+      (z.active ? '<div class="tm-ctl"><select aria-label="Puesto" data-chg="tmSet" data-k="role" data-id="' + esc(z.member) + '">' + roleOpts(z.role === 'admin' && z.socio ? 'socio' : z.role) + '</select>' + (manyLocs() ? '<select aria-label="Consultorio" data-chg="tmSet" data-k="sede" data-id="' + esc(z.member) + '">' + sedeOpts(z.sede, z.role === 'admin') + '</select>' : '') + (z.role === 'profesional' || z.role === 'asistente' || z.role === 'admin' ? '<select aria-label="' + (z.role === 'admin' ? 'Atiende como' : 'Profesional') + '" data-chg="tmSet" data-k="pro" data-id="' + esc(z.member) + '">' + proOpts(z.pro, z.role === 'admin') + '</select>' : '') + '<button class="btn small" data-act="tmPerms" data-id="' + esc(z.member) + '">Permisos</button>' + (z.sub ? '<button class="btn small" data-act="tmPass" data-id="' + esc(z.member) + '">Cambiar contraseña</button>' : '') + '<button class="btn small danger" data-act="tmOff" data-id="' + esc(z.member) + '">Quitar acceso</button></div>' + (canFull(z.role, z.socio) ? fullBox(z.member, z.role) : '') : '<div class="tm-ctl"><button class="btn small" data-act="tmOn" data-id="' + esc(z.member) + '">Devolver acceso</button></div>') + '</div>').join('') + '</div>' : '<div class="empty">Todavía no creaste usuarios.</div>';
     if (TEAM.invites.length) x += '<h3 style="margin-top:14px">Invitaciones sin usar</h3><div class="tm-list">' + TEAM.invites.map(i => '<div class="tm-row"><div class="tm-who"><b>' + esc(i.name || RN[i.role]) + '</b><span>' + esc(RN[i.role] || i.role) + (i.sede && sedeName(i.sede) ? ' · ' + esc(sedeName(i.sede)) : '') + ' · vence el ' + A.fmtDMY(String(i.expires_at).slice(0, 10)) + '</span></div><div class="tm-ctl"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(waText(i)) + '">WhatsApp</a><button class="btn small" data-act="tmCopy" data-code="' + esc(i.code) + '">Copiar</button><button class="btn small ghost" data-act="tmRevoke" data-code="' + esc(i.code) + '">Cancelar</button></div></div>').join('') + '</div>';
     x += '<p class="hint" style="margin-top:12px">Cada persona usa uno de los equipos de tu plan. El servidor controla lo que puede ver: la secretaría y los profesionales no pueden bajar las liquidaciones, los sueldos, la caja general ni los datos de otros consultorios. Los pacientes y la agenda del consultorio son compartidos (es lo que necesitan para trabajar).</p>';
     return x;
@@ -14406,7 +14416,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   MF.tmPerms = m => {
     const ks = permList();
     const rows = ks.map(k => { const on = typeof m.perms[k[0]] === 'boolean' ? m.perms[k[0]] : A.permDefault(m.role, k[0]); return '<label class="tp-row"><input type="checkbox" data-chg="tmPerm" data-k="' + k[0] + '"' + (on ? ' checked' : '') + '><span><b>' + esc(k[1]) + '</b><small>' + esc(k[2]) + '</small></span></label>'; }).join('');
-    return A.modalShell('Permisos de ' + (m.name || 'la persona'), '<p class="hint" style="margin-top:0">Tildá lo que puede hacer (' + esc(RN[m.role] || m.role) + '). Se aplica la próxima vez que abra la app.</p><div class="tp-list">' + rows + '</div><div class="hint" id="tpMsg2"></div>', '<button class="btn" data-act="teamOpen">Volver</button>');
+    return A.modalShell('Permisos de ' + (m.name || 'la persona'), '<p class="hint" style="margin-top:0">Tildá lo que puede hacer (' + esc(RN[m.role] || m.role) + '). Se aplica la próxima vez que abra la app.</p>' + (canFull(m.role, memberOf(m.id).socio) ? fullBox(m.id, m.role) : '') + '<div class="tp-list">' + rows + '</div><div class="hint" id="tpMsg2"></div>', '<button class="btn" data-act="teamOpen">Volver</button>');
   };
   A.chg.tmPerm = async el => {
     const m = S.modal; if (!m || m.type !== 'tmPerms') return;
@@ -14422,6 +14432,14 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     loadTeam();
   }
   const memberOf = id => (TEAM && TEAM.members || []).filter(z => z.member === id)[0] || {};
+  A.chg.tmFull = async el => {
+    const id = el.getAttribute('data-id'), z = memberOf(id), on = !!el.checked, p = { p_role: on ? 'admin' : 'recepcion' };
+    if (!on && isEmp() && !z.sede && sedes()[0]) p.p_sede = sedes()[0].id;
+    if (A.empAudit) A.empAudit((on ? 'Dio' : 'Quitó') + ' el acceso completo a ' + (z.name || z.email) + '.');
+    if (on) { try { await rpc('ov_member_perms', { p_member: id, p_perms: {} }); } catch (e) { /* servidor sin permisos por tilde: el puesto alcanza */ } }   /* sin restricciones viejas */
+    if (S.modal && S.modal.type === 'tmPerms' && S.modal.id === id) { S.modal.role = p.p_role; if (on) S.modal.perms = {}; A.renderModal(); }
+    await setMember(id, p, on ? 'Listo: tiene acceso completo. En su equipo se ve en un minuto.' : 'Listo: vuelve a ser Secretaría, sin lo clínico.');
+  };
   A.chg.tmOwnerPro = el => {
     if (!isOwner()) return;
     A.CFG.ownerPro = el.value || ''; if (!el.value) delete A.CFG.ownerPro;
@@ -19124,6 +19142,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.149.0', b: '1.257.0', d: '2026-12-22', items: [
+      ['El tótem del centro encuentra a todos los pacientes', 'Busca en la agenda del centro aunque el odontólogo no tenga la app abierta, y los turnos dados por el centro quedan siempre en su consultorio.'],
+      ['Secretaría con acceso completo, con un tilde', 'En Usuarios del equipo, cada secretaria tiene «Acceso completo»: ve y maneja todo, también odontograma e historia clínica. Destildado queda como siempre.'],
+    ] },
     { v: '1.148.0', b: '1.256.0', d: '2026-12-22', items: [
       ['La secretaría maneja Centro en red y SalaVoz', 'Los usuarios de Secretaría y Administración pueden manejar todo el centro y toda la sala de espera: crear el tótem y el televisor y cambiar sus ajustes. Se le puede sacar a cada persona en Usuarios del equipo › Permisos.'],
     ] },
@@ -32802,7 +32824,8 @@ const OVMenu = (function () {
   /* ---------- consultorio de cada profesional (lo que dice el televisor: «Consultorio 6») ---------- */
   const centroRoomTxt = r => (/^\d+[a-zA-Z]?$/.test(String(r).trim()) ? 'Consultorio ' + String(r).trim() : String(r).trim());
   const cLoc = () => (A.centroLocId && A.centroLocId()) || null;
-  const isC = a => { const c = cLoc(); return !!(c && A.locOf && A.locOf(a) === c); };      /* ¿el turno es del consultorio del centro? */
+  /* 1.149: sin SalaVoz propia, los turnos sin consultorio anotado también van (son los mismos que se publican en la agenda del centro) */
+  const isC = a => { const c = cLoc(); if (!c) return false; if (!a.loc && !(lic() && lic().sala === true)) return true; return !!(A.locOf && A.locOf(a) === c); };      /* ¿el turno es del consultorio del centro? */
   const roomFor = a => { if (isC(a)) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); } return A.salaRoom(a.pro); };
   A.salaRoom = proId => {
     const r = (CF().rooms || {})[proId]; if (r) return r;
@@ -33384,7 +33407,7 @@ const OVMenu = (function () {
     nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drCentro" data-act="ctrOpen">' + ICO + '<span class="t">Centro en red</span></button>');
   }
   const arPrev = A.afterRefresh; A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); } catch (e) { /* nada */ } };
-  setTimeout(load, 4000); setInterval(() => { if (shown() && !document.hidden) load(); }, 5 * 60000);
+  setTimeout(load, 4000); setInterval(() => { if ((shown() || linked()) && !document.hidden) load(); }, 3 * 60000);   /* 1.149: también el vinculado, para enterarse de una SalaVoz nueva */
 
   /* el link de invitación: /app/?centro=CODIGO (y &i=INVITACION personal) abre «Unirme» con todo puesto.
      1.102.10: la invitación se guarda y se espera a que la persona entre con su cuenta (antes se perdía si tardaba más de un minuto o cerraba la app) */

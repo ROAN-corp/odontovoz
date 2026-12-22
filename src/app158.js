@@ -163,7 +163,7 @@
     nav.insertAdjacentHTML('afterbegin', '<button class="dnav" id="drCentro" data-act="ctrOpen">' + ICO + '<span class="t">Centro en red</span></button>');
   }
   const arPrev = A.afterRefresh; A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); } catch (e) { /* nada */ } };
-  setTimeout(load, 4000); setInterval(() => { if (shown() && !document.hidden) load(); }, 5 * 60000);
+  setTimeout(load, 4000); setInterval(() => { if ((shown() || linked()) && !document.hidden) load(); }, 3 * 60000);   /* 1.149: también el vinculado, para enterarse de una SalaVoz nueva */
 
   /* el link de invitación: /app/?centro=CODIGO (y &i=INVITACION personal) abre «Unirme» con todo puesto.
      1.102.10: la invitación se guarda y se espera a que la persona entre con su cuenta (antes se perdía si tardaba más de un minuto o cerraba la app) */

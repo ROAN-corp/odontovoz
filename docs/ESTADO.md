@@ -1,8 +1,10 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 22/12/2026 · versión **1.148.0** (compilación 1.256.0).
+Última actualización: 22/12/2026 · versión **1.149.0** (compilación 1.257.0).
 
+- **1.149.0 (tótem del centro):** no encontraba pacientes porque dependía de la app abierta de cada odontólogo y porque lo dado fuera de horario caía en su consultorio propio. `supabase/sala-centro.sql` busca en la agenda del centro. **Falta que corran ese SQL** y prueben con un turno nuevo.
+- **1.149.0:** tilde «Acceso completo» para la secretaría (= puesto Administración) y el cambio de puesto se ve sin reiniciar. No abre las fichas de cada odontólogo vinculado (son otra cuenta): si piden eso, es un desarrollo aparte con autorización de cada uno.
 - **1.148.0:** la secretaría (y Administración) maneja todo Centro en red y todo SalaVoz, con tilde para sacarlo. Publicada el 22/12; el usuario avisó que ya corrió el SQL (falta que confirme que la secretaría lo ve bien). Sin definir: si cada odontólogo podrá elegir que la secretaría vea la ficha completa o solo la agenda (pedido del 22/12).
 - **1.147.0:** Centro en red: se puede volver a mover un turno ya movido; registro de quién dio/movió/avisó (`app206`); acceso total para Administración y, con tilde, Secretaría. **Falta que corran `supabase/centro-registro.sql`** y creen los 3 usuarios de secretaría (cada una el suyo, así queda su nombre).
 - **1.146.1:** «+ Excepción» de porcentaje guardaba «Diagnóstico» (id repetido entre Ajustes y Liquidaciones). Las mal guardadas las borran ellos. Ojo: `$('#id')` en formularios que se muestran en dos lados lee la copia oculta.

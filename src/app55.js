@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.149.0', b: '1.257.0', d: '2026-12-22', items: [
+      ['El tótem del centro encuentra a todos los pacientes', 'Busca en la agenda del centro aunque el odontólogo no tenga la app abierta, y los turnos dados por el centro quedan siempre en su consultorio.'],
+      ['Secretaría con acceso completo, con un tilde', 'En Usuarios del equipo, cada secretaria tiene «Acceso completo»: ve y maneja todo, también odontograma e historia clínica. Destildado queda como siempre.'],
+    ] },
     { v: '1.148.0', b: '1.256.0', d: '2026-12-22', items: [
       ['La secretaría maneja Centro en red y SalaVoz', 'Los usuarios de Secretaría y Administración pueden manejar todo el centro y toda la sala de espera: crear el tótem y el televisor y cambiar sus ajustes. Se le puede sacar a cada persona en Usuarios del equipo › Permisos.'],
     ] },

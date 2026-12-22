@@ -1,6 +1,13 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.149.0 (compilación 1.257.0)
+- Usuarios del equipo: tilde «Acceso completo» en cada secretaría (también en Permisos). Tildar = puesto Administración y permisos destildados en cero; destildar = Secretaría. Sin SQL nuevo.
+- Arreglado: al cambiar el puesto con la app abierta, la persona seguía con la vista recortada hasta reiniciar.
+- Prueba: `node tests/ui/acceso-completo.js`.
+- Tótem del centro: `ov_sala_find` suma los turnos de hoy de la agenda del centro (por la ficha del paciente: nombre y celular) y los recién dados (por documento), aunque el odontólogo no tenga la app abierta; la llegada se ve en Centro en red. Se descartan los de ayer. **SQL: correr `supabase/sala-centro.sql`.**
+- Arreglado: un turno dado por el centro fuera del horario cargado quedaba en el consultorio propio del odontólogo y no llegaba a la sala del centro. Prueba: `node tests/ui/sala-centro.js`.
+
 ## 1.148.0 (compilación 1.256.0)
 - Secretaría y Administración traen de entrada «Centro en red: acceso total» y el permiso nuevo «SalaVoz: manejo completo» (`sala`): equipos (tótem/televisores) y ajustes. El dueño los destilda por persona.
 - Los ajustes de SalaVoz de alguien del equipo se guardan con `ov_sala_cfg_save` (solo la parte `sala` de la configuración).

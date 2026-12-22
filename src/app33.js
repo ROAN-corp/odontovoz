@@ -19,6 +19,11 @@
   const rn = m => (m && m.socio && m.role === 'admin' ? RN.socio : RN[m && m.role] || (m && m.role) || '');
   A.isSocio = isSocio;
   A.mbRole = role; A.isMember = () => !!mb();
+  /* cambió el puesto o un permiso: se redibuja (si no está escribiendo en algo) */
+  A.onMember = () => {
+    const m = rawMb(), f = document.activeElement;
+    try { if (m) enforce(m); if (!(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) A.refresh(); } catch (e) { /* nada */ }   /* primero el puesto, después dibujar */
+  };
   /* profesional con el que atiende este usuario del equipo (de cualquier puesto), o null */
   A.mbPro = () => { const m = rawMb(); return m && m.pro && A.PROS.some(p => p.id === m.pro) ? m.pro : null; };
   /* 1.23.2: el dueño de la cuenta que también atiende elige con qué profesional (se guarda en la cuenta: A.CFG.ownerPro) */
@@ -184,9 +189,11 @@
   };
 
   /* la pantalla según el puesto */
-  let meDone = false;
+  let meDone = false, lastRole = '';
   function enforce(m) {
     const r = m.role;
+    if (lastRole === 'recepcion' && r === 'admin') S.role = 'profesional';   /* le dieron acceso completo con la app abierta */
+    lastRole = r;
     if (r === 'recepcion') { S.role = 'recepcion'; if (S.uimode === 'atencion') S.uimode = 'admin'; }
     else if (r === 'profesional' || r === 'asistente') S.role = 'profesional';
     /* 1.23.1: un socio con puesto Administración que también atiende abre su agenda y firma como su profesional (y sigue viendo todo) */
@@ -202,7 +209,7 @@
     if (o && !o.proId && (!m || m.role === 'admin') && A.myProId()) o = Object.assign({}, o, { proId: A.myProId() });
     return ssPrev.call(this, o);
   };
-  { const st = document.createElement('style'); st.textContent = '.tm-me{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:6px}'; document.head.appendChild(st); }
+  { const st = document.createElement('style'); st.textContent = '.tm-full{display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);width:100%}.tm-full small{display:block;color:var(--ink-2)}.tm-me{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:6px}'; document.head.appendChild(st); }
   const arPrev = A.afterRefresh;
   A.afterRefresh = () => {
     const m = mb(), b = document.body;
@@ -261,6 +268,9 @@
   };
 
   let TEAM = null, teamErr = '', NEWINV = null, NEWSUB = null, teamBusy = false;
+  /* 1.149: «Acceso completo» con un tilde. Es el puesto Administración (lo controla el servidor) sin ningún permiso destildado */
+  const fullBox = (id, role) => '<label class="chk tm-full"><input type="checkbox" data-chg="tmFull" data-id="' + esc(id) + '"' + (role === 'admin' ? ' checked' : '') + '><span><b>Acceso completo</b><small>Tildado: ve y maneja todo, también odontograma e historia clínica, precios, configuración y borrar pacientes. Destildado: Secretaría (agenda, pacientes sin lo clínico, firmas y cobros).</small></span></label>';
+  const canFull = (role, socio) => role === 'recepcion' || (role === 'admin' && !socio);
   const noAcc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const sugUser = n => { const w = noAcc(n).replace(/[^a-z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean); return w.length ? (w.length > 1 ? w[0] + '.' + w[w.length - 1] : w[0]).slice(0, 30) : ''; };
   const sugPass = () => { const al = 'abcdefghjkmnpqrstuvwxyz', d = '23456789'; let p = ''; for (let i = 0; i < 5; i++) p += al[Math.floor(Math.random() * al.length)]; for (let i = 0; i < 3; i++) p += d[Math.floor(Math.random() * d.length)]; return p; };
@@ -329,7 +339,7 @@
     /* personas */
     x += '<h3 style="margin-top:14px">Personas con usuario <span class="count">' + TEAM.members.filter(z => z.active).length + '</span></h3>';
     x += TEAM.members.length ? '<div class="tm-list">' + TEAM.members.map(z => '<div class="tm-row' + (z.active ? '' : ' tm-off') + '"><div class="tm-who"><b>' + esc(z.name || z.username || z.email || 'Sin nombre') + '</b><span>' + (z.sub ? 'Usuario: <b>' + esc(z.username || '') + '</b>' : esc(z.email || '')) + '</span>' + (z.active && z.role === 'admin' && z.pro && A.PROS.some(q => q.id === z.pro) ? '<span><b>Administra y atiende</b> · ' + esc(A.PROS.filter(q => q.id === z.pro)[0].name) + '</span>' : '') + '<span>' + (z.active ? 'Último uso: ' + esc(fmtWhen(z.last_seen)) + ' · ' + z.devices + ' equipo' + (z.devices === 1 ? '' : 's') : 'Sin acceso') + '</span></div>' +
-      (z.active ? '<div class="tm-ctl"><select aria-label="Puesto" data-chg="tmSet" data-k="role" data-id="' + esc(z.member) + '">' + roleOpts(z.role === 'admin' && z.socio ? 'socio' : z.role) + '</select>' + (manyLocs() ? '<select aria-label="Consultorio" data-chg="tmSet" data-k="sede" data-id="' + esc(z.member) + '">' + sedeOpts(z.sede, z.role === 'admin') + '</select>' : '') + (z.role === 'profesional' || z.role === 'asistente' || z.role === 'admin' ? '<select aria-label="' + (z.role === 'admin' ? 'Atiende como' : 'Profesional') + '" data-chg="tmSet" data-k="pro" data-id="' + esc(z.member) + '">' + proOpts(z.pro, z.role === 'admin') + '</select>' : '') + '<button class="btn small" data-act="tmPerms" data-id="' + esc(z.member) + '">Permisos</button>' + (z.sub ? '<button class="btn small" data-act="tmPass" data-id="' + esc(z.member) + '">Cambiar contraseña</button>' : '') + '<button class="btn small danger" data-act="tmOff" data-id="' + esc(z.member) + '">Quitar acceso</button></div>' : '<div class="tm-ctl"><button class="btn small" data-act="tmOn" data-id="' + esc(z.member) + '">Devolver acceso</button></div>') + '</div>').join('') + '</div>' : '<div class="empty">Todavía no creaste usuarios.</div>';
+      (z.active ? '<div class="tm-ctl"><select aria-label="Puesto" data-chg="tmSet" data-k="role" data-id="' + esc(z.member) + '">' + roleOpts(z.role === 'admin' && z.socio ? 'socio' : z.role) + '</select>' + (manyLocs() ? '<select aria-label="Consultorio" data-chg="tmSet" data-k="sede" data-id="' + esc(z.member) + '">' + sedeOpts(z.sede, z.role === 'admin') + '</select>' : '') + (z.role === 'profesional' || z.role === 'asistente' || z.role === 'admin' ? '<select aria-label="' + (z.role === 'admin' ? 'Atiende como' : 'Profesional') + '" data-chg="tmSet" data-k="pro" data-id="' + esc(z.member) + '">' + proOpts(z.pro, z.role === 'admin') + '</select>' : '') + '<button class="btn small" data-act="tmPerms" data-id="' + esc(z.member) + '">Permisos</button>' + (z.sub ? '<button class="btn small" data-act="tmPass" data-id="' + esc(z.member) + '">Cambiar contraseña</button>' : '') + '<button class="btn small danger" data-act="tmOff" data-id="' + esc(z.member) + '">Quitar acceso</button></div>' + (canFull(z.role, z.socio) ? fullBox(z.member, z.role) : '') : '<div class="tm-ctl"><button class="btn small" data-act="tmOn" data-id="' + esc(z.member) + '">Devolver acceso</button></div>') + '</div>').join('') + '</div>' : '<div class="empty">Todavía no creaste usuarios.</div>';
     if (TEAM.invites.length) x += '<h3 style="margin-top:14px">Invitaciones sin usar</h3><div class="tm-list">' + TEAM.invites.map(i => '<div class="tm-row"><div class="tm-who"><b>' + esc(i.name || RN[i.role]) + '</b><span>' + esc(RN[i.role] || i.role) + (i.sede && sedeName(i.sede) ? ' · ' + esc(sedeName(i.sede)) : '') + ' · vence el ' + A.fmtDMY(String(i.expires_at).slice(0, 10)) + '</span></div><div class="tm-ctl"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(waText(i)) + '">WhatsApp</a><button class="btn small" data-act="tmCopy" data-code="' + esc(i.code) + '">Copiar</button><button class="btn small ghost" data-act="tmRevoke" data-code="' + esc(i.code) + '">Cancelar</button></div></div>').join('') + '</div>';
     x += '<p class="hint" style="margin-top:12px">Cada persona usa uno de los equipos de tu plan. El servidor controla lo que puede ver: la secretaría y los profesionales no pueden bajar las liquidaciones, los sueldos, la caja general ni los datos de otros consultorios. Los pacientes y la agenda del consultorio son compartidos (es lo que necesitan para trabajar).</p>';
     return x;
@@ -389,7 +399,7 @@
   MF.tmPerms = m => {
     const ks = permList();
     const rows = ks.map(k => { const on = typeof m.perms[k[0]] === 'boolean' ? m.perms[k[0]] : A.permDefault(m.role, k[0]); return '<label class="tp-row"><input type="checkbox" data-chg="tmPerm" data-k="' + k[0] + '"' + (on ? ' checked' : '') + '><span><b>' + esc(k[1]) + '</b><small>' + esc(k[2]) + '</small></span></label>'; }).join('');
-    return A.modalShell('Permisos de ' + (m.name || 'la persona'), '<p class="hint" style="margin-top:0">Tildá lo que puede hacer (' + esc(RN[m.role] || m.role) + '). Se aplica la próxima vez que abra la app.</p><div class="tp-list">' + rows + '</div><div class="hint" id="tpMsg2"></div>', '<button class="btn" data-act="teamOpen">Volver</button>');
+    return A.modalShell('Permisos de ' + (m.name || 'la persona'), '<p class="hint" style="margin-top:0">Tildá lo que puede hacer (' + esc(RN[m.role] || m.role) + '). Se aplica la próxima vez que abra la app.</p>' + (canFull(m.role, memberOf(m.id).socio) ? fullBox(m.id, m.role) : '') + '<div class="tp-list">' + rows + '</div><div class="hint" id="tpMsg2"></div>', '<button class="btn" data-act="teamOpen">Volver</button>');
   };
   A.chg.tmPerm = async el => {
     const m = S.modal; if (!m || m.type !== 'tmPerms') return;
@@ -405,6 +415,14 @@
     loadTeam();
   }
   const memberOf = id => (TEAM && TEAM.members || []).filter(z => z.member === id)[0] || {};
+  A.chg.tmFull = async el => {
+    const id = el.getAttribute('data-id'), z = memberOf(id), on = !!el.checked, p = { p_role: on ? 'admin' : 'recepcion' };
+    if (!on && isEmp() && !z.sede && sedes()[0]) p.p_sede = sedes()[0].id;
+    if (A.empAudit) A.empAudit((on ? 'Dio' : 'Quitó') + ' el acceso completo a ' + (z.name || z.email) + '.');
+    if (on) { try { await rpc('ov_member_perms', { p_member: id, p_perms: {} }); } catch (e) { /* servidor sin permisos por tilde: el puesto alcanza */ } }   /* sin restricciones viejas */
+    if (S.modal && S.modal.type === 'tmPerms' && S.modal.id === id) { S.modal.role = p.p_role; if (on) S.modal.perms = {}; A.renderModal(); }
+    await setMember(id, p, on ? 'Listo: tiene acceso completo. En su equipo se ve en un minuto.' : 'Listo: vuelve a ser Secretaría, sin lo clínico.');
+  };
   A.chg.tmOwnerPro = el => {
     if (!isOwner()) return;
     A.CFG.ownerPro = el.value || ''; if (!el.value) delete A.CFG.ownerPro;

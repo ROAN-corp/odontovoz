@@ -58,3 +58,4 @@ centro-agenda-tel
 mudanza-centro
 centro-registro
 secretaria-total
+sala-centro

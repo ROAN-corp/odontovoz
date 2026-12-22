@@ -28,7 +28,8 @@
   /* ---------- consultorio de cada profesional (lo que dice el televisor: «Consultorio 6») ---------- */
   const centroRoomTxt = r => (/^\d+[a-zA-Z]?$/.test(String(r).trim()) ? 'Consultorio ' + String(r).trim() : String(r).trim());
   const cLoc = () => (A.centroLocId && A.centroLocId()) || null;
-  const isC = a => { const c = cLoc(); return !!(c && A.locOf && A.locOf(a) === c); };      /* ¿el turno es del consultorio del centro? */
+  /* 1.149: sin SalaVoz propia, los turnos sin consultorio anotado también van (son los mismos que se publican en la agenda del centro) */
+  const isC = a => { const c = cLoc(); if (!c) return false; if (!a.loc && !(lic() && lic().sala === true)) return true; return !!(A.locOf && A.locOf(a) === c); };      /* ¿el turno es del consultorio del centro? */
   const roomFor = a => { if (isC(a)) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); } return A.salaRoom(a.pro); };
   A.salaRoom = proId => {
     const r = (CF().rooms || {})[proId]; if (r) return r;
