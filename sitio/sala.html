@@ -311,7 +311,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       let r; try { r = await rpc('ov_sala_find', { p_token: T, p_dni: dni }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en recepción.' }; }
       if (!r.ok) { dni = ''; home(r.msg); arm(12); return; }
       const items = r.items || [];
-      if (!items.length) { const d = dni; dni = ''; app.innerHTML = '<div class="screen tt"><div class="ok">?</div><h1>No encontramos un turno para hoy</h1><div class="sub">Revisá que el documento esté bien escrito o avisá en recepción.</div><button class="big" data-x="home">Volver a probar</button></div>'; arm(15); void d; return; }
+      if (!items.length) { lastD = dni; dni = ''; app.innerHTML = '<div class="screen tt"><div class="ok">?</div><h1>No encontramos un turno para hoy</h1><div class="sub">Revisá que el documento esté bien escrito' + (r.desk ? '. Si está bien, avisá que estás acá y en recepción te ven.' : ' o avisá en recepción.') + '</div>' +
+        (r.desk ? '<button class="big" data-here="1">🔔 Avisar que estoy acá</button><button class="big alt" data-x="home">Volver a probar</button>' : '<button class="big" data-x="home">Volver a probar</button>') + '</div>'; arm(25); return; }
       if (String(r.acc || '') !== TERMS_V) { terms(items); return; }
       showItems(items);
     }
@@ -336,6 +337,14 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       app.innerHTML = '<div class="screen tt"><div class="ok">✓</div><h1>¡Listo!</h1><div class="sub">Avisamos que llegaste. Tomá asiento: te llamamos por la pantalla.</div>' +
         (PF() ? '<button class="big" data-prn="' + esc(k) + '" data-st="llego">🖨️ Imprimir mi ficha</button><button class="big alt" data-x="home">Terminar</button>' : '<div class="bar"></div>') + '</div>';
       idle = setTimeout(reset, PF() ? 25000 : 9000);
+    }
+    async function here() {
+      const d = lastD; lastD = '';
+      let r; try { r = await rpc('ov_sala_here', { p_token: T, p_dni: d }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Avisá en recepción.' }; }
+      clearTimeout(idle);
+      app.innerHTML = r && r.ok ? '<div class="screen tt"><div class="ok">✓</div><h1>Avisamos en recepción</h1><div class="sub">Tomá asiento: te van a llamar.</div><div class="bar"></div></div>'
+        : '<div class="screen tt"><div class="ok">!</div><h1>Avisá en recepción</h1><div class="sub">' + esc((r && r.msg) || '') + '</div><button class="big" data-x="home">Volver al inicio</button></div>';
+      idle = setTimeout(reset, 9000);
     }
     async function printFicha(k, st, d) {
       clearTimeout(idle);
@@ -366,6 +375,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       else if (b.dataset.go === 'arrive') { mode = 'arrive'; home(); }
       else if (b.dataset.go === 'print') { mode = 'print'; dni = ''; home(); }
       else if (b.dataset.prn) printFicha(b.dataset.prn, b.dataset.st, dni || lastD);
+      else if (b.dataset.here) { b.disabled = true; here(); }
       else if (b.dataset.go === 'new') newTurn();
       else if (b.dataset.go === 'old') { mode = 'book'; dni = ''; home(); }
       else if (b.dataset.go === 'fresh') openBook({ m: 'new' });

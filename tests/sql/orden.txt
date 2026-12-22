@@ -60,3 +60,4 @@ centro-registro
 secretaria-total
 sala-centro
 sala-ficha
+sala-recepcion

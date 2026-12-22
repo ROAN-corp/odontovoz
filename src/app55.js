@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.151.0', b: '1.259.0', d: '2026-12-22', items: [
+      ['La secretaría maneja la sala de espera del centro', 'Ve quién llegó, se le anuncia por voz y lo llama al consultorio desde SalaVoz o desde la agenda de Centro en red.'],
+      ['El tótem reconoce a todos los pacientes del centro', 'Busca el documento en las fichas de cada odontólogo. Si no encuentra el turno, el paciente puede avisar en recepción.']
+    ] },
     { v: '1.150.0', b: '1.258.0', d: '2026-12-22', items: [
       ['El paciente imprime su ficha FORN en el tótem', 'Activalo en SalaVoz: el paciente pone su documento, toca «Imprimir mi ficha» y salen sus datos sobre la hoja de papel puesta en la impresora.']
     ] },

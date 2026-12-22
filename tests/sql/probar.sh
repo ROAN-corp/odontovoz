@@ -381,4 +381,43 @@ echo "$R" | grep -q '"mat": "999"' && echo "$R" | grep -q '"odon": "Dra. Prueba"
 P -c "update public.ov_sala_item set prn = 0 where owner = '$FC'; update public.ov_center_link set status = 'baja' where center = '$FC'" >/dev/null 2>&1
 [ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "si el odontólogo ya no está en el centro, no se leen sus datos"
 
+# SalaVoz del centro para recepción (sala-recepcion.sql)
+FS=f1f1f1f1-0000-0000-0000-000000000003
+cat > "$T/rec.sql" <<EOF
+insert into auth.users (id, email) values ('$FS', 'fs@x.com') on conflict do nothing;
+update public.ov_center_link set status = 'activo' where center = '$FC';
+delete from public.ov_sala_item where owner = '$FC';
+delete from public.ov_sala_fail;
+insert into public.ov_sala_dev (token, owner, kind, name) values ('tvficha', '$FC', 'tv', 'Sala');
+EOF
+P -f "$T/rec.sql" >/dev/null 2>"$T/e"; ok $? "datos para la recepción del centro" "$(cat "$T/e")"
+FN() { Q "public.ov_sala_find('totemficha', '30111222')->'items'$1"; }
+[ "$(Q "jsonb_array_length(public.ov_sala_find('totemficha', '30111222')->'items')")" = "1" ] && [ "$(FN "->0->>'pro'")" = "Dra. Ficha" ]; ok $? "por documento encuentra el turno en la ficha del odontólogo, con su app cerrada y sin estar en el directorio" "$(FN "")"
+P -c "delete from public.ov_sala_item where owner = '$FC'; update public.ov_records set v = '[{\"id\":\"a1\",\"pid\":\"x1\",\"pro\":\"p1\",\"start\":600,\"loc\":\"otro\"}]' where owner = '$FD' and k like 'day:%'" >/dev/null 2>&1
+[ "$(Q "jsonb_array_length(public.ov_sala_find('totemficha', '30111222')->'items')")" = "0" ]; ok $? "un turno de su otro consultorio no aparece en el tótem del centro"
+P -c "update public.ov_records set v = '[{\"id\":\"a1\",\"pid\":\"x1\",\"pro\":\"p1\",\"start\":600}]' where owner = '$FD' and k like 'day:%'" >/dev/null 2>&1
+[ "$(Q "public.ov_sala_pat_find('totemficha', '30111222')->>'first'")" = "Uno" ]; ok $? "«Ya soy paciente» reconoce al paciente de un odontólogo del centro"
+[ "$(Q "public.ov_sala_find('totemficha', '30111222')->>'desk'")" = "true" ]; ok $? "el tótem sabe que hay recepción"
+[ "$(Q "public.ov_sala_arrive('totemficha', '30111222', 'f1f1f1f1~a1')->>'ok'")" = "true" ]; ok $? "avisa que llegó"
+RM() { P -At -c "set test.uid = '$1'; select $2" | tail -1; }
+[ "$(RM $FC "public.ov_sala_room()->'items'->0->>'k'")" = "f1f1f1f1~a1" ]; ok $? "la cuenta del centro lo ve en su sala de espera" "$(RM $FC "public.ov_sala_room()")"
+P -c "insert into public.ov_members (owner, member, email, name, role) values ('$FC', '$FS', 'fs@x.com', 'Secre', 'recepcion') on conflict do nothing" >/dev/null 2>"$T/e"; ok $? "se crea la secretaria del centro" "$(cat "$T/e")"
+[ "$(RM $FS "public.ov_sala_room()->>'ok'")" = "true" ]; ok $? "y la secretaría también lo ve"
+[ "$(RM $FD "public.ov_sala_room()->>'ok'")" = "false" ]; ok $? "un odontólogo vinculado no ve la sala de los demás"
+[ "$(RM $FD "public.ov_sala_room_call('f1f1f1f1~a1', '9')")" = "f" ]; ok $? "ni puede llamar desde ahí"
+[ "$(RM $FS "public.ov_sala_room_call('f1f1f1f1~a1', 'Consultorio 3')")" = "t" ]; ok $? "la secretaria lo llama al consultorio"
+[ "$(Q "public.ov_sala_tv('tvficha')->'calls'->0->>'room'")" = "Consultorio 3" ]; ok $? "y sale en el televisor"
+SY="select public.ov_sala_sync('[{\"k\":\"a1\",\"dni\":\"30111222\",\"first\":\"Uno\",\"ini\":\"I.\",\"start\":600,\"pro\":\"Dra. Prueba\",\"st\":\"llego\"}]'::jsonb, null, 'centro')"
+R="$(P -At -c "set test.uid = '$FD'; $SY" | tail -1)"
+echo "$R" | grep -q '"k": "a1"' && [ "$(Q "st from public.ov_sala_item where owner = '$FC' and k = 'f1f1f1f1~a1'")" = "en-atencion" ]; ok $? "la app del odontólogo se entera del llamado y no lo vuelve a poner en espera" "$R"
+R="$(P -At -c "set test.uid = '$FD'; $SY" | tail -1)"
+echo "$R" | grep -q '"called": \[\]'; ok $? "el aviso del llamado se entrega una sola vez" "$R"
+[ "$(Q "public.ov_sala_here('totemficha', '55666777')->>'ok'")" = "true" ]; ok $? "sin turno encontrado, el paciente puede avisar en recepción"
+[ "$(RM $FS "(select x->>'dni' from jsonb_array_elements(public.ov_sala_room()->'items') x where x->>'aviso' = 'true')")" = "55666777" ]; ok $? "recepción ve el aviso con el documento"
+[ "$(Q "jsonb_array_length(public.ov_sala_find('totemficha', '55666777')->'items')")" = "0" ]; ok $? "el aviso no se muestra como un turno"
+[ "$(RM $FS "public.ov_sala_room_del('aviso-55666777')")" = "t" ]; ok $? "recepción lo quita cuando ya lo atendió"
+P -c "delete from public.ov_sala_item where owner = '$FC'; insert into public.ov_center_agenda (member, center, day, rows) values ('$FD', '$FC', to_char(now() at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD'), '[{\"i\":\"z9\",\"t\":660,\"d\":30,\"n\":\"Dos Probando\",\"s\":\"llego\",\"a\":\"10:55\"}]') on conflict (member, day) do update set rows = excluded.rows" >/dev/null 2>"$T/e"; ok $? "turno marcado «Llegó» en la agenda del centro" "$(cat "$T/e")"
+[ "$(RM $FS "public.ov_sala_room()->'items'->0->>'name'")" = "Dos Probando" ]; ok $? "lo marcado en la agenda también entra en la sala de espera"
+[ "$(Q "public.ov_sala_tv('tvficha')->'wait'->0->>'first'")" = "Dos" ]; ok $? "y en el televisor"
+
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

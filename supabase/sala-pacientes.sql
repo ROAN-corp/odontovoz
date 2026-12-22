@@ -36,6 +36,8 @@ revoke all on function public.ov_sala_pats_sync(jsonb, boolean) from public, ano
 grant execute on function public.ov_sala_pats_sync(jsonb, boolean) to authenticated;
 
 -- el tótem pregunta si ese documento es de un paciente (con el mismo límite de intentos que la llegada)
+/* ov_sala_pat_find solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_pat_find') then execute $fn$
 create or replace function public.ov_sala_pat_find(p_token text, p_dni text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare d public.ov_sala_dev; v text := regexp_replace(coalesce(p_dni, ''), '\D', '', 'g'); n int; r public.ov_sala_pat;
@@ -52,5 +54,6 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'found', true, 'first', r.first, 'last', r.last, 'cov', r.cov);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_pat_find(text, text) from public;
 grant execute on function public.ov_sala_pat_find(text, text) to anon, authenticated;

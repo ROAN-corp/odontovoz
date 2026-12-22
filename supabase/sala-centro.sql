@@ -8,6 +8,8 @@ language sql immutable as $$
 $$;
 
 -- el centro pone en su sala los turnos de HOY de ese documento, aunque el odontólogo no tenga la app abierta
+/* ov_sala_center_fill solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_center_fill') then execute $fn$
 create or replace function public.ov_sala_center_fill(c uuid, v text) returns void
 language plpgsql security definer set search_path = public as $$
 declare hoy text := to_char(now() at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD'); p jsonb; n1 text; n2 text; ph text;
@@ -41,8 +43,11 @@ begin
      and not exists (select 1 from public.ov_sala_item i where i.owner = c and i.dni = v and i.member = a.member and i.start = (r->>'t')::int)
   on conflict (owner, k) do update set dni = excluded.dni where public.ov_sala_item.dni = '';
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_center_fill(uuid, text) from public, anon, authenticated;
 
+/* ov_sala_find solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_find') then execute $fn$
 create or replace function public.ov_sala_find(p_token text, p_dni text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare d public.ov_sala_dev; v text := regexp_replace(coalesce(p_dni, ''), '\D', '', 'g'); n int; L jsonb;
@@ -60,6 +65,7 @@ begin
   update public.ov_sala_dev set seen_at = now() where token = d.token;
   return jsonb_build_object('ok', true, 'items', L, 'acc', (select o.version from public.ov_sala_ok o where o.owner = d.owner and o.dni = v));
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_find(text, text) from public;
 grant execute on function public.ov_sala_find(text, text) to anon, authenticated;
 
@@ -88,6 +94,8 @@ end $$;
 revoke all on function public.ov_sala_arrive(text, text, text) from public;
 grant execute on function public.ov_sala_arrive(text, text, text) to anon, authenticated;
 
+/* ov_sala_sync solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_sync') then execute $fn$
 create or replace function public.ov_sala_sync(p_list jsonb, p_cfg jsonb default null, p_dest text default 'auto') returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare o uuid := public.ov_owner(); so uuid; m uuid; pre text := ''; x jsonb; e public.ov_sala_item; kk text; stn text; keep text[] := '{}'; arrived jsonb; accs jsonb;
@@ -146,5 +154,6 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'arrived', arrived, 'acc', accs);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_sync(jsonb, jsonb, text) from public, anon;
 grant execute on function public.ov_sala_sync(jsonb, jsonb, text) to authenticated;

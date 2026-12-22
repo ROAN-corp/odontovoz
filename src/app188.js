@@ -301,6 +301,8 @@
     }
     return h + '</div><p class="swipe-hint">Tocá un día para verlo. Deslizá la tira de días para ver otras fechas.</p>';
   }
+  /* 1.151: cuando cambia la sala (llegó alguien por el tótem) se repinta el recuadro y se vuelve a pedir la agenda */
+  A.ctrRoomPaint = () => { const h = $('.cag-wait'); if (!h) return; const html = waitHTML(); if (html && h.outerHTML !== html) h.outerHTML = html; };
   /* sala de espera del centro: quién llegó hoy, con cuánto espera y con qué odontólogo */
   function waitHTML() {
     if (G.day !== today()) return '';
@@ -310,7 +312,7 @@
     if (!rows.length && !att.length) return '<div class="cag-wait cag-wait0"><b>Sala de espera</b><span>Nadie esperando por ahora. Cuando marques «Llegó» a un paciente (o lo marque él en el tótem) aparece acá.</span></div>';
     rows.sort((x, y) => (y.w == null ? -1 : y.w) - (x.w == null ? -1 : x.w));
     return '<div class="cag-wait"><div class="cag-wh"><b>Sala de espera</b><span class="count">' + rows.length + '</span></div><ul>' + rows.map(x => '<li><div><b>' + esc(x.t.n) + '</b><small>con ' + esc(x.c.name) + (x.t.arr ? ' · llegó ' + esc(x.t.arr) : '') + ' · turno ' + A.mm(x.t.s) + '</small></div><span class="cag-wm' + (x.w != null && x.w >= 20 ? ' late' : '') + '">' + (x.w == null ? '' : x.w + ' min') + '</span>' +
-      (x.t.id && A.salaCall ? '<button class="btn small primary" data-act="salaPasar" data-id="' + esc(x.t.id) + '">Pasar</button>' : '<button class="btn small" data-act="cagApptOpen" data-h="' + esc(x.t.h) + '" data-i="' + esc(x.t.i) + '" data-d="' + esc(x.t.day) + '">Abrir</button>') + '</li>').join('') + '</ul>' + (att.length ? '<p class="small-note">En atención: ' + att.map(x => esc(x.t.n) + ' (' + esc(x.c.name) + ')').join(', ') + '</p>' : '') + '</div>';
+      (x.t.id && A.salaCall ? '<button class="btn small primary" data-act="salaPasar" data-id="' + esc(x.t.id) + '">Pasar</button>' : A.salaRemote && A.salaRemote(x.t.i) ? '<button class="btn small primary" data-act="salaPasar" data-id="' + esc(A.salaRemote(x.t.i).id) + '">Pasar</button>' : '<button class="btn small" data-act="cagApptOpen" data-h="' + esc(x.t.h) + '" data-i="' + esc(x.t.i) + '" data-d="' + esc(x.t.day) + '">Abrir</button>') + '</li>').join('') + '</ul>' + (att.length ? '<p class="small-note">En atención: ' + att.map(x => esc(x.t.n) + ' (' + esc(x.c.name) + ')').join(', ') + '</p>' : '') + '</div>';
   }
   function mesHTML() {
     const r = monthRange(G.day), first = A.parse(r[0]), last = A.parse(r[1]), lead = (first.getDay() + 6) % 7, tdy = today();

@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.150.0';
+  A.VERSION = '1.151.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.258.0';
+  A.VBUILD = '1.259.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -19142,6 +19142,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.151.0', b: '1.259.0', d: '2026-12-22', items: [
+      ['La secretaría maneja la sala de espera del centro', 'Ve quién llegó, se le anuncia por voz y lo llama al consultorio desde SalaVoz o desde la agenda de Centro en red.'],
+      ['El tótem reconoce a todos los pacientes del centro', 'Busca el documento en las fichas de cada odontólogo. Si no encuentra el turno, el paciente puede avisar en recepción.']
+    ] },
     { v: '1.150.0', b: '1.258.0', d: '2026-12-22', items: [
       ['El paciente imprime su ficha FORN en el tótem', 'Activalo en SalaVoz: el paciente pone su documento, toca «Imprimir mi ficha» y salen sus datos sobre la hoja de papel puesta en la impresora.']
     ] },
@@ -32853,16 +32857,45 @@ const OVMenu = (function () {
   };
   const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: [1, 2, 3].indexOf(+c.tvRep) >= 0 ? +c.tvRep : 2, hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem ? true : undefined, px: +(c.frnOff || {}).x || undefined, py: +(c.frnOff || {}).y || undefined }; };
 
+  /* ---------- 1.151: la sala del centro, para la administración y la secretaría ----------
+     Los pacientes de los odontólogos no están en la agenda de esta cuenta: vienen del servidor (tótem o «Llegó» en la agenda del centro). */
+  const deskOn = () => !!(A.salaOn() && A.centroOn && A.centroOn() && A.salaCanManage());
+  let room = [], roomAt = 0, roomSeen = null, roomNoSql = false;
+  const asAppt = x => ({ id: 'r:' + x.k, k: x.k, remote: true, name: x.name || 'Paciente', start: x.start, proName: x.pro || '', arr: x.arr || '', room: x.room || '', status: x.st === 'llego' ? 'llego' : 'en-atencion', sc: x.st !== 'llego' && x.sc ? 1 : 0, aviso: !!x.aviso, dni: x.dni || '' });
+  const isLocal = x => !!(A.apptById(x.k) || (x.k.charAt(8) === '~' && A.apptById(x.k.slice(9))));
+  const remote = () => (deskOn() ? room.filter(x => !isLocal(x)).map(asAppt) : []);
+  const whoOf = a => (a.remote ? a.name : ((A.PAT(a.pid) || {}).name || 'Paciente'));
+  const whereTo = a => (a.aviso ? 'Recepción' : a.room ? centroRoomTxt(a.room) : 'Consultorio');
+  const announce = a => {
+    const t = a.aviso ? (a.name === 'Paciente' ? 'Un paciente' : a.name) + ' avisó en el tótem que está acá y no se encontró su turno.' : 'El paciente ' + a.name + ' está en la sala de espera.' + (a.proName ? ' Turno con ' + a.proName + '.' : '');
+    A.toast(t); if (voiceOn()) A.salaSay(t);
+    try { if (document.hidden && window.Notification && Notification.permission === 'granted') new Notification('Llegó ' + a.name, { body: t }); } catch (e) { /* nada */ }
+  };
+  A.salaRoomSync = async force => {
+    if (!deskOn()) { room = []; roomSeen = null; return; }
+    if (roomNoSql || navigator.onLine === false || (!force && Date.now() - roomAt < 7000)) return;
+    roomAt = Date.now();
+    let r; try { r = await CL.api('/rest/v1/rpc/ov_sala_room', { method: 'POST', body: {} }); } catch (e) { if (e && e.status === 404) { roomNoSql = true; A.toast('Para ver la sala del centro falta correr el SQL nuevo (sala-recepcion) en Supabase.'); } return; }
+    if (!r || !r.ok) return;
+    const L = r.items || [], changed = JSON.stringify(L) !== JSON.stringify(room); room = L;
+    const wait = remote().filter(a => a.status === 'llego');
+    if (roomSeen) wait.filter(a => !roomSeen.has(a.k)).forEach(announce);      /* se anuncia a los que llegan desde ahora */
+    roomSeen = roomSeen || new Set(); wait.forEach(a => roomSeen.add(a.k));
+    if (changed) { updPill(); listRefresh(); if (A.ctrRoomPaint) A.ctrRoomPaint(); }
+  };
+  A.salaRemote = appt => remote().find(a => a.k.slice(9) === String(appt)) || null;
+
   /* ---------- quién está esperando (para este usuario) ---------- */
   const mineOnly = () => { const me = A.myProId && A.myProId(); return me || null; };
   A.salaWaiting = all => {
     const me = all ? null : mineOnly();
-    return (A.day(A.today()) || []).filter(a => a && a.status === 'llego' && a.type !== 'block' && (!me || a.pro === me)).sort((x, y) => String(x.arr || '99:99').localeCompare(String(y.arr || '99:99')) || x.start - y.start);
+    return (A.day(A.today()) || []).filter(a => a && a.status === 'llego' && a.type !== 'block' && (!me || a.pro === me)).concat(remote().filter(a => a.status === 'llego')).sort((x, y) => String(x.arr || '99:99').localeCompare(String(y.arr || '99:99')) || x.start - y.start);
   };
 
   /* ---------- voz: avisa al profesional ---------- */
   /* la voz es por equipo: por defecto suena para el odontólogo y el dueño; en el equipo de la secretaría (o asistente) empieza apagada y se prende a mano */
-  const voiceOn = () => { const v = ls.get('odontovoz.salaVoz', ''); return v ? v !== '0' : !(A.isCarga && A.isCarga()); };
+  /* 1.151: en un centro la recepción es la que anuncia, así que ahí arranca prendida */
+  const voiceOn = () => { const v = ls.get('odontovoz.salaVoz', ''); return v ? v !== '0' : (deskOn() || !(A.isCarga && A.isCarga())); };
   function beep() {
     try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.25, c.currentTime + .03); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .55); setTimeout(() => { try { c.close(); } catch (e) { /* nada */ } }, 900); } catch (e) { /* nada */ }
   }
@@ -32914,6 +32947,11 @@ const OVMenu = (function () {
       A.mutate([a.date], () => { a.status = 'llego'; a.arr = x.arr || hhmm(); a.rem = 'confirmo'; }, 'Llegó ' + (p ? p.name : 'un paciente') + ' (tótem)'); ch = true;
       if (CF().autoPrint) { try { A.salaFicha(a.id, { print: true }); } catch (e) { /* nada */ } }
     });
+    ((r && r.called) || []).forEach(x => {
+      const a = A.apptById(x.k); if (!a || a.date !== A.today() || ['pendiente', 'confirmado', 'llego'].indexOf(a.status) < 0) return;
+      const p = A.PAT(a.pid);
+      A.mutate([a.date], () => { a.status = 'en-atencion'; if (!a.arr) a.arr = hhmm(); if (x.sc) a.sc = 1; }, 'Recepción llamó a ' + (p ? p.name : 'un paciente')); ch = true;
+    });
     return ch;
   };
   A.salaSync = async force => {
@@ -32935,11 +32973,18 @@ const OVMenu = (function () {
   };
   const sv = A.saveNow; let st = null;
   if (sv) A.saveNow = function () { const r = sv.apply(this, arguments); clearTimeout(st); st = setTimeout(() => { A.salaSync(); }, 900); return r; };
-  setInterval(() => { if (A.salaOn()) { A.salaWatch(); A.salaSync(); } }, 4000);
+  setInterval(() => { if (A.salaOn()) { A.salaWatch(); A.salaSync(); A.salaRoomSync(); } }, 4000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && A.salaOn()) A.salaSync(); });
 
   /* ---------- «Pasar paciente»: el televisor lo llama al consultorio ---------- */
+  const roomCall = async a => {
+    const to = whereTo(a);
+    try { if (await CL.api('/rest/v1/rpc/ov_sala_room_call', { method: 'POST', body: { p_k: a.k, p_room: to } }) === false) throw new Error('no'); } catch (e) { A.toast('No se pudo avisar al televisor. Actualizá la lista y probá de nuevo.'); return false; }
+    A.toast('Llamado: ' + a.name + ' → ' + to + '.'); await A.salaRoomSync(true); listRefresh(); updPill();
+    return true;
+  };
   A.salaCall = async id => {
+    if (String(id).indexOf('r:') === 0) { const x = remote().find(y => y.id === id); return x ? roomCall(x) : false; }
     const a = A.apptById(id); if (!a) return false; const p = A.PAT(a.pid), room = roomFor(a);
     const dest = (viaCentro() && cLoc()) ? (isC(a) ? 'centro' : 'propio') : 'auto';
     try { await CL.api('/rest/v1/rpc/ov_sala_call', { method: 'POST', body: { p_k: a.id, p_room: room, p_dest: dest } }); } catch (e) { A.toast('No se pudo avisar al televisor. Revisá la conexión.'); return false; }
@@ -32950,12 +32995,16 @@ const OVMenu = (function () {
   };
   A.salaNext = async () => {
     const w = A.salaWaiting()[0]; if (!w) { A.toast('No hay nadie en la sala de espera.'); return { ok: false, msg: 'No hay nadie en la sala de espera.' }; }
-    const ok = await A.salaCall(w.id); const p = A.PAT(w.pid);
-    return { ok, msg: ok ? 'Llamé a ' + (p ? p.name : 'el paciente') + ' al ' + A.salaRoom(w.pro) + '.' : 'No pude avisar al televisor.' };
+    const to = w.remote ? whereTo(w) : A.salaRoom(w.pro), ok = await A.salaCall(w.id);
+    return { ok, msg: ok ? 'Llamé a ' + whoOf(w) + ' al ' + to + '.' : 'No pude avisar al televisor.' };
   };
   /* los llamados que todavía no entraron: siguen en la burbuja y en el televisor hasta que se marca «Ya pasó» */
-  A.salaCalled = all => { const me = all ? null : mineOnly(); return (A.day(A.today()) || []).filter(a => a && a.sc && a.status === 'en-atencion' && a.type !== 'block' && (!me || a.pro === me)); };
+  A.salaCalled = all => { const me = all ? null : mineOnly(); return (A.day(A.today()) || []).filter(a => a && a.sc && a.status === 'en-atencion' && a.type !== 'block' && (!me || a.pro === me)).concat(remote().filter(a => a.sc)); };
   A.salaDone = async id => {
+    if (String(id).indexOf('r:') === 0) {
+      try { await CL.api('/rest/v1/rpc/ov_sala_done', { method: 'POST', body: { p_k: String(id).slice(2), p_dest: 'auto' } }); } catch (e) { A.toast('No se pudo avisar al televisor. Revisá la conexión.'); return false; }
+      await A.salaRoomSync(true); listRefresh(); updPill(); return true;
+    }
     const a = A.apptById(id); if (!a) return false;
     const dest = (viaCentro() && cLoc()) ? (isC(a) ? 'centro' : 'propio') : 'auto';
     try { await CL.api('/rest/v1/rpc/ov_sala_done', { method: 'POST', body: { p_k: a.id, p_dest: dest } }); } catch (e) { A.toast('No se pudo avisar al televisor. Revisá la conexión.'); return false; }
@@ -32963,6 +33012,7 @@ const OVMenu = (function () {
   };
   A.acts.salaDone = el => { A.salaDone(el.getAttribute('data-id')); };
   A.acts.salaPasar = el => { A.salaCall(el.getAttribute('data-id')); };
+  A.acts.salaAvisoOk = async el => { try { await CL.api('/rest/v1/rpc/ov_sala_room_del', { method: 'POST', body: { p_k: String(el.getAttribute('data-id')).slice(2) } }); } catch (e) { A.toast('No se pudo quitar. Revisá la conexión.'); return; } await A.salaRoomSync(true); listRefresh(); updPill(); };
   A.acts.salaSig = () => { A.salaNext(); };
   /* por voz: «pasá al siguiente», «que pase el siguiente», «llamá al paciente» */
   const exPrev = A.cmd && A.cmd.exec;
@@ -32970,7 +33020,7 @@ const OVMenu = (function () {
     const n = String(txt || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
     if (A.salaOn() && /^(que )?(pase|pasa|pasen|llama|llamar|llame|hace pasar|haga pasar) (a )?(el |la |al )?(siguiente|proximo|proxima|paciente|paciente que espera|paciente que esta esperando)$|^(siguiente|proximo) paciente$/.test(n)) {
       const w = A.salaWaiting()[0]; if (!w) return { ok: false, msg: 'No hay nadie en la sala de espera.' };
-      A.salaNext(); const p = A.PAT(w.pid); return { ok: true, msg: 'Llamo a ' + (p ? p.name : 'el paciente') + ' al ' + A.salaRoom(w.pro) + '.' };
+      A.salaNext(); return { ok: true, msg: 'Llamo a ' + whoOf(w) + ' al ' + (w.remote ? whereTo(w) : A.salaRoom(w.pro)) + '.' };
     }
     return exPrev.apply(this, arguments);
   };
@@ -33042,10 +33092,16 @@ const OVMenu = (function () {
 
   /* ---------- ventana ---------- */
   const ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 9h4M7 12h7"/></svg>';
+  function remoteRow(a, called) {
+    const info = a.aviso ? 'DNI ' + a.dni + ' · avisó en el tótem a las ' + (a.arr || '—') + ' · sin turno encontrado' : (called ? 'Llamado, todavía no entró · ' + whereTo(a) : 'Turno ' + mm(a.start || 0) + ' · llegó ' + (a.arr || '—') + ' · ' + a.proName);
+    return '<li class="sl-row' + (called ? ' sl-in' : '') + '"><div class="sl-who"><b>' + esc(a.name) + '</b><span>' + esc(info) + '</span></div><div class="sl-b">' +
+      '<button class="btn small' + (called ? '' : ' primary') + '" data-act="salaPasar" data-id="' + esc(a.id) + '">' + (called ? 'Volver a llamar' : a.aviso ? 'Llamar a recepción' : 'Pasar al ' + esc(whereTo(a))) + '</button>' +
+      (a.aviso ? '<button class="btn small" data-act="salaAvisoOk" data-id="' + esc(a.id) + '">Quitar</button>' : called ? '<button class="btn small primary" data-act="salaDone" data-id="' + esc(a.id) + '">Ya pasó</button>' : '') + '</div></li>';
+  }
   function listHTML() {
     const w = A.salaWaiting(true), me = mineOnly(), t = A.today();
-    const rows = w.map(a => { const p = A.PAT(a.pid), mine = !me || a.pro === me; return '<li class="sl-row"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>Turno ' + mm(a.start) + ' · llegó ' + esc(a.arr || '—') + ' · ' + esc(proOf(a).name || '') + '</span></div><div class="sl-b"><button class="btn small primary" data-act="salaPasar" data-id="' + esc(a.id) + '"' + (mine ? '' : ' title="Es de otro profesional"') + '>Pasar al ' + esc(A.salaRoom(a.pro)) + '</button><button class="btn small" data-act="salaFicha" data-id="' + esc(a.id) + '">Ficha</button></div></li>'; }).join('');
-    const calling = (A.day(t) || []).filter(a => a && a.status === 'en-atencion').map(a => { const p = A.PAT(a.pid); return '<li class="sl-row sl-in"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>' + (a.sc ? 'Llamado, todavía no entró' : 'En atención') + ' · ' + esc(A.salaRoom(a.pro)) + '</span></div><div class="sl-b"><button class="btn small" data-act="salaPasar" data-id="' + esc(a.id) + '">Volver a llamar</button>' + (a.sc ? '<button class="btn small primary" data-act="salaDone" data-id="' + esc(a.id) + '">Ya pasó</button>' : '') + '</div></li>'; }).join('');
+    const rows = w.map(a => { if (a.remote) return remoteRow(a, false); const p = A.PAT(a.pid), mine = !me || a.pro === me; return '<li class="sl-row"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>Turno ' + mm(a.start) + ' · llegó ' + esc(a.arr || '—') + ' · ' + esc(proOf(a).name || '') + '</span></div><div class="sl-b"><button class="btn small primary" data-act="salaPasar" data-id="' + esc(a.id) + '"' + (mine ? '' : ' title="Es de otro profesional"') + '>Pasar al ' + esc(A.salaRoom(a.pro)) + '</button><button class="btn small" data-act="salaFicha" data-id="' + esc(a.id) + '">Ficha</button></div></li>'; }).join('');
+    const calling = (A.day(t) || []).filter(a => a && a.status === 'en-atencion').concat(remote().filter(a => a.sc)).map(a => { if (a.remote) return remoteRow(a, true); const p = A.PAT(a.pid); return '<li class="sl-row sl-in"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>' + (a.sc ? 'Llamado, todavía no entró' : 'En atención') + ' · ' + esc(A.salaRoom(a.pro)) + '</span></div><div class="sl-b"><button class="btn small" data-act="salaPasar" data-id="' + esc(a.id) + '">Volver a llamar</button>' + (a.sc ? '<button class="btn small primary" data-act="salaDone" data-id="' + esc(a.id) + '">Ya pasó</button>' : '') + '</div></li>'; }).join('');
     return (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Nadie esperando por ahora. Cuando un paciente marque su llegada en el tótem aparece acá y suena el aviso.</p>') + (calling ? '<p class="sl-lbl">Ahora en el consultorio</p><ul class="sl-ul">' + calling + '</ul>' : '');
   }
   function devHTML() {
@@ -33066,7 +33122,7 @@ const OVMenu = (function () {
       '<label>Cuántas veces dice el nombre <select data-chg="salaCfg" data-k="tvRep">' + [1, 2, 3].map(n => '<option value="' + n + '"' + ((+c.tvRep || 2) === n ? ' selected' : '') + '>' + n + (n === 1 ? ' vez' : ' veces') + '</option>').join('') + '</select></label>' +
       (A.centroOn && A.centroOn() ? '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="hcShared"' + (c.hcShared ? ' checked' : '') + '> Centro con historia clínica compartida: el tótem también pide el consentimiento para compartirla entre los odontólogos</label>' : '') +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="autoPrint"' + (c.autoPrint ? ' checked' : '') + '> Imprimir la ficha de atención apenas el paciente marca que llegó (en este equipo)</label>' +
-      '<label class="chk"><input type="checkbox" id="slVoz" data-chg="salaVoz"' + (voiceOn() ? ' checked' : '') + '> Avisar por voz cuando llega un paciente (solo en este equipo; en el de la secretaría conviene dejarlo apagado)</label>' +
+      '<label class="chk"><input type="checkbox" id="slVoz" data-chg="salaVoz"' + (voiceOn() ? ' checked' : '') + '> Avisar por voz cuando llega un paciente (solo en este equipo)</label>' +
       '<div class="field"><label for="slAds">Mensajes para el televisor (uno por línea, rotan abajo)</label><textarea id="slAds" rows="3" data-chg="salaCfg" data-k="ads" placeholder="Ej.: Cepillate después de cada comida&#10;Consultá por blanqueamiento">' + esc(c.ads || '') + '</textarea></div></div>';
   }
   MF.sala = () => {
@@ -33166,7 +33222,7 @@ const OVMenu = (function () {
       el = document.createElement('div'); el.id = 'salaPill'; el.className = 'sala-pill'; document.body.appendChild(el); pillDrag(el);
       const pos = (ls.get(PK, '') || '').split('|'); if (pos.length === 2 && pos[0]) { el.style.left = pos[0]; el.style.top = pos[1]; el.style.bottom = 'auto'; }
     }
-    const w = A.salaWaiting()[0], p = w && A.PAT(w.pid), mn = pillMin(), cl = A.salaCalled()[0], cp = cl && A.PAT(cl.pid);
+    const w = A.salaWaiting()[0], p = w && { name: whoOf(w) }, mn = pillMin(), cl = A.salaCalled()[0], cp = cl && { name: whoOf(cl) };
     el.className = 'sala-pill' + (mn ? ' sp-min' : '');
     el.innerHTML = mn ? '<button class="sp-open" data-act="salaMin" aria-label="Mostrar la sala de espera" title="Mostrar la sala de espera"><span class="n">' + n + '</span></button>'
       : '<span class="sp-grip" aria-hidden="true">⠿</span><button class="sp-open" data-act="salaPop"><span class="n">' + n + '</span> ' + (nw ? 'en la sala de espera' + (p ? ' · ' + esc(p.name) : '') : 'llamado' + (nc > 1 ? 's' : '') + (cp ? ' · ' + esc(cp.name) : '')) + '</button><button class="sp-voz" data-act="salaVozTog" aria-pressed="' + voiceOn() + '" aria-label="' + (voiceOn() ? 'Apagar el aviso por voz' : 'Prender el aviso por voz') + '" title="' + (voiceOn() ? 'Aviso por voz prendido: tocá para apagarlo' : 'Aviso por voz apagado: tocá para prenderlo') + '">' + (voiceOn() ? '🔊' : '🔇') + '</button><button class="sp-x" data-act="salaMin" aria-label="Achicar" title="Achicar">–</button><button class="sp-x" data-act="salaHide" aria-label="Ocultar la burbuja" title="Ocultar la burbuja">×</button>';
@@ -33179,7 +33235,7 @@ const OVMenu = (function () {
     let q = $('#salaPop');
     if (!popOpen || mn) { if (q) q.remove(); return; }
     const w = A.salaWaiting(), c = A.salaCalled();
-    const row = (a, called) => { const p = A.PAT(a.pid); return '<li class="sl-row' + (called ? ' sl-in' : '') + '"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>' + (called ? 'Llamado · ' + esc(roomFor(a)) + ' · todavía no entró' : 'Turno ' + mm(a.start) + ' · llegó ' + esc(a.arr || '—')) + '</span></div><div class="sl-b"><button class="btn small' + (called ? '' : ' primary') + '" data-act="salaPasar" data-id="' + esc(a.id) + '">' + (called ? 'Llamar de nuevo' : 'Pasar al ' + esc(roomFor(a))) + '</button>' + (called ? '<button class="btn small primary" data-act="salaDone" data-id="' + esc(a.id) + '">Ya pasó</button>' : '<button class="btn small" data-act="salaFicha" data-id="' + esc(a.id) + '">Ficha</button>') + '</div></li>'; };
+    const row = (a, called) => { if (a.remote) return remoteRow(a, called); const p = A.PAT(a.pid); return '<li class="sl-row' + (called ? ' sl-in' : '') + '"><div class="sl-who"><b>' + esc(p ? p.name : 'Paciente') + '</b><span>' + (called ? 'Llamado · ' + esc(roomFor(a)) + ' · todavía no entró' : 'Turno ' + mm(a.start) + ' · llegó ' + esc(a.arr || '—')) + '</span></div><div class="sl-b"><button class="btn small' + (called ? '' : ' primary') + '" data-act="salaPasar" data-id="' + esc(a.id) + '">' + (called ? 'Llamar de nuevo' : 'Pasar al ' + esc(roomFor(a))) + '</button>' + (called ? '<button class="btn small primary" data-act="salaDone" data-id="' + esc(a.id) + '">Ya pasó</button>' : '<button class="btn small" data-act="salaFicha" data-id="' + esc(a.id) + '">Ficha</button>') + '</div></li>'; };
     const html = '<div class="sp-h"><b>Sala de espera</b><button class="sp-c" data-act="salaPop" aria-label="Cerrar">×</button></div>' + (w.length ? '<ul class="sl-ul">' + w.map(a => row(a, false)).join('') + '</ul>' : '') + (c.length ? '<p class="sl-lbl">Llamados, todavía no entraron</p><ul class="sl-ul">' + c.map(a => row(a, true)).join('') + '</ul>' : '') + '<button class="sp-cfg" data-act="salaOpen">Ajustes de SalaVoz</button>';
     if (!q) { q = document.createElement('div'); q.id = 'salaPop'; q.className = 'sala-pop'; document.body.appendChild(q); }
     if (q.innerHTML !== html) q.innerHTML = html;
@@ -33189,7 +33245,7 @@ const OVMenu = (function () {
   window.addEventListener('resize', () => { const el = $('#salaPill'); if (el) clamp(el); });
   const arPrev = A.afterRefresh;
   A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menu(); updPill(); agItem(); } catch (e) { /* nada */ } };
-  setTimeout(() => { A.salaWatch(); A.salaSync(true); menu(); }, 2500);
+  setTimeout(() => { A.salaWatch(); A.salaSync(true); A.salaRoomSync(true); menu(); }, 2500);
 
   const css = document.createElement('style'); css.id = 'ovApp156';
   css.textContent = '.sala-pill{position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:8000;border:0;border-radius:999px;padding:6px 8px 6px 6px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:grab;display:flex;gap:4px;align-items:center;max-width:calc(100vw - 28px);user-select:none}' +
@@ -36549,6 +36605,8 @@ const OVMenu = (function () {
     }
     return h + '</div><p class="swipe-hint">Tocá un día para verlo. Deslizá la tira de días para ver otras fechas.</p>';
   }
+  /* 1.151: cuando cambia la sala (llegó alguien por el tótem) se repinta el recuadro y se vuelve a pedir la agenda */
+  A.ctrRoomPaint = () => { const h = $('.cag-wait'); if (!h) return; const html = waitHTML(); if (html && h.outerHTML !== html) h.outerHTML = html; };
   /* sala de espera del centro: quién llegó hoy, con cuánto espera y con qué odontólogo */
   function waitHTML() {
     if (G.day !== today()) return '';
@@ -36558,7 +36616,7 @@ const OVMenu = (function () {
     if (!rows.length && !att.length) return '<div class="cag-wait cag-wait0"><b>Sala de espera</b><span>Nadie esperando por ahora. Cuando marques «Llegó» a un paciente (o lo marque él en el tótem) aparece acá.</span></div>';
     rows.sort((x, y) => (y.w == null ? -1 : y.w) - (x.w == null ? -1 : x.w));
     return '<div class="cag-wait"><div class="cag-wh"><b>Sala de espera</b><span class="count">' + rows.length + '</span></div><ul>' + rows.map(x => '<li><div><b>' + esc(x.t.n) + '</b><small>con ' + esc(x.c.name) + (x.t.arr ? ' · llegó ' + esc(x.t.arr) : '') + ' · turno ' + A.mm(x.t.s) + '</small></div><span class="cag-wm' + (x.w != null && x.w >= 20 ? ' late' : '') + '">' + (x.w == null ? '' : x.w + ' min') + '</span>' +
-      (x.t.id && A.salaCall ? '<button class="btn small primary" data-act="salaPasar" data-id="' + esc(x.t.id) + '">Pasar</button>' : '<button class="btn small" data-act="cagApptOpen" data-h="' + esc(x.t.h) + '" data-i="' + esc(x.t.i) + '" data-d="' + esc(x.t.day) + '">Abrir</button>') + '</li>').join('') + '</ul>' + (att.length ? '<p class="small-note">En atención: ' + att.map(x => esc(x.t.n) + ' (' + esc(x.c.name) + ')').join(', ') + '</p>' : '') + '</div>';
+      (x.t.id && A.salaCall ? '<button class="btn small primary" data-act="salaPasar" data-id="' + esc(x.t.id) + '">Pasar</button>' : A.salaRemote && A.salaRemote(x.t.i) ? '<button class="btn small primary" data-act="salaPasar" data-id="' + esc(A.salaRemote(x.t.i).id) + '">Pasar</button>' : '<button class="btn small" data-act="cagApptOpen" data-h="' + esc(x.t.h) + '" data-i="' + esc(x.t.i) + '" data-d="' + esc(x.t.day) + '">Abrir</button>') + '</li>').join('') + '</ul>' + (att.length ? '<p class="small-note">En atención: ' + att.map(x => esc(x.t.n) + ' (' + esc(x.c.name) + ')').join(', ') + '</p>' : '') + '</div>';
   }
   function mesHTML() {
     const r = monthRange(G.day), first = A.parse(r[0]), last = A.parse(r[1]), lead = (first.getDay() + 6) % 7, tdy = today();
