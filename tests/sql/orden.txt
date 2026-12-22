@@ -57,3 +57,4 @@ centro-push
 centro-agenda-tel
 mudanza-centro
 centro-registro
+secretaria-total

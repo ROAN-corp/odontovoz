@@ -8357,10 +8357,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.147.0';
+  A.VERSION = '1.148.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.255.0';
+  A.VBUILD = '1.256.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -14412,7 +14412,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     const m = S.modal; if (!m || m.type !== 'tmPerms') return;
     m.perms[el.getAttribute('data-k')] = !!el.checked;
     const all = {}; permList().forEach(k => { all[k[0]] = typeof m.perms[k[0]] === 'boolean' ? m.perms[k[0]] : A.permDefault(m.role, k[0]); });
-    try { const r = await rpc('ov_member_perms', { p_member: m.id, p_perms: all }); if (!r || !r.ok) A.toast((r && r.msg) || 'No se pudo guardar.'); else { A.toast('ctr' in all && r.perms && !('ctr' in r.perms) ? 'Falta correr el SQL nuevo (centro-registro) para el permiso de Centro en red.' : 'Guardado.'); const z = memberOf(m.id); z.perms = r.perms; } } catch (e) { A.toast(e.message || 'Sin conexión.'); }
+    try { const r = await rpc('ov_member_perms', { p_member: m.id, p_perms: all }); if (!r || !r.ok) A.toast((r && r.msg) || 'No se pudo guardar.'); else { A.toast(['ctr', 'sala'].some(k => k in all && r.perms && !(k in r.perms)) ? 'Falta correr el SQL nuevo (secretaria-total) para ese permiso.' : 'Guardado.'); const z = memberOf(m.id); z.perms = r.perms; } } catch (e) { A.toast(e.message || 'Sin conexión.'); }
   };
   async function setMember(id, patch, okMsg) {
     try {
@@ -19124,6 +19124,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.148.0', b: '1.256.0', d: '2026-12-22', items: [
+      ['La secretaría maneja Centro en red y SalaVoz', 'Los usuarios de Secretaría y Administración pueden manejar todo el centro y toda la sala de espera: crear el tótem y el televisor y cambiar sus ajustes. Se le puede sacar a cada persona en Usuarios del equipo › Permisos.'],
+    ] },
     { v: '1.147.0', b: '1.255.0', d: '2026-12-22', items: [
       ['Centro en red: un turno movido se puede volver a mover', 'El botón ⠿ queda también en los turnos ya movidos y en los recién dados, y el turno se ve enseguida a la hora nueva.'],
       ['Quién dio y movió cada turno', 'Abajo de cada turno: cuándo se cargó, quién lo movió o canceló y si se mandó el recordatorio por WhatsApp (y quién). En el centro vale desde que se corre el SQL nuevo.'],
@@ -32789,6 +32792,10 @@ const OVMenu = (function () {
   const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   A.salaIsOwner = () => !!(CL.session && CL.session.user && CL.ownerId && CL.session.user.id === CL.ownerId);
   const isOwner = () => A.salaIsOwner();
+  /* 1.148: el equipo con el permiso «SalaVoz: manejo completo» (de entrada secretaría y administración) también arma equipos y cambia ajustes */
+  A.salaCanManage = () => isOwner() || !!(A.memberRaw && A.memberRaw() && A.perm && A.perm('sala'));
+  /* los ajustes viven en la configuración de la cuenta, que el equipo no puede guardar entera: se manda solo la parte de SalaVoz */
+  const share = () => { if (isOwner() || !A.salaCanManage()) return; CL.api('/rest/v1/rpc/ov_sala_cfg_save', { method: 'POST', body: { p_sala: CF() } }).catch(e => { if (e && e.status === 404) A.toast('Falta correr el SQL nuevo (secretaria-total) para guardar estos ajustes para todos.'); }); };
   const proOf = a => A.PRO(a.pro) || {};
   const pros = () => (A.PROS || []).filter(p => p && p.active !== false);
 
@@ -32991,7 +32998,7 @@ const OVMenu = (function () {
   /* ---------- equipos: tótem de llegada y televisores ---------- */
   let devs = [], devErr = '';
   const linkOf = t => PUBLIC + 'sala.html?t=' + encodeURIComponent(t);
-  async function loadDevs() { try { const r = await CL.api('/rest/v1/rpc/ov_sala_dev_list', { method: 'POST', body: {} }); devs = Array.isArray(r) ? r : []; devErr = ''; try { const cs = await CL.api('/rest/v1/rpc/ov_sala_dev_codes', { method: 'POST', body: {} }); (Array.isArray(cs) ? cs : []).forEach(c => { const d = devs.filter(x => x.token === c.token)[0]; if (d) d.short = c.short; }); } catch (e) { /* sin código corto todavía */ } } catch (e) { devErr = 'No se pudo traer la lista de equipos.'; } try { const l = await CL.api('/rest/v1/rpc/ov_sala_limits', { method: 'POST', body: {} }); if (l && l.tot) lim = { tot: +l.tot, tv: +l.tv }; } catch (e) {} devRefresh(); }
+  async function loadDevs() { if (!isOwner() && A.salaCanManage()) { try { await CL.api('/rest/v1/rpc/ov_sala_boss', { method: 'POST', body: {} }); } catch (e) { if (e && e.status === 404) { devs = []; devErr = 'Falta correr el SQL nuevo (secretaria-total) para manejar los equipos desde este usuario.'; devRefresh(); return; } } } try { const r = await CL.api('/rest/v1/rpc/ov_sala_dev_list', { method: 'POST', body: {} }); devs = Array.isArray(r) ? r : []; devErr = ''; try { const cs = await CL.api('/rest/v1/rpc/ov_sala_dev_codes', { method: 'POST', body: {} }); (Array.isArray(cs) ? cs : []).forEach(c => { const d = devs.filter(x => x.token === c.token)[0]; if (d) d.short = c.short; }); } catch (e) { /* sin código corto todavía */ } } catch (e) { devErr = 'No se pudo traer la lista de equipos.'; } try { const l = await CL.api('/rest/v1/rpc/ov_sala_limits', { method: 'POST', body: {} }); if (l && l.tot) lim = { tot: +l.tot, tv: +l.tv }; } catch (e) {} devRefresh(); }
   let lim = null;
   A.acts.salaDevNew = async el => {
     const kind = el.getAttribute('data-kind'), nm = kind === 'tv' ? 'Televisor' : 'Tótem de llegada';
@@ -33015,7 +33022,7 @@ const OVMenu = (function () {
     return (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Nadie esperando por ahora. Cuando un paciente marque su llegada en el tótem aparece acá y suena el aviso.</p>') + (calling ? '<p class="sl-lbl">Ahora en el consultorio</p><ul class="sl-ul">' + calling + '</ul>' : '');
   }
   function devHTML() {
-    if (!isOwner()) return '<p class="small-note">Los equipos los arma el dueño de la cuenta.</p>';
+    if (!A.salaCanManage()) return '<p class="small-note">Los equipos los arma el dueño de la cuenta o quien tenga el permiso «SalaVoz: manejo completo».</p>';
     const rows = devs.map(d => '<li class="sl-row"><div class="sl-who"><b>' + (d.kind === 'tv' ? '📺 ' : '🖐 ') + esc(d.name || '') + '</b>' + (d.short ? '<span>Código: <b class="sl-code">' + esc(d.short) + '</b> · en el televisor: odontovoz.com.ar/tv</span>' : '') + '<span>' + (d.seen ? 'visto ' + esc(new Date(d.seen).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : 'todavía no se abrió') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaDevOpen" data-t="' + esc(d.token) + '">Abrir' + (d.kind === 'tv' ? ' (moderno)' : '') + '</button>' + (d.kind === 'tv' ? '<button class="btn small ghost" data-act="salaDevOpen" data-t="' + esc(d.token) + '" data-old="1">TV antiguo</button>' : '') + '<button class="btn small" data-act="salaStyleOpen" data-kind="' + esc(d.kind) + '">✎ Editar</button><button class="btn small" data-act="salaDevCopy" data-t="' + esc(d.token) + '">Copiar link</button><button class="btn small danger" data-act="salaDevDel" data-t="' + esc(d.token) + '">Quitar</button></div></li>').join('');
     return (devErr ? '<p class="m-msg">' + esc(devErr) + '</p>' : '') + (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Todavía no hay equipos. Creá un tótem para la entrada y un televisor para la sala.</p>') +
       (lim ? '<p class="small-note">Tu servicio incluye <b>' + lim.tot + '</b> tótem' + (lim.tot > 1 ? 's' : '') + ' y <b>' + lim.tv + '</b> televisor' + (lim.tv > 1 ? 'es' : '') + '. ¿Necesitás más? Cada equipo de más suma USD 10 por mes: escribinos y lo agregamos.</p>' : '') +
@@ -33053,14 +33060,14 @@ const OVMenu = (function () {
       const v = String(el.value || '').replace(/\D/g, '').slice(0, 8); el.value = v;
       if (v && v.length < 4) { A.toast('El PIN tiene que tener al menos 4 números.'); return; }
       c.pinTxt = v;
-      (async () => { try { if (!v) { delete c.pinH; } else { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('salavoz:' + v)); c.pinH = Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); } save(); A.salaSync(true); A.toast(v ? 'PIN guardado.' : 'PIN quitado.'); } catch (e) { A.toast('No se pudo guardar el PIN.'); } })();
+      (async () => { try { if (!v) { delete c.pinH; } else { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('salavoz:' + v)); c.pinH = Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); } save(); share(); A.salaSync(true); A.toast(v ? 'PIN guardado.' : 'PIN quitado.'); } catch (e) { A.toast('No se pudo guardar el PIN.'); } })();
       return;
     }
     else if (k === 'priv') c.priv = el.value;
     else if (k === 'ads') c.ads = el.value.slice(0, 600);
     else if (k === 'tvRep') c.tvRep = Math.min(3, Math.max(1, parseInt(el.value, 10) || 2));
     else c[k] = !!el.checked;
-    save(); A.salaSync(true);
+    save(); share(); A.salaSync(true);
   };
   A.chg.salaVoz = el => { A.salaVoiceSet(el.checked); if (el.checked) A.salaSay('Listo, te aviso por voz cuando llegue un paciente.'); };
 
@@ -33997,9 +34004,10 @@ const OVMenu = (function () {
     ['patedit', 'Agregar y sacar pacientes', 'Si lo destildás, puede abrir las fichas pero no crear ni borrar pacientes.'],
     ['cajaall', 'Ver la caja del consultorio (grupal)', 'Todo lo que se cobra y se paga en el consultorio.'],
     ['cajamine', 'Tener una caja personal', 'Ve la caja, pero solo lo que cobró él (si no tiene el tilde grupal).'],
-    ['ctr', 'Centro en red: acceso total', 'Además de la agenda: odontólogos, invitaciones, pacientes y datos del centro.', () => !!(A.centroOn && A.centroOn())]
+    ['ctr', 'Centro en red: acceso total', 'Además de la agenda: odontólogos, invitaciones, pacientes y datos del centro.', () => !!(A.centroOn && A.centroOn())],
+    ['sala', 'SalaVoz: manejo completo', 'Crear y quitar el tótem y los televisores, y cambiar los ajustes de la sala.', () => !!(A.salaOn && A.salaOn())]
   ];
-  const DEF = { agedit: () => true, agall: () => true, patedit: () => true, cajaall: r => r === 'admin' || r === 'recepcion', cajamine: () => false, ctr: r => r === 'admin' };
+  const DEF = { agedit: () => true, agall: () => true, patedit: () => true, cajaall: r => r === 'admin' || r === 'recepcion', cajamine: () => false, ctr: r => r === 'admin' || r === 'recepcion', sala: r => r === 'admin' || r === 'recepcion' };
   A.permDefault = (role, k) => (DEF[k] ? DEF[k](role) : true);
   /* el dueño y los socios (memberNow() = null) pueden todo */
   A.perm = k => { const m = A.memberNow && A.memberNow(); if (!m) return true; const v = m.perms && m.perms[k]; return typeof v === 'boolean' ? v : A.permDefault(m.role, k); };
@@ -37305,7 +37313,7 @@ const OVMenu = (function () {
     if (isBoss() || !real()) return '';
     const mail = (CL.session && CL.session.user && CL.session.user.email) || '', own = !!(CL.session && CL.session.user && CL.ownerId && CL.session.user.id === CL.ownerId);
     const hab = A.centroOn && A.centroOn();
-    let why = hab ? 'El servidor no devolvió el centro de esta cuenta. Probá «Cerrar sesión» y volver a entrar, o avisá a ROAN.' : (own ? 'Esta cuenta todavía no está habilitada como centro. ROAN la habilita desde el panel de licencias (opción «Centro en red»).' : 'Entraste con un usuario del equipo que no administra el centro. Pedile al titular que te dé «Centro en red: acceso total» (Ajustes › Usuarios del equipo › Permisos).');
+    let why = hab ? 'El servidor no devolvió el centro de esta cuenta. Probá «Cerrar sesión» y volver a entrar, o avisá a ROAN.' : (own ? 'Esta cuenta todavía no está habilitada como centro. ROAN la habilita desde el panel de licencias (opción «Centro en red»).' : 'Entraste con un usuario del equipo que no administra el centro. Pedile al titular que te dé «Centro en red: acceso total» (Ajustes › Usuarios del equipo › Permisos). Si ya lo tenés, falta correr el SQL nuevo (secretaria-total).');
     return '<div class="cag-ban bad"><b>No aparecen las opciones para administrar el centro</b><span>' + esc(why) + (mail ? ' Cuenta actual: ' + esc(mail) + '.' : '') + '</span></div>';
   };
 })();

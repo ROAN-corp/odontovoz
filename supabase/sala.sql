@@ -105,6 +105,8 @@ revoke all on function public.ov_admin_sala(uuid, boolean) from public, anon;
 grant execute on function public.ov_admin_sala(uuid, boolean) to authenticated;
 
 -- ---------- el dueño arma sus equipos (tótem y televisores) ----------
+/* ov_sala_dev_list solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_dev_list') then execute $fn$
 create or replace function public.ov_sala_dev_list() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare o uuid := auth.uid();
@@ -112,6 +114,7 @@ begin
   if o is null or not public.ov_sala_on(o) then return '[]'::jsonb; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('token', d.token, 'kind', d.kind, 'name', d.name, 'seen', d.seen_at) order by d.created_at) from public.ov_sala_dev d where d.owner = o), '[]'::jsonb);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_dev_list() from public, anon;
 grant execute on function public.ov_sala_dev_list() to authenticated;
 
@@ -132,11 +135,14 @@ $fn$; end if; end $guard$;
 revoke all on function public.ov_sala_dev_new(text, text) from public, anon;
 grant execute on function public.ov_sala_dev_new(text, text) to authenticated;
 
+/* ov_sala_dev_del solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_dev_del') then execute $fn$
 create or replace function public.ov_sala_dev_del(p_token text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   delete from public.ov_sala_dev where token = p_token and owner = auth.uid();
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_dev_del(text) from public, anon;
 grant execute on function public.ov_sala_dev_del(text) to authenticated;
 

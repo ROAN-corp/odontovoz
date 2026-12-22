@@ -24,7 +24,7 @@
     if (isBoss() || !real()) return '';
     const mail = (CL.session && CL.session.user && CL.session.user.email) || '', own = !!(CL.session && CL.session.user && CL.ownerId && CL.session.user.id === CL.ownerId);
     const hab = A.centroOn && A.centroOn();
-    let why = hab ? 'El servidor no devolvió el centro de esta cuenta. Probá «Cerrar sesión» y volver a entrar, o avisá a ROAN.' : (own ? 'Esta cuenta todavía no está habilitada como centro. ROAN la habilita desde el panel de licencias (opción «Centro en red»).' : 'Entraste con un usuario del equipo que no administra el centro. Pedile al titular que te dé «Centro en red: acceso total» (Ajustes › Usuarios del equipo › Permisos).');
+    let why = hab ? 'El servidor no devolvió el centro de esta cuenta. Probá «Cerrar sesión» y volver a entrar, o avisá a ROAN.' : (own ? 'Esta cuenta todavía no está habilitada como centro. ROAN la habilita desde el panel de licencias (opción «Centro en red»).' : 'Entraste con un usuario del equipo que no administra el centro. Pedile al titular que te dé «Centro en red: acceso total» (Ajustes › Usuarios del equipo › Permisos). Si ya lo tenés, falta correr el SQL nuevo (secretaria-total).');
     return '<div class="cag-ban bad"><b>No aparecen las opciones para administrar el centro</b><span>' + esc(why) + (mail ? ' Cuenta actual: ' + esc(mail) + '.' : '') + '</span></div>';
   };
 })();

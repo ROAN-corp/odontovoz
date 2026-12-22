@@ -51,7 +51,10 @@ begin
     public.ov_fn_has('ov_center_boss', 'ov_center_staff'), public.ov_fn_has('ov_member_perms', '''ctr'''), public.ov_fn_has('ov_center_staff', null),  -- acceso total a Centro en red (centro-registro.sql)
     public.ov_fn_has('ov_cag_act', 'act = p_act'), public.ov_fn_has('ov_cag_put', 'r->''g'''), public.ov_fn_has('ov_cag_log_book', 'byName'), public.ov_fn_has('ov_cag_log_act', 'Reemplazado'),
     public.ov_fn_has('ov_cag_log_add', null), public.ov_fn_has('ov_cag_log_list', null), public.ov_fn_has('ov_cag_rem_list', 'recordatorio'),
-    public.ov_fn_has('ov_cpat_put', 'ov_cag_who'), public.ov_fn_has('ov_cpat_search', 'ov_cag_who'), public.ov_fn_has('ov_cpat_del', 'ov_center_boss')
+    public.ov_fn_has('ov_cpat_put', 'ov_cag_who'), public.ov_fn_has('ov_cpat_search', 'ov_cag_who'), public.ov_fn_has('ov_cpat_del', 'ov_center_boss'),
+    public.ov_fn_has('ov_center_staff', 'recepcion'), public.ov_fn_has('ov_member_perms', '''sala'''), public.ov_fn_has('ov_sala_boss', 'recepcion'),
+    public.ov_fn_has('ov_sala_dev_new', 'ov_sala_boss'), public.ov_fn_has('ov_sala_dev_list', 'ov_sala_boss'), public.ov_fn_has('ov_sala_dev_codes', 'ov_sala_boss'),
+    public.ov_fn_has('ov_sala_dev_del', 'ov_sala_boss'), public.ov_fn_has('ov_sala_limits', 'ov_sala_boss'), public.ov_fn_has('ov_sala_cfg_save', 'ov_sala_boss')
   ] loop if x is not null then f := array_append(f, x); end if; end loop;
   /* tablas que tienen que estar */
   foreach t in array array['ov_records', 'ov_accounts', 'ov_members', 'ov_invites', 'ov_devices', 'ov_push_tokens', 'ov_push_q', 'ov_wpush_subs', 'ov_wpush_vapid', 'ov_link_codes'] loop

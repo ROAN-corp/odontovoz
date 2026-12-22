@@ -31,6 +31,8 @@ create trigger ov_sala_dev_short_t before insert on public.ov_sala_dev for each 
 update public.ov_sala_dev set short = public.ov_sala_short_gen() where short is null;
 
 -- el dueño ve el código corto de cada equipo
+/* ov_sala_dev_codes solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_dev_codes') then execute $fn$
 create or replace function public.ov_sala_dev_codes() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare o uuid := auth.uid();
@@ -38,6 +40,7 @@ begin
   if o is null then return '[]'::jsonb; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('token', d.token, 'short', d.short)) from public.ov_sala_dev d where d.owner = o), '[]'::jsonb);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_dev_codes() from public, anon;
 grant execute on function public.ov_sala_dev_codes() to authenticated;
 

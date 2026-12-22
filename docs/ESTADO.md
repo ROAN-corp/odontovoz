@@ -1,8 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 22/12/2026 · versión **1.147.0** (compilación 1.255.0).
+Última actualización: 22/12/2026 · versión **1.148.0** (compilación 1.256.0).
 
+- **1.148.0:** la secretaría (y Administración) maneja todo Centro en red y todo SalaVoz, con tilde para sacarlo. **Falta que corran `centro-registro.sql` y `secretaria-total.sql`.** Sin definir: si cada odontólogo podrá elegir que la secretaría vea la ficha completa o solo la agenda (pedido del 22/12).
 - **1.147.0:** Centro en red: se puede volver a mover un turno ya movido; registro de quién dio/movió/avisó (`app206`); acceso total para Administración y, con tilde, Secretaría. **Falta que corran `supabase/centro-registro.sql`** y creen los 3 usuarios de secretaría (cada una el suyo, así queda su nombre).
 - **1.146.1:** «+ Excepción» de porcentaje guardaba «Diagnóstico» (id repetido entre Ajustes y Liquidaciones). Las mal guardadas las borran ellos. Ojo: `$('#id')` en formularios que se muestran en dos lados lee la copia oculta.
 - **1.146.0:** cobros (`app205`): la seña/saldo a favor se descuenta solo al cobrar, «Corregir» en la cuenta con registro, anular ya no deja ajustes huérfanos (plata a favor fantasma) y las ventanas no saltan. Casos de Castelli del 22/12. Ojo: si lo que corrige la secretaria «vuelve solo», falta `supabase/secretaria.sql`.

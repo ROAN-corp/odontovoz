@@ -10,10 +10,13 @@ update public.ov_accounts a set
 where a.sala = true;
 
 -- la app pregunta cuántos le corresponden
+/* ov_sala_limits solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_limits') then execute $fn$
 create or replace function public.ov_sala_limits() returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce((select jsonb_build_object('tot', a.sala_tot, 'tv', a.sala_tv) from public.ov_accounts a where a.owner = auth.uid()), jsonb_build_object('tot', 1, 'tv', 1))
 $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_limits() from public, anon;
 grant execute on function public.ov_sala_limits() to authenticated;
 
@@ -33,6 +36,8 @@ revoke all on function public.ov_admin_sala_equipos(uuid, int, int) from public,
 grant execute on function public.ov_admin_sala_equipos(uuid, int, int) to authenticated;
 
 -- crear un equipo: respeta lo contratado
+/* ov_sala_dev_new solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_dev_new') then execute $fn$
 create or replace function public.ov_sala_dev_new(p_kind text, p_name text) returns text
 language plpgsql security definer set search_path = public as $$
 declare o uuid := auth.uid(); t text; lim int; n int;
@@ -49,5 +54,6 @@ begin
   insert into public.ov_sala_dev (token, owner, kind, name) values (t, o, p_kind, left(coalesce(nullif(trim(p_name), ''), case when p_kind = 'tv' then 'Televisor' else 'Tótem' end), 40));
   return t;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_dev_new(text, text) from public, anon;
 grant execute on function public.ov_sala_dev_new(text, text) to authenticated;

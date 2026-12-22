@@ -1,4 +1,5 @@
 /* 1.147: mover dos veces en la agenda del centro, quién dio/movió cada turno, recordatorios compartidos y acceso de la secretaría.
+   1.148: la secretaría trae de entrada Centro en red y SalaVoz completos.
    Datos inventados. Uso: node tests/ui/centro-registro.js */
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..'), INDEX = process.env.INDEX || path.join(ROOT, 'index.html');
@@ -8,10 +9,14 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
   const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(CHROME ? { executablePath: CHROME } : {}) }), errs = [];
   const pg = await (await b.newContext({ viewport: { width: 1500, height: 900 } })).newPage(); pg.on('pageerror', e => errs.push(e.message));
   await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
-  let claim = [], pend = []; const acts = [], rems = [], log = [{ at: '2026-12-15T13:53:00', who: 'Abril Prueba', act: 'dado', data: {} }]; let sql = true;
+  let claim = [], pend = []; const saved = []; const acts = [], rems = [], log = [{ at: '2026-12-15T13:53:00', who: 'Abril Prueba', act: 'dado', data: {} }]; let sql = true;
   await pg.exposeFunction('__srv', (fn, body) => {
     if (fn === 'ov_cag_act') { acts.push({ p: body, m: 'hA', appt: String(body.p_appt), act: body.p_act, data: body.p_data, status: 'pendiente' }); log.push({ at: '2026-12-16T10:02:00', who: 'Carla Prueba', act: body.p_act, data: body.p_data }); return 'x'; }
     if (fn === 'ov_cag_who') return 'c1';
+    if (fn === 'ov_sala_cfg_save') { saved.push(body.p_sala); return true; }
+    if (fn === 'ov_sala_dev_list' || fn === 'ov_sala_dev_codes') return [];
+    if (fn === 'ov_sala_boss') return 'due';
+    if (fn === 'ov_sala_limits') return { tot: 1, tv: 1 };
     if (fn === 'ov_booking_claim') { const r = claim; claim = []; return r; }
     if (fn === 'ov_cag_acts_pending') { const r = pend; pend = []; return r; }
     if (fn === 'ov_cag_list') { const d = body.p_from; return { ok: true, code: 'CT', name: 'C', dentists: [{ m: 'hA', name: 'Dr A', room: '1' }, { m: 'hB', name: 'Dr B', room: '2' }], days: { [d]: [
@@ -64,11 +69,22 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
   const see = perms => pg.evaluate(async perms => { const A = window.App, w = ms => new Promise(r => setTimeout(r, ms)); A.acts.closeModal(); await w(300);
     A.cloud.lic = { centro: true }; A.cloud.ownerId = 'due'; A.cloud.member = { role: 'recepcion', name: 'Sofi Prueba', perms };
     return { staff: A.perm('ctr') }; }, perms);
-  ok((await see({})).staff === false && (await see({ ctr: true })).staff === true, 'secretaría: el acceso total va con el tilde (apagado si no se le da)');
+  ok((await see({})).staff === true && (await see({ ctr: false })).staff === false, 'secretaría: trae el acceso total y el dueño se lo puede sacar');
   ok(await pg.evaluate(() => { const A = window.App; A.cloud.member = { role: 'admin', perms: {} }; const a = A.perm('ctr'); A.cloud.member = { role: 'admin', perms: { ctr: false } }; const n = A.perm('ctr'); return a === true && n === false; }), 'Administración lo trae puesto y se le puede sacar');
   const tilde = await pg.evaluate(async () => { const A = window.App; A.cloud.member = null; A.cloud.ownerId = 'u1'; A.S.modal = { type: 'tmPerms', id: 'm1', name: 'Sofi', role: 'recepcion', perms: {} }; A.renderModal(); await new Promise(r => setTimeout(r, 300));
     const con = !!document.querySelector('[data-chg="tmPerm"][data-k="ctr"]'); A.cloud.lic = {}; A.renderModal(); const sin = !!document.querySelector('[data-chg="tmPerm"][data-k="ctr"]'); A.acts.closeModal(); return { con, sin }; });
   ok(tilde.con && !tilde.sin, 'el tilde «Centro en red» aparece solo en cuentas que son centro', tilde);
+
+  /* ---------- SalaVoz desde la secretaría: equipos y ajustes ---------- */
+  const sala = await pg.evaluate(async () => { const A = window.App, w = ms => new Promise(r => setTimeout(r, ms)); A.acts.closeModal(); await w(300);
+    A.cloud.sync = async () => {}; A.cloud.queue = () => {}; A.cloud.lic = { centro: true, sala: true }; A.cloud.ownerId = 'due';   /* sin sincronizar: con otro dueño simulado la app recargaría */
+    const ver = async perms => { A.cloud.member = { role: 'recepcion', name: 'Sofi Prueba', perms }; A.acts.salaOpen(); await w(700);
+      const t = document.querySelector('#salaDevs').innerText, btn = !!document.querySelector('[data-act="salaDevNew"]'), s = document.querySelector('#slPriv');
+      s.value = 'first'; s.dispatchEvent(new Event('change', { bubbles: true })); await w(500); A.acts.closeModal(); await w(300); return { t, btn }; };
+    const con = await ver({}), sin = await ver({ sala: false }); A.cloud.lic = {}; return { con, sin }; });
+  ok(sala.con.btn && !/dueño/.test(sala.con.t), 'secretaría: puede crear el tótem y el televisor', sala.con);
+  ok(!sala.sin.btn && /permiso/.test(sala.sin.t), 'sin el tilde de SalaVoz no', sala.sin);
+  ok(saved.length === 1 && saved[0].priv === 'first', 'sus ajustes de SalaVoz se guardan para todos (solo con el permiso)', saved);
 
   /* ---------- 4) agenda de siempre: cargado, movido y recordatorio ---------- */
   const own = await pg.evaluate(async () => { const A = window.App, S = A.S, w = ms => new Promise(r => setTimeout(r, ms));

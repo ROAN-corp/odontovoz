@@ -1,6 +1,11 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.148.0 (compilación 1.256.0)
+- Secretaría y Administración traen de entrada «Centro en red: acceso total» y el permiso nuevo «SalaVoz: manejo completo» (`sala`): equipos (tótem/televisores) y ajustes. El dueño los destilda por persona.
+- Los ajustes de SalaVoz de alguien del equipo se guardan con `ov_sala_cfg_save` (solo la parte `sala` de la configuración).
+- **SQL: correr `supabase/secretaria-total.sql`** (después de `centro-registro.sql`) y `select ov_health();`. Sin eso la secretaría no puede manejar equipos ni el centro.
+
 ## 1.147.0 (compilación 1.255.0)
 - Centro en red: el asa ⠿ ya no desaparece al mover un turno (antes quedaba «Pedido enviado» sin asa y el WhatsApp ocupaba su lugar). Los movimientos pendientes se ven a la hora pedida en todas las computadoras.
 - Registro por turno (`app206`): quién lo cargó, movió, canceló y avisó por WhatsApp; en la agenda de siempre (`a.reg`) y en Centro en red (`ov_center_agenda_log`). La marca de «avisado» del centro es compartida.

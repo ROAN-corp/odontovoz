@@ -18,6 +18,10 @@
   const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   A.salaIsOwner = () => !!(CL.session && CL.session.user && CL.ownerId && CL.session.user.id === CL.ownerId);
   const isOwner = () => A.salaIsOwner();
+  /* 1.148: el equipo con el permiso «SalaVoz: manejo completo» (de entrada secretaría y administración) también arma equipos y cambia ajustes */
+  A.salaCanManage = () => isOwner() || !!(A.memberRaw && A.memberRaw() && A.perm && A.perm('sala'));
+  /* los ajustes viven en la configuración de la cuenta, que el equipo no puede guardar entera: se manda solo la parte de SalaVoz */
+  const share = () => { if (isOwner() || !A.salaCanManage()) return; CL.api('/rest/v1/rpc/ov_sala_cfg_save', { method: 'POST', body: { p_sala: CF() } }).catch(e => { if (e && e.status === 404) A.toast('Falta correr el SQL nuevo (secretaria-total) para guardar estos ajustes para todos.'); }); };
   const proOf = a => A.PRO(a.pro) || {};
   const pros = () => (A.PROS || []).filter(p => p && p.active !== false);
 
@@ -220,7 +224,7 @@
   /* ---------- equipos: tótem de llegada y televisores ---------- */
   let devs = [], devErr = '';
   const linkOf = t => PUBLIC + 'sala.html?t=' + encodeURIComponent(t);
-  async function loadDevs() { try { const r = await CL.api('/rest/v1/rpc/ov_sala_dev_list', { method: 'POST', body: {} }); devs = Array.isArray(r) ? r : []; devErr = ''; try { const cs = await CL.api('/rest/v1/rpc/ov_sala_dev_codes', { method: 'POST', body: {} }); (Array.isArray(cs) ? cs : []).forEach(c => { const d = devs.filter(x => x.token === c.token)[0]; if (d) d.short = c.short; }); } catch (e) { /* sin código corto todavía */ } } catch (e) { devErr = 'No se pudo traer la lista de equipos.'; } try { const l = await CL.api('/rest/v1/rpc/ov_sala_limits', { method: 'POST', body: {} }); if (l && l.tot) lim = { tot: +l.tot, tv: +l.tv }; } catch (e) {} devRefresh(); }
+  async function loadDevs() { if (!isOwner() && A.salaCanManage()) { try { await CL.api('/rest/v1/rpc/ov_sala_boss', { method: 'POST', body: {} }); } catch (e) { if (e && e.status === 404) { devs = []; devErr = 'Falta correr el SQL nuevo (secretaria-total) para manejar los equipos desde este usuario.'; devRefresh(); return; } } } try { const r = await CL.api('/rest/v1/rpc/ov_sala_dev_list', { method: 'POST', body: {} }); devs = Array.isArray(r) ? r : []; devErr = ''; try { const cs = await CL.api('/rest/v1/rpc/ov_sala_dev_codes', { method: 'POST', body: {} }); (Array.isArray(cs) ? cs : []).forEach(c => { const d = devs.filter(x => x.token === c.token)[0]; if (d) d.short = c.short; }); } catch (e) { /* sin código corto todavía */ } } catch (e) { devErr = 'No se pudo traer la lista de equipos.'; } try { const l = await CL.api('/rest/v1/rpc/ov_sala_limits', { method: 'POST', body: {} }); if (l && l.tot) lim = { tot: +l.tot, tv: +l.tv }; } catch (e) {} devRefresh(); }
   let lim = null;
   A.acts.salaDevNew = async el => {
     const kind = el.getAttribute('data-kind'), nm = kind === 'tv' ? 'Televisor' : 'Tótem de llegada';
@@ -244,7 +248,7 @@
     return (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Nadie esperando por ahora. Cuando un paciente marque su llegada en el tótem aparece acá y suena el aviso.</p>') + (calling ? '<p class="sl-lbl">Ahora en el consultorio</p><ul class="sl-ul">' + calling + '</ul>' : '');
   }
   function devHTML() {
-    if (!isOwner()) return '<p class="small-note">Los equipos los arma el dueño de la cuenta.</p>';
+    if (!A.salaCanManage()) return '<p class="small-note">Los equipos los arma el dueño de la cuenta o quien tenga el permiso «SalaVoz: manejo completo».</p>';
     const rows = devs.map(d => '<li class="sl-row"><div class="sl-who"><b>' + (d.kind === 'tv' ? '📺 ' : '🖐 ') + esc(d.name || '') + '</b>' + (d.short ? '<span>Código: <b class="sl-code">' + esc(d.short) + '</b> · en el televisor: odontovoz.com.ar/tv</span>' : '') + '<span>' + (d.seen ? 'visto ' + esc(new Date(d.seen).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : 'todavía no se abrió') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaDevOpen" data-t="' + esc(d.token) + '">Abrir' + (d.kind === 'tv' ? ' (moderno)' : '') + '</button>' + (d.kind === 'tv' ? '<button class="btn small ghost" data-act="salaDevOpen" data-t="' + esc(d.token) + '" data-old="1">TV antiguo</button>' : '') + '<button class="btn small" data-act="salaStyleOpen" data-kind="' + esc(d.kind) + '">✎ Editar</button><button class="btn small" data-act="salaDevCopy" data-t="' + esc(d.token) + '">Copiar link</button><button class="btn small danger" data-act="salaDevDel" data-t="' + esc(d.token) + '">Quitar</button></div></li>').join('');
     return (devErr ? '<p class="m-msg">' + esc(devErr) + '</p>' : '') + (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Todavía no hay equipos. Creá un tótem para la entrada y un televisor para la sala.</p>') +
       (lim ? '<p class="small-note">Tu servicio incluye <b>' + lim.tot + '</b> tótem' + (lim.tot > 1 ? 's' : '') + ' y <b>' + lim.tv + '</b> televisor' + (lim.tv > 1 ? 'es' : '') + '. ¿Necesitás más? Cada equipo de más suma USD 10 por mes: escribinos y lo agregamos.</p>' : '') +
@@ -282,14 +286,14 @@
       const v = String(el.value || '').replace(/\D/g, '').slice(0, 8); el.value = v;
       if (v && v.length < 4) { A.toast('El PIN tiene que tener al menos 4 números.'); return; }
       c.pinTxt = v;
-      (async () => { try { if (!v) { delete c.pinH; } else { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('salavoz:' + v)); c.pinH = Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); } save(); A.salaSync(true); A.toast(v ? 'PIN guardado.' : 'PIN quitado.'); } catch (e) { A.toast('No se pudo guardar el PIN.'); } })();
+      (async () => { try { if (!v) { delete c.pinH; } else { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('salavoz:' + v)); c.pinH = Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); } save(); share(); A.salaSync(true); A.toast(v ? 'PIN guardado.' : 'PIN quitado.'); } catch (e) { A.toast('No se pudo guardar el PIN.'); } })();
       return;
     }
     else if (k === 'priv') c.priv = el.value;
     else if (k === 'ads') c.ads = el.value.slice(0, 600);
     else if (k === 'tvRep') c.tvRep = Math.min(3, Math.max(1, parseInt(el.value, 10) || 2));
     else c[k] = !!el.checked;
-    save(); A.salaSync(true);
+    save(); share(); A.salaSync(true);
   };
   A.chg.salaVoz = el => { A.salaVoiceSet(el.checked); if (el.checked) A.salaSay('Listo, te aviso por voz cuando llegue un paciente.'); };
 
