@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.145.0', b: '1.252.0', d: '2026-12-22', items: [
+      ['WhatsApp en cada turno del Centro en red', 'Como en tu agenda: tocás el círculo verde y sale el recordatorio escrito. Verde claro = ya avisado o confirmado; gris = falta el celular.'],
+    ] },
     { v: '1.144.0', b: '1.251.0', d: '2026-12-22', items: [
       ['Planilla de facturación del mes, en PDF', 'Menú › Planilla de facturación del mes: junta sola lo que anotaste en «Facturado a obras sociales» de cada ficha (paciente, edad, obra social, prácticas y fecha), lista para el Colegio o la Federación.'],
       ['Fecha en cada anotación', 'Al anotar lo facturado podés elegir la fecha de la práctica.'],

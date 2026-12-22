@@ -152,6 +152,8 @@
   }
   /* 1.141: lo que acabás de mover se ve ya en la hora nueva (como en tu agenda); vale hasta que el odontólogo lo publique, lo rechace o pasen 3 minutos */
   G.mv = G.mv || {};
+  /* 1.145: celular de los turnos que diste desde acá (el pedido todavía sin bajar no lo trae) */
+  const telMemo = {}, telKey = (h, day, t, n) => h + '|' + day + '|' + t + '|' + n;
   function applyMv(D) {
     const now = Date.now(); if (!D || !D.days) return D;
     Object.keys(D.days).forEach(day => (D.days[day] || []).forEach(r => {
@@ -210,7 +212,7 @@
       if (q && (p.name || '').toLowerCase().indexOf(q) < 0 && 'cuenta del centro'.indexOf(q) < 0) return;
       const r = day.filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').sort((x, y) => x.start - y.start);
       out.push('<section class="cag-col cag-own"><header><b>' + esc(p.name || 'Profesional') + '</b><span>De la cuenta del centro</span></header>' +
-        (r.length ? '<ul>' + r.map(a => { const pt = A.PAT && A.PAT(a.pid); return '<li class="cag-t ' + stCls(a.status) + '"><button class="cag-tb" data-act="openAppt" data-id="' + esc(a.id) + '"><b>' + A.mm(a.start) + '</b><span class="cag-n">' + esc((pt && pt.name) || 'Paciente') + '</span><small>' + esc(a.what || '') + (a.what ? ' · ' : '') + esc(stTxt(a.status)) + '</small></button>' + (pt ? '<button class="btn small" data-act="cagCuenta" data-pid="' + esc(a.pid) + '">Cuenta y cobro</button>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small-note">Sin turnos este día.</p>') +
+        (r.length ? '<ul>' + r.map(a => { const pt = A.PAT && A.PAT(a.pid); return '<li class="cag-t ' + stCls(a.status) + '"><button class="cag-tb" data-act="openAppt" data-id="' + esc(a.id) + '"><b>' + A.mm(a.start) + '</b><span class="cag-n">' + esc((pt && pt.name) || 'Paciente') + '</span><small>' + esc(a.what || '') + (a.what ? ' · ' : '') + esc(stTxt(a.status)) + '</small></button>' + waB({ id: a.id, s: a.start, n: (pt && pt.name) || 'Paciente', st: a.status, p: (pt && pt.phone) || '' }, G.day) + (pt ? '<button class="btn small" data-act="cagCuenta" data-pid="' + esc(a.pid) + '">Cuenta y cobro</button>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small-note">Sin turnos este día.</p>') +
         '<button class="btn small" data-act="cagNewOwn" data-pro="' + esc(p.id) + '">+ Turno con este odontólogo</button></section>');
     });
     return out;
@@ -236,7 +238,7 @@
         /* solo los que atienden ese día en el centro (si todavía no publican sus horarios, se ven siempre, como antes) */
         const H = (D.hrs || {})[x.m], known = H && H[day] !== undefined;
         return !known || H[day].length > 0 || (by[x.m] || []).length > 0;
-      }).forEach(x => out.push({ key: 'l:' + x.m, hrs: (((D.hrs || {})[x.m] || {})[day]) || null, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '', p: r.p || '' })).concat((G.opt || []).filter(o => o.h === x.m && o.day === day && Date.now() - o.at < 240000 && !(by[x.m] || []).some(r => r.t === o.s)).map(o => ({ s: o.s, d: o.d, n: o.n, w: o.w, st: 'pedido', h: x.m, day, opt: 1 }))) }));
+      }).forEach(x => out.push({ key: 'l:' + x.m, hrs: (((D.hrs || {})[x.m] || {})[day]) || null, name: x.name || 'Odontólogo', sub: x.room ? 'Consultorio ' + x.room : 'Consultorio sin número', t: (by[x.m] || []).map(r => ({ s: r.t, d: r.d || 30, n: r.n || '', w: r.w || '', st: r.s, i: r.i, h: x.m, day, arr: r.a || '', p: r.p || telMemo[telKey(x.m, day, r.t, r.n || '')] || '' })).concat((G.opt || []).filter(o => o.h === x.m && o.day === day && Date.now() - o.at < 240000 && !(by[x.m] || []).some(r => r.t === o.s)).map(o => ({ s: o.s, d: o.d, n: o.n, w: o.w, st: 'pedido', h: x.m, day, opt: 1, p: o.p || '' }))) }));
     }
     return out;
   }
@@ -251,7 +253,8 @@
     if (cl.length) flush(); return res;
   };
   const stKey = s => ({ pedido: 'pendiente' }[s] || s || 'pendiente');
-  function blkHTML(t, g0, lane, n) {
+  const waB = (t, day, big) => (A.cagWaBtn ? A.cagWaBtn(t, day, t.h ? names()[t.h] || '' : '', big) : '');
+  function blkHTML(t, g0, lane, n, day) {
     const lk = !t.id && t.i, pa = lk ? actOf(t) : null, hgt = Math.max(SH - 2, t.d / 15 * SH - 2);
     const ex = t.id ? ' data-act="openAppt" data-id="' + esc(t.id) + '" data-appt="' + esc(t.id) + '"' : lk ? ' data-act="cagApptOpen" data-h="' + esc(t.h) + '" data-i="' + esc(t.i) + '" data-d="' + esc(t.day) + '"' : '';
     const cls = 'blk st-' + stKey(t.st) + (t.st === 'pedido' || pa ? ' cag-pend' : '') + (t.d <= 15 ? ' sz-xs' : t.d <= 30 ? ' sz-s' : '') + (n > 1 ? ' narrow' : '') + (G.nb && G.nb.h === t.h && G.nb.t === t.s && G.nb.d === t.day ? ' blk-new' : '');
@@ -259,9 +262,9 @@
     const note = (t.st === 'pedido' ? 'Pedido nuevo' : '') + (pa ? ' ⏳ Pedido enviado' : '');
     /* 1.140: asa ⠿ para arrastrar el turno a otra hora (como en la agenda de siempre) */
     const grip = (t.id || lk) && !pa && ['pedido', 'cancelado', 'atendido', 'ausente', 'llego', 'en-atencion'].indexOf(t.st) < 0 ? '<button class="grip cag-grip" data-act="noop" data-cg="1" data-id="' + esc(t.id || '') + '" data-h="' + esc(t.h || '') + '" data-i="' + esc(t.i || '') + '" data-day="' + esc(t.day || '') + '" data-s="' + t.s + '" data-du="' + t.d + '" aria-label="Arrastrar para mover" title="Arrastrar para mover">⠿</button>' : '';
-    const ttl = esc(t.n + ' · ' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + (t.w ? ' · ' + t.w : '') + ' · ' + stTxt(t.st));
-    if (t.d <= 15) return '<div class="' + cls + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="n"><span class="nm">' + esc(t.n) + '</span>' + (t.w ? '<span class="mot">· ' + esc(t.w) + '</span>' : '') + '</div></div>';
-    return '<div class="' + cls + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="t"><span>' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + '</span></div><div class="n"><span class="nm">' + esc(t.n) + '</span></div><div class="k">' + esc(t.w || '') + (note ? (t.w ? ' · ' : '') + esc(note) : '') + '</div></div>';
+    const ttl = esc(t.n + ' · ' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + (t.w ? ' · ' + t.w : '') + ' · ' + stTxt(t.st)), wa = waB(t, day), gc = cls + (grip ? ' cag-g' : '');
+    if (t.d <= 15) return '<div class="' + gc + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="n"><span class="nm">' + esc(t.n) + '</span>' + (t.w ? '<span class="mot">· ' + esc(t.w) + '</span>' : '') + wa + '</div></div>';
+    return '<div class="' + gc + '" style="' + style + '"' + ex + ' role="button" tabindex="0" title="' + ttl + '">' + grip + '<div class="t"><span>' + A.mm(t.s) + '–' + A.mm(t.s + t.d) + '</span>' + wa + '</div><div class="n"><span class="nm">' + esc(t.n) + '</span></div><div class="k">' + esc(t.w || '') + (note ? (t.w ? ' · ' : '') + esc(note) : '') + '</div></div>';
   }
   function gridHTML(cols0) {
     let cols = cols0 || colsOf(G.day); if (!cols0 && G.sel) cols = cols.filter(c => c.key === G.sel); if (!cols.length) return '<p class="small-note">' + (G.busy ? 'Trayendo las agendas…' : 'No hay odontólogos para mostrar.') + '</p>';
@@ -275,7 +278,7 @@
     cols.forEach(c => {
       h += '<div class="gcol"><div class="gh' + (c.date === tdy ? ' today' : '') + '"><button class="cag-add" data-act="cagNewCol" data-k="' + esc(c.key) + '" data-dt="' + (c.date || G.day) + '" aria-label="Dar un turno: ' + esc(c.name) + '" title="Dar un turno">+</button><b>' + esc(c.name) + '</b><span>' + esc(c.sub) + (c.t.length ? ' · ' + c.t.filter(t => t.st !== 'pedido').length + (c.t.filter(t => t.st !== 'pedido').length === 1 ? ' turno' : ' turnos') : '') + '</span></div><div class="gb" data-k="' + esc(c.key) + '" data-a="' + a + '" data-dt="' + (c.date || G.day) + '" style="height:' + H + 'px">';
       if (c.hrs && c.hrs.length) { let cur = a; c.hrs.slice().sort((p, q) => p[0] - q[0]).concat([[z, z]]).forEach(r => { if (r[0] > cur) h += '<div class="cag-off" style="top:' + ((cur - a) / 15 * SH) + 'px;height:' + ((Math.min(r[0], z) - cur) / 15 * SH) + 'px"></div>'; cur = Math.max(cur, r[1]); }); }
-      lanesOf(c.t).forEach(x => { h += blkHTML(x.t, a, x.lane, x.ref.lanes); });
+      lanesOf(c.t).forEach(x => { h += blkHTML(x.t, a, x.lane, x.ref.lanes, c.date || G.day); });
       if ((c.date === tdy || (!c.date && G.day === tdy)) && nowM >= a && nowM <= z) h += '<div class="now" style="top:' + ((nowM - a) / 15 * SH) + 'px"></div>';
       h += '</div></div>';
     });
@@ -316,6 +319,11 @@
   }
   A.acts.cagDayPick = el => { G.view = 'grilla'; const nd = el.getAttribute('data-d'); G.slide = nd === G.day ? '' : nd > G.day ? 'l' : 'r'; G.day = nd; load(); };
   A.acts.cagView = el => { G.view = el.getAttribute('data-v'); load(); };
+  /* ningún turno de los vinculados trae el dato del celular: falta el SQL o que actualicen */
+  const noTelHint = () => {
+    const r = ((((G.data || {}).days || {})[G.day]) || []).filter(x => x.s !== 'pedido');
+    return r.length && r.every(x => x.p === undefined) ? '<p class="small-note">⚠ Los celulares de los odontólogos vinculados todavía no llegan (por eso el WhatsApp sale en gris). Que cada uno abra OdontoVoz actualizada; si sigue igual, falta correr en Supabase el archivo <b>centro-agenda-tel.sql</b>.</p>' : '';
+  };
   /* la pantalla del centro: solapas «Agenda» y «Odontólogos» */
   function agendaHTML() {
     const D = G.data;
@@ -336,7 +344,7 @@
       for (let i = 0; i < 7; i++) { const dk = A.add(w0, i), c = colsOf(dk).filter(x => x.key === G.sel)[0]; cs.push({ key: G.sel, date: dk, name: A.fmtLong(dk), sub: (c && c.name) || '', t: (c && c.t) || [] }); }
       return b + gridHTML(cs) + '<p class="small-note">' + (G.busy ? 'Actualizando…' : 'Tocá un turno para abrirlo, moverlo, cambiar el motivo o cancelarlo.') + '</p>';
     }
-    if (vw === 'grilla') return b + gridHTML() + '<p class="small-note">' + (G.busy ? 'Actualizando…' : 'Ves hora, paciente y motivo. No ves cobros ni aranceles de los odontólogos vinculados. Tocá un turno para abrirlo, moverlo, cambiar el motivo o cancelarlo.') + '</p>';
+    if (vw === 'grilla') return b + gridHTML() + noTelHint() + '<p class="small-note">' + (G.busy ? 'Actualizando…' : 'Ves hora, paciente y motivo. No ves cobros ni aranceles de los odontólogos vinculados. Tocá un turno para abrirlo, moverlo, cambiar el motivo o cancelarlo.') + '</p>';
     if (mes) return b + mesHTML() + '<p class="small-note">Tocá un día para ver la agenda de ese día.</p>';
     const own = ownCols();
     if (!D && !own.length) return b + '<p class="small-note">' + (G.busy ? 'Trayendo las agendas…' : '') + '</p>';
@@ -347,7 +355,7 @@
     b += (list.length || own.length) ? '<div class="cag-grid">' + own.join('') + list.map(x => {
       const r = by[x.m] || [];
       return '<section class="cag-col"><header><b>' + esc(x.name || 'Odontólogo') + '</b><span>Consultorio ' + esc(x.room || '—') + '</span></header>' +
-        (r.length ? '<ul>' + r.map(t => '<li class="cag-t ' + stCls(t.s) + '"><b>' + A.mm(t.t) + '</b><span class="cag-n">' + esc(t.n || '') + '</span><small>' + esc(t.w || '') + (t.w ? ' · ' : '') + esc(stTxt(t.s)) + '</small></li>').join('') + '</ul>' : '<p class="cag-e">Sin turnos</p>') +
+        (r.length ? '<ul>' + r.map(t => '<li class="cag-t ' + stCls(t.s) + '"><b>' + A.mm(t.t) + '</b><span class="cag-n">' + esc(t.n || '') + '</span><small>' + esc(t.w || '') + (t.w ? ' · ' : '') + esc(stTxt(t.s)) + '</small>' + waB({ h: x.m, i: t.i, s: t.t, n: t.n || '', st: t.s, p: t.p || '' }, G.day) + '</li>').join('') + '</ul>' : '<p class="cag-e">Sin turnos</p>') +
         '<button class="btn small" data-act="cagNew" data-h="' + esc(x.m) + '">+ Turno con este odontólogo</button></section>';
     }).join('') + '</div>' : '<p class="small-note">' + ((D.dentists || []).length ? 'No hay odontólogos con ese nombre.' : 'Todavía no hay odontólogos vinculados. Invitalos desde la solapa «Odontólogos».') + '</p>';
     return b + '<p class="small-note">Ves hora, paciente, motivo y estado. No ves cobros ni aranceles: eso es de cada odontólogo. Los turnos que das a odontólogos vinculados le llegan a su agenda en un minuto; los de la cuenta del centro se anotan directo y desde «Cuenta y cobro» se cobra.</p>';
@@ -481,7 +489,7 @@
     const st = pa ? (pa.status === 'pendiente' ? '⏳ Pedido enviado: esperando que ' + esc(m.dn) + ' lo aplique.' : pa.status === 'aplicado' ? '✔ El último pedido ya se aplicó.' : '✖ No se pudo aplicar: ' + esc(pa.note || 'el odontólogo no pudo hacerlo') + '.') : '';
     return A.modalShell('Turno de ' + m.dn,
       '<p class="m-lead"><b>' + esc(A.fmtLong(m.d)) + ' · ' + A.mm(r.t) + '</b><br>' + esc(r.n || 'Paciente') + (r.w ? ' · ' + esc(r.w) : '') + ' · ' + esc(stTxt(r.s)) + '</p>' + (st ? '<p class="small-note">' + st + '</p>' : '') +
-      '<div class="row-btns"><button class="btn" data-act="cagSobre">+ Sobreturno a las ' + A.mm(r.t) + '</button></div>' +
+      '<div class="row-btns">' + waB({ h: m.h, i: m.i, s: r.t, n: r.n || '', st: r.s, p: r.p || telMemo[telKey(m.h, m.d, r.t, r.n || '')] || '' }, m.d, true) + '<button class="btn" data-act="cagSobre">+ Sobreturno a las ' + A.mm(r.t) + '</button></div>' +
       '<h3 class="sl-h">Estado del turno</h3><div class="row-btns"><button class="btn primary" data-act="cagApptAct" data-a="estado" data-st="llego">✔ Llegó el paciente</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="confirmado">Confirmado</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="ausente">No vino</button></div><p class="small-note">«Llegó» le avisa al odontólogo y el paciente aparece en la sala de espera y en los televisores.</p>' +
       '<h3 class="sl-h">Cambiar el motivo</h3><div class="row2"><div class="field"><input id="caW" type="text" value="' + esc(r.w || '') + '" aria-label="Motivo"></div><button class="btn" data-act="cagApptAct" data-a="motivo">Cambiar</button></div>' +
       '<h3 class="sl-h">Mover</h3><div class="row2"><div class="field"><input id="caD" type="date" value="' + esc(m.d) + '" aria-label="Día"></div><div class="field"><input id="caT" type="time" value="' + esc(A.mm(r.t)) + '" aria-label="Hora"></div><button class="btn" data-act="cagApptAct" data-a="mover">Mover</button></div>' +
@@ -674,7 +682,7 @@
     try {
       const r = bk.free ? await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over }) : await api('ov_cbook_request', { p_code: G.data.code, p_h: p.h, p_req: req });
       if (!r || !r.ok) { bk.msg = (r && r.msg) || 'No se pudo dar el turno.'; if (r && r.taken) { bk.step = 'k'; A.chg.cagK({ value: bk.k }); return; } A.renderModal(); return; }
-      A.toast((bk.f.over ? 'Sobreturno dado.' : 'Turno dado.') + ' Le llega al odontólogo en un minuto.'); G.nb = { h: p.h, t: p.t, d: p.date }; (G.opt = (G.opt || []).filter(o => Date.now() - o.at < 240000)).push({ h: p.h, day: p.date, s: p.t, d: req.dur, n: (bk.f.first + ' ' + bk.f.last).trim(), w: bk.free ? (((bk.motives || []).filter(m => m.k === bk.f.k)[0] || {}).label || '') : (((bk.motives || []).filter(m => m.k === bk.k)[0] || {}).label || ''), at: Date.now() }); G.slide = p.date > G.day ? 'l' : 'r'; G.day = p.date; G.book = null; S.modal = null; A.renderModal(); await load();
+      A.toast((bk.f.over ? 'Sobreturno dado.' : 'Turno dado.') + ' Le llega al odontólogo en un minuto.'); if (bk.f.phone) telMemo[telKey(p.h, p.date, p.t, (bk.f.first + ' ' + bk.f.last).trim())] = bk.f.phone; G.nb = { h: p.h, t: p.t, d: p.date }; (G.opt = (G.opt || []).filter(o => Date.now() - o.at < 240000)).push({ h: p.h, day: p.date, s: p.t, d: req.dur, p: bk.f.phone || '', n: (bk.f.first + ' ' + bk.f.last).trim(), w: bk.free ? (((bk.motives || []).filter(m => m.k === bk.f.k)[0] || {}).label || '') : (((bk.motives || []).filter(m => m.k === bk.k)[0] || {}).label || ''), at: Date.now() }); G.slide = p.date > G.day ? 'l' : 'r'; G.day = p.date; G.book = null; S.modal = null; A.renderModal(); await load();
     } catch (e) { bk.msg = bk.free && (e.status === 404 || /could not find the function|schema cache/i.test(String(e.message))) ? 'Falta correr el SQL nuevo en Supabase (centro-turno.sql).' : 'No se pudo dar el turno. Revisá la conexión.'; A.renderModal(); }
   };
 

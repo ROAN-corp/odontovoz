@@ -12,8 +12,34 @@
   const msg = (it, day) => {
     const a = it.own && A.apptById ? A.apptById(it.own) : null;
     if (a && A.reminderText) { try { return A.reminderText(a); } catch (e) { /* sigue */ } }
+    /* 1.145: el mensaje editado en «Mensajes» vale también para los turnos de los vinculados */
+    if (A.waTplText && A.waFill && cname()) { const t = A.waTplText('rem'); if (t) return A.waFill(t, { nombre: first(it.name), fecha: A.fmtLong(day), hora: A.mm(it.s), profesional: it.pro, centro: cname() }); }
     return 'Hola ' + first(it.name) + ', te recordamos tu turno del ' + A.fmtLong(day) + ' a las ' + A.mm(it.s) + ' con ' + it.pro + (cname() ? ' en ' + cname() : '') + '.\nRespondé 1 para confirmar o 2 para cancelar.';
   };
+  /* ---------- 1.145: el botón de WhatsApp en cada turno de la agenda del centro (como en la agenda de siempre) ---------- */
+  const SVG = (/<svg[\s\S]*?<\/svg>/.exec((A.waBtnHTML && A.waBtnHTML({ pid: 'x', status: 'pendiente', id: 'x' })) || '') || ['✆'])[0];
+  const NO = { cancelado: 1, atendido: 1, ausente: 1 };
+  const REG = {};
+  const alt = (t, day) => day + '|' + t.h + '|@' + t.s + '|' + A.norm(t.n || '');   /* turno recién dado: todavía no tiene número */
+  A.cagWaBtn = (t, day, pro, big) => {
+    if (NO[t.st]) return '';
+    const k = t.id ? day + '|o|' + t.id : t.i ? day + '|' + t.h + '|' + t.i : alt(t, day), a = t.id && A.apptById ? A.apptById(t.id) : null, sm = sentMap();
+    REG[k] = { name: t.n || 'Paciente', phone: t.p || '', s: t.s, pro: pro || '', own: t.id || '', day };
+    const tel = !!(A.waLink && A.waLink(t.p, 'x')), sent = !!(sm[k] || (!t.id && sm[alt(t, day)]) || (a && (a.rem === 'enviado' || a.rem === 'confirmo')) || t.st === 'confirmado');
+    const tip = !tel ? 'Sin celular cargado' : sent ? 'Ya avisado: mandar de nuevo' : 'Recordatorio por WhatsApp';
+    return '<button type="button" class="' + (big ? 'btn cag-wabig' : 'wab') + (!tel ? ' notel' : sent ? ' sent' : '') + '" data-act="cagWa" data-k="' + esc(k) + '" aria-label="' + esc(tip + ': ' + (t.n || 'Paciente')) + '" title="' + tip + '">' + SVG + (big ? '<span>' + tip + (tel ? ' · ' + esc(t.p) : '') + '</span>' : '') + '</button>';
+  };
+  const redraw = () => { if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); if (S.modal && (S.modal.type === 'cagRem' || S.modal.type === 'cagAppt')) A.renderModal(); };
+  function send(it, k, day) {
+    const url = A.waLink ? A.waLink(it.phone, msg(it, day)) : '';
+    if (!url) { A.toast(it.name + ' no tiene un celular cargado. ' + (it.own ? 'Cargalo en su ficha (con código de área).' : 'Tiene que estar en la ficha del paciente del odontólogo.'), null, 5000); return; }
+    if (A.waOpen) A.waOpen(url); else window.open(url, '_blank', 'noopener');
+    markSent(k);
+    const a = it.own && A.apptById ? A.apptById(it.own) : null;
+    if (a && a.rem !== 'confirmo') A.mutate([a.date], () => { a.rem = 'enviado'; }, 'Recordatorio enviado a ' + it.name + '.');
+    setTimeout(redraw, 300);
+  }
+  A.acts.cagWa = (el, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); const k = el.getAttribute('data-k'), it = REG[k]; if (it) send(it, k, it.day); };
   async function load(day) {
     const m = S.modal; if (!m || m.type !== 'cagRem') return; m.day = day; m.items = null; m.err = ''; A.renderModal();
     const items = [];
@@ -32,12 +58,13 @@
   A.acts.cagRem = () => { const d = A.add(A.today(), 1); S.modal = { type: 'cagRem', day: d, items: null, err: '' }; A.renderModal(); load(d); };
   A.acts.cagRemDay = el => { const m = S.modal; if (!m) return; const n = +el.getAttribute('data-n'); load(n === 0 ? A.today() : n === 9 ? A.add(A.today(), 1) : A.add(m.day, n)); };
   A.acts.cagRemGo = el => {
-    const m = S.modal; if (!m || !m.items) return; const it = m.items.filter(x => x.k === el.getAttribute('data-k'))[0]; if (!it) return;
-    const url = A.waLink ? A.waLink(it.phone, msg(it, m.day)) : '';
-    if (!url) { A.toast(it.name + ' no tiene un teléfono válido en su ficha.'); return; }
-    if (A.waOpen) A.waOpen(url); else window.open(url, '_blank', 'noopener');
-    markSent(it.k); setTimeout(() => { if (S.modal === m) A.renderModal(); }, 300);
+    const m = S.modal; if (!m || !m.items) return; const it = m.items.filter(x => x.k === el.getAttribute('data-k'))[0]; if (it) send(it, it.k, m.day);
   };
+  const css = document.createElement('style'); css.id = 'ovApp202';
+  css.textContent = '.cag-gw .blk.narrow .t .wab{display:inline-grid}.cag-gw .blk.cag-g .t{padding-right:26px}.cag-gw .blk.sz-xs .wab{width:17px;height:17px;padding:1px;margin-left:auto}.cag-gw .blk.sz-xs.cag-g .n{padding-right:26px}' +
+    '.wab.notel,.wab.notel:hover{background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}.cag-t .wab{grid-column:1 / -1;justify-self:end}' +
+    '.cag-wabig{display:inline-flex;align-items:center;gap:8px}.cag-wabig svg{width:20px;height:20px;color:#25d366}.cag-wabig.notel svg,.cag-wabig.sent svg{color:var(--ink-2)}';
+  document.body.appendChild(css);
   A.acts.cagRemCopy = () => {
     const m = S.modal; if (!m || !m.items) return;
     const t = A.fmtLong(m.day) + '\n' + m.items.map(x => A.mm(x.s) + ' · ' + x.name + ' · ' + x.pro + (x.phone ? ' · ' + x.phone : '')).join('\n');

@@ -1,8 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 22/12/2026 · versión **1.144.0** (compilación 1.251.0).
+Última actualización: 22/12/2026 · versión **1.145.0** (compilación 1.252.0).
 
+- **1.145.0:** WhatsApp en cada turno de la agenda del Centro en red (`app188`/`app202`). Pendiente: confirmar que en el centro lleguen los celulares de los vinculados (si salen en gris, correr `supabase/centro-agenda-tel.sql`).
 - **1.144.0:** planilla de facturación del mes (`app204`): junta las anotaciones «Facturado a obras sociales» del mes y baja el PDF para el Colegio/Federación. Pedido de Rodrigo para presentar diciembre. Pendiente: que la pruebe con sus datos y diga si la Federación pide algo más (afiliado y DNI ya se pueden agregar).
 
 - **1.143.0:** la historia del centro se ve dentro de «Evolución clínica» (`app15`/`app159`, solo lectura, sin copiar a la ficha) y la mudanza guarda el autor. Arreglado: usuario socio marcaba notas como enviadas sin que llegaran (en la cuenta del centro, tocar «Revisar que esté todo enviado»); redibujo continuo en `app97`. Sin SQL nuevo. Fallan desde antes (también en main, no están en GitHub): `tests/ui/centro-perfil.js`, `centro-soloadm.js`, `lab-pantalla.js`. Pendiente: las ~19.800 ya importadas no tienen autor (se podría guardar aparte si está el archivo original).
