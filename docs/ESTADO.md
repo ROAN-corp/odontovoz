@@ -1,7 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 22/12/2026 · versión **1.153.0** (compilación 1.261.0).
+Última actualización: 23/12/2026 · versión **1.154.0** (compilación 1.262.0).
+
+- **1.154.0 (en la rama, sin publicar):** la secretaría ve la ficha como el odontólogo (`app209`, sin consentimiento; el odontólogo puede no permitirlo), ficha FORN completada con la del centro, tótem sin cartel de impresión (`.bat` desde SalaVoz), fecha de nacimiento entera en el resumen. **Falta:** permiso para publicar, correr `supabase/centro-secretaria.sql`, probar en el consultorio (la ficha y el archivo del tótem). Ojo legal (dicho al usuario): conviene sumar al consentimiento del centro que el equipo ve la historia.
 
 - **1.153.0:** tocar el nombre en la agenda de Centro en red abre la historia clínica en solo lectura, también a la secretaría (`app208`, `supabase/centro-hc.sql`). Publicada el 22/12 (web y APK) y el usuario corrió el SQL. Tótem: al confirmar la llegada la ficha FORN sale sola. Posiciones de la ficha rehechas sobre foto del cartón (~20×14 cm, impresora en A4). **Falta:** que impriman una y digan cuánto quedó corrida (ajuste fino en SalaVoz) y medir el cartón con regla.
 - **1.152.0:** fichas FORN desde la recepción del centro (todos los odontólogos) y botón del tótem prendido de entrada. Además: turnero del centro con todos (tótem, QR y link; lista de quién aparece en Centro en red › Configuración › Turnero), tiempos del llamado en el televisor y voz grabada de respaldo (`sitio/voz/`). **Falta:** correr `supabase/sala-fichas.sql` y `supabase/centro-turnero.sql`, que cada odontólogo cargue horarios en el consultorio del centro, probar el televisor y la impresora reales y calibrar los milímetros con una foto.

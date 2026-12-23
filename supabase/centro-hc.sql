@@ -22,6 +22,8 @@ grant execute on function public.ov_center_hc_reader() to authenticated;
 
 -- 2) la historia compartida: ahora también la lee el equipo de la cuenta del centro. Lo que cargó el propio centro es suyo;
 --    lo de los odontólogos independientes sigue pidiendo el consentimiento del paciente, como hasta ahora.
+/* ov_chc_list solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_chc_list') then execute $fn$
 create or replace function public.ov_chc_list(p_dni text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); st uuid := public.ov_center_hc_reader(); c uuid := coalesce(public.ov_center_of(auth.uid()), public.ov_center_hc_reader());
@@ -37,6 +39,7 @@ begin
     from public.ov_center_hc h where h.center = c and h.dni = d and (h.author = me or (st = c and h.author = c) or cons);
   return jsonb_build_object('ok', true, 'cons', cons, 'entries', E);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_chc_list(text) from public, anon;
 grant execute on function public.ov_chc_list(text) to authenticated;
 

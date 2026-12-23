@@ -3,6 +3,34 @@
 <head>
 <meta charset="utf-8">
 <title>OdontoVoz</title>
+<script>
+/* 1.154: visor de ficha (la secretaría del centro la ve como el odontólogo, app209). La app se abre dentro de un marco con los
+   datos en memoria: no usa el guardado del equipo ni se conecta al servidor, así que nada de lo que pase ahí se guarda. */
+(function () {
+  if (!/[?&]hcview=1\b/.test(location.search) || window.parent === window) return;
+  var V = null; try { V = window.parent.__hcv || null; } catch (e) { /* otro origen */ }
+  var mem = function (seed) {
+    var m = Object.create(null); Object.keys(seed || {}).forEach(function (k) { m[k] = String(seed[k]); });
+    return { getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; },
+      clear: function () { Object.keys(m).forEach(function (k) { delete m[k]; }); }, key: function (i) { return Object.keys(m)[i] || null; }, get length() { return Object.keys(m).length; } };
+  };
+  var put = function (o, k, v) { try { Object.defineProperty(o, k, { configurable: true, value: v }); } catch (e) { /* nada */ } };
+  var real = null; try { real = window.localStorage; } catch (e) { /* nada */ }
+  put(window, 'localStorage', mem(V ? { 'odontovoz.mode': 'real', 'odontovoz.intro': '1', 'odontovoz.localOnly': '1', 'odontovoz.notif': '{"splash":false,"splashSound":false,"sound":false,"vibrate":false,"system":false}', 'odontovoz.real.v1': V.state } : { 'odontovoz.mode': 'real' }));
+  put(window, 'sessionStorage', mem());
+  put(window, 'indexedDB', undefined);
+  /* si el navegador no dejó cambiar el guardado, no se abre: nunca se toca el de la app */
+  if (window.localStorage === real) { window.stop(); document.documentElement.textContent = 'No se puede mostrar la historia en este navegador.'; return; }
+  window.OV_CONFIG = { supabaseUrl: '', supabaseAnonKey: '' };
+  window.OV_HCV = V || { pid: '', media: function () { return null; }, close: function () {} };
+  var f = window.fetch; window.fetch = function (u, o) { if (o && o.method && !/^get$/i.test(o.method)) return Promise.reject(new Error('solo lectura')); return f.apply(this, arguments); };
+  put(navigator, 'sendBeacon', function () { return false; });
+  put(navigator, 'serviceWorker', { controller: null, ready: new Promise(function () {}), addEventListener: function () {}, register: function () { return new Promise(function () {}); },
+    getRegistration: function () { return Promise.resolve(); }, getRegistrations: function () { return Promise.resolve([]); } });
+  put(window, 'Notification', undefined);
+  history.pushState = history.replaceState = function () {};
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b6b6f">
 <meta name="color-scheme" content="light dark">
@@ -8357,10 +8385,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.153.0';
+  A.VERSION = '1.154.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.261.0';
+  A.VBUILD = '1.262.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -19142,6 +19170,12 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.154.0', b: '1.262.0', d: '2026-12-23', items: [
+      ['La secretaría ve la ficha como el odontólogo', 'En Centro en red, tocá el nombre del paciente: se abre la ficha completa con sus solapas, solo para mirar. El odontólogo que no quiera puede destildarlo en Centro odontológico.'],
+      ['La ficha FORN sale completa', 'El domicilio, la localidad, el nacimiento, el número de afiliado y la matrícula se toman también de la ficha del centro.'],
+      ['El tótem puede imprimir sin preguntar', 'En SalaVoz, en el tótem, «Imprimir sin preguntar» (computadora con Windows).'],
+      ['Fecha de nacimiento', 'En el resumen de datos del paciente se veía solo el día. Ahora se ve entera.']
+    ] },
     { v: '1.153.0', b: '1.261.0', d: '2026-12-22', items: [
       ['Tocás el nombre y se abre la historia clínica', 'En la agenda de Centro en red, tocá el nombre del paciente. La secretaría la ve sin poder cambiar nada; el dueño puede sacarle ese permiso.'],
       ['El tótem imprime la ficha al llegar', 'El paciente pone su documento, toca «Confirmar que llegué» y sale sola su ficha FORN. Ya no hay un botón aparte.'],
@@ -27359,7 +27393,7 @@ const OVMenu = (function () {
     if (ro) {
       const rows = [];
       c.querySelectorAll('.field').forEach(f => {
-        const lb = f.querySelector('label'), inp = f.querySelector('input, select, textarea'); if (!lb || !inp || inp.type === 'hidden') return;
+        const lb = f.querySelector('label'), inp = f.querySelector('input[data-bd3]') || f.querySelector('input, select, textarea');   /* la fecha de nacimiento son tres casillas (app112): vale la original */ if (!lb || !inp || inp.type === 'hidden') return;
         const v = String(valOf(inp) || '').trim(); if (!v) return;
         const l = lb.textContent.replace(/\(.*?\)/g, '').trim(); if (/^(Nombre|Apellido)$/i.test(l)) return;
         rows.push('<div><dt>' + esc(l) + '</dt><dd>' + esc(v) + '</dd></div>');
@@ -32867,7 +32901,7 @@ const OVMenu = (function () {
     return out.slice(0, 400);
   };
   const tvNum = (v, d, lo, hi) => (v === undefined || v === null || v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, Math.round(+v))));
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: tvNum(c.tvRep, 2, 1, 10), cs: tvNum(c.tvSec, 20, 5, 600), rg: tvNum(c.tvGap, 1, 0, 60), hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem !== false, px: +(c.frnAdj || {}).x || undefined, py: +(c.frnAdj || {}).y || undefined, pz: c.frnPaper === 'card' ? 'card' : undefined }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: tvNum(c.tvRep, 2, 1, 10), cs: tvNum(c.tvSec, 20, 5, 600), rg: tvNum(c.tvGap, 1, 0, 60), hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem !== false, px: +(c.frnAdj || {}).x || undefined, py: +(c.frnAdj || {}).y || undefined, pz: c.frnPaper === 'card' ? 'card' : undefined, place: c.frnPlace || undefined }; };
 
   /* ---------- 1.151: la sala del centro, para la administración y la secretaría ----------
      Los pacientes de los odontólogos no están en la agenda de esta cuenta: vienen del servidor (tótem o «Llegó» en la agenda del centro). */
@@ -33101,6 +33135,21 @@ const OVMenu = (function () {
     loadDevs();
   };
   A.acts.salaDevCopy = el => { const u = linkOf(el.getAttribute('data-t')); try { navigator.clipboard.writeText(u).then(() => A.toast('Link copiado.'), () => A.toast('Copialo a mano: ' + u)); } catch (e) { A.toast('Copialo a mano: ' + u); } };
+  /* Ficha sin cartel: un navegador solo imprime sin preguntar si se lo abre con --kiosk-printing. Este archivo abre así el tótem en Windows. */
+  A.salaKioskBat = link => ['@echo off', 'rem OdontoVoz SalaVoz: abre el totem y la ficha se imprime sola en la impresora predeterminada',
+    'set "C=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+    'if not exist "%C%" set "C=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+    'if not exist "%C%" set "C=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"',
+    'if not exist "%C%" set "C=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
+    'if not exist "%C%" set "C=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
+    'if not exist "%C%" goto sin',
+    'start "" "%C%" --kiosk-printing --user-data-dir="%LocalAppData%\\OdontoVozTotem" --no-first-run --no-default-browser-check --start-fullscreen --app="' + String(link).replace(/%/g, '%%') + '"',
+    'exit /b 0', ':sin', 'echo No se encontro Chrome ni Edge en esta computadora.', 'pause', ''].join('\r\n');
+  A.acts.salaDevKiosk = el => {
+    const name = 'Totem-OdontoVoz.bat', blob = new Blob([A.salaKioskBat(linkOf(el.getAttribute('data-t')))], { type: 'application/octet-stream' });
+    if (A.saveFile) A.saveFile(name, blob); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
+    const d = document.getElementById('slKio'); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); }
+  };
   A.acts.salaDevOpen = el => { let u = linkOf(el.getAttribute('data-t')); if (el.getAttribute('data-old')) u = u.replace(/sala\.html/, 'tv/sala.html'); window.open(u, '_blank'); };
 
   /* ---------- ventana ---------- */
@@ -33120,11 +33169,12 @@ const OVMenu = (function () {
   }
   function devHTML() {
     if (!A.salaCanManage()) return '<p class="small-note">Los equipos los arma el dueño de la cuenta o quien tenga el permiso «SalaVoz: manejo completo».</p>';
-    const rows = devs.map(d => '<li class="sl-row"><div class="sl-who"><b>' + (d.kind === 'tv' ? '📺 ' : '🖐 ') + esc(d.name || '') + '</b>' + (d.short ? '<span>Código: <b class="sl-code">' + esc(d.short) + '</b> · en el televisor: odontovoz.com.ar/tv</span>' : '') + '<span>' + (d.seen ? 'visto ' + esc(new Date(d.seen).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : 'todavía no se abrió') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaDevOpen" data-t="' + esc(d.token) + '">Abrir' + (d.kind === 'tv' ? ' (moderno)' : '') + '</button>' + (d.kind === 'tv' ? '<button class="btn small ghost" data-act="salaDevOpen" data-t="' + esc(d.token) + '" data-old="1">TV antiguo</button>' : '') + '<button class="btn small" data-act="salaStyleOpen" data-kind="' + esc(d.kind) + '">✎ Editar</button><button class="btn small" data-act="salaDevCopy" data-t="' + esc(d.token) + '">Copiar link</button><button class="btn small danger" data-act="salaDevDel" data-t="' + esc(d.token) + '">Quitar</button></div></li>').join('');
+    const rows = devs.map(d => '<li class="sl-row"><div class="sl-who"><b>' + (d.kind === 'tv' ? '📺 ' : '🖐 ') + esc(d.name || '') + '</b>' + (d.short ? '<span>Código: <b class="sl-code">' + esc(d.short) + '</b> · en el televisor: odontovoz.com.ar/tv</span>' : '') + '<span>' + (d.seen ? 'visto ' + esc(new Date(d.seen).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) : 'todavía no se abrió') + '</span></div><div class="sl-b"><button class="btn small" data-act="salaDevOpen" data-t="' + esc(d.token) + '">Abrir' + (d.kind === 'tv' ? ' (moderno)' : '') + '</button>' + (d.kind === 'tv' ? '<button class="btn small ghost" data-act="salaDevOpen" data-t="' + esc(d.token) + '" data-old="1">TV antiguo</button>' : '') + (d.kind === 'totem' ? '<button class="btn small" data-act="salaDevKiosk" data-t="' + esc(d.token) + '">🖨 Imprimir sin preguntar</button>' : '') + '<button class="btn small" data-act="salaStyleOpen" data-kind="' + esc(d.kind) + '">✎ Editar</button><button class="btn small" data-act="salaDevCopy" data-t="' + esc(d.token) + '">Copiar link</button><button class="btn small danger" data-act="salaDevDel" data-t="' + esc(d.token) + '">Quitar</button></div></li>').join('');
     return (devErr ? '<p class="m-msg">' + esc(devErr) + '</p>' : '') + (rows ? '<ul class="sl-ul">' + rows + '</ul>' : '<p class="small-note">Todavía no hay equipos. Creá un tótem para la entrada y un televisor para la sala.</p>') +
       (lim ? '<p class="small-note">Tu servicio incluye <b>' + lim.tot + '</b> tótem' + (lim.tot > 1 ? 's' : '') + ' y <b>' + lim.tv + '</b> televisor' + (lim.tv > 1 ? 'es' : '') + '. ¿Necesitás más? Cada equipo de más suma USD 10 por mes: escribinos y lo agregamos.</p>' : '') +
       '<div class="row-btns" style="margin-top:8px"><button class="btn small primary" data-act="salaDevNew" data-kind="totem"' + (lim && devs.filter(d => d.kind === 'totem').length >= lim.tot ? ' disabled' : '') + '>+ Tótem de llegada</button><button class="btn small primary" data-act="salaDevNew" data-kind="tv"' + (lim && devs.filter(d => d.kind === 'tv').length >= lim.tv ? ' disabled' : '') + '>+ Televisor</button></div>' +
       '<p class="small-note">Abrí el link en el navegador de una tablet (tótem) y de un televisor o mini PC (sala). Solo anda con esos links: no los compartas con pacientes.</p>' +
+      '<details class="sl-det" id="slKio"><summary>Que la ficha salga sola, sin cartel (PC con Windows)</summary><p class="small-note">En la computadora del tótem:<br>1) Poné la impresora de las fichas como <b>predeterminada</b> (Windows › Impresoras; apagá «Permitir que Windows administre mi impresora»).<br>2) Tocá <b>«🖨 Imprimir sin preguntar»</b> en el tótem de arriba: baja el archivo <b>Totem-OdontoVoz.bat</b>. Si Chrome avisa, elegí <b>«Conservar»</b>.<br>3) Cerrá el tótem que esté abierto y hacé doble clic en el archivo (si Windows pregunta: «Más información» › «Ejecutar de todas formas»).<br>4) Para que arranque solo al prender: tecla Windows + R, escribí <b>shell:startup</b> y pegá ahí el archivo.<br>Desde ese acceso, cuando el paciente confirma que llegó, la ficha sale sin preguntar nada. En una tablet no se puede.</p></details>' +
       '<details class="sl-det"><summary>Cómo dejarlo fijo en pantalla completa</summary><p class="small-note">1) En la tablet o el televisor abrí el link y tocá <b>«⛶ Pantalla completa»</b>: desaparece la barra del navegador y, si se sale sin querer, con tocar la pantalla vuelve sola.<br>2) Para sacar los botones de Android: en la tablet activá <b>«Fijar pantalla»</b> (Ajustes › Seguridad) y fijá el navegador; se destraba manteniendo apretados Atrás y Recientes. Otra opción es instalar la app gratuita «Fully Kiosk Browser», que bloquea todo.<br>3) Para salir: tocá <b>5 veces</b> la esquina de abajo a la izquierda y escribí el PIN (lo cargás en Ajustes de SalaVoz).<br>4) Si querés un ícono: en Chrome, menú › «Instalar app» o «Agregar a la pantalla de inicio»: abre sin barra y se acuerda del equipo.</p></details>';
   }
   function cfgHTML() {
@@ -33398,6 +33448,7 @@ const OVMenu = (function () {
         '<div class="ctr-code"><span>Tu consultorio</span><b>' + esc(lk.room || '—') + '</b></div>' +
         '<p class="small-note">Estado: <b>' + esc(stTxt(lk.status)) + '</b>. Tu agenda, tu caja, tu stock y tus notas privadas siguen siendo solo tuyos.</p>' +
         (lk.status === 'activo' && lk.code && lk.h ? '<h3 class="sl-h">Tu link personal para el centro</h3><p class="small-note">Mandáselo a tus pacientes: ven solo tus horarios del consultorio del centro y piden turno con vos.</p><div class="row-btns"><button class="btn small primary" data-act="ctrCopy" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Copiar mi link personal</button><button class="btn small" data-act="ctrWa" data-t="' + esc(PUBLIC + 'centro.html?c=' + lk.code + '&d=' + lk.h) + '">Mandar por WhatsApp</button></div>' : '') +
+        (A.ctrHcHTML ? A.ctrHcHTML(lk) : '') +
         '<div class="row-btns"><button class="btn small danger" data-act="ctrLeave">Salir del centro</button></div>';
   const joinHTML = () => '<p class="m-lead">Unite al centro donde atendés con el código que te dio el centro.</p>' +
         '<div class="field"><label for="ctrCode">Código del centro</label><input id="ctrCode" value="' + esc(draft.code || pre) + '" maxlength="12" autocapitalize="characters" placeholder="Ej.: C7K2M9QX"></div>' +
@@ -37183,20 +37234,37 @@ const OVMenu = (function () {
   const F = {
     nombre: { x: 59.5, y: 32.2, w: 55 }, domicilio: { x: 25, y: 37.4, w: 77 }, localidad: { x: 122, y: 37.4, w: 40 }, tel: { x: 171.5, y: 37.3, w: 30 },
     dni: { x: 22, y: 43.6, w: 38 }, dia: { x: 94.8, y: 44, a: 'c' }, mes: { x: 100.7, y: 44, a: 'c' }, anio: { x: 106.4, y: 44, a: 'c' }, edad: { x: 119, y: 44, w: 9 }, os: { x: 149, y: 44, w: 50 },
-    odon: { x: 141, y: 52.3, w: 58 }, mat: { x: 172, y: 60.3, w: 27 }, lugar: { x: 140, y: 64.6, w: 61 }
+    odon: { x: 141, y: 52.9, w: 58 }, mat: { x: 172, y: 60.3, w: 27 }, lugar: { x: 160, y: 67.6, w: 40 }
   };
   const BOX = { x: 132.7, y: 30.5, n: 15, w: 4.513 };
   const PAGE = { a4: { W: 297, H: 210, k: 0.944, x: 108, y: 36 }, card: { W: 200, H: 140, k: 0.944, x: 0, y: 0 } };
   const paper = () => (CF().frnPaper === 'card' ? 'card' : 'a4');
   const off = () => { const o = CF().frnAdj || {}; return { x: +o.x || 0, y: +o.y || 0 }; };   /* 1.153: clave nueva, los ajustes viejos eran sobre las posiciones equivocadas */
   const ageOf = b => { if (!/^\d{4}-\d{2}-\d{2}$/.test(b || '')) return ''; const t = A.today(); let a = +t.slice(0, 4) - +b.slice(0, 4); if (t.slice(5) < b.slice(5)) a--; return a >= 0 ? a : ''; };
+  /* «Calle Inventada 173, Cipolletti, Río Negro» → domicilio y localidad (la misma regla que ov_sala_split en el servidor) */
+  const PROV = /^(r[ií]o negro|neuqu[eé]n|chubut|la pampa|buenos aires|mendoza|santa cruz|santa fe|c[oó]rdoba|san luis)$/i, NOCITY = /[0-9]|^(dpto|depto|dto|departamento|piso|pb|planta|local|casa|oficina|torre|monoblock|barrio)/i;
+  A.addrSplit = (addr, loc) => {
+    const p = String(addr || '').split(',').map(x => x.trim()).filter(Boolean); let l = String(loc || '').split(',')[0].trim();
+    if (p.length >= 2 && /^argentina$/i.test(p[p.length - 1])) p.pop();
+    if (p.length >= 3 && PROV.test(p[p.length - 1])) p.pop();
+    const last = p[p.length - 1];
+    if (p.length >= 2 && !NOCITY.test(last)) { if (!l) l = last; if (l.toLowerCase() === last.toLowerCase()) p.pop(); }
+    return { addr: p.join(', '), loc: l };
+  };
+  /* la localidad de «Lugar y Fecha»: la escrita en SalaVoz, la de la dirección del consultorio o la más repetida entre los pacientes */
+  A.frnPlace = () => {
+    const own = String(CF().frnPlace || '').trim() || A.addrSplit((A.CFG && A.CFG.addr) || '').loc; if (own) return own;
+    const n = {}; let best = '', max = 0;
+    (A.PATS || []).forEach(x => { const l = A.addrSplit(x.addr, x.loc).loc; if (!l) return; const k = l.toLowerCase(); n[k] = (n[k] || 0) + 1; if (n[k] > max) { max = n[k]; best = l; } });
+    return best;
+  };
   A.frnOverData = (a) => {
-    const p = A.PAT(a.pid) || {}, pr = (A.PRO && A.PRO(a.pro)) || {}, b = /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '';
+    const p = A.PAT(a.pid) || {}, pr = (A.PRO && A.PRO(a.pro)) || {}, b = /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '', dl = A.addrSplit(p.addr, p.loc);
     return {
-      nombre: ((p.last || '') + (p.first ? ', ' + p.first : '')).toUpperCase() || String(p.name || '').toUpperCase(), domicilio: p.addr || '', localidad: p.loc || '', tel: p.phone || '', dni: p.dni || '',
+      nombre: ((p.last || '') + (p.first ? ', ' + p.first : '')).toUpperCase() || String(p.name || '').toUpperCase(), domicilio: dl.addr.toUpperCase(), localidad: dl.loc.toUpperCase(), tel: p.phone || '', dni: p.dni || '',
       dia: b ? b.slice(8) : '', mes: b ? b.slice(5, 7) : '', anio: b ? b.slice(2, 4) : '', edad: String(ageOf(b) !== '' ? ageOf(b) : (p.age && +p.age !== 30 ? p.age : '')),   /* 30 es el relleno cuando no se cargó */
       os: (/part/i.test(p.cov || '') ? '' : (p.cov || '')),
-      afil: String(p.afil || p.afiliado || '').replace(/\s+/g, ''), odon: String(pr.name || '').toUpperCase(), mat: (A.matRN ? A.matRN(pr) : pr.mat) || '', lugar: String((A.CFG && A.CFG.addr) || '').split(',').pop().trim().toUpperCase()
+      afil: String(p.afil || p.afiliado || '').replace(/\s+/g, ''), odon: String(pr.name || '').toUpperCase(), mat: (A.matRN ? A.matRN(pr) : pr.mat) || '', lugar: A.frnPlace().toUpperCase()
     };
   };
   A.frnOverPdf = (v, opt) => {
@@ -37206,7 +37274,8 @@ const OVMenu = (function () {
     const X = x => P.x + x * P.k + o.x, Y = y => P.y + y * P.k + o.y;
     const put = (k, t) => { const f = F[k]; t = clean(t); if (!t) return; let s = 10; d.setFontSize(s); if (f.w) { while (s > 6 && d.getTextWidth(t) > f.w * P.k) { s -= 0.5; d.setFontSize(s); } } d.text(t, X(f.x), Y(f.y), f.a === 'c' ? { align: 'center' } : undefined); };
     Object.keys(F).forEach(k => put(k, v[k]));
-    d.setFontSize(10); String(v.afil || '').slice(0, BOX.n).split('').forEach((c, i) => d.text(c, X(BOX.x + i * BOX.w + BOX.w / 2), Y(BOX.y), { align: 'center' }));
+    d.setFontSize(10); const af = String(v.afil || '').slice(-BOX.n), a0 = BOX.n - af.length;
+    af.split('').forEach((c, i) => d.text(c, X(BOX.x + (a0 + i) * BOX.w + BOX.w / 2), Y(BOX.y), { align: 'center' }));
     return d;
   };
   const printD = (d, name) => {
@@ -37234,6 +37303,7 @@ const OVMenu = (function () {
     if (k === 'mode') c.frnMode = el.value === 'datos' ? 'datos' : '';
     else if (k === 'totem') c.frnTotem = !!el.checked;
     else if (k === 'paper') c.frnPaper = el.value === 'card' ? 'card' : '';
+    else if (k === 'place') c.frnPlace = String(el.value || '').trim().slice(0, 40);
     else { c.frnAdj = c.frnAdj || {}; c.frnAdj[k] = Math.max(-120, Math.min(120, parseFloat(String(el.value).replace(',', '.')) || 0)); }
     save(); if (A.salaShare) A.salaShare(); if (A.salaSync) A.salaSync(true);   /* el tótem toma el cambio solo */
     if (k === 'totem' && A.toast) A.toast(c.frnTotem ? 'En un par de minutos el tótem imprime la ficha cuando el paciente confirma que llegó.' : 'El tótem deja de imprimir la ficha.');
@@ -37242,7 +37312,7 @@ const OVMenu = (function () {
   A.frnFromServer = v => {
     const b = /^\d{4}-\d{2}-\d{2}$/.test(v.birth || '') ? v.birth : '', last = String(v.last || ''), first = String(v.first || '');
     return {
-      nombre: (last + (first ? ', ' + first : '')).toUpperCase() || String(v.name || '').toUpperCase(), domicilio: v.addr || '', localidad: v.loc || '', tel: v.tel || '', dni: v.dni || '',
+      nombre: (last + (first ? ', ' + first : '')).toUpperCase() || String(v.name || '').toUpperCase(), domicilio: String(v.addr || '').toUpperCase(), localidad: String(v.loc || '').toUpperCase(), tel: v.tel || '', dni: v.dni || '',
       dia: b ? b.slice(8) : '', mes: b ? b.slice(5, 7) : '', anio: b ? b.slice(2, 4) : '', edad: String(ageOf(b) !== '' ? ageOf(b) : (v.age && +v.age !== 30 ? v.age : '')),
       os: (/part/i.test(v.cov || '') ? '' : (v.cov || '')), afil: String(v.afil || '').replace(/\s+/g, ''), odon: String(v.odon || '').toUpperCase(), mat: v.mat || '', lugar: String(v.lugar || '').split(',').pop().trim().toUpperCase()
     };
@@ -37301,6 +37371,7 @@ const OVMenu = (function () {
       const o = off(), c = CF(), n = (k, l) => '<label>' + l + ' <input type="number" step="0.5" style="width:5.5em" data-chg="frnOver" data-k="' + k + '" value="' + o[k] + '"></label>';
       const h = document.createElement('div'); h.id = 'frnOverBox'; h.className = 'field';
       h.innerHTML = '<label for="frnPaper">Cómo entra la ficha FORN en la impresora</label><select id="frnPaper" data-chg="frnOver" data-k="paper"><option value="">En A4, al medio de la bandeja</option><option value="card"' + (c.frnPaper === 'card' ? ' selected' : '') + '>Con papel de 20 × 14 cm</option></select>' +
+        '<label for="frnPlace">Localidad que va en «Lugar y Fecha»</label><input id="frnPlace" data-chg="frnOver" data-k="place" maxlength="40" value="' + A.esc(c.frnPlace || '') + '" placeholder="' + A.esc(A.frnPlace() || 'Ej.: Cipolletti') + '">' +
         '<label for="frnMode">Qué se imprime al llegar el paciente</label><select id="frnMode" data-chg="frnOver" data-k="mode"><option value=""' + (c.frnMode === 'datos' ? '' : ' selected') + '>Ficha de atención completa</option><option value="datos"' + (c.frnMode === 'datos' ? ' selected' : '') + '>Solo los datos sobre la ficha FORN de papel (poné la ficha en la impresora)</option></select>' +
         '<p class="small-note">Ajuste fino (mm): ' + n('x', '→ derecha') + ' ' + n('y', '↓ abajo') + ' <button type="button" class="btn small" data-act="frnOverTest">Imprimir prueba</button></p>' +
         '<label class="chk"><input type="checkbox" style="width:18px;height:18px;min-height:0;padding:0" data-chg="frnOver" data-k="totem"' + (c.frnTotem !== false ? ' checked' : '') + '> El tótem imprime la ficha FORN cuando el paciente confirma que llegó</label>' +
@@ -39016,6 +39087,8 @@ const OVMenu = (function () {
       from = d ? { h, i, d } : (prev && prev.type === 'cagAppt' ? { h: prev.h, i: prev.i, d: prev.d } : null);
       name = (prev && prev.type === 'cagAppt' && prev.r && prev.r.n) || (el.classList.contains('cag-hcl') ? el.textContent : '');
     }
+    /* 1.154: el equipo del centro ve la ficha completa, como el odontólogo (app209); la ventana simple queda para los demás */
+    if (A.hcViewer && A.centroOn && A.centroOn() && await A.hcViewer({ pid, h, i, from: prev && prev.type === 'cagAppt' ? null : from, name: name || (A.PAT(pid) || {}).name })) return;
     const m = S.modal = { type: 'cagHC', pid, from, name, notes: localNotes(pid), n: STEP, q: '', loading: true, msg: '' };
     A.renderModal();
     const still = () => S.modal === m;
@@ -39032,7 +39105,7 @@ const OVMenu = (function () {
       const dni = digits((m.pid && (A.PAT(m.pid) || {}).dni) || (m.info && m.info.dni));
       if (remote && dni.length >= 6) {
         const sh = await api('ov_chc_list', { p_dni: dni });
-        if (sh && sh.ok) { m.cons = !!sh.cons; m.notes = merge(m.pid, sh.entries); }
+        if (sh && sh.ok) { m.cons = !!sh.cons || !!sh.full; m.notes = merge(m.pid, sh.entries); }
       }
     } catch (e) {
       const miss = /ov_cag_patient|could not find|PGRST202/i.test(String((e && e.message) || ''));
@@ -39087,6 +39160,274 @@ const OVMenu = (function () {
     '.chc-l .chc-m{margin:0;color:var(--ink-2);font-size:.86em}.chc-l .chc-m b{color:var(--ink)}.chc-l .chc-t{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}' +
     '.chc-l li.chc-void{border-left-color:var(--line)}.chc-l li.chc-void .chc-t{text-decoration:line-through;color:var(--ink-2)}' +
     '.chc-open{margin:10px 0;display:block}';
+  document.body.appendChild(css);
+})();
+/* ===== 1.154: Centro en red · la secretaría ve la ficha del paciente igual que el odontólogo (la misma pantalla, solo para mirar) ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, esc = A.esc, MF = A.modalFns;
+  const CL = A.cloud;
+  const digits = x => String(x || '').replace(/\D/g, '');
+
+  /* =================== ADENTRO DEL MARCO: la app de siempre, con esta ficha sola y sin poder cambiar nada =================== */
+  const V = window.OV_HCV;
+  if (V) {
+    /* botones que cargan, cambian o cobran: no se muestran */
+    const NO = /^(avEdit|photoOK|preOpen|motivoEdit|newAppt|patMenu|patMore|roEdit|secSave|dictate|addNote|hx|hcpOpen|hcxOpen|pracFrom|hcConfirm|hcVoice|signDoc|consentPick|signBudgetPick|ofnNew|frnOpenPat|fornOpen|frnSig|od(?!Zoom)|pc|tpWa|tpMore|tpPh|tpAdd|tpUp|tpUndo|tpDel|tpBud|tpClear|addTx|rxCfg|rxChoose|rxPad|imNew|enNew|enPay|dvNew|oxStart|oxSave|evDel|evVoid|evRestore|evEdit|mvn|ctr|viewCierre|waOpen|waChat|waTpl|mud|cuota|pay|cobr|fbOpen|stk|apEdit|labNew|labOrder|evo|tx|gear|drawer)/;
+    const NOEND = /(Edit|Del|Add|New|Save|Start|Void|Go|Ask|Remove|Sign|Pick|Up|Cfg)$/;
+    const blocked = a => !!a && !/^(fichaTab|goFicha|fichaVista|fselToggle|closeModal|toastClose|drawerClose|odZoom)$/.test(a) && (NO.test(a) || NOEND.test(a));
+    /* filtros y buscadores de la historia: esos sí */
+    const VIEWF = /^(evQ|evFrom|evTo|evKind|evPro|evAnul|imFilter)/;
+    const field = el => el.getAttribute('data-chg') || el.getAttribute('data-in') || '';
+
+    A.media.get = async id => { try { return await V.media(id); } catch (e) { return null; } };
+    A.media.put = async () => {}; A.media.del = async () => {};
+    A.save = () => {}; A.saveNow = () => {};
+    /* los carteles que la app abre sola (novedades, aranceles, etc.) acá no van: solo las ventanas que se abren tocando algo */
+    let tap = 0; const okM = new WeakSet(), rm = A.renderModal;
+    document.addEventListener('click', () => { tap = Date.now(); }, true);
+    A.renderModal = function () { const m = S.modal; if (m && !okM.has(m)) { if (Date.now() - tap < 2000) okM.add(m); else S.modal = null; } return rm.apply(this, arguments); };
+
+    document.addEventListener('click', e => {
+      const el = e.target.closest && e.target.closest('[data-act]');
+      if (el && blocked(el.getAttribute('data-act'))) { e.preventDefault(); e.stopImmediatePropagation(); A.toast('Solo lectura: esto lo carga el odontólogo.'); }
+    }, true);
+    ['change', 'input', 'submit'].forEach(t => document.addEventListener(t, e => {
+      if (t === 'submit') { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      const el = e.target; if (!el.getAttribute || el.type === 'search' || VIEWF.test(field(el))) return;
+      e.stopImmediatePropagation();
+    }, true));
+
+    const tidy = () => {
+      document.querySelectorAll('.tp-prog span').forEach(el => { if (el.innerHTML.indexOf(' · ') > 0) el.innerHTML = el.innerHTML.replace(/ · .*$/, ''); });
+      document.querySelectorAll('#view-ficha button').forEach(el => { if (/^\s*Ver todas y agregar\s*$/.test(el.textContent)) el.textContent = 'Ver todas'; });
+      document.querySelectorAll('[data-act]').forEach(el => { if (blocked(el.getAttribute('data-act'))) el.classList.add('hcv-no'); });
+      document.querySelectorAll('#view-ficha input, #view-ficha textarea, #view-ficha select, #modalHost input, #modalHost textarea, #modalHost select').forEach(el => {
+        if (el.type === 'file') { (el.closest('label') || el).classList.add('hcv-no'); return; }
+        if (el.type === 'search' || VIEWF.test(field(el))) return;
+        if (el.tagName === 'TEXTAREA') { if (!el.value) el.classList.add('hcv-no'); el.readOnly = true; return; }
+        if (!el.disabled) el.disabled = true;
+      });
+    };
+    /* «atrás» adentro del marco: cierra la ventana abierta y, si no hay ninguna, cierra el visor */
+    A.back = () => { if (S.modal) { A.closeModal(); return true; } V.close(); return true; };
+
+    setTimeout(() => {
+      document.body.classList.add('hcv');
+      S.modal = null; A.renderModal();
+      S.role = 'profesional'; S.uimode = 'admin';
+      A.openFicha(V.pid, 'datos');
+      tidy();
+      new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true });
+    }, 0);
+    const css = document.createElement('style');
+    css.textContent = '.hcv-no{display:none!important}' +
+      'body.hcv header.appbar,body.hcv #vdock,body.hcv #gearMenu,body.hcv #updPop,body.hcv #intro,body.hcv #view-ficha .fh [data-act="fichaBack"],body.hcv #view-ficha .fh .top-right,' +
+      'body.hcv [data-act="fichaTab"][data-tab="cuenta"],body.hcv [data-act="fichaTab"][data-tab="lab"]{display:none!important}' +
+      'body.hcv main.wrap{padding-top:8px;padding-bottom:24px}' +
+      /* dónde se pinta, se dicta o se agrega: no va. El dibujo se mira, no se toca */
+      'body.hcv #drHandle,body.hcv .od-toolbar,body.hcv .od-voice,body.hcv .od-red,body.hcv form.say,body.hcv .chips-ex,body.hcv .ev-bnr{display:none!important}' +
+      'body.hcv #odonHost *{pointer-events:none}' +
+      'body.hcv [data-chg="txPrice"],body.hcv #pfCard,body.hcv .tp-opts,body.hcv .tp-finbox,body.hcv .tp-guide,body.hcv .filebtn{display:none!important}';
+    document.body.appendChild(css);
+    return;
+  }
+
+  /* =================== AFUERA: juntar lo que hay del paciente y abrir el visor =================== */
+  const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
+  const remote = () => !!(CL && CL.conf && CL.conf() && CL.session && !A.DEMO && !(A.CFG && A.CFG.demo));
+  const clone = o => JSON.parse(JSON.stringify(o || {}));
+  const arr = x => (Array.isArray(x) ? x : []);
+  const rich = s => arr(s.pd.notes).length + arr(s.pd.tx).length * 2 + arr(s.pd.images).length * 3 + Object.keys(s.pd.odon || {}).length * 2 + Object.keys((s.pd.hc && s.pd.hc.conds) || {}).length;
+  const label = s => (s.center ? 'Ficha del centro' : 'Ficha de ' + (s.who || 'otro odontólogo'));
+  let cur = null;
+
+  /* lo que la cuenta del centro tiene en este equipo (sin conexión, o mientras no esté el SQL nuevo) */
+  const localSource = pid => {
+    const p = pid && A.PAT(pid); if (!p) return null;
+    const pd = clone(S.pd && S.pd[pid]); delete pd.ledger; delete pd.budgets; delete pd.labs; delete pd.factNotes;
+    return { center: true, turn: false, who: null, owner: (A.ownerId && A.ownerId()) || '', pat: clone(p), pd, pros: clone(A.PROS) };
+  };
+
+  /* una sola evolución: las notas de la ficha elegida, las de las otras fichas y la historia compartida del centro */
+  const notesOf = (main, rest, shared) => {
+    const out = arr(main.pd.notes).slice(), have = {};
+    const mark = id => { have[id] = 1; if (id.indexOf('ctr-') === 0) have[id.slice(4)] = 1; };
+    out.forEach(n => mark(String(n.id)));
+    rest.forEach(o => arr(o.pd.notes).forEach(n => {
+      const id = String(n.id); if (!n.text || have[id]) return; mark(id);
+      const pr = arr(o.pros).filter(x => x.id === n.pro)[0] || {}, own = n.autor || (n.ext && n.ext.name) || (/^profesional$/i.test(pr.name || '') ? '' : pr.short || pr.name) || (o.center ? '' : o.who) || '';
+      out.push(Object.assign({}, n, { ext: { name: own, from: 'centro' } }));
+    }));
+    const voids = {}; arr(shared).filter(e => e.kind === 'anulacion' && e.ref).forEach(e => { voids[e.ref] = { date: String(e.date).slice(0, 10), why: String(e.text || '').replace(/^Anulada: /, ''), who: e.name || '' }; });
+    arr(shared).filter(e => e.kind !== 'anulacion').forEach(e => {
+      const id = String(e.id); if (have[id]) return; mark(id);
+      const n = { id: 'ctr-' + id, date: String(e.date || '').slice(0, 10), text: e.text || '', who: e.name || '', auto: e.kind === 'practica' || undefined, ext: { name: e.name || '', mat: e.mat || '', room: e.room || '', from: 'centro', at: e.at } };
+      if (voids[id]) n.void = voids[id];
+      out.push(n);
+    });
+    return out;
+  };
+
+  /* arma lo que la app va a «tener guardado» adentro del marco */
+  const build = (sources, k, shared) => {
+    const main = sources[k], rest = sources.filter((s, i) => i !== k);
+    const pat = clone(main.pat), pd = clone(main.pd), owners = {};
+    rest.forEach(o => Object.keys(o.pat).forEach(f => { const v = pat[f]; if (f !== 'id' && f !== 'pro' && (v === undefined || v === null || v === '' || (f === 'cov' && /particular/i.test(v))) && o.pat[f]) pat[f] = o.pat[f]; }));
+    pat.id = String(pat.id || 'x1-hcv'); pat.debt = 0; pat.seed = pat.seed || []; pat.conds = pat.conds || [];
+    pat.name = pat.name || [pat.first, pat.last].filter(Boolean).join(' ');
+    const emptyHc = h => !h || (!Object.keys(h.conds || {}).length && !h.meds && !h.ant && !h.alertExtra && !h.none);
+    if (emptyHc(pd.hc)) { const o = rest.filter(s => !emptyHc(s.pd.hc))[0]; if (o) pd.hc = clone(o.pd.hc); }
+    pd.hc = pd.hc || { conds: {} };
+    const images = [];
+    [main].concat(rest).forEach(s => arr(s.pd.images).forEach(i => { if (i && i.id && !owners[i.id]) { owners[i.id] = s.owner; images.push(i); } }));
+    pd.images = images;
+    pd.notes = notesOf(main, rest, shared);
+    pd.ledger = []; pd.budgets = []; pd.labs = []; delete pd.factNotes;
+    pd.tx = arr(pd.tx).map(t => Object.assign({}, t, { price: 0 }));
+    pd.prof = Object.assign({}, pd.prof, { birth: pat.birth, addr: pat.addr, loc: pat.loc, afil: pat.afil || pat.afiliado });
+    Object.keys(pd.prof).forEach(f => { if (!pd.prof[f]) delete pd.prof[f]; });
+    let pros = clone(arr(main.pros).length ? main.pros : A.PROS);
+    pros = pros.map(p => Object.assign({ color: '#0b6b6f', sched: {} }, p, { short: p.short || p.name || 'Odontólogo' }));
+    const cfg = { demo: false, addr: A.CFG.addr || '', phone: A.CFG.phone || '', logo: A.CFG.logo || null, mail: A.CFG.mail || '', web: A.CFG.web || '' };
+    const state = { v: 2, schema: 5, days: {}, pd: { [pat.id]: pd }, newPats: [pat], seq: 1, pros, prosOld: [], cfg,
+      ui: { conv: S.conv, theme: S.theme, mode: 'consultorio', me: pros[0] && pros[0].id, uimode: 'admin', tut: true, setup: { type: 'solo', clinic: A.CLINIC || '' } } };
+    return { state: JSON.stringify(state), pid: pat.id, owners, name: pat.name };
+  };
+
+  const toData = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(blob); });
+  const fetchMedia = async (owner, id) => {
+    if (owner && remote() && CL.token) {
+      const c = CL.conf(), r = await fetch(c.url + '/storage/v1/object/authenticated/ov-media/' + owner + '/' + id + '.jpg', { headers: { apikey: c.key, Authorization: 'Bearer ' + await CL.token() } });
+      if (r.ok) return toData(await r.blob());
+    }
+    return A.media.get(id);
+  };
+
+  const close = () => { if (!cur) return; cur.el.remove(); cur = null; window.__hcv = null; document.body.classList.remove('hcv-on'); };
+  A.hcViewerClose = close;
+  const backPrev = A.back;
+  if (backPrev) A.back = function (opt) {
+    if (!cur) return backPrev.apply(this, arguments);
+    try { const f = cur.el.querySelector('iframe'), inner = f && f.contentWindow && f.contentWindow.App; if (inner && inner.S.modal) { inner.closeModal(); return true; } } catch (e) { /* nada */ }
+    close(); return true;
+  };
+
+  const show = k => {
+    const c = cur, b = build(c.sources, k, c.shared);
+    c.k = k;
+    window.__hcv = { state: b.state, pid: b.pid, media: id => fetchMedia(b.owners[id], id), close };
+    const host = c.el.querySelector('.hcv-body'); host.innerHTML = '';
+    const f = document.createElement('iframe'); f.className = 'hcv-f'; f.title = 'Historia clínica de ' + b.name; f.src = location.pathname + '?hcview=1';
+    host.appendChild(f);
+  };
+  const paint = () => {
+    const c = cur, sel = c.el.querySelector('.hcv-src');
+    sel.innerHTML = c.sources.map((s, i) => '<option value="' + i + '">' + esc(label(s)) + '</option>').join('');
+    sel.value = String(c.k); sel.hidden = c.sources.length < 2;
+    c.el.querySelector('.hcv-who').textContent = c.sources.length < 2 ? label(c.sources[c.k]) : '';
+  };
+  const overlay = (name, from) => {
+    close();
+    const el = document.createElement('div'); el.className = 'hcv-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Historia clínica');
+    el.innerHTML = '<div class="hcv-bar"><div class="hcv-t"><b>Historia clínica</b><span><span class="hcv-who"></span><select class="hcv-src" aria-label="Qué ficha ver" hidden></select><em>Solo lectura</em></span></div>' +
+      (from ? '<button type="button" class="btn small hcv-turn">Ver el turno</button>' : '') + '<button type="button" class="btn small primary hcv-x">Cerrar</button></div>' +
+      '<div class="hcv-body"><p class="small-note">Abriendo la historia de ' + esc(name || 'el paciente') + '…</p></div>';
+    document.body.appendChild(el); document.body.classList.add('hcv-on');
+    cur = { el, sources: [], shared: [], k: 0 };
+    el.querySelector('.hcv-x').addEventListener('click', close);
+    el.querySelector('.hcv-src').addEventListener('change', e => { show(+e.target.value); paint(); });
+    const t = el.querySelector('.hcv-turn');
+    if (t) t.addEventListener('click', () => {
+      close();
+      const d = document.createElement('button');
+      if (from.id) { d.setAttribute('data-id', from.id); A.acts.openAppt(d); }
+      else { d.setAttribute('data-h', from.h); d.setAttribute('data-i', from.i); d.setAttribute('data-d', from.d); A.acts.cagApptOpen(d); }
+    });
+    return cur;
+  };
+
+  /* devuelve false si no se puede armar acá (queda la ventana simple de antes) */
+  A.hcViewer = async o => {
+    const c = overlay(o.name, o.from), still = () => cur === c;
+    let pid = o.pid || '', sources = [], shared = [], dni = digits(pid && (A.PAT(pid) || {}).dni);
+    try {
+      if (remote() && (o.i || dni.length >= 6)) {      /* sin documento ni turno no hay con qué buscarlo: se muestra la ficha del centro */
+        const r = await api('ov_chc_full', { p_h: o.h || '', p_i: o.i ? String(o.i) : '', p_dni: dni });
+        if (!still()) return true;
+        if (r && r.ok) {
+          dni = digits(r.dni) || dni;
+          sources = arr(r.sources).map(s => Object.assign(s, { pat: s.pat || {}, pd: s.pd || {}, pros: arr(s.pros) }));
+          const sh = dni.length >= 6 ? await api('ov_chc_list', { p_dni: dni }) : null;
+          if (!still()) return true;
+          shared = sh && sh.ok ? arr(sh.entries) : [];
+        } else if (!(r && r.msg === 'nodni')) { close(); return false; }
+      }
+    } catch (e) {
+      if (!still()) return true;
+      if (/ov_chc_full|could not find|PGRST202/i.test(String((e && e.message) || ''))) { close(); return false; }
+      A.toast('Sin conexión con el centro: se muestra lo que hay en este equipo.');
+    }
+    if (!sources.some(s => s.center)) {
+      if (!pid && dni.length >= 6) pid = ((A.PATS || []).filter(p => digits(p.dni) === dni)[0] || {}).id || '';
+      const l = localSource(pid); if (l) sources.push(l);
+    }
+    if (!sources.length) { close(); return false; }
+    let k = sources.findIndex(s => s.turn && rich(s) > 0);
+    if (k < 0) k = sources.reduce((best, s, i) => (rich(s) > rich(sources[best]) ? i : best), 0);
+    c.sources = sources; c.shared = shared; c.k = k;
+    show(k); paint();
+    return true;
+  };
+
+  /* ---------- el odontólogo vinculado decide: por defecto la secretaría ve sus historias; puede no permitirlo ---------- */
+  let mine = null, loading = false;
+  const loadMine = async () => {
+    if (loading || !remote()) return; loading = true;
+    try { const r = await api('ov_center_hc_mine'); mine = arr(r); } catch (e) { mine = []; }
+    loading = false;
+    if (S.modal && S.modal.type === 'ctr') A.renderModal(); else if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan();
+  };
+  A.ctrHcHTML = lk => {
+    if (!lk || lk.status !== 'activo') return '';
+    if (mine === null) { loadMine(); return ''; }
+    if (!mine.length) return '';
+    return '<h3 class="sl-h">Historias clínicas</h3>' + mine.map(m => '<label class="chk"><input type="checkbox" data-chg="ctrHcOff" data-c="' + esc(m.center) + '"' + (m.off ? '' : ' checked') + '> La secretaría del centro puede ver las historias clínicas de mis pacientes del centro</label>').join('') +
+      '<p class="small-note">Las ve en solo lectura, sin tu cuenta ni tus precios. Si no querés, destildalo.</p>';
+  };
+  const setOff = async (center, off) => {
+    try { if (!(await api('ov_center_hc_optout', { p_center: center, p_off: off }))) throw new Error('no'); arr(mine).forEach(m => { if (m.center === center) m.off = off; });
+      A.toast(off ? 'Listo: la secretaría ya no ve tus historias.' : 'Listo: la secretaría puede ver tus historias.'); return true;
+    } catch (e) { A.toast('No se pudo guardar. Revisá la conexión y probá de nuevo.'); return false; }
+  };
+  A.chg.ctrHcOff = async el => { if (!(await setOff(el.getAttribute('data-c'), !el.checked))) el.checked = !el.checked; };
+
+  /* se le avisa una sola vez */
+  MF.ctrHcAviso = m => A.modalShell('Historias clínicas y el centro', '<p class="m-lead">Desde ahora la secretaría de <b>' + esc(m.name || 'tu centro') + '</b> puede ver las historias clínicas de tus pacientes del centro, en solo lectura y sin tu cuenta ni tus precios.</p><p class="small-note">Lo podés cambiar cuando quieras en «Centro odontológico».</p>',
+    '<button class="btn" data-act="ctrHcNo">No permitir</button><button class="btn primary" data-act="closeModal">Entendido</button>');
+  A.acts.ctrHcNo = async () => { const m = S.modal; if (!m || m.type !== 'ctrHcAviso') return; if (await setOff(m.center, true)) A.closeModal(); };
+  let warned = false;
+  const warn = async () => {
+    if (warned || S.modal || !remote() || !(A.centroLink && A.centroLink())) return;
+    const key = 'odontovoz.hcAviso.' + ((A.ownerId && A.ownerId()) || '');
+    if (localStorage.getItem(key)) { warned = true; return; }
+    warned = true;
+    let r; try { r = arr(await api('ov_center_hc_mine')); } catch (e) { warned = false; return; }      /* sin el SQL nuevo: se avisa cuando esté */
+    mine = r; const m = r.filter(x => !x.off)[0];
+    if (!m || S.modal) { warned = false; return; }
+    localStorage.setItem(key, '1'); S.modal = { type: 'ctrHcAviso', center: m.center, name: m.name }; A.renderModal();
+  };
+  A.ctrHcWarn = warn;
+  setTimeout(() => warn(), 9000);
+  const arPrev = A.afterRefresh; A.afterRefresh = function () { const r = arPrev ? arPrev.apply(this, arguments) : undefined; if (!warned && S.tab === 'inicio') setTimeout(warn, 1500); return r; };
+
+  const css = document.createElement('style');
+  css.textContent = '.hcv-ov{position:fixed;inset:0;z-index:400;background:var(--bg,var(--surface));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}' +
+    '.hcv-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink)}' +
+    '.hcv-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.hcv-t>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink-2);font-size:.85em}' +
+    '.hcv-t em{font-style:normal;background:var(--accent-soft);color:var(--ink);border-radius:20px;padding:1px 9px}.hcv-src{width:auto;max-width:100%;padding:3px 8px}' +
+    '.hcv-body{flex:1;min-height:0;display:flex;flex-direction:column}.hcv-body>p{margin:16px}.hcv-f{flex:1;width:100%;border:0;background:var(--bg,var(--surface))}' +
+    'body.hcv-on{overflow:hidden}';
   document.body.appendChild(css);
 })();
 /* ===== arranque, navegación y eventos ===== */

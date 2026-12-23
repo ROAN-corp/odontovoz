@@ -23,7 +23,7 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
     });
     await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
     await pg.evaluate(kind => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App;
-      A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.sync = async () => {}; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.api = (p, o) => window.__srv(p.split('/rpc/')[1] || '', o && o.body);
+      A.DEMO = false; A.CFG.demo = false; A.S.days[A.today()] = [];   /* sin los turnos de ejemplo del arranque: cambian según el día */ A.cloud.readonly = false; A.cloud.sync = async () => {}; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.api = (p, o) => window.__srv(p.split('/rpc/')[1] || '', o && o.body);
       A.cloud.session = { user: { id: kind === 'secre' ? 'u2' : 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.ownerId = 'u1'; A.cloud.member = null;
       if (kind === 'odo') { A.cloud.lic = {}; A.centroLink = () => ({ status: 'activo', sala: true, room: '3' }); }
       else A.cloud.lic = { sala: true, centro: true };

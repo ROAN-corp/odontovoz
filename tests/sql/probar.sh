@@ -377,7 +377,7 @@ P -c "update public.ov_sala_item set st = 'llego' where owner = '$FC'" >/dev/nul
 [ "$(F 40999888 "->>'ok'")" = "false" ]; ok $? "ni con el documento de otra persona"
 R="$(F 30111222 "->'v'")"
 echo "$R" | grep -q '"addr": "Calle Falsa 123"' && echo "$R" | grep -q '"birth": "1990-03-15"' && echo "$R" | grep -q '"afil": "123"'; ok $? "trae los datos de la ficha del paciente, con la app del odontólogo cerrada" "$R"
-echo "$R" | grep -q '"mat": "999"' && echo "$R" | grep -q '"odon": "Dra. Prueba"' && echo "$R" | grep -q '"lugar": "Calle 1, Ciudad Prueba"'; ok $? "odontólogo, matrícula de Río Negro y lugar del centro" "$R"
+echo "$R" | grep -q '"mat": "999"' && echo "$R" | grep -q '"odon": "Dra. Prueba"' && echo "$R" | grep -q '"lugar": "Ciudad Prueba"'; ok $? "odontólogo, matrícula de Río Negro y lugar del centro" "$R"
 [ "$(F 30111222 "->>'ok'")" = "true" ] && [ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "se puede imprimir dos veces, no más"
 P -c "update public.ov_sala_item set prn = 0 where owner = '$FC'; update public.ov_center_link set status = 'baja' where center = '$FC'" >/dev/null 2>&1
 [ "$(F 30111222 "->>'ok'")" = "false" ]; ok $? "si el odontólogo ya no está en el centro, no se leen sus datos"
@@ -485,14 +485,52 @@ P -c "insert into public.ov_center_agenda (member, center, day, rows) values ('$
 [ "$(RM $HS "public.ov_cag_patient('$CH', 'a1')->>'dni'")" = "30111222" ] && [ "$(RM $HS "public.ov_cag_patient('$CH', 'z9')->>'dni'")" = "" ]; ok $? "la secretaría identifica al paciente de un turno publicado" "$(RM $HS "public.ov_cag_patient('$CH', 'z9')")"
 [ "$(RM $HS "public.ov_cag_patient('$CH', 'no-existe')->>'ok'")" = "false" ]; ok $? "un turno que no está en la agenda del centro no dice nada"
 HL="(select string_agg(x->>'text', ',' order by x->>'text') from jsonb_array_elements(public.ov_chc_list('30111222')->'entries') x)"
-[ "$(RM $HS "$HL")" = "del centro" ]; ok $? "la secretaría ve lo del centro; sin consentimiento, no lo de un independiente" "$(RM $HS "$HL")"
+[ "$(RM $HS "$HL")" = "del centro,del independiente" ]; ok $? "la secretaría ve lo del centro y lo de los odontólogos, sin pedir consentimiento" "$(RM $HS "$HL")"
+[ "$(RM $FD "public.ov_center_hc_optout('$FC', true)")" = "t" ] && [ "$(RM $HS "$HL")" = "del centro" ]; ok $? "el odontólogo que no lo permite queda afuera" "$(RM $HS "$HL")"
 P -c "update public.ov_center_pat set cons_at = now() where center = '$FC' and dni = '30111222'" >/dev/null 2>&1
-[ "$(RM $HS "$HL")" = "del centro,del independiente" ]; ok $? "con consentimiento ve todo"
+[ "$(RM $HS "$HL")" = "del centro" ]; ok $? "ni con el consentimiento del paciente si el odontólogo no quiere"
+[ "$(RM $FD "public.ov_center_hc_mine()->0->>'off'")" = "true" ] && [ "$(RM $FD "public.ov_center_hc_optout('$FC', false)")" = "t" ] && [ "$(RM $HS "$HL")" = "del centro,del independiente" ]; ok $? "lo vuelve a permitir desde su app"
 [ "$(Q "(select count(*) from public.ov_center_hc_access where member = '$HS')")" != "0" ]; ok $? "queda anotado quién la miró"
 [ "$(RM $HP "public.ov_chc_list('30111222')->>'ok'")" = "false" ] && [ "$(RM $HP "public.ov_cag_patient('$CH', 'a1')->>'ok'")" = "false" ]; ok $? "otro puesto del equipo no, salvo que se lo tilde"
 [ "$(RM $FC "public.ov_member_perms('$HS', '{\"hc\":false,\"ctr\":true}')->'perms'->>'hc'")" = "false" ]; ok $? "el dueño puede destildarlo"
 [ "$(RM $HS "public.ov_chc_list('30111222')->>'ok'")" = "false" ] && [ "$(RM $HS "public.ov_cag_patient('$CH', 'a1')->>'ok'")" = "false" ]; ok $? "destildada deja de verla"
 [ "$(RM $FC "public.ov_member_perms('$HP', '{\"hc\":true}')->>'ok'")" = "true" ] && [ "$(RM $HP "public.ov_chc_list('30111222')->>'ok'")" = "true" ]; ok $? "tildado a otra persona, la ve"
 P -c "set role anon; select public.ov_cag_patient('$CH', 'a1')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "sin sesión no se puede pedir"
+
+
+# 1.154: la ficha de papel se completa con la ficha del centro, y la secretaría ve la historia entera (centro-secretaria.sql)
+SP() { Q "(select coalesce(addr,'') || '|' || coalesce(loc,'') from public.ov_sala_split($1, $2))"; }
+[ "$(SP "'Calle Inventada 173, Cipolletti, Río Negro'" "''")" = "Calle Inventada 173|Cipolletti" ]; ok $? "separa domicilio y localidad" "$(SP "'Calle Inventada 173, Cipolletti, Río Negro'" "''")"
+[ "$(SP "'Mitre 5, 2° B'" "''")" = "Mitre 5, 2° B|" ] && [ "$(SP "'Sarmiento 10, Neuquén'" "''")" = "Sarmiento 10|Neuquén" ] && [ "$(SP "'Calle 1, barrio Norte'" "'Roca, Río Negro'")" = "Calle 1, barrio Norte|Roca" ]; ok $? "no confunde piso ni barrio con la localidad"
+# el odontólogo tiene una ficha pelada; el centro, la completa (importada)
+P -c "set test.uid = '$FC'; insert into public.ov_records (owner, k, v) values
+  ('$FC', 'pats', '[{\"id\":\"c1\",\"first\":\"Dos\",\"last\":\"Importada\",\"dni\":\"27000111\",\"addr\":\"Inventada 173, Cipolletti, Río Negro\",\"birth\":\"1997-05-06\",\"afil\":\"112233400\",\"cov\":\"Sancor\"}]'),
+  ('$FC', 'pd:c1', '{\"notes\":[{\"id\":\"n1\",\"text\":\"vieja\"}]}') on conflict (owner, k) do update set v = excluded.v" >/dev/null 2>"$T/e"; ok $? "ficha del centro de prueba" "$(cat "$T/e")"
+P -c "set test.uid = '$FD'; insert into public.ov_records (owner, k, v) values
+  ('$FD', 'pats', '[{\"id\":\"x3\",\"first\":\"Dos\",\"last\":\"Importada\",\"dni\":\"27000111\",\"phone\":\"299\",\"cov\":\"Particular\",\"debt\":5000}]'),
+  ('$FD', 'pd:x3', '{\"notes\":[{\"id\":\"n2\",\"text\":\"del odontologo\"}],\"ledger\":[{\"amount\":99}],\"budgets\":[{\"total\":88}],\"tx\":[{\"id\":\"t1\",\"label\":\"Arreglo\",\"price\":77}],\"images\":[{\"id\":\"foto1\"}]}'),
+  ('$FD', 'pats-x', '[]') on conflict (owner, k) do update set v = excluded.v" >/dev/null 2>"$T/e"; ok $? "ficha del odontólogo de prueba" "$(cat "$T/e")"
+P -c "set test.uid = '$FD'; update public.ov_records set v = '[{\"id\":\"p1\",\"name\":\"Dra. Prueba\",\"pct\":60,\"mats\":[{\"j\":\"Río Negro\",\"n\":\"999\"}]}]' where owner = '$FD' and k = 'pros'" >/dev/null 2>&1
+FV="public.ov_sala_fdata('$FC', '$FD', '{\"first\":\"Dos\",\"last\":\"Importada\",\"phone\":\"299\",\"cov\":\"Particular\"}', 'p1', 'Dra. Ficha', '27000111')"
+FL="$(Q "(select concat_ws('|', v->>'addr', v->>'loc', v->>'birth', v->>'afil', v->>'cov', v->>'mat', v->>'lugar') from (select $FV as v) z)")"
+[ "$FL" = "Inventada 173|Cipolletti|1997-05-06|112233400|Sancor|999|Ciudad Prueba" ]; ok $? "la ficha sale completa con los datos del centro, matrícula y localidad" "$FL"
+P -c "update public.ov_records set v = '{\"addr\":\"Calle 1\"}' where owner = '$FC' and k = 'cfg'" >/dev/null 2>&1
+[ "$(Q "public.ov_sala_place('$FC')")" = "Cipolletti" ]; ok $? "sin localidad en la dirección, usa la de los pacientes" "$(Q "public.ov_sala_place('$FC')")"
+P -c "insert into public.ov_sala_cfg (owner, cfg) values ('$FC', '{\"place\":\"General Roca\"}') on conflict (owner) do update set cfg = excluded.cfg" >/dev/null 2>&1
+[ "$(Q "public.ov_sala_place('$FC')")" = "General Roca" ]; ok $? "la localidad escrita en SalaVoz manda"
+# la secretaría y la historia entera
+P -c "update public.ov_members set perms = '{}'::jsonb where member = '$HS'" >/dev/null 2>&1
+FU="public.ov_chc_full('', '', '27000111')"
+[ "$(RM $HS "jsonb_array_length($FU->'sources')")" = "2" ]; ok $? "la secretaría recibe la ficha del centro y la del odontólogo" "$(RM $HS "$FU")"
+ST="$(RM $HS "(select (x->'pd' ? 'ledger')::text || (x->'pd' ? 'budgets')::text || (x->'pd'->'tx'->0 ? 'price')::text || (x->'pat' ? 'debt')::text || (x->'pros'->0 ? 'pct')::text || (x->'pd'->'notes'->0->>'text') from jsonb_array_elements($FU->'sources') x where x->>'center' = 'false')")"
+[ "$ST" = "falsefalsefalsefalsefalsedel odontologo" ]; ok $? "sin nada de plata: ni cuenta, ni precios, ni porcentajes" "$ST"
+[ "$(RM $HS "public.ov_chc_full('', '', '40999888')->>'ok'")" = "false" ]; ok $? "un paciente privado del odontólogo, que no es del centro, no se puede pedir" "$(RM $HS "public.ov_chc_full('', '', '40999888')")"
+P -c "update public.ov_members set perms = '{}'::jsonb where member = '$HP'" >/dev/null 2>&1
+[ "$(RM $HP "public.ov_chc_full('', '', '27000111')->>'ok'")" = "false" ]; ok $? "otro puesto del equipo no, sin el tilde"
+[ "$(RM $HS "public.ov_hc_media('$FD/foto1.jpg')")" = "t" ] && [ "$(RM $HS "public.ov_hc_media('$FD/otra.jpg')")" = "f" ]; ok $? "abre las fotos de ese paciente y no otras"
+P -c "set test.uid = '$FD'; select public.ov_center_hc_optout('$FC', true)" >/dev/null 2>&1
+[ "$(RM $HS "jsonb_array_length($FU->'sources')")" = "1" ] && [ "$(RM $HS "public.ov_hc_media('$FD/foto1.jpg')")" = "f" ]; ok $? "si el odontólogo no lo permite, ni ficha ni fotos"
+P -c "set test.uid = '$FD'; select public.ov_center_hc_optout('$FC', false)" >/dev/null 2>&1
+P -c "set role anon; select public.ov_chc_full('', '', '27000111')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "sin sesión no se puede pedir la historia"
 
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

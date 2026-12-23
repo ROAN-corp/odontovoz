@@ -6,6 +6,12 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.154.0', b: '1.262.0', d: '2026-12-23', items: [
+      ['La secretaría ve la ficha como el odontólogo', 'En Centro en red, tocá el nombre del paciente: se abre la ficha completa con sus solapas, solo para mirar. El odontólogo que no quiera puede destildarlo en Centro odontológico.'],
+      ['La ficha FORN sale completa', 'El domicilio, la localidad, el nacimiento, el número de afiliado y la matrícula se toman también de la ficha del centro.'],
+      ['El tótem puede imprimir sin preguntar', 'En SalaVoz, en el tótem, «Imprimir sin preguntar» (computadora con Windows).'],
+      ['Fecha de nacimiento', 'En el resumen de datos del paciente se veía solo el día. Ahora se ve entera.']
+    ] },
     { v: '1.153.0', b: '1.261.0', d: '2026-12-22', items: [
       ['Tocás el nombre y se abre la historia clínica', 'En la agenda de Centro en red, tocá el nombre del paciente. La secretaría la ve sin poder cambiar nada; el dueño puede sacarle ese permiso.'],
       ['El tótem imprime la ficha al llegar', 'El paciente pone su documento, toca «Confirmar que llegué» y sale sola su ficha FORN. Ya no hay un botón aparte.'],

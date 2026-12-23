@@ -57,6 +57,7 @@ jobs:
           node tests/ui/excepciones.js
           node tests/ui/centro-registro.js
           node tests/ui/centro-hc.js
+          node tests/ui/centro-ficha.js
           node tests/ui/acceso-completo.js
           node tests/ui/sala-centro.js
           node tests/ui/sala-ficha.js

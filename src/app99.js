@@ -46,7 +46,7 @@
     if (ro) {
       const rows = [];
       c.querySelectorAll('.field').forEach(f => {
-        const lb = f.querySelector('label'), inp = f.querySelector('input, select, textarea'); if (!lb || !inp || inp.type === 'hidden') return;
+        const lb = f.querySelector('label'), inp = f.querySelector('input[data-bd3]') || f.querySelector('input, select, textarea');   /* la fecha de nacimiento son tres casillas (app112): vale la original */ if (!lb || !inp || inp.type === 'hidden') return;
         const v = String(valOf(inp) || '').trim(); if (!v) return;
         const l = lb.textContent.replace(/\(.*?\)/g, '').trim(); if (/^(Nombre|Apellido)$/i.test(l)) return;
         rows.push('<div><dt>' + esc(l) + '</dt><dd>' + esc(v) + '</dd></div>');

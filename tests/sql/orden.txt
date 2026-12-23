@@ -64,3 +64,4 @@ sala-recepcion
 sala-fichas
 centro-turnero
 centro-hc
+centro-secretaria

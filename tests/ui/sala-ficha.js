@@ -41,8 +41,8 @@ const FICHA = { last: 'Inventado', first: 'Uno', addr: 'Calle Falsa 123', loc: '
   ok(!/Calle Falsa|2991234567/.test(await screen(t.pg)), 'en la pantalla no se muestran los datos');
   if (SHOT) await t.pg.screenshot({ path: path.join(SHOT, 'ficha-sale.png') });
   let txt = await textos(t.pg);
-  ok(at(txt, 'INVENTADO, UNO', A4(59.5, 32.2)) && at(txt, 'Calle Falsa 123', A4(25, 37.4)) && at(txt, '30111222', A4(22, 43.6)) && at(txt, '2991234567', A4(171.5, 37.3)) && at(txt, 'OSPE', A4(149, 44)) && at(txt, 'DRA. PRUEBA', A4(141, 52.3)) && at(txt, 'CIUDAD PRUEBA', A4(140, 64.6)), 'cada dato va a su lugar de la ficha', txt.slice(0, 12));
-  ok(at(txt, '15', A4(94.8, 44)) && at(txt, '03', A4(100.7, 44)) && at(txt, '90', A4(106.4, 44)) && txt.filter(e => Math.abs(e.y - A4(0, 30.5)[1]) < 0.02).map(e => e.t).join('') === '12345678901', 'nacimiento y número de afiliado en sus casilleros');
+  ok(at(txt, 'INVENTADO, UNO', A4(59.5, 32.2)) && at(txt, 'CALLE FALSA 123', A4(25, 37.4)) && at(txt, 'PUEBLO PRUEBA', A4(122, 37.4)) && at(txt, '30111222', A4(22, 43.6)) && at(txt, '2991234567', A4(171.5, 37.3)) && at(txt, 'OSPE', A4(149, 44)) && at(txt, 'DRA. PRUEBA', A4(141, 52.9)) && at(txt, 'CIUDAD PRUEBA', A4(160, 67.6)), 'cada dato va a su lugar de la ficha', txt.slice(0, 12));
+  ok(at(txt, '15', A4(94.8, 44)) && at(txt, '03', A4(100.7, 44)) && at(txt, '90', A4(106.4, 44)) && txt.filter(e => Math.abs(e.y - A4(0, 30.5)[1]) < 0.02).map(e => e.t).join('') === '12345678901' && at(txt, '1', A4(132.7 + 14 * 4.513 + 4.513 / 2, 30.5)), 'nacimiento y número de afiliado en sus casilleros (el afiliado, desde la derecha)');
   const antes = t.calls.filter(c => c === 'ov_sala_ficha').length;
   await t.pg.click('[data-again]'); await t.pg.waitForTimeout(200);
   ok(await printed(t.pg) === 2 && t.calls.filter(c => c === 'ov_sala_ficha').length === antes, '«¿No salió?» vuelve a mandar la misma hoja');

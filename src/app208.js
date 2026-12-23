@@ -83,6 +83,8 @@
       from = d ? { h, i, d } : (prev && prev.type === 'cagAppt' ? { h: prev.h, i: prev.i, d: prev.d } : null);
       name = (prev && prev.type === 'cagAppt' && prev.r && prev.r.n) || (el.classList.contains('cag-hcl') ? el.textContent : '');
     }
+    /* 1.154: el equipo del centro ve la ficha completa, como el odontólogo (app209); la ventana simple queda para los demás */
+    if (A.hcViewer && A.centroOn && A.centroOn() && await A.hcViewer({ pid, h, i, from: prev && prev.type === 'cagAppt' ? null : from, name: name || (A.PAT(pid) || {}).name })) return;
     const m = S.modal = { type: 'cagHC', pid, from, name, notes: localNotes(pid), n: STEP, q: '', loading: true, msg: '' };
     A.renderModal();
     const still = () => S.modal === m;
@@ -99,7 +101,7 @@
       const dni = digits((m.pid && (A.PAT(m.pid) || {}).dni) || (m.info && m.info.dni));
       if (remote && dni.length >= 6) {
         const sh = await api('ov_chc_list', { p_dni: dni });
-        if (sh && sh.ok) { m.cons = !!sh.cons; m.notes = merge(m.pid, sh.entries); }
+        if (sh && sh.ok) { m.cons = !!sh.cons || !!sh.full; m.notes = merge(m.pid, sh.entries); }
       }
     } catch (e) {
       const miss = /ov_cag_patient|could not find|PGRST202/i.test(String((e && e.message) || ''));

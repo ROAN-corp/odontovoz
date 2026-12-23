@@ -208,7 +208,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   const FRN_F = {
     nombre: { x: 59.5, y: 32.2, w: 55 }, domicilio: { x: 25, y: 37.4, w: 77 }, localidad: { x: 122, y: 37.4, w: 40 }, tel: { x: 171.5, y: 37.3, w: 30 },
     dni: { x: 22, y: 43.6, w: 38 }, dia: { x: 94.8, y: 44, a: 'c' }, mes: { x: 100.7, y: 44, a: 'c' }, anio: { x: 106.4, y: 44, a: 'c' }, edad: { x: 119, y: 44, w: 9 }, os: { x: 149, y: 44, w: 50 },
-    odon: { x: 141, y: 52.3, w: 58 }, mat: { x: 172, y: 60.3, w: 27 }, lugar: { x: 140, y: 64.6, w: 61 }
+    odon: { x: 141, y: 52.9, w: 58 }, mat: { x: 172, y: 60.3, w: 27 }, lugar: { x: 160, y: 67.6, w: 40 }
   };
   const FRN_BOX = { x: 132.7, y: 30.5, n: 15, w: 4.513 };
   const FRN_PAGE = { a4: { W: 297, H: 210, k: 0.944, x: 108, y: 36 }, card: { W: 200, H: 140, k: 0.944, x: 0, y: 0 } };
@@ -225,7 +225,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     let age = ''; if (b) { age = +hoy.slice(0, 4) - +b.slice(0, 4); if (hoy.slice(5) < b.slice(5)) age--; if (age < 0) age = ''; }
     if (age === '' && d.age && +d.age !== 30) age = d.age;      /* 30 es el relleno cuando no se cargó la edad */
     const v = {
-      nombre: ((d.last || '') + (d.first ? ', ' + d.first : '') || d.name || '').toUpperCase(), domicilio: d.addr, localidad: d.loc, tel: d.tel, dni: d.dni,
+      nombre: ((d.last || '') + (d.first ? ', ' + d.first : '') || d.name || '').toUpperCase(), domicilio: String(d.addr || '').toUpperCase(), localidad: String(d.loc || '').toUpperCase(), tel: d.tel, dni: d.dni,
       dia: b ? b.slice(8) : '', mes: b ? b.slice(5, 7) : '', anio: b ? b.slice(2, 4) : '', edad: String(age), os: /part/i.test(d.cov || '') ? '' : d.cov,
       odon: String(d.odon || '').toUpperCase(), mat: d.mat, lugar: String(d.lugar || '').split(',').pop().trim().toUpperCase()
     };
@@ -234,7 +234,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     const text = (t, x, y, pt, mid) => '<text x="' + X(x).toFixed(2) + '" y="' + Y(y).toFixed(2) + '" font-size="' + (pt * PT).toFixed(3) + '"' + (mid ? ' text-anchor="middle"' : '') + '>' + esc(t) + '</text>';
     let out = '';
     Object.keys(FRN_F).forEach(k => { const f = FRN_F[k], t = clean(v[k]); if (!t) return; let pt = 10; if (f.w) while (pt > 6 && width(t, pt) > f.w * P.k) pt -= .5; out += text(t, f.x, f.y, pt, f.a === 'c'); });
-    String(d.afil || '').replace(/\s+/g, '').slice(0, FRN_BOX.n).split('').forEach((c, i) => { out += text(c, FRN_BOX.x + i * FRN_BOX.w + FRN_BOX.w / 2, FRN_BOX.y, 10, true); });
+    const af = String(d.afil || '').replace(/\s+/g, '').slice(-FRN_BOX.n), a0 = FRN_BOX.n - af.length;      /* se llenan desde la derecha */
+    af.split('').forEach((c, i) => { out += text(c, FRN_BOX.x + (a0 + i) * FRN_BOX.w + FRN_BOX.w / 2, FRN_BOX.y, 10, true); });
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + P.W + ' ' + P.H + '" width="' + P.W + 'mm" height="' + P.H + 'mm" fill="#000" font-family="Helvetica, Arial, sans-serif">' + out + '</svg>';
   }
 
