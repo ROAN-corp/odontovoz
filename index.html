@@ -11181,7 +11181,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (!mayWrite()) return;
     let rows = []; try { rows = await take(); } catch (e) { if (A.logError && !e.offline) A.logError('turnero', e); return; }
     if (!rows.length) return;
-    loadMud(rows.filter(r => (r.data || {}).src === 'mudanza'));
+    try { loadMud(rows.filter(r => (r.data || {}).src === 'mudanza')); } catch (e) { if (A.logError) A.logError('turnero', e); }
     rows.filter(r => (r.data || {}).src !== 'mudanza').forEach(r => {
       try {
         const x = addBooked(r); if (!x) return; const d = r.data || {}, a = x.a, pat = x.pat;
@@ -39610,7 +39610,8 @@ const OVMenu = (function () {
   const $ = s => document.querySelector(s);
   const BACK = 30, WAIT = 10 * 60000;          /* cuántos días para atrás se revisa; cuánto se espera a un pedido recién hecho */
   const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
-  const can = () => !A.tnMayWrite || A.tnMayWrite();
+  /* avisar y anotar a mano solo pide el permiso: si la sincronización falla, igual hay que ver qué falta */
+  const can = () => !(A.perm && !A.perm('agedit')) && CL.devOk !== false;
 
   /* «ya está resuelto»: vale en todos los equipos de la cuenta (registro «tnok») */
   const WKEY = () => 'odontovoz.tnok.' + ((A.ownerId && A.ownerId()) || 'local');
@@ -39654,7 +39655,7 @@ const OVMenu = (function () {
     const me = A.myProOnly && A.myProOnly(), ok = store();
     list = rows.filter(r => {
       const d = r.data || {};
-      if (d.src === 'mudanza' || !/^\d{4}-\d\d-\d\d$/.test(d.date || '') || d.start == null || d.date < from || ok[r.id]) return false;
+      if (d.src === 'mudanza' || /^PRUEBA de la Autogesti/.test(d.note || '') || !/^\d{4}-\d\d-\d\d$/.test(d.date || '') || d.start == null || d.date < from || ok[r.id]) return false;
       if (r.status === 'nuevo' && Date.now() - Date.parse(r.created_at) < WAIT) return false;
       if (me && A.tnPickPro(d) !== me) return false;
       return !inAgenda(r);
