@@ -70,7 +70,8 @@ const SHARED = [{ id: 'h9', date: '2026-10-01', at: '2026-10-01T10:00:00Z', kind
     if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'visor-' + tab + '.png') });
   }
   ok(await vis('#view-ficha .gal-item') === 1, 'las fotos y radiografías se ven');
-  await f.click('#view-ficha .gal-item'); await pg.waitForTimeout(700);
+  await f.click('#view-ficha .gal-item');
+  await f.waitForFunction(() => !!window.App.S.modal, null, { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(300);   /* en una máquina lenta la foto tarda en abrir */
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'visor-foto.png') });
   await pg.evaluate(() => App.back()); await pg.waitForTimeout(300);
   ok(!!(await pg.$('.hcv-ov')), '«atrás» primero cierra la foto');
