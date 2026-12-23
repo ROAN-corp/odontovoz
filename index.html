@@ -7097,7 +7097,13 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
         const b = BASE[r.k];
         if (b && b.rev >= r.rev) { if (repair && b.rev === r.rev && J(b.v) !== J(r.v)) await basePut(r.k, { v: r.v, rev: r.rev }); continue; }
         let was = b ? b.v : undefined;          /* cómo estaba en el servidor cuando este equipo se puso al día */
-        if (repair && b) { try { const h = await api('/rest/v1/ov_history?select=v&k=eq.' + encodeURIComponent(r.k) + '&rev=eq.' + b.rev + '&limit=1'); if (h && h[0]) was = h[0].v; } catch (e) { if (e.offline || e.aborted) throw e; } }
+        if (repair && b) { try {
+          const q = '/rest/v1/ov_history?select=v&k=eq.' + encodeURIComponent(r.k) + '&limit=1&rev=';
+          let h = await api(q + 'eq.' + b.rev);
+          /* de la lista de pacientes el servidor guarda una versión cada tanto: sirve la anterior más cercana */
+          if (r.k === 'pats' && !(h && h[0])) h = await api(q + 'lt.' + b.rev + '&order=rev.desc');
+          if (h && h[0]) was = h[0].v;
+        } catch (e) { if (e.offline || e.aborted) throw e; } }
         const local = getLocal(r.k), merged = local === undefined ? r.v : merge3(local, r.v, was);
         if (J(merged) !== J(local)) { apply(r.k, merged); changed++; }
         await basePut(r.k, { v: r.v, rev: r.rev });

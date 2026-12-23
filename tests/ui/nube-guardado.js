@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const json = (body, status) => r.fulfill({ status: status || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(body) });
     if (q.method() === 'OPTIONS') return json({});
     if (/\/rpc\/ov_device_register/.test(u.pathname)) return json({ ok: true });
-    if (/\/ov_history$/.test(u.pathname)) { const hk = (u.searchParams.get('k') || '').replace(/^eq\./, ''), hr = (u.searchParams.get('rev') || '').replace(/^eq\./, ''); return json(HIST.filter(x => x.k === hk && String(x.rev) === hr)); }
+    if (/\/ov_history$/.test(u.pathname)) { const hk = (u.searchParams.get('k') || '').replace(/^eq\./, ''), hr = u.searchParams.get('rev') || '', n = Number(hr.replace(/^\w+\./, '')); return json(HIST.filter(x => x.k === hk && (/^lt\./.test(hr) ? x.rev < n : x.rev === n)).sort((a, b2) => b2.rev - a.rev).slice(0, 1)); }
     if (!/\/ov_records$/.test(u.pathname)) return json([]);
     const k = (u.searchParams.get('k') || '').replace(/^eq\./, ''), rev = (u.searchParams.get('rev') || '').replace(/^eq\./, ''), m = q.method();
     if (m === 'GET') {
@@ -96,6 +96,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => window.App.cloud.sync()); await idle();
   const fin = 'a0,a2,a3,a4,a5,otro2,otro3,otro4,trabado1,trabado2';
   ok('aunque otro equipo ya haya cambiado el día: se salva, y lo que ese equipo borró sigue borrado', ids(day) === fin && (await local()) === fin, { equipo: await local(), nube: ids(day) });
+
+  /* 7) un paciente nuevo que quedó trabado, y el servidor no guardó justo esa versión de la lista */
+  const add = first => pg.evaluate(first => { const A = window.App; A.addPatient({ first, last: 'Prueba', dni: String(30000000 + first.length), phone: '2990000000' }); A.saveNow(); }, first);
+  await add('Uno'); await idle(); await add('Dos'); await idle();
+  const names = () => ((DB.pats && DB.pats.v) || []).map(x => x.first).sort().join(',');
+  ok('los pacientes nuevos se suben', names() === 'Dos,Uno', names());
+  const rev = DB.pats.rev;
+  put('pats', DB.pats.v.concat([Object.assign({}, DB.pats.v[0], { id: 'otroPac', first: 'Tres' })]));
+  HIST.splice(HIST.findIndex(x => x.k === 'pats' && x.rev === rev), 1);          /* esa versión no quedó guardada */
+  await pg.evaluate(rev => { const A = window.App; A.noCloudPush = true; A.addPatient({ first: 'Trabado', last: 'Prueba', dni: '31999999', phone: '2990000000' }); A.saveNow(); A.noCloudPush = false;
+    A.cloud._base.pats = { v: JSON.parse(JSON.stringify(A.S.newPats)), rev }; localStorage.removeItem('odontovoz.cloud.fix1'); }, rev);
+  await pg.evaluate(() => window.App.cloud.sync()); await idle();
+  ok('el paciente trabado se salva', names() === 'Dos,Trabado,Tres,Uno', names());
   ok('sin errores de página', !errs.length, errs);
   await b.close(); process.exit(bad ? 1 : 0);
 })();
