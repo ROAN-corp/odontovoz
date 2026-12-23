@@ -24,17 +24,20 @@
   };
 
   /* ---------- el cartel después de mover ---------- */
-  let cur = null, tm = 0;
+  let cur = null, tm = 0, lastY = 0, up = false;
+  /* si el turno se soltó en la mitad de abajo, el cartel va arriba: no tiene que taparlo (se suele acomodar dos veces) */
+  document.addEventListener('pointerup', e => { if (!(e.target.closest && e.target.closest('#movAv'))) lastY = e.clientY; }, true);
   const hide = () => { cur = null; clearTimeout(tm); const e = $('#movAv'); if (e) e.remove(); };
   const paint = () => {
     let e = $('#movAv'); if (!cur) { if (e) e.remove(); return; }
     if (!e) { e = document.createElement('div'); e.id = 'movAv'; e.setAttribute('role', 'status'); document.body.appendChild(e); }
     const tel = !!A.waLink(cur.phone, 'x'), same = cur.from.d === cur.to.d;
+    e.classList.toggle('up', up);
     e.innerHTML = '<div class="mva-t"><b>Cambiaste el turno de ' + esc(cur.name) + '</b><span>' + esc((same ? '' : A.fmtShort(cur.from.d) + ' ') + A.mm(cur.from.s)) + ' → ' + esc(A.fmtShort(cur.to.d) + ' ' + A.mm(cur.to.s)) + (tel ? '' : ' · sin celular cargado') + '</span></div>' +
       '<button class="x" data-act="movNo" aria-label="Cerrar sin avisar">✕</button><div class="mva-b">' + (tel ? '<button class="btn small primary" data-act="movWa">Avisar por WhatsApp</button>' : '') +
       (A.waTplCan && A.waTplCan() ? '<button class="btn small ghost" data-act="waTplOpen" data-k="mov">✎ Cambiar el mensaje</button>' : '') + '</div>';
   };
-  A.movOffer = x => { if (!x || !x.to || x.to.d < A.today()) return; cur = x; paint(); clearTimeout(tm); tm = setTimeout(hide, 90000); };
+  A.movOffer = x => { if (!x || !x.to || x.to.d < A.today()) return; cur = x; up = lastY > window.innerHeight / 2; paint(); clearTimeout(tm); tm = setTimeout(hide, 90000); };
   const send = x => {
     const url = A.waLink(x.phone, msgOf(x));
     if (!url) { A.toast(x.name + ' no tiene un celular cargado. Cargalo en su ficha (con código de área).', null, 5000); return; }
@@ -109,6 +112,7 @@
 
   const css = document.createElement('style'); css.id = 'ovApp210';
   css.textContent = '#movAv{position:fixed;left:50%;translate:-50% 0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:78;display:grid;grid-template-columns:1fr auto;gap:6px 10px;width:min(430px,calc(100vw - 20px));padding:12px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.28)}' +
+    '#movAv.up{bottom:auto;top:calc(72px + env(safe-area-inset-top))}@media (max-width:700px){#movAv.up{top:calc(150px + env(safe-area-inset-top))}}' +
     '#movAv .mva-t{display:flex;flex-direction:column;gap:2px;min-width:0}#movAv .mva-t span{font-size:.88rem;color:var(--ink-2)}#movAv .x{align-self:start;background:none;border:0;color:var(--ink-2);font:inherit;cursor:pointer;padding:2px 6px}#movAv .mva-b{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}' +
     '.tp-mov{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tp-mov .lnk{font-size:.86rem}';
   document.head.appendChild(css);

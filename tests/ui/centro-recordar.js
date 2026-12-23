@@ -24,7 +24,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME ||
     let url = ''; A.waOpen = u => { url = u; };
     q('[data-act="cagRem"]').click(); await w(700);
     const t = (q('.do-list.wa') || document.body).innerText;
-    o.lista = /Paco Pérez/.test(t) && /Sin Tel/.test(t) && !/Cancelada/.test(t); o.sinTel = /sin teléfono/.test(t);
+    o.lista = /Paco Pérez/.test(t) && /Sin Tel/.test(t) && !/Cancelada/.test(t); o.sinTel = /sin teléfono/.test(t); o.editar = !!q('.modal [data-act="waTplOpen"][data-k="rem"], #modalHost [data-act="waTplOpen"][data-k="rem"]');
     q('[data-act="cagRemGo"]').click(); await w(500);
     o.url = /wa\.me\/549299/.test(url) && /Paco/.test(decodeURIComponent(url)) && /Centro T/.test(decodeURIComponent(url));
     o.marcado = /Avisado ✓/.test(document.body.innerText);
@@ -71,6 +71,6 @@ const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME ||
   const gok = Object.values(gr).every(Boolean);
   console.log((gok ? '  ok  ' : ' MAL  ') + 'WhatsApp en cada turno de la agenda del centro', JSON.stringify(gr));
   const row = put && put.p_days && Object.values(put.p_days).flat().filter(x => x.n === 'Tel Fono')[0];
-  const good = gok && r.boton && r.lista && r.sinTel && r.url && r.marcado && row && /4555555/.test(row.p) && !errs.length;
+  const good = gok && r.boton && r.editar && r.lista && r.sinTel && r.url && r.marcado && row && /4555555/.test(row.p) && !errs.length;
   console.log((good ? '  ok  ' : ' MAL  ') + 'recordatorios por WhatsApp del centro', JSON.stringify(r), JSON.stringify(row), errs.slice(0, 3).join(' | ')); await b.close(); process.exit(good ? 0 : 1);
 })();

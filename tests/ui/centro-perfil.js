@@ -20,8 +20,9 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.cloud.api = (p, opt) => window.__srv(p.indexOf('/rpc/') >= 0 ? p.split('/rpc/')[1] : 'rest', opt && opt.body);
     A.refresh(); await w(300); A.centroInfo = () => ({ center: { code: 'CT', name: 'Centro viejo', links: [] } });
     A.acts.cagOpen(); await w(600);
+    if (!q('[data-act="cagTab"][data-t="perfil"]')) { q('[data-act="cagTab"][data-t="inicio"]').click(); await w(300); }   /* está dentro de «Configuración» */
     o.tab = !!q('[data-act="cagTab"][data-t="perfil"]');
-    q('[data-act="cagTab"][data-t="perfil"]').click(); await w(500);
+    (q('[data-act="cagTab"][data-t="perfil"]') || (q('[data-act="cagTab"][data-t="inicio"]').click(), q('[data-act="cagTab"][data-t="perfil"]'))).click(); await w(500);
     o.form = !!q('#cpfName') && q('#cpfName').value === 'Centro viejo' && q('#cpf_phone').value === '111' && !!q('input[data-chg="ctrPerfilLogo"]');
     q('#cpfName').value = 'Sensa'; q('#cpf_phone').value = '299 4123456'; q('#cpf_address').value = 'San Martín 100'; q('#cpf_welcome').value = 'Hola'; q('#cpf_color').value = '#aa3322';
     q('[data-act="ctrPerfilSave"]').click(); await w(500);
