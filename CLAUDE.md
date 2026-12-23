@@ -1,6 +1,6 @@
 # OdontoVoz · nota de traspaso para Claude
 
-Leé esto antes de tocar nada. Versión actual: **1.156.1** (compilación 1.265.0), diciembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
+Leé esto antes de tocar nada. Versión actual: **1.156.2** (compilación 1.266.0), diciembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
 
 **Al empezar un tema nuevo, leé también `docs/ESTADO.md`** (resumen vivo de lo hecho, lo pendiente y los errores a no repetir). **Actualizalo cada vez que terminés un cambio** (versión, qué se hizo, pendientes), en pocas líneas.
 
@@ -94,6 +94,7 @@ Leé esto antes de tocar nada. Versión actual: **1.156.1** (compilación 1.265.
 - Si cambia la primera línea de un módulo, `inline-src.js` lo agrega como nuevo: borrar el bloque viejo de `index.html`.
 - El SQL que se le manda al usuario para pegar empieza con `set lock_timeout = '8s';` (en 1.152 un `alter table` quedó en «running» esperando la tabla y frena también a la app mientras espera).
 - **SQL de Supabase** (`docs/SQL.md`): un archivo nuevo va al final de `tests/sql/orden.txt`; si reemplaza una función o regla de otro, correr `python3 scripts/guardar-sql.py`, sumar su marca en `supabase/salud.sql` y que `bash tests/sql/probar.sh` dé todo bien. Nunca copiar definiciones en un archivo «resumen» (se desactualiza).
+- **Nube: nunca anotar como «subido» el dato vivo** (`A.S.*`): se copia antes de mandarlo. Hasta 1.156.1 lo escrito mientras viajaba la subida se perdía (turnos y evoluciones). Ante cambios en `cloud.js`, correr `tests/ui/nube-guardado.js`.
 - **No marcar algo como «ya tomado» en el servidor si el equipo no lo puede guardar** (hasta 1.155 los turnos online se perdían: los tomaba un usuario sin permiso y la app lo deshacía). Antes de `ov_booking_claim` se mira `A.tnMayWrite`; `app211` es la red de seguridad.
 - Antes de crear un `A.acts.X` / `A.chg.X` nuevo, buscar con grep que ese nombre no exista (en 1.12 `naPick` pisó la elección de paciente del turno nuevo; hasta 1.154 `rxSave` y `mvSave` dejaron sin guardar las indicaciones y los gastos de Caja). Lo controla `tests/acciones.test.js`.
 - Antes de subir, `git pull --rebase` de `main` (puede haber otra conversación trabajando).

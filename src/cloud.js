@@ -262,21 +262,28 @@
   let loopT = null, pushT = null, running = false, again = false, pendingRefresh = false;
   const T = 'ov_records';
   async function pull() {
-    let since = Object.keys(BASE).length ? LS.get('odontovoz.cloud.since', '1970-01-01T00:00:00Z') : '1970-01-01T00:00:00Z', changed = 0, guard = 0;
+    /* 1.156.2: una sola vez por equipo. Antes, la copia «ya subido» podía incluir cosas que nunca habían llegado: se compara con el servidor
+       (y con sus versiones anteriores) ANTES de unir, para subirlas en vez de borrarlas */
+    const repair = LS.get('odontovoz.cloud.fix1', '') !== '1' && Object.keys(BASE).length > 0;
+    let since = !repair && Object.keys(BASE).length ? LS.get('odontovoz.cloud.since', '1970-01-01T00:00:00Z') : '1970-01-01T00:00:00Z', changed = 0, guard = 0;
     for (;;) {
       const rows = await api('/rest/v1/' + T + '?select=k,v,rev,updated_at,device&updated_at=gte.' + encodeURIComponent(since) + '&order=updated_at.asc&limit=500');
       for (const r of rows) {
         if (r.k === 'meta:epoch') continue;                                    /* marca de «cuenta en blanco»: no es un dato */
-        const b = BASE[r.k]; if (b && b.rev >= r.rev) continue;
-        const local = getLocal(r.k), merged = local === undefined ? r.v : merge3(local, r.v, b ? b.v : undefined);
+        const b = BASE[r.k];
+        if (b && b.rev >= r.rev) { if (repair && b.rev === r.rev && J(b.v) !== J(r.v)) await basePut(r.k, { v: r.v, rev: r.rev }); continue; }
+        let was = b ? b.v : undefined;          /* cómo estaba en el servidor cuando este equipo se puso al día */
+        if (repair && b) { try { const h = await api('/rest/v1/ov_history?select=v&k=eq.' + encodeURIComponent(r.k) + '&rev=eq.' + b.rev + '&limit=1'); if (h && h[0]) was = h[0].v; } catch (e) { if (e.offline || e.aborted) throw e; } }
+        const local = getLocal(r.k), merged = local === undefined ? r.v : merge3(local, r.v, was);
         if (J(merged) !== J(local)) { apply(r.k, merged); changed++; }
         await basePut(r.k, { v: r.v, rev: r.rev });
       }
       if (rows.length) since = rows[rows.length - 1].updated_at;
-      if (rows.length < 500 || ++guard > 40) break;
+      if (rows.length < 500 || ++guard > (repair ? 400 : 40)) break;   /* la revisión tiene que llegar hasta lo último cambiado */
     }
     /* se repite un margen de 5 segundos por cambios que el servidor guardó en el mismo instante */
     const back = new Date(new Date(since).getTime() - 5000).toISOString(); LS.set('odontovoz.cloud.since', since === '1970-01-01T00:00:00Z' ? since : back);
+    LS.set('odontovoz.cloud.fix1', '1');
     return changed;
   }
   /* 1.129: autorreparación. Si la copia de la nube (BASE) tiene pacientes o historias que este equipo no tiene (quedaron sin bajar),
@@ -295,15 +302,24 @@
   }
   CL._heal = heal; CL._base = BASE;
   async function pushKey(k, v, tries) {
-    const b = BASE[k], body = { v, device: A.deviceLabel() };
+    /* 1.156.2: se manda y se anota una COPIA FIJA. «v» es el dato vivo de la pantalla: lo que se anotaba mientras la subida viajaba quedaba
+       como «ya subido» sin haber llegado, y el siguiente cambio desde otro equipo lo borraba */
+    const sent = JSON.parse(JSON.stringify(v === undefined ? null : v));
+    const b = BASE[k], body = { v: sent, device: A.deviceLabel() };
     let rows;
     if (b) rows = await api('/rest/v1/' + T + '?k=eq.' + encodeURIComponent(k) + '&rev=eq.' + b.rev, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } });
     else { try { rows = await api('/rest/v1/' + T, { method: 'POST', body: Object.assign({ k }, body), headers: { Prefer: 'return=representation' } }); } catch (e) { if (e.status === 409) rows = []; else throw e; } }
-    if (rows && rows.length) { await basePut(k, { v, rev: rows[0].rev }); return; }
+    if (rows && rows.length) { await basePut(k, { v: sent, rev: rows[0].rev }); return; }
     /* otro equipo lo cambió antes: se baja, se une y se vuelve a intentar */
     if ((tries || 0) > 3) throw new Error('No se pudo guardar «' + k + '» en la nube (cambios simultáneos).');
     const cur = await api('/rest/v1/' + T + '?select=k,v,rev&k=eq.' + encodeURIComponent(k));
-    if (cur && cur[0]) { const m = merge3(v, cur[0].v, b ? b.v : undefined); await basePut(k, { v: cur[0].v, rev: cur[0].rev }); if (J(m) !== J(v)) { apply(k, m); pendingRefresh = true; } return pushKey(k, m, (tries || 0) + 1); }
+    if (cur && cur[0]) {
+      const live = getLocal(k), mine = live === undefined ? sent : live;          /* con lo anotado mientras tanto */
+      const m = merge3(mine, cur[0].v, b ? b.v : undefined);
+      if (J(m) !== J(mine)) { apply(k, m); pendingRefresh = true; }               /* se une y se aplica sin esperas en el medio */
+      await basePut(k, { v: cur[0].v, rev: cur[0].rev });
+      const after = getLocal(k); return pushKey(k, after === undefined ? m : after, (tries || 0) + 1);
+    }
     if (b) { delete BASE[k]; return pushKey(k, v, (tries || 0) + 1); }
   }
   /* 1.40.3: freno de seguridad. Si este equipo quiere vaciar muchos días o la lista de pacientes de golpe,

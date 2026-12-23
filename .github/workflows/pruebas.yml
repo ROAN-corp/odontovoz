@@ -61,6 +61,7 @@ jobs:
           node tests/ui/centro-ficha.js
           node tests/ui/aviso-mover.js
           node tests/ui/turnero-perdidos.js
+          node tests/ui/nube-guardado.js
           node tests/ui/acceso-completo.js
           node tests/ui/sala-centro.js
           node tests/ui/sala-ficha.js
