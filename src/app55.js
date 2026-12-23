@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.156.0', b: '1.264.0', d: '2026-12-23', items: [
+      ['Turnos online que no aparecían', 'Arreglado: algunos pedidos se perdían antes de llegar a la agenda. Si tenés alguno sin anotar, aparece un aviso abajo para ponerlo con un toque.']
+    ] },
     { v: '1.155.0', b: '1.263.0', d: '2026-12-23', items: [
       ['Avisar el cambio de turno', 'Cuando movés un turno aparece «Avisar por WhatsApp», con la hora que tenía y la nueva. Sirve en tu agenda y en Centro en red.'],
       ['Tus mensajes de WhatsApp', 'Cambiá el texto desde el turno, desde los recordatorios del centro o desde el menú. La secretaría también puede.'],

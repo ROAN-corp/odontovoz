@@ -373,7 +373,8 @@
       }
       if (!(await devCheck())) { setState('err', 'Este equipo no está habilitado para tu cuenta.'); return; }
       if (await epochCheck()) return;
-      const ch = (await pull()) + heal(); const up = CL.readonly ? 0 : await push();
+      const got = await pull(); CL.pulled = Date.now();   /* la agenda de este equipo ya está al día (aunque después falle la subida) */
+      const ch = got + heal(); const up = CL.readonly ? 0 : await push();
       CL.last = Date.now(); LS.set('odontovoz.cloud.last', String(CL.last)); setState('ok');
       if (ch || pendingRefresh) { pendingRefresh = false; A.noCloudPush = true; A.saveNow(); A.noCloudPush = false; softRefresh(); }
       if (arrivals.length && A.onArrivals) { try { A.onArrivals(arrivals.splice(0)); } catch (x) { arrivals.length = 0; } }

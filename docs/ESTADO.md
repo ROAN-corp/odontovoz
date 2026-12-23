@@ -1,9 +1,10 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 23/12/2026 · versión **1.155.0** (compilación 1.263.0).
+Última actualización: 23/12/2026 · versión **1.156.0** (compilación 1.264.0).
 
-- **1.155.0 (en la rama, sin publicar):** aviso de cambio de turno por WhatsApp (`app210`), mensajes editables desde donde se usan (también la secretaría; registro «watpl»), y arreglados 4 botones pisados: indicaciones con medicamentos, «Guardar» de gastos de Caja, solapas de Laboratorios y ejemplos del motivo. **Falta:** permiso para publicar. El usuario cortó un pedido en «quiero que corrijas…»: preguntar qué era.
+- **1.156.0 (en la rama, sin publicar):** turnos online que no aparecían (ver LEEME). Sin SQL. **Falta:** que abran la app, revisen el aviso «turnos online sin anotar» y digan quiénes usan la cuenta.
+- **1.155.0 (publicada el 23/12, web y APK):** aviso de cambio de turno por WhatsApp (`app210`), mensajes editables desde donde se usan (también la secretaría; registro «watpl»), y arreglados 4 botones pisados: indicaciones con medicamentos, «Guardar» de gastos de Caja, solapas de Laboratorios y ejemplos del motivo. **Falta:** permiso para publicar. El usuario cortó un pedido en «quiero que corrijas…»: preguntar qué era.
 - **1.154.0:** la secretaría ve la ficha como el odontólogo (`app209`, sin consentimiento; el odontólogo puede no permitirlo), ficha FORN completada con la del centro, tótem sin cartel de impresión (`.bat` desde SalaVoz), fecha de nacimiento entera en el resumen. Publicada el 23/12 (web y APK) y el usuario corrió `supabase/centro-secretaria.sql`. **Falta:** probar en el consultorio (la ficha y el archivo del tótem). Ojo legal (dicho al usuario): conviene sumar al consentimiento del centro que el equipo ve la historia.
 
 - **1.153.0:** tocar el nombre en la agenda de Centro en red abre la historia clínica en solo lectura, también a la secretaría (`app208`, `supabase/centro-hc.sql`). Publicada el 22/12 (web y APK) y el usuario corrió el SQL. Tótem: al confirmar la llegada la ficha FORN sale sola. Posiciones de la ficha rehechas sobre foto del cartón (~20×14 cm, impresora en A4). **Falta:** que impriman una y digan cuánto quedó corrida (ajuste fino en SalaVoz) y medir el cartón con regla.

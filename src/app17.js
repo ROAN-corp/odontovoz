@@ -310,7 +310,7 @@
       types: types.map(k => { const mo = A.tnMotive && A.tnMotive(k); return { k, label: k === 'otro' ? 'Otro motivo (lo escribo yo)' : (mo && mo.label) || PUB_LABEL[k] || (A.TYPES[k] || [k])[0], dur: k === 'otro' ? (MO ? (o.otherDur || 30) : 0) : (MO ? (mo ? mo.dur : 0) : 0), price: mo && mo.price > 0 && mo.showPrice !== false ? mo.price : 0 }; }), otherHint: MO ? (o.otherHint || '') : '', pros: pros.map(p => ({ id: p.id, name: p.name, spec: p.spec || '' })), slots, solo: A.isSolo() }, CLOC ? { cslots } : {}) };
   }
   async function publish(force) {
-    if (!real() || TS.busy) return; const o = O();
+    if (!real() || TS.busy || CL.devOk === false) return; const o = O();   /* un equipo desconectado tiene la agenda vieja: no publica horarios libres */
     if (o.on === false || o.link === false) { TS.state = 'off'; return; }
     const pd = pubData(), js = J(pd.data); TS.count = pd.n;
     if (!force && js === TS.lastJ) return;
@@ -364,26 +364,48 @@
     A.mutate(list.map(a => a.date), () => { list.forEach(a => A.day(a.date).push(a)); });
     A.toast('Se sumaron ' + list.length + (list.length === 1 ? ' turno' : ' turnos') + ' del sistema anterior a tu agenda.');
   }
+  /* 1.156: solo toma pedidos un equipo que después los puede guardar. Si no, el pedido queda marcado como cargado y el turno no aparece nunca. */
+  const mayWrite = () => !(A.perm && !A.perm('agedit')) && CL.devOk !== false && CL.state !== 'err';
+  async function take() {
+    const me = A.myProOnly && A.myProOnly();
+    if (!me) return await CL.api('/rest/v1/rpc/ov_booking_claim', { method: 'POST', body: {} }) || [];
+    /* odontólogo del equipo: solo puede escribir en su agenda, así que toma nada más los suyos */
+    const all = await CL.api('/rest/v1/ov_booking_req?select=id,data&status=eq.nuevo&order=created_at.asc&limit=200') || [];
+    const mine = all.filter(r => (r.data || {}).src !== 'mudanza' && pickPro(r.data || {}) === me).map(r => r.id);
+    if (!mine.length) return [];
+    return await CL.api('/rest/v1/ov_booking_req?id=in.(' + mine.join(',') + ')&status=eq.nuevo', { method: 'PATCH', body: { status: 'cargado' }, headers: { Prefer: 'return=representation' } }) || [];
+  }
+  /* un pedido → ficha del paciente (si no está) y turno en la agenda */
+  function addBooked(r, extra) {
+    const d0 = r.data || {}; if (!/^\d{4}-\d\d-\d\d$/.test(d0.date || '') || d0.start == null) return null;
+    const d = r.data || {}, dni = String(d.dni || '').replace(/\D/g, '');
+    const nn = A.norm ? A.norm(((d.first || '') + ' ' + (d.last || '')).trim()) : '';
+    let pat = dni ? A.PATS.filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0] : null;
+    if (!pat && !dni && nn) pat = A.PATS.filter(x => A.norm(x.name || '') === nn || A.norm(((x.first || '') + ' ' + (x.last || '')).trim()) === nn || A.norm(((x.last || '') + ' ' + (x.first || '')).trim()) === nn)[0] || null;
+    if (!pat) { pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro }); A.setProfile(pat.id, { age: 0 }); }
+    else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
+    const aid = A.uid(), a = { id: aid, regId: aid, reg: [{ at: r.created_at || new Date().toISOString(), who: d.byName || (d.src === 'centro' ? 'Secretaría del centro' : 'El paciente (turnero online)'), act: 'dado' }], pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, centro: d.src === 'centro' ? true : undefined, code: r.code, onlineAt: r.created_at, note: d.note || '' };
+    { const cl = d.src === 'centro' && A.centroLocId && A.centroLocId(), l = cl || (A.locAt && A.locAt(a.date, a.start, a.pro)); if (l) a.loc = l; }   /* 1.149: lo que dio el centro va a su consultorio aunque sea fuera de horario */
+    if (extra) Object.assign(a, extra);
+    A.mutate([a.date], () => { A.day(a.date).push(a); });
+    return { a, pat };
+  }
   async function claim() {
     /* vinculado a un centro: lo de la secretaría y la mudanza llega aunque el turnero propio esté apagado */
     if (!real() || CL.readonly || ((O().on === false || O().link === false) && !(A.centroLink && A.centroLink()))) return;
-    let rows = []; try { rows = await CL.api('/rest/v1/rpc/ov_booking_claim', { method: 'POST', body: {} }) || []; } catch (e) { return; }
+    if (!mayWrite()) return;
+    let rows = []; try { rows = await take(); } catch (e) { if (A.logError && !e.offline) A.logError('turnero', e); return; }
     if (!rows.length) return;
-    loadMud(rows.filter(r => (r.data || {}).src === 'mudanza'));
+    try { loadMud(rows.filter(r => (r.data || {}).src === 'mudanza')); } catch (e) { if (A.logError) A.logError('turnero', e); }
     rows.filter(r => (r.data || {}).src !== 'mudanza').forEach(r => {
-      const d = r.data || {}, dni = String(d.dni || '').replace(/\D/g, '');
-      const nn = A.norm ? A.norm(((d.first || '') + ' ' + (d.last || '')).trim()) : '';
-      let pat = dni ? A.PATS.filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0] : null;
-      if (!pat && !dni && nn) pat = A.PATS.filter(x => A.norm(x.name || '') === nn || A.norm(((x.first || '') + ' ' + (x.last || '')).trim()) === nn || A.norm(((x.last || '') + ' ' + (x.first || '')).trim()) === nn)[0] || null;
-      if (!pat) { pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro }); A.setProfile(pat.id, { age: 0 }); }
-      else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
-      const aid = A.uid(), a = { id: aid, regId: aid, reg: [{ at: r.created_at || new Date().toISOString(), who: d.byName || (d.src === 'centro' ? 'Secretaría del centro' : 'El paciente (turnero online)'), act: 'dado' }], pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, centro: d.src === 'centro' ? true : undefined, code: r.code, onlineAt: r.created_at, note: d.note || '' };
-      { const cl = d.src === 'centro' && A.centroLocId && A.centroLocId(), l = cl || (A.locAt && A.locAt(a.date, a.start, a.pro)); if (l) a.loc = l; }   /* 1.149: lo que dio el centro va a su consultorio aunque sea fuera de horario */
-      A.mutate([a.date], () => { A.day(a.date).push(a); });
-      A.toast((d.src === 'centro' ? 'Turno dado por la secretaría del centro: ' : 'Turno pedido online: ') + pat.name + ', ' + A.fmtShort(a.date) + ' ' + A.mm(a.start) + '. Confirmalo por WhatsApp.');
-      try { if ('Notification' in window && Notification.permission === 'granted') new Notification(d.src === 'centro' ? 'Turno nuevo del centro' : 'Turno pedido online', { body: pat.name + ' · ' + A.fmtShort(a.date) + ' ' + A.mm(a.start), icon: 'icon-192.png', tag: 'ov-online-' + r.id }); } catch (e) { /* nada */ }
+      try {
+        const x = addBooked(r); if (!x) return; const d = r.data || {}, a = x.a, pat = x.pat;
+        A.toast((d.src === 'centro' ? 'Turno dado por la secretaría del centro: ' : 'Turno pedido online: ') + pat.name + ', ' + A.fmtShort(a.date) + ' ' + A.mm(a.start) + '. Confirmalo por WhatsApp.');
+        try { if ('Notification' in window && Notification.permission === 'granted') new Notification(d.src === 'centro' ? 'Turno nuevo del centro' : 'Turno pedido online', { body: pat.name + ' · ' + A.fmtShort(a.date) + ' ' + A.mm(a.start), icon: 'icon-192.png', tag: 'ov-online-' + r.id }); } catch (e) { /* nada */ }
+      } catch (e) { if (A.logError) A.logError('turnero', e); }   /* uno que falla no se lleva a los demás: queda en el aviso de «sin anotar» */
     });
     A.saveNow(); A.refresh(); publish(true);
+    if (CL.sync) CL.sync();   /* se sube enseguida */
     if (rows.length >= 200) setTimeout(claim, 1500);   /* el servidor entrega de a 200 */
   }
   let pt = null;
@@ -393,7 +415,9 @@
   setInterval(() => { if (!document.hidden && A.centroLink && A.centroLink()) claim(); }, 8000);   /* vinculado a un centro: los turnos de la secretaría llegan en segundos */
   setInterval(() => { publish(false); }, 10 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { claim(); publish(false); } });
-  setTimeout(() => { claim(); publish(true); }, 6000);
+  /* al abrir se espera a que baje la agenda (hasta 20 s): publicar con la vieja ofrecía horarios ya ocupados */
+  const boot = n => { if (!CL.pulled && n < 5 && real()) return setTimeout(() => boot(n + 1), 4000); claim(); publish(true); };
+  setTimeout(() => boot(0), 6000);
 
   /* ---------- panel del link arriba de la vista del paciente ---------- */
   function tnPanel() {
@@ -420,7 +444,7 @@
   const invite = pro => 'Hola! Podés sacar tu turno ' + (pro && A.PRO(pro) ? 'con ' + A.PRO(pro).name + ' ' : '') + 'en ' + A.CLINIC + ' desde este link: ' + link(pro);
   A.acts.tnLinkWa = el => window.open('https://wa.me/?text=' + encodeURIComponent(invite(el && el.getAttribute && el.getAttribute('data-p'))), '_blank', 'noopener');
   A.acts.tnLinkShare = () => { try { navigator.share({ title: 'Turnos online · ' + A.CLINIC, text: invite(), url: link() }); } catch (e) { /* nada */ } };
-  A.tnLink = () => link(); A.tnPublish = publish; A.tnClaim = claim; A.tnPickPro = pickPro; A.tnPubData = () => pubData().data; A.tnSlug = () => slug();
+  A.tnLink = () => link(); A.tnPublish = publish; A.tnClaim = claim; A.tnAdd = addBooked; A.tnMayWrite = mayWrite; A.tnPickPro = pickPro; A.tnPubData = () => pubData().data; A.tnSlug = () => slug();
 
   /* ---------- estilos ---------- */
   const css = document.createElement('style');

@@ -1,6 +1,12 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.156.0 (compilación 1.264.0)
+**Turnos online que no aparecían en la agenda.** La app marcaba el pedido como «cargado» en el servidor antes de guardarlo; si después no se podía guardar, se perdía. Pasaba cuando lo tomaba el equipo de un odontólogo del equipo (el pedido era para otro), de alguien sin permiso de agenda, o un equipo que no sincronizaba; además una falla cortaba toda la tanda.
+- `app17`: solo toma pedidos el equipo que los puede guardar (`A.tnMayWrite`); el odontólogo del equipo toma los suyos; cada pedido por separado; se sube enseguida. Un equipo desconectado no publica horarios, y al abrir se publica recién cuando bajó la agenda.
+- `app211`: compara los pedidos (30 días para atrás y los que vienen) con la agenda y avisa «N turnos online sin anotar», con «Poner en la agenda» (si la hora está ocupada entra como sobreturno), WhatsApp y «Ya está resuelto» (registro `tnok`). Los pedidos no se borran del servidor, así que se recuperan los perdidos antes del arreglo.
+- Sin SQL. Prueba `tests/ui/turnero-perdidos.js`.
+
 ## 1.155.0 (compilación 1.263.0)
 
 - **Avisar el cambio de turno** (`app210`): al cambiar día u hora de un turno con paciente (arrastrar, reprogramar, modificar, cortar y pegar, voz; y en Centro en red el pedido de mover) aparece un cartel con «Avisar por WhatsApp». Queda también el botón en la ventanita y en la ficha lateral del turno hasta que se avise (`a.mov` guarda la hora que tenía). No aparece cuando la agenda del odontólogo aplica sola un pedido del centro.
