@@ -70,11 +70,14 @@ const SHARED = [{ id: 'h9', date: '2026-10-01', at: '2026-10-01T10:00:00Z', kind
     if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'visor-' + tab + '.png') });
   }
   ok(await vis('#view-ficha .gal-item') === 1, 'las fotos y radiografías se ven');
+  /* las ventanas que la app abre sola no aparecen acá, aunque caigan justo después de un toque */
+  await f.click('#view-ficha .fh h1'); await f.evaluate(() => { window.App.S.modal = { type: 'fornSrc' }; window.App.renderModal(); }); await pg.waitForTimeout(200);
+  ok(!(await f.evaluate(() => window.App.S.modal || document.querySelector('.modal-scrim'))), 'no salta la ventana de aranceles adentro de la ficha');
   await f.click('#view-ficha .gal-item');
-  await f.waitForFunction(() => !!window.App.S.modal, null, { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(300);   /* en una máquina lenta la foto tarda en abrir */
+  ok(await f.waitForFunction(() => document.body.classList.contains('lbx-open'), null, { timeout: 10000 }).then(() => true, () => false), 'la foto se abre en grande');
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'visor-foto.png') });
   await pg.evaluate(() => App.back()); await pg.waitForTimeout(300);
-  ok(!!(await pg.$('.hcv-ov')), '«atrás» primero cierra la foto');
+  ok(!!(await pg.$('.hcv-ov')) && !(await f.evaluate(() => document.body.classList.contains('lbx-open'))), '«atrás» primero cierra la foto');
   const after = await pg.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, (localStorage.getItem(k) || '').indexOf('Inventado') >= 0])));
   ok(JSON.parse(after).every(x => !x[1]), 'no guardó en el equipo nada del paciente', after);
   ok(!out.some(u => /^VISOR .*supabase/.test(u)), 'el visor no se conecta al servidor', out.filter(u => /^VISOR/.test(u)).slice(0, 3));

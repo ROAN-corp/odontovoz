@@ -22,7 +22,8 @@
     /* los carteles que la app abre sola (novedades, aranceles, etc.) acá no van: solo las ventanas que se abren tocando algo */
     let tap = 0; const okM = new WeakSet(), rm = A.renderModal;
     document.addEventListener('click', () => { tap = Date.now(); }, true);
-    A.renderModal = function () { const m = S.modal; if (m && !okM.has(m)) { if (Date.now() - tap < 2000) okM.add(m); else S.modal = null; } return rm.apply(this, arguments); };
+    A.renderModal = function () { const m = S.modal; if (m && /^(fornSrc|setup)$/.test(m.type)) S.modal = null;   /* estas se abren solas y pueden caer justo después de un toque */
+      else if (m && !okM.has(m)) { if (Date.now() - tap < 2000) okM.add(m); else S.modal = null; } return rm.apply(this, arguments); };
 
     document.addEventListener('click', e => {
       const el = e.target.closest && e.target.closest('[data-act]');
@@ -145,7 +146,8 @@
   const backPrev = A.back;
   if (backPrev) A.back = function (opt) {
     if (!cur) return backPrev.apply(this, arguments);
-    try { const f = cur.el.querySelector('iframe'), inner = f && f.contentWindow && f.contentWindow.App; if (inner && inner.S.modal) { inner.closeModal(); return true; } } catch (e) { /* nada */ }
+    try { const f = cur.el.querySelector('iframe'), inner = f && f.contentWindow && f.contentWindow.App; if (inner && f.contentDocument.body.classList.contains('lbx-open')) { inner.acts.lbxClose(); return true; }   /* primero la foto en grande */
+      if (inner && inner.S.modal) { inner.closeModal(); return true; } } catch (e) { /* nada */ }
     close(); return true;
   };
 

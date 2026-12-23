@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.156.1', b: '1.265.0', d: '2026-12-23', items: [
+      ['Ficha que ve la secretaría', '«Atrás» cierra la foto y no toda la ficha, y ya no salta adentro la ventana de aranceles.']
+    ] },
     { v: '1.156.0', b: '1.264.0', d: '2026-12-23', items: [
       ['Turnos online que no aparecían', 'Arreglado: algunos pedidos se perdían antes de llegar a la agenda. Si tenés alguno sin anotar, aparece un aviso abajo para ponerlo con un toque.']
     ] },
