@@ -80,20 +80,20 @@
     const el = document.createElement('div'); el.id = 'mvPop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Motivo del turno'); el.setAttribute('data-id', id);
     el.innerHTML = '<div class="mv-h"><span class="mv-av">' + esc((pt.name || '?').charAt(0).toUpperCase()) + '</span><div class="mv-t"><b>Turno de ' + esc(pt.name || '') + '</b><small>' + esc(A.fmtShort ? A.fmtShort(a.date) : a.date) + ' · ' + A.mm(a.start) + ' · ' + a.dur + ' min</small></div><button class="mv-x" data-act="mvSkip" aria-label="Cerrar">×</button></div>' +
       '<label class="mv-q"><span class="sr">Motivo del turno</span><input id="mvQ" autocomplete="off" placeholder="¿Para qué viene? (opcional)" enterkeyhint="done"></label>' +
-      '<div class="mv-chips">' + CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '" data-act="mvChip" data-t="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
-      '<div class="mv-f"><span>' + (n < 3 ? '💡 Estirá el borde de abajo del turno para cambiar la duración.' : '') + '</span><button class="btn small" data-act="mvSkip">Omitir</button><button class="btn small primary" data-act="mvSave">Guardar</button></div>';
+      '<div class="mv-chips">' + CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '" data-act="mvQChip" data-t="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
+      '<div class="mv-f"><span>' + (n < 3 ? '💡 Estirá el borde de abajo del turno para cambiar la duración.' : '') + '</span><button class="btn small" data-act="mvSkip">Omitir</button><button class="btn small primary" data-act="mvQSave">Guardar</button></div>';
     document.body.appendChild(el); el.setAttribute('data-id', id); LS.set('odontovoz.pdTip', n + 1);
     if (narrow) { el.classList.add('sheet'); }
     else { const w = el.offsetWidth || 340, h = el.offsetHeight || 190; let left = Math.min(Math.max(10, r.left), W - w - 10), top = r.bottom + 10, up = false; if (top + h > H - 10) { top = r.top - h - 10; up = true; } if (top < 10) top = Math.max(10, Math.min(H - h - 10, r.top + 6)); el.style.left = left + 'px'; el.style.top = top + 'px'; el.classList.add(up ? 'up' : 'down'); const ar = document.createElement('i'); ar.className = 'mv-ar'; ar.style.left = Math.max(16, Math.min(w - 30, r.left + 24 - left)) + 'px'; el.appendChild(ar); }
-    const q = $('#mvQ'); if (q) { q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); A.acts.mvSave(); } else if (e.key === 'Escape') { e.preventDefault(); closePop(); } }); try { q.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
+    const q = $('#mvQ'); if (q) { q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); A.acts.mvQSave(); } else if (e.key === 'Escape') { e.preventDefault(); closePop(); } }); try { q.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
   }
   function saveMotivo(v) {
     const p = document.getElementById('mvPop'); if (!p) return; const id = p.getAttribute('data-id'), a = A.apptById(id); v = String(v || '').trim();
     if (a && v) { A.mutate([a.date], () => { a.motivo = v.charAt(0).toUpperCase() + v.slice(1); }, 'Motivo del turno'); if (a.pid && A.setMotivo) A.setMotivo(a.pid, v); A.refresh(); }
     p.classList.add('done'); p.innerHTML = '<div class="mv-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>' + (v ? 'Motivo guardado' : 'Turno listo') + '</b></div>'; setTimeout(closePop, 650);
   }
-  A.acts.mvSave = () => saveMotivo(($('#mvQ') || {}).value);
-  A.acts.mvChip = el => saveMotivo(el.getAttribute('data-t'));
+  A.acts.mvQSave = () => saveMotivo(($('#mvQ') || {}).value);
+  A.acts.mvQChip = el => saveMotivo(el.getAttribute('data-t'));
   A.acts.mvSkip = () => saveMotivo('');
   document.addEventListener('pointerdown', e => { const p = document.getElementById('mvPop'); if (p && !p.contains(e.target) && !p.classList.contains('done')) closePop(); }, true);
   document.addEventListener('pointerdown', e => {

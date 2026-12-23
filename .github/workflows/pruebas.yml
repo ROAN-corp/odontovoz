@@ -28,6 +28,7 @@ jobs:
       - name: Voz
         run: |
           node tests/ovcmd.test.js
+          node tests/acciones.test.js
           node tests/ovcmd.charla.test.js
       - name: Avisos al teléfono
         run: node --experimental-strip-types --no-warnings tests/push/push.test.mjs
@@ -58,6 +59,7 @@ jobs:
           node tests/ui/centro-registro.js
           node tests/ui/centro-hc.js
           node tests/ui/centro-ficha.js
+          node tests/ui/aviso-mover.js
           node tests/ui/acceso-completo.js
           node tests/ui/sala-centro.js
           node tests/ui/sala-ficha.js

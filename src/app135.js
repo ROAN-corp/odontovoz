@@ -6,13 +6,25 @@
   /* registro: cada módulo suma sus mensajes con A.waTplReg(clave, { name, def, vars: [[var, ayuda]], sample: {…} }) */
   const REG = {}, ORDER = [];
   A.waTplReg = (k, o) => { if (!REG[k]) ORDER.push(k); REG[k] = o; };
-  const tplCfg = () => { if (!A.CFG.waTpl || typeof A.CFG.waTpl !== 'object') A.CFG.waTpl = {}; return A.CFG.waTpl; };
+  /* 1.155: los textos van en su propio registro («watpl»): la secretaría no puede guardar la configuración general («cfg»).
+     Lo que ya se había cambiado antes (A.CFG.waTpl) sigue valiendo hasta que se vuelva a editar; '' = volver al original. */
+  const WKEY = () => 'odontovoz.watpl.' + ((A.ownerId && A.ownerId()) || 'local');
+  let W = null, wk = null;
+  const store = () => { const k = WKEY(); if (k !== wk || !W) { wk = k; try { W = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { W = {}; } } return W; };
+  const keep = () => { try { localStorage.setItem(WKEY(), JSON.stringify(store())); } catch (e) { /* lleno */ } };
+  const custom = k => { const s = store(), t = Object.prototype.hasOwnProperty.call(s, k) ? s[k] : (A.CFG.waTpl || {})[k]; return typeof t === 'string' && t.trim() ? t : ''; };
+  const setCustom = (k, v) => { store()[k] = v; keep(); };
+  A.waTplCustom = custom;
+  const xPrev = A.cloudExtra, kPrev = A.cloudExtraKeys;
+  A.cloudExtra = k => (k === 'watpl' ? { get: () => (Object.keys(store()).length ? store() : null), set: v => { if (v && typeof v === 'object') { store(); W = v; keep(); } } } : (xPrev ? xPrev(k) : null));
+  A.cloudExtraKeys = () => ['watpl'].concat(kPrev ? kPrev() : []);
   const fill = (t, v) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null && v[k] !== '' ? v[k] : m));
   A.waFill = fill;
   /* el texto de un mensaje: el editado si hay uno, si no el original */
-  A.waTplText = k => { const t = tplCfg()[k]; return typeof t === 'string' && t.trim() ? t : (REG[k] ? REG[k].def : ''); };
+  A.waTplText = k => custom(k) || (REG[k] ? REG[k].def : '');
   A.waTpl = (k, vars) => fill(A.waTplText(k), vars);
-  const canEdit = () => !A.isMember || !A.isMember() || (A.mbRole && A.mbRole() === 'admin');
+  const canEdit = () => !A.isMember || !A.isMember() || !!(A.mbRole && ['admin', 'recepcion'].indexOf(A.mbRole()) >= 0);
+  A.waTplCan = canEdit;
 
   /* recordatorio de turno */
   A.waTplReg('rem', {
@@ -23,29 +35,31 @@
   });
   const remPrev = A.reminderText;
   A.reminderText = a => {
-    const t = tplCfg().rem; if (typeof t !== 'string' || !t.trim()) return remPrev(a);
+    const t = custom('rem'); if (!t) return remPrev(a);
     const p = A.PAT(a.pid) || {}, pro = A.PRO(a.pro) || {};
     return fill(t, { nombre: String(p.first || p.name || '').split(' ')[0], fecha: A.fmtLong ? A.fmtLong(a.date) : a.date, hora: A.mm(a.start), profesional: pro.name || '', centro: A.CLINIC || '' });
   };
 
   /* ---------- la ventana para editar ---------- */
-  A.acts.waTplOpen = () => { S.modal = { type: 'waTpl' }; A.renderModal(); };
-  MF.waTpl = () => {
-    const can = canEdit(), T = tplCfg();
-    let b = '<p class="hint" style="margin-top:0">Así se escriben los mensajes que mandás por WhatsApp desde la app. Podés cambiar el texto como quieras. Las palabras entre llaves, como <b>{nombre}</b>, se reemplazan solas con los datos de cada caso: tocalas para sumarlas al texto.' + (can ? '' : ' Solo el dueño o la administración puede cambiarlos.') + '</p>';
-    ORDER.forEach(k => {
-      const o = REG[k], txt = A.waTplText(k), edited = typeof T[k] === 'string' && T[k].trim() && T[k] !== o.def;
+  /* se puede abrir desde donde se usa el mensaje (data-k = cuál mostrar); al cerrar se vuelve a la ventana anterior */
+  A.acts.waTplOpen = el => { const only = el && el.getAttribute && el.getAttribute('data-k'); S.modal = { type: 'waTpl', only: REG[only] ? only : '', back: S.modal && S.modal.type !== 'waCfg' && S.modal.type !== 'waTpl' ? S.modal : null }; A.renderModal(); };
+  A.acts.wtDone = () => { if (canEdit()) A.save(); S.modal = (S.modal && S.modal.back) || null; A.renderModal(); };
+  MF.waTpl = m => {
+    const can = canEdit();
+    let b = '<p class="hint" style="margin-top:0">Así se escriben los mensajes que mandás por WhatsApp desde la app. Podés cambiar el texto como quieras. Las palabras entre llaves, como <b>{nombre}</b>, se reemplazan solas con los datos de cada caso: tocalas para sumarlas al texto.' + (can ? '' : ' Solo el dueño, la administración o la secretaría puede cambiarlos.') + '</p>';
+    ORDER.filter(k => !(m && m.only) || k === m.only).forEach(k => {
+      const o = REG[k], txt = A.waTplText(k), edited = !!custom(k) && custom(k) !== o.def;
       b += '<div class="wt-box" data-k="' + esc(k) + '"><div class="wt-h"><b>' + esc(o.name) + '</b>' + (edited ? '<span class="chip">editado</span>' : '') + '</div>' + (o.hint ? '<div class="hint" style="margin:2px 0 6px">' + esc(o.hint) + '</div>' : '') +
         '<textarea id="wt_' + esc(k) + '" class="wt-t" rows="5" data-in="wtTxt" data-k="' + esc(k) + '"' + (can ? '' : ' readonly') + '>' + esc(txt) + '</textarea>' +
         (can ? '<div class="wt-vars"><span>Sumar:</span>' + (o.vars || []).map(v => '<button type="button" class="chip wt-v" data-act="wtVar" data-k="' + esc(k) + '" data-v="' + esc(v[0]) + '" title="' + esc(v[1]) + '">{' + esc(v[0]) + '}</button>').join('') + '</div>' : '') +
         '<div class="wt-pv"><small>Así se ve:</small><div id="wtp_' + esc(k) + '" class="wt-prev">' + esc(fill(txt, o.sample)) + '</div></div>' +
         (can ? '<div class="row-btns"><button class="btn small ghost" data-act="wtRestore" data-k="' + esc(k) + '">Volver al texto original</button></div>' : '') + '</div>';
     });
-    return A.modalShell('Mensajes de WhatsApp', b, '<button class="btn primary" data-act="closeModal">Listo</button>', true);
+    return A.modalShell('Mensajes de WhatsApp', b, '<button class="btn primary" data-act="wtDone">Listo</button>', true);
   };
   A.ins.wtTxt = el => {
     const k = el.getAttribute('data-k'), o = REG[k]; if (!o || !canEdit()) return;
-    const t = tplCfg(); if (el.value.trim()) t[k] = el.value; else delete t[k];
+    setCustom(k, el.value.trim() ? el.value : '');
     const pv = $('#wtp_' + k); if (pv) pv.textContent = fill(el.value.trim() ? el.value : o.def, o.sample);
     clearTimeout(A.ins.wtTxt._t); A.ins.wtTxt._t = setTimeout(() => A.save(), 600);
   };
@@ -55,7 +69,7 @@
     ta.value = ta.value.slice(0, a) + v + ta.value.slice(b); ta.focus(); try { ta.setSelectionRange(a + v.length, a + v.length); } catch (e) { /* nada */ }
     A.ins.wtTxt(ta);
   };
-  A.acts.wtRestore = el => { delete tplCfg()[el.getAttribute('data-k')]; A.save(); const b = $('.m-body'), t = b ? b.scrollTop : 0; A.renderModal(); const b2 = $('.m-body'); if (b2) b2.scrollTop = t; A.toast('Volvió al texto original.'); };
+  A.acts.wtRestore = el => { if (!canEdit()) return; setCustom(el.getAttribute('data-k'), ''); A.save(); const b = $('.m-body'), t = b ? b.scrollTop : 0; A.renderModal(); const b2 = $('.m-body'); if (b2) b2.scrollTop = t; A.toast('Volvió al texto original.'); };
 
   /* la entrada: dentro de «WhatsApp para recordatorios» (Ajustes › La app en este equipo) */
   const cfgPrev = MF.waCfg;

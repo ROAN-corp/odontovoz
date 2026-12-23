@@ -36,6 +36,10 @@ let n = 0, bad = 0; const ok = (t, c, x) => { n++; if (!c) bad++; console.log((c
   const t0 = srv.books[0].p_req.start, a = srv.acts[0] || {};
   ok('arrastrar manda el pedido de mover', a.act === 'mover' && +a.data.start === t0 + 60, JSON.stringify(a));
   ok('mientras se aplica ya se ve en el horario nuevo, una sola vez', JSON.stringify(await times()) === JSON.stringify(['Ana Prueba 11:00–11:30']) && t0 === 600, JSON.stringify([t0, await times()]));
+  const av = await pg.evaluate(() => { window.__wa = []; window.App.waOpen = u => window.__wa.push(decodeURIComponent(u)); return (document.getElementById('movAv') || {}).textContent || ''; });
+  ok('al moverlo se ofrece avisarle al paciente', /Cambiaste el turno de Ana Prueba/.test(av) && /10:00 → .*11:00/.test(av), av);
+  await pg.click('#movAv [data-act="movWa"]'); const wa = await pg.evaluate(() => window.__wa[0] || '');
+  ok('el aviso lleva la hora vieja, la nueva y el odontólogo', /wa\.me\/5492984000000/.test(wa) && /10:00/.test(wa) && /11:00/.test(wa) && /con Dr A en C\./.test(wa), wa);
   srv.rows[0].t = t0 + 60; a.status = 'aplicado';
   await pg.click('[data-act="cagDay"][data-n="1"]'); await pg.click('[data-act="cagDay"][data-n="-1"]'); await pg.waitForTimeout(500);
   ok('aplicado por el odontólogo: no queda duplicado', (await names()).filter(x => x === 'Ana Prueba').length === 1, JSON.stringify(await times()));

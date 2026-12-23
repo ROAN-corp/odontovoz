@@ -8385,10 +8385,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.154.0';
+  A.VERSION = '1.155.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.262.0';
+  A.VBUILD = '1.263.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -19170,6 +19170,13 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.155.0', b: '1.263.0', d: '2026-12-23', items: [
+      ['Avisar el cambio de turno', 'Cuando movés un turno aparece «Avisar por WhatsApp», con la hora que tenía y la nueva. Sirve en tu agenda y en Centro en red.'],
+      ['Tus mensajes de WhatsApp', 'Cambiá el texto desde el turno, desde los recordatorios del centro o desde el menú. La secretaría también puede.'],
+      ['Indicaciones con medicamentos', 'No dejaban guardar y pedían una dirección «https://». Ya se guardan.'],
+      ['Gastos e ingresos de Caja', '«Guardar» no hacía nada. Ya guarda: revisá si te faltó cargar alguno.'],
+      ['Otros dos botones', 'Las solapas de Laboratorios y los ejemplos de «¿Qué lo trae a la consulta?» volvieron a responder.']
+    ] },
     { v: '1.154.0', b: '1.262.0', d: '2026-12-23', items: [
       ['La secretaría ve la ficha como el odontólogo', 'En Centro en red, tocá el nombre del paciente: se abre la ficha completa con sus solapas, solo para mirar. El odontólogo que no quiera puede destildarlo en Centro odontológico.'],
       ['La ficha FORN sale completa', 'El domicilio, la localidad, el nacimiento, el número de afiliado y la matrícula se toman también de la ficha del centro.'],
@@ -22162,11 +22169,11 @@ const OVMenu = (function () {
       '<div class="field"><label for="rxU">Dirección para entrar</label><input id="rxU" inputmode="url" value="' + esc(cur.url && cur.k === k ? cur.url : plat.url) + '" placeholder="https://…"></div>' +
       (k === 'rcta' ? '<label class="chk"><input type="checkbox" id="rxApp"' + (cur.app !== false ? ' checked' : '') + '> Abrir la app de RCTA si está instalada (Android). En iPhone se abre la web, que pasa a la app si la tenés.</label>' : '') +
       '<div class="hint">El usuario y la contraseña de la plataforma no se guardan en OdontoVoz: cada profesional entra con los suyos.' + (boss ? ' Queda guardado para todos los equipos.' : ' Queda guardado en este equipo.') + '</div><div id="rxMsg" class="m-msg"></div>';
-    return A.modalShell('Receta electrónica · ' + (p.short || p.name || ''), b, '<button class="btn" data-act="rxBack">Cancelar</button>' + (cur.url ? '<button class="btn ghost" data-act="rxDel">Quitar</button>' : '') + '<button class="btn primary" data-act="rxSave">Guardar</button>');
+    return A.modalShell('Receta electrónica · ' + (p.short || p.name || ''), b, '<button class="btn" data-act="rxBack">Cancelar</button>' + (cur.url ? '<button class="btn ghost" data-act="rxcDel">Quitar</button>' : '') + '<button class="btn primary" data-act="rxcSave">Guardar</button>');
   };
   A.chg.rxK = el => { S.modal.k = el.value; A.renderModal(); };
   A.acts.rxBack = () => { S.modal = S.modal.back || null; A.renderModal(); };
-  A.acts.rxSave = () => {
+  A.acts.rxcSave = () => {   /* ojo: «rxSave» y «rxDel» son de las indicaciones; hasta 1.154 estos dos las pisaban */
     const m = S.modal, k = ($('#rxK') || {}).value || 'rcta', P = PLAT.filter(x => x.k === k)[0], url = String(($('#rxU') || {}).value || '').trim();
     if (!/^https?:\/\/\S+\.\S+/.test(url)) { const x = $('#rxMsg'); if (x) x.textContent = 'Poné la dirección completa (empieza con https://).'; return; }
     const rx = { k, name: k === 'otra' ? (String(($('#rxN') || {}).value || '').trim() || 'Receta electrónica') : P.name, url };
@@ -22175,7 +22182,7 @@ const OVMenu = (function () {
     else LS.set('odontovoz.rx.' + m.pro, JSON.stringify(rx));
     S.modal = m.back || null; A.renderModal(); A.refresh(); A.toast('Listo: ' + rx.name + ' configurada.');
   };
-  A.acts.rxDel = () => { const m = S.modal, p = A.PRO(m.pro); if (p && (!A.isBoss || A.isBoss())) { delete p.rx; A.save(); } LS.set('odontovoz.rx.' + m.pro, null); S.modal = m.back || null; A.renderModal(); A.refresh(); };
+  A.acts.rxcDel = () => { const m = S.modal, p = A.PRO(m.pro); if (p && (!A.isBoss || A.isBoss())) { delete p.rx; A.save(); } LS.set('odontovoz.rx.' + m.pro, null); S.modal = m.back || null; A.renderModal(); A.refresh(); };
 
   /* 1.49.2: la receta electrónica va en la pestaña «Indicaciones y recetas» de la historia clínica, arriba de las indicaciones */
   const rxCard = pid => {
@@ -29749,20 +29756,20 @@ const OVMenu = (function () {
     const el = document.createElement('div'); el.id = 'mvPop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Motivo del turno'); el.setAttribute('data-id', id);
     el.innerHTML = '<div class="mv-h"><span class="mv-av">' + esc((pt.name || '?').charAt(0).toUpperCase()) + '</span><div class="mv-t"><b>Turno de ' + esc(pt.name || '') + '</b><small>' + esc(A.fmtShort ? A.fmtShort(a.date) : a.date) + ' · ' + A.mm(a.start) + ' · ' + a.dur + ' min</small></div><button class="mv-x" data-act="mvSkip" aria-label="Cerrar">×</button></div>' +
       '<label class="mv-q"><span class="sr">Motivo del turno</span><input id="mvQ" autocomplete="off" placeholder="¿Para qué viene? (opcional)" enterkeyhint="done"></label>' +
-      '<div class="mv-chips">' + CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '" data-act="mvChip" data-t="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
-      '<div class="mv-f"><span>' + (n < 3 ? '💡 Estirá el borde de abajo del turno para cambiar la duración.' : '') + '</span><button class="btn small" data-act="mvSkip">Omitir</button><button class="btn small primary" data-act="mvSave">Guardar</button></div>';
+      '<div class="mv-chips">' + CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '" data-act="mvQChip" data-t="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
+      '<div class="mv-f"><span>' + (n < 3 ? '💡 Estirá el borde de abajo del turno para cambiar la duración.' : '') + '</span><button class="btn small" data-act="mvSkip">Omitir</button><button class="btn small primary" data-act="mvQSave">Guardar</button></div>';
     document.body.appendChild(el); el.setAttribute('data-id', id); LS.set('odontovoz.pdTip', n + 1);
     if (narrow) { el.classList.add('sheet'); }
     else { const w = el.offsetWidth || 340, h = el.offsetHeight || 190; let left = Math.min(Math.max(10, r.left), W - w - 10), top = r.bottom + 10, up = false; if (top + h > H - 10) { top = r.top - h - 10; up = true; } if (top < 10) top = Math.max(10, Math.min(H - h - 10, r.top + 6)); el.style.left = left + 'px'; el.style.top = top + 'px'; el.classList.add(up ? 'up' : 'down'); const ar = document.createElement('i'); ar.className = 'mv-ar'; ar.style.left = Math.max(16, Math.min(w - 30, r.left + 24 - left)) + 'px'; el.appendChild(ar); }
-    const q = $('#mvQ'); if (q) { q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); A.acts.mvSave(); } else if (e.key === 'Escape') { e.preventDefault(); closePop(); } }); try { q.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
+    const q = $('#mvQ'); if (q) { q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); A.acts.mvQSave(); } else if (e.key === 'Escape') { e.preventDefault(); closePop(); } }); try { q.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
   }
   function saveMotivo(v) {
     const p = document.getElementById('mvPop'); if (!p) return; const id = p.getAttribute('data-id'), a = A.apptById(id); v = String(v || '').trim();
     if (a && v) { A.mutate([a.date], () => { a.motivo = v.charAt(0).toUpperCase() + v.slice(1); }, 'Motivo del turno'); if (a.pid && A.setMotivo) A.setMotivo(a.pid, v); A.refresh(); }
     p.classList.add('done'); p.innerHTML = '<div class="mv-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>' + (v ? 'Motivo guardado' : 'Turno listo') + '</b></div>'; setTimeout(closePop, 650);
   }
-  A.acts.mvSave = () => saveMotivo(($('#mvQ') || {}).value);
-  A.acts.mvChip = el => saveMotivo(el.getAttribute('data-t'));
+  A.acts.mvQSave = () => saveMotivo(($('#mvQ') || {}).value);
+  A.acts.mvQChip = el => saveMotivo(el.getAttribute('data-t'));
   A.acts.mvSkip = () => saveMotivo('');
   document.addEventListener('pointerdown', e => { const p = document.getElementById('mvPop'); if (p && !p.contains(e.target) && !p.classList.contains('done')) closePop(); }, true);
   document.addEventListener('pointerdown', e => {
@@ -31394,13 +31401,25 @@ const OVMenu = (function () {
   /* registro: cada módulo suma sus mensajes con A.waTplReg(clave, { name, def, vars: [[var, ayuda]], sample: {…} }) */
   const REG = {}, ORDER = [];
   A.waTplReg = (k, o) => { if (!REG[k]) ORDER.push(k); REG[k] = o; };
-  const tplCfg = () => { if (!A.CFG.waTpl || typeof A.CFG.waTpl !== 'object') A.CFG.waTpl = {}; return A.CFG.waTpl; };
+  /* 1.155: los textos van en su propio registro («watpl»): la secretaría no puede guardar la configuración general («cfg»).
+     Lo que ya se había cambiado antes (A.CFG.waTpl) sigue valiendo hasta que se vuelva a editar; '' = volver al original. */
+  const WKEY = () => 'odontovoz.watpl.' + ((A.ownerId && A.ownerId()) || 'local');
+  let W = null, wk = null;
+  const store = () => { const k = WKEY(); if (k !== wk || !W) { wk = k; try { W = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { W = {}; } } return W; };
+  const keep = () => { try { localStorage.setItem(WKEY(), JSON.stringify(store())); } catch (e) { /* lleno */ } };
+  const custom = k => { const s = store(), t = Object.prototype.hasOwnProperty.call(s, k) ? s[k] : (A.CFG.waTpl || {})[k]; return typeof t === 'string' && t.trim() ? t : ''; };
+  const setCustom = (k, v) => { store()[k] = v; keep(); };
+  A.waTplCustom = custom;
+  const xPrev = A.cloudExtra, kPrev = A.cloudExtraKeys;
+  A.cloudExtra = k => (k === 'watpl' ? { get: () => (Object.keys(store()).length ? store() : null), set: v => { if (v && typeof v === 'object') { store(); W = v; keep(); } } } : (xPrev ? xPrev(k) : null));
+  A.cloudExtraKeys = () => ['watpl'].concat(kPrev ? kPrev() : []);
   const fill = (t, v) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null && v[k] !== '' ? v[k] : m));
   A.waFill = fill;
   /* el texto de un mensaje: el editado si hay uno, si no el original */
-  A.waTplText = k => { const t = tplCfg()[k]; return typeof t === 'string' && t.trim() ? t : (REG[k] ? REG[k].def : ''); };
+  A.waTplText = k => custom(k) || (REG[k] ? REG[k].def : '');
   A.waTpl = (k, vars) => fill(A.waTplText(k), vars);
-  const canEdit = () => !A.isMember || !A.isMember() || (A.mbRole && A.mbRole() === 'admin');
+  const canEdit = () => !A.isMember || !A.isMember() || !!(A.mbRole && ['admin', 'recepcion'].indexOf(A.mbRole()) >= 0);
+  A.waTplCan = canEdit;
 
   /* recordatorio de turno */
   A.waTplReg('rem', {
@@ -31411,29 +31430,31 @@ const OVMenu = (function () {
   });
   const remPrev = A.reminderText;
   A.reminderText = a => {
-    const t = tplCfg().rem; if (typeof t !== 'string' || !t.trim()) return remPrev(a);
+    const t = custom('rem'); if (!t) return remPrev(a);
     const p = A.PAT(a.pid) || {}, pro = A.PRO(a.pro) || {};
     return fill(t, { nombre: String(p.first || p.name || '').split(' ')[0], fecha: A.fmtLong ? A.fmtLong(a.date) : a.date, hora: A.mm(a.start), profesional: pro.name || '', centro: A.CLINIC || '' });
   };
 
   /* ---------- la ventana para editar ---------- */
-  A.acts.waTplOpen = () => { S.modal = { type: 'waTpl' }; A.renderModal(); };
-  MF.waTpl = () => {
-    const can = canEdit(), T = tplCfg();
-    let b = '<p class="hint" style="margin-top:0">Así se escriben los mensajes que mandás por WhatsApp desde la app. Podés cambiar el texto como quieras. Las palabras entre llaves, como <b>{nombre}</b>, se reemplazan solas con los datos de cada caso: tocalas para sumarlas al texto.' + (can ? '' : ' Solo el dueño o la administración puede cambiarlos.') + '</p>';
-    ORDER.forEach(k => {
-      const o = REG[k], txt = A.waTplText(k), edited = typeof T[k] === 'string' && T[k].trim() && T[k] !== o.def;
+  /* se puede abrir desde donde se usa el mensaje (data-k = cuál mostrar); al cerrar se vuelve a la ventana anterior */
+  A.acts.waTplOpen = el => { const only = el && el.getAttribute && el.getAttribute('data-k'); S.modal = { type: 'waTpl', only: REG[only] ? only : '', back: S.modal && S.modal.type !== 'waCfg' && S.modal.type !== 'waTpl' ? S.modal : null }; A.renderModal(); };
+  A.acts.wtDone = () => { if (canEdit()) A.save(); S.modal = (S.modal && S.modal.back) || null; A.renderModal(); };
+  MF.waTpl = m => {
+    const can = canEdit();
+    let b = '<p class="hint" style="margin-top:0">Así se escriben los mensajes que mandás por WhatsApp desde la app. Podés cambiar el texto como quieras. Las palabras entre llaves, como <b>{nombre}</b>, se reemplazan solas con los datos de cada caso: tocalas para sumarlas al texto.' + (can ? '' : ' Solo el dueño, la administración o la secretaría puede cambiarlos.') + '</p>';
+    ORDER.filter(k => !(m && m.only) || k === m.only).forEach(k => {
+      const o = REG[k], txt = A.waTplText(k), edited = !!custom(k) && custom(k) !== o.def;
       b += '<div class="wt-box" data-k="' + esc(k) + '"><div class="wt-h"><b>' + esc(o.name) + '</b>' + (edited ? '<span class="chip">editado</span>' : '') + '</div>' + (o.hint ? '<div class="hint" style="margin:2px 0 6px">' + esc(o.hint) + '</div>' : '') +
         '<textarea id="wt_' + esc(k) + '" class="wt-t" rows="5" data-in="wtTxt" data-k="' + esc(k) + '"' + (can ? '' : ' readonly') + '>' + esc(txt) + '</textarea>' +
         (can ? '<div class="wt-vars"><span>Sumar:</span>' + (o.vars || []).map(v => '<button type="button" class="chip wt-v" data-act="wtVar" data-k="' + esc(k) + '" data-v="' + esc(v[0]) + '" title="' + esc(v[1]) + '">{' + esc(v[0]) + '}</button>').join('') + '</div>' : '') +
         '<div class="wt-pv"><small>Así se ve:</small><div id="wtp_' + esc(k) + '" class="wt-prev">' + esc(fill(txt, o.sample)) + '</div></div>' +
         (can ? '<div class="row-btns"><button class="btn small ghost" data-act="wtRestore" data-k="' + esc(k) + '">Volver al texto original</button></div>' : '') + '</div>';
     });
-    return A.modalShell('Mensajes de WhatsApp', b, '<button class="btn primary" data-act="closeModal">Listo</button>', true);
+    return A.modalShell('Mensajes de WhatsApp', b, '<button class="btn primary" data-act="wtDone">Listo</button>', true);
   };
   A.ins.wtTxt = el => {
     const k = el.getAttribute('data-k'), o = REG[k]; if (!o || !canEdit()) return;
-    const t = tplCfg(); if (el.value.trim()) t[k] = el.value; else delete t[k];
+    setCustom(k, el.value.trim() ? el.value : '');
     const pv = $('#wtp_' + k); if (pv) pv.textContent = fill(el.value.trim() ? el.value : o.def, o.sample);
     clearTimeout(A.ins.wtTxt._t); A.ins.wtTxt._t = setTimeout(() => A.save(), 600);
   };
@@ -31443,7 +31464,7 @@ const OVMenu = (function () {
     ta.value = ta.value.slice(0, a) + v + ta.value.slice(b); ta.focus(); try { ta.setSelectionRange(a + v.length, a + v.length); } catch (e) { /* nada */ }
     A.ins.wtTxt(ta);
   };
-  A.acts.wtRestore = el => { delete tplCfg()[el.getAttribute('data-k')]; A.save(); const b = $('.m-body'), t = b ? b.scrollTop : 0; A.renderModal(); const b2 = $('.m-body'); if (b2) b2.scrollTop = t; A.toast('Volvió al texto original.'); };
+  A.acts.wtRestore = el => { if (!canEdit()) return; setCustom(el.getAttribute('data-k'), ''); A.save(); const b = $('.m-body'), t = b ? b.scrollTop : 0; A.renderModal(); const b2 = $('.m-body'); if (b2) b2.scrollTop = t; A.toast('Volvió al texto original.'); };
 
   /* la entrada: dentro de «WhatsApp para recordatorios» (Ajustes › La app en este equipo) */
   const cfgPrev = MF.waCfg;
@@ -36831,10 +36852,13 @@ const OVMenu = (function () {
     if (st && sb) { st.style.scrollBehavior = 'auto'; st.scrollLeft = Math.max(0, sb.offsetLeft - st.clientWidth / 2 + sb.offsetWidth / 2); st.style.scrollBehavior = ''; }
   };
   /* mover un turno a otra hora del mismo día: los propios al instante; los de un odontólogo vinculado van como pedido (él lo aplica en su agenda) */
+  /* 1.155: ofrecer avisarle al paciente el cambio de turno (los de un odontólogo vinculado) */
+  const offerMv = (h, r, d0, d1, s1, who) => { if (A.movOffer && (d0 !== d1 || r.t !== s1)) { const I = (A.centroInfo && A.centroInfo()) || {}; A.movOffer({ name: r.n || 'Paciente', phone: r.p || telMemo[telKey(h, d0, r.t, r.n || '')] || '', from: { d: d0, s: r.t }, to: { d: d1, s: s1 }, pro: who || '', center: (I.center && I.center.name) || (I.link && I.link.name) || '' }); } };
   A.cagMove = async o => {
     if (o.id) { if (A.tryMove) { const a = A.apptById(o.id); if (a) A.tryMove(o.id, { date: a.date, pro: a.pro, start: o.to }); } return true; }
     const dn = ((G.data && G.data.dentists) || []).filter(x => x.m === o.h)[0];
-    try { await api('ov_cag_act', { p_h: o.h, p_appt: String(o.i), p_act: 'mover', p_data: { date: o.day, start: String(o.to) } }); noteMv(o.h, o.i, o.day, o.to); A.toast('Pedido enviado' + (dn ? ' a ' + dn.name : '') + ': pasa a las ' + A.mm(o.to) + ' cuando lo aplique (un minuto).', null, 5000); load(); return true; }
+    const row = (((G.data || {}).days || {})[o.day] || []).filter(x => x.m === o.h && String(x.i) === String(o.i))[0], was = row && Object.assign({}, row);   /* copia: noteMv cambia la hora de la fila */
+    try { await api('ov_cag_act', { p_h: o.h, p_appt: String(o.i), p_act: 'mover', p_data: { date: o.day, start: String(o.to) } }); noteMv(o.h, o.i, o.day, o.to); if (was) offerMv(o.h, was, o.day, o.day, o.to, dn && dn.name); A.toast('Pedido enviado' + (dn ? ' a ' + dn.name : '') + ': pasa a las ' + A.mm(o.to) + ' cuando lo aplique (un minuto).', null, 5000); load(); return true; }
     catch (e) { A.toast('No se pudo enviar el pedido. Revisá la conexión.'); return false; }
   };
   A.cagApi = api; A.cagNorm = normHrs; A.cagDayNow = () => G.day;
@@ -36883,7 +36907,8 @@ const OVMenu = (function () {
     const data = {}; if (a === 'estado') data.st = el.getAttribute('data-st') || 'llego'; if (a === 'motivo') { data.what = v('caW'); if (!data.what) { m.msg = 'Escribí el motivo.'; A.renderModal(); return; } }
     if (a === 'mover') { const t = toMin(v('caT')); if (!/^\d{4}-\d\d-\d\d$/.test(v('caD')) || t == null) { m.msg = 'Elegí día y hora.'; A.renderModal(); return; } data.date = v('caD'); data.start = String(t); }
     if (a === 'cancelar' && !confirm('¿Cancelar este turno? Le llega el pedido al odontólogo.')) return;
-    try { await api('ov_cag_act', { p_h: m.h, p_appt: String(m.i), p_act: a, p_data: data }); if (a === 'mover' && data.date === m.d) noteMv(m.h, m.i, m.d, +data.start); if (a === 'estado' || a === 'cancelar') G.ovr[m.h + '|' + m.i] = { from: m.r.s, to: a === 'cancelar' ? 'cancelado' : ({ llego: 'llego', confirmado: 'confirmado', ausente: 'ausente', pendiente: 'pendiente' }[data.st] || m.r.s), at: Date.now() }; S.modal = null; A.renderModal(); A.toast(a === 'estado' && data.st === 'llego' ? 'Avisamos al odontólogo: llegó el paciente.' : 'Pedido enviado al odontólogo.'); load(); } catch (e) { m.msg = 'No se pudo enviar el pedido. Revisá la conexión.'; A.renderModal(); }
+    const was = Object.assign({}, m.r);
+    try { await api('ov_cag_act', { p_h: m.h, p_appt: String(m.i), p_act: a, p_data: data }); if (a === 'mover' && data.date === m.d) noteMv(m.h, m.i, m.d, +data.start); if (a === 'mover') offerMv(m.h, was, m.d, data.date, +data.start, m.dn); if (a === 'estado' || a === 'cancelar') G.ovr[m.h + '|' + m.i] = { from: m.r.s, to: a === 'cancelar' ? 'cancelado' : ({ llego: 'llego', confirmado: 'confirmado', ausente: 'ausente', pendiente: 'pendiente' }[data.st] || m.r.s), at: Date.now() }; S.modal = null; A.renderModal(); A.toast(a === 'estado' && data.st === 'llego' ? 'Avisamos al odontólogo: llegó el paciente.' : 'Pedido enviado al odontólogo.'); load(); } catch (e) { m.msg = 'No se pudo enviar el pedido. Revisá la conexión.'; A.renderModal(); }
   };
   /* el odontólogo vinculado aplica los pedidos del centro en su agenda */
   let claiming = false;
@@ -37896,11 +37921,11 @@ const OVMenu = (function () {
     return { body: b, csv: false };
   };
   A.avisosFacturacion = avisos;
-  A.acts.lbpTab = el => { st().tab = el.getAttribute('data-tab'); rr(); };
+  A.acts.ldTab = el => { st().tab = el.getAttribute('data-tab'); rr(); };
   /* solapa «Libro diario» de Caja */
   const libroHTML = () => {
     const m = st(), t = m.tab || 'plan', R = t === 'os' ? osTab(m) : t === 'av' ? avTab(m) : planTab(m);
-    const nav = '<div class="ctl-top">' + [['plan', 'Libro diario'], ['os', 'Por obra social'], ['av', 'Avisos']].map(x => '<button class="btn small' + (t === x[0] ? ' primary' : '') + '" data-act="lbpTab" data-tab="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+    const nav = '<div class="ctl-top">' + [['plan', 'Libro diario'], ['os', 'Por obra social'], ['av', 'Avisos']].map(x => '<button class="btn small' + (t === x[0] ? ' primary' : '') + '" data-act="ldTab" data-tab="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
     return '<section class="card">' + nav + R.body + '<p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">' + (R.csv ? '<button class="btn primary" data-act="lbpCsv">Bajar Excel (CSV)</button>' : '') + '<button class="btn small" data-act="lbpHide">Ocultar esta solapa</button></p></section>';
   };
   A.cajaTabs = A.cajaTabs || [];
@@ -39429,6 +39454,121 @@ const OVMenu = (function () {
     '.hcv-body{flex:1;min-height:0;display:flex;flex-direction:column}.hcv-body>p{margin:16px}.hcv-f{flex:1;width:100%;border:0;background:var(--bg,var(--surface))}' +
     'body.hcv-on{overflow:hidden}';
   document.body.appendChild(css);
+})();
+/* ===== 1.155: avisar por WhatsApp cuando se mueve un turno, y cambiar los mensajes desde donde se usan ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, MF = A.modalFns, esc = A.esc;
+  if (!MF || !A.waTplReg) return;
+  const $ = q => document.querySelector(q);
+
+  A.waTplReg('mov', {
+    name: 'Aviso de cambio de turno', hint: 'Se ofrece cuando movés un turno, en la agenda o en Centro en red.',
+    def: 'Hola {nombre}, te avisamos que cambiamos tu turno: era el {fechaAnterior} a las {horaAnterior} y pasa al {fecha} a las {hora} con {profesional} en {centro}.\nRespondé 1 para confirmar o 2 si no podés.',
+    vars: [['nombre', 'nombre del paciente'], ['fechaAnterior', 'día que tenía'], ['horaAnterior', 'hora que tenía'], ['fecha', 'día nuevo'], ['hora', 'hora nueva'], ['profesional', 'profesional'], ['centro', 'nombre del consultorio']],
+    sample: { nombre: 'Lucía', fechaAnterior: 'jueves 12 de noviembre', horaAnterior: '17:00', fecha: 'viernes 13 de noviembre', hora: '10:30', profesional: 'Dra. Vega', centro: 'Tu consultorio' }
+  });
+  const first = n => String(n || '').trim().split(/\s+/)[0] || '';
+  const msgOf = x => A.waTpl('mov', { nombre: x.first || first(x.name), fechaAnterior: A.fmtLong(x.from.d), horaAnterior: A.mm(x.from.s), fecha: A.fmtLong(x.to.d), hora: A.mm(x.to.s), profesional: x.pro || '', centro: x.center || A.CLINIC || '' });
+  const open = url => { if (A.waOpen) A.waOpen(url); else window.open(url, '_blank', 'noopener'); };
+
+  /* ---------- turnos propios ---------- */
+  const own = id => {
+    const a = A.apptById(id); if (!a || !a.pid || !a.mov || a.status === 'cancelado') return null;
+    if (a.mov.d === a.date && a.mov.s === a.start) return null;
+    const p = A.PAT(a.pid) || {};
+    return { own: a.id, name: p.name || 'Paciente', first: first(p.first || p.name), phone: p.phone || '', from: { d: a.mov.d, s: a.mov.s }, to: { d: a.date, s: a.start }, pro: (A.PRO(a.pro) || {}).name || '' };
+  };
+
+  /* ---------- el cartel después de mover ---------- */
+  let cur = null, tm = 0;
+  const hide = () => { cur = null; clearTimeout(tm); const e = $('#movAv'); if (e) e.remove(); };
+  const paint = () => {
+    let e = $('#movAv'); if (!cur) { if (e) e.remove(); return; }
+    if (!e) { e = document.createElement('div'); e.id = 'movAv'; e.setAttribute('role', 'status'); document.body.appendChild(e); }
+    const tel = !!A.waLink(cur.phone, 'x'), same = cur.from.d === cur.to.d;
+    e.innerHTML = '<div class="mva-t"><b>Cambiaste el turno de ' + esc(cur.name) + '</b><span>' + esc((same ? '' : A.fmtShort(cur.from.d) + ' ') + A.mm(cur.from.s)) + ' → ' + esc(A.fmtShort(cur.to.d) + ' ' + A.mm(cur.to.s)) + (tel ? '' : ' · sin celular cargado') + '</span></div>' +
+      '<button class="x" data-act="movNo" aria-label="Cerrar sin avisar">✕</button><div class="mva-b">' + (tel ? '<button class="btn small primary" data-act="movWa">Avisar por WhatsApp</button>' : '') +
+      (A.waTplCan && A.waTplCan() ? '<button class="btn small ghost" data-act="waTplOpen" data-k="mov">✎ Cambiar el mensaje</button>' : '') + '</div>';
+  };
+  A.movOffer = x => { if (!x || !x.to || x.to.d < A.today()) return; cur = x; paint(); clearTimeout(tm); tm = setTimeout(hide, 90000); };
+  const send = x => {
+    const url = A.waLink(x.phone, msgOf(x));
+    if (!url) { A.toast(x.name + ' no tiene un celular cargado. Cargalo en su ficha (con código de área).', null, 5000); return; }
+    open(url);
+    if (x.own) { const a = A.apptById(x.own); if (a) A.mutate([a.date], () => { delete a.mov; if (a.rem !== 'confirmo') a.rem = 'enviado'; }, 'Aviso de cambio enviado a ' + x.name + '.'); if (A.refresh) A.refresh(); }
+  };
+  A.acts.movNo = () => hide();
+  A.acts.movWa = () => {
+    let x = cur; if (!x) return;
+    if (x.own) { x = own(x.own); if (!x) { hide(); A.toast('El turno volvió a su horario: no hace falta avisar.'); return; } }
+    hide(); send(x);
+  };
+  /* desde la ventanita del turno, mientras no se haya avisado */
+  A.acts.movWaAppt = el => { const x = own(el.getAttribute('data-id')); const p = $('#tpop'), sc = $('#tpopScrim'); if (p) p.remove(); if (sc) sc.remove(); if (x) { if (cur && cur.own === x.own) hide(); send(x); } };
+
+  /* todo cambio de horario de un turno propio pasa por A.mutate (arrastrar, reprogramar, modificar, cortar y pegar, por voz) */
+  const mutPrev = A.mutate;
+  A.mutate = (keys, fn, msg) => {
+    const before = {}, days = (keys || []).filter((k, i) => keys.indexOf(k) === i);   /* al mover en el mismo día llega repetido */
+    days.forEach(k => (A.day(k) || []).forEach(a => { if (a.pid && a.type !== 'block') before[a.id] = { d: a.date, s: a.start, pid: a.pid }; }));
+    const r = mutPrev(keys, fn, msg);
+    try {
+      if (A.regAs) return r;   /* lo está aplicando el pedido del centro: avisa quien lo movió */
+      let id = null;
+      days.forEach(k => (A.day(k) || []).forEach(a => {
+        const b = before[a.id]; if (!b || b.pid !== a.pid || (a.date === b.d && a.start === b.s)) return;
+        if (!a.mov) a.mov = { d: b.d, s: b.s };
+        if (a.mov.d === a.date && a.mov.s === a.start) delete a.mov; else id = a.id;
+        A.S.dirtyDays[k] = 1;
+      }));
+      if (Object.keys(before).length) { if (id) { A.save(); const x = own(id); if (x) A.movOffer(x); } else if (cur && cur.own && !own(cur.own)) hide(); }
+    } catch (e) { /* el turno ya quedó movido */ }
+    return r;
+  };
+  /* si se deshace el cambio, el cartel se va */
+  const arPrev = A.afterRefresh;
+  A.afterRefresh = function () { const r = arPrev ? arPrev.apply(this, arguments) : undefined; try { if (cur && cur.own) { const x = own(cur.own); if (!x) hide(); else if (x.to.d !== cur.to.d || x.to.s !== cur.to.s) { cur = x; paint(); } } } catch (e) { /* nada */ } return r; };
+
+  /* la ventanita del turno: avisar el cambio pendiente y cambiar el texto */
+  const fixPop = () => {
+    const p = $('#tpop'); if (!p || p.querySelector('.tp-mov')) return;
+    const b = p.querySelector('[data-act="tpEdit"]'), id = b && b.getAttribute('data-id'), row = p.querySelector('.tp-row'); if (!id || !row) return;
+    const x = own(id), can = A.waTplCan && A.waTplCan(), tel = !!p.querySelector('.tp-tel[data-act="apRem"]');
+    if (!x && !(can && tel)) return;
+    const d = document.createElement('div'); d.className = 'tp-mov';
+    d.innerHTML = (x ? '<button class="btn small primary" data-act="movWaAppt" data-id="' + esc(id) + '">Avisar el cambio de turno</button>' : '') + (can ? '<button class="lnk" data-act="waTplOpen" data-k="' + (x ? 'mov' : 'rem') + '">✎ Cambiar el mensaje</button>' : '');
+    row.insertAdjacentElement('afterend', d);
+  };
+  new MutationObserver(muts => { if (muts.some(m => m.addedNodes.length)) fixPop(); }).observe(document.body, { childList: true });
+  const tplPrev = A.acts.waTplOpen;
+  A.acts.waTplOpen = el => { const p = $('#tpop'), sc = $('#tpopScrim'); if (p) p.remove(); if (sc) sc.remove(); return tplPrev(el); };
+
+  /* la ficha lateral del turno (se abre tocando el nombre): los mismos dos botones en su bloque de WhatsApp */
+  const fixPanel = () => {
+    const p = S.panel; if (!p || p.type !== 'appt') return;
+    const pv = $('#panelHost .wa-preview'), blk = pv && pv.parentNode, row = blk && blk.querySelector('.row-btns'); if (!row || blk.querySelector('[data-act="waTplOpen"]')) return;
+    const x = own(p.id), can = A.waTplCan && A.waTplCan();
+    if (can) row.insertAdjacentHTML('beforeend', '<button class="btn small ghost" data-act="waTplOpen" data-k="rem">✎ Cambiar el mensaje</button>');
+    if (x) blk.insertAdjacentHTML('beforebegin', '<div class="block tp-mov-blk"><h3>Cambiaste el horario</h3><div class="row-btns"><button class="btn small primary" data-act="movWaAppt" data-id="' + esc(p.id) + '">Avisar el cambio de turno</button>' + (can ? '<button class="btn small ghost" data-act="waTplOpen" data-k="mov">✎ Cambiar el mensaje</button>' : '') + '</div></div>');
+  };
+  const rpPrev = A.renderPanel;
+  A.renderPanel = function () { const r = rpPrev.apply(this, arguments); const go = () => { try { fixPanel(); } catch (e) { /* nada */ } }; go(); requestAnimationFrame(go); return r; };
+  const donePrev = A.acts.wtDone;
+  A.acts.wtDone = el => { donePrev(el); if (S.panel) A.renderPanel(); };
+
+  /* Centro en red: en «Recordatorios por WhatsApp», cambiar el texto ahí mismo */
+  const remPrev = MF.cagRem;
+  if (remPrev) MF.cagRem = function () {
+    const h = remPrev.apply(this, arguments); if (typeof h !== 'string' || !(A.waTplCan && A.waTplCan())) return h;
+    return h.replace('<button class="btn" data-act="cagRemCopy">', '<button class="btn ghost" data-act="waTplOpen" data-k="rem">✎ Cambiar el mensaje</button><button class="btn" data-act="cagRemCopy">');
+  };
+
+  const css = document.createElement('style'); css.id = 'ovApp210';
+  css.textContent = '#movAv{position:fixed;left:50%;translate:-50% 0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:78;display:grid;grid-template-columns:1fr auto;gap:6px 10px;width:min(430px,calc(100vw - 20px));padding:12px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.28)}' +
+    '#movAv .mva-t{display:flex;flex-direction:column;gap:2px;min-width:0}#movAv .mva-t span{font-size:.88rem;color:var(--ink-2)}#movAv .x{align-self:start;background:none;border:0;color:var(--ink-2);font:inherit;cursor:pointer;padding:2px 6px}#movAv .mva-b{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}' +
+    '.tp-mov{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tp-mov .lnk{font-size:.86rem}';
+  document.head.appendChild(css);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

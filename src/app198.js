@@ -143,11 +143,11 @@
     return { body: b, csv: false };
   };
   A.avisosFacturacion = avisos;
-  A.acts.lbpTab = el => { st().tab = el.getAttribute('data-tab'); rr(); };
+  A.acts.ldTab = el => { st().tab = el.getAttribute('data-tab'); rr(); };
   /* solapa «Libro diario» de Caja */
   const libroHTML = () => {
     const m = st(), t = m.tab || 'plan', R = t === 'os' ? osTab(m) : t === 'av' ? avTab(m) : planTab(m);
-    const nav = '<div class="ctl-top">' + [['plan', 'Libro diario'], ['os', 'Por obra social'], ['av', 'Avisos']].map(x => '<button class="btn small' + (t === x[0] ? ' primary' : '') + '" data-act="lbpTab" data-tab="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+    const nav = '<div class="ctl-top">' + [['plan', 'Libro diario'], ['os', 'Por obra social'], ['av', 'Avisos']].map(x => '<button class="btn small' + (t === x[0] ? ' primary' : '') + '" data-act="ldTab" data-tab="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
     return '<section class="card">' + nav + R.body + '<p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">' + (R.csv ? '<button class="btn primary" data-act="lbpCsv">Bajar Excel (CSV)</button>' : '') + '<button class="btn small" data-act="lbpHide">Ocultar esta solapa</button></p></section>';
   };
   A.cajaTabs = A.cajaTabs || [];

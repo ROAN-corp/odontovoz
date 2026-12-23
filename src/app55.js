@@ -6,6 +6,13 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.155.0', b: '1.263.0', d: '2026-12-23', items: [
+      ['Avisar el cambio de turno', 'Cuando movés un turno aparece «Avisar por WhatsApp», con la hora que tenía y la nueva. Sirve en tu agenda y en Centro en red.'],
+      ['Tus mensajes de WhatsApp', 'Cambiá el texto desde el turno, desde los recordatorios del centro o desde el menú. La secretaría también puede.'],
+      ['Indicaciones con medicamentos', 'No dejaban guardar y pedían una dirección «https://». Ya se guardan.'],
+      ['Gastos e ingresos de Caja', '«Guardar» no hacía nada. Ya guarda: revisá si te faltó cargar alguno.'],
+      ['Otros dos botones', 'Las solapas de Laboratorios y los ejemplos de «¿Qué lo trae a la consulta?» volvieron a responder.']
+    ] },
     { v: '1.154.0', b: '1.262.0', d: '2026-12-23', items: [
       ['La secretaría ve la ficha como el odontólogo', 'En Centro en red, tocá el nombre del paciente: se abre la ficha completa con sus solapas, solo para mirar. El odontólogo que no quiera puede destildarlo en Centro odontológico.'],
       ['La ficha FORN sale completa', 'El domicilio, la localidad, el nacimiento, el número de afiliado y la matrícula se toman también de la ficha del centro.'],

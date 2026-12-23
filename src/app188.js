@@ -457,10 +457,13 @@
     if (st && sb) { st.style.scrollBehavior = 'auto'; st.scrollLeft = Math.max(0, sb.offsetLeft - st.clientWidth / 2 + sb.offsetWidth / 2); st.style.scrollBehavior = ''; }
   };
   /* mover un turno a otra hora del mismo día: los propios al instante; los de un odontólogo vinculado van como pedido (él lo aplica en su agenda) */
+  /* 1.155: ofrecer avisarle al paciente el cambio de turno (los de un odontólogo vinculado) */
+  const offerMv = (h, r, d0, d1, s1, who) => { if (A.movOffer && (d0 !== d1 || r.t !== s1)) { const I = (A.centroInfo && A.centroInfo()) || {}; A.movOffer({ name: r.n || 'Paciente', phone: r.p || telMemo[telKey(h, d0, r.t, r.n || '')] || '', from: { d: d0, s: r.t }, to: { d: d1, s: s1 }, pro: who || '', center: (I.center && I.center.name) || (I.link && I.link.name) || '' }); } };
   A.cagMove = async o => {
     if (o.id) { if (A.tryMove) { const a = A.apptById(o.id); if (a) A.tryMove(o.id, { date: a.date, pro: a.pro, start: o.to }); } return true; }
     const dn = ((G.data && G.data.dentists) || []).filter(x => x.m === o.h)[0];
-    try { await api('ov_cag_act', { p_h: o.h, p_appt: String(o.i), p_act: 'mover', p_data: { date: o.day, start: String(o.to) } }); noteMv(o.h, o.i, o.day, o.to); A.toast('Pedido enviado' + (dn ? ' a ' + dn.name : '') + ': pasa a las ' + A.mm(o.to) + ' cuando lo aplique (un minuto).', null, 5000); load(); return true; }
+    const row = (((G.data || {}).days || {})[o.day] || []).filter(x => x.m === o.h && String(x.i) === String(o.i))[0], was = row && Object.assign({}, row);   /* copia: noteMv cambia la hora de la fila */
+    try { await api('ov_cag_act', { p_h: o.h, p_appt: String(o.i), p_act: 'mover', p_data: { date: o.day, start: String(o.to) } }); noteMv(o.h, o.i, o.day, o.to); if (was) offerMv(o.h, was, o.day, o.day, o.to, dn && dn.name); A.toast('Pedido enviado' + (dn ? ' a ' + dn.name : '') + ': pasa a las ' + A.mm(o.to) + ' cuando lo aplique (un minuto).', null, 5000); load(); return true; }
     catch (e) { A.toast('No se pudo enviar el pedido. Revisá la conexión.'); return false; }
   };
   A.cagApi = api; A.cagNorm = normHrs; A.cagDayNow = () => G.day;
@@ -509,7 +512,8 @@
     const data = {}; if (a === 'estado') data.st = el.getAttribute('data-st') || 'llego'; if (a === 'motivo') { data.what = v('caW'); if (!data.what) { m.msg = 'Escribí el motivo.'; A.renderModal(); return; } }
     if (a === 'mover') { const t = toMin(v('caT')); if (!/^\d{4}-\d\d-\d\d$/.test(v('caD')) || t == null) { m.msg = 'Elegí día y hora.'; A.renderModal(); return; } data.date = v('caD'); data.start = String(t); }
     if (a === 'cancelar' && !confirm('¿Cancelar este turno? Le llega el pedido al odontólogo.')) return;
-    try { await api('ov_cag_act', { p_h: m.h, p_appt: String(m.i), p_act: a, p_data: data }); if (a === 'mover' && data.date === m.d) noteMv(m.h, m.i, m.d, +data.start); if (a === 'estado' || a === 'cancelar') G.ovr[m.h + '|' + m.i] = { from: m.r.s, to: a === 'cancelar' ? 'cancelado' : ({ llego: 'llego', confirmado: 'confirmado', ausente: 'ausente', pendiente: 'pendiente' }[data.st] || m.r.s), at: Date.now() }; S.modal = null; A.renderModal(); A.toast(a === 'estado' && data.st === 'llego' ? 'Avisamos al odontólogo: llegó el paciente.' : 'Pedido enviado al odontólogo.'); load(); } catch (e) { m.msg = 'No se pudo enviar el pedido. Revisá la conexión.'; A.renderModal(); }
+    const was = Object.assign({}, m.r);
+    try { await api('ov_cag_act', { p_h: m.h, p_appt: String(m.i), p_act: a, p_data: data }); if (a === 'mover' && data.date === m.d) noteMv(m.h, m.i, m.d, +data.start); if (a === 'mover') offerMv(m.h, was, m.d, data.date, +data.start, m.dn); if (a === 'estado' || a === 'cancelar') G.ovr[m.h + '|' + m.i] = { from: m.r.s, to: a === 'cancelar' ? 'cancelado' : ({ llego: 'llego', confirmado: 'confirmado', ausente: 'ausente', pendiente: 'pendiente' }[data.st] || m.r.s), at: Date.now() }; S.modal = null; A.renderModal(); A.toast(a === 'estado' && data.st === 'llego' ? 'Avisamos al odontólogo: llegó el paciente.' : 'Pedido enviado al odontólogo.'); load(); } catch (e) { m.msg = 'No se pudo enviar el pedido. Revisá la conexión.'; A.renderModal(); }
   };
   /* el odontólogo vinculado aplica los pedidos del centro en su agenda */
   let claiming = false;

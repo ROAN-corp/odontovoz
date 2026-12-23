@@ -66,11 +66,11 @@
       '<div class="field"><label for="rxU">Dirección para entrar</label><input id="rxU" inputmode="url" value="' + esc(cur.url && cur.k === k ? cur.url : plat.url) + '" placeholder="https://…"></div>' +
       (k === 'rcta' ? '<label class="chk"><input type="checkbox" id="rxApp"' + (cur.app !== false ? ' checked' : '') + '> Abrir la app de RCTA si está instalada (Android). En iPhone se abre la web, que pasa a la app si la tenés.</label>' : '') +
       '<div class="hint">El usuario y la contraseña de la plataforma no se guardan en OdontoVoz: cada profesional entra con los suyos.' + (boss ? ' Queda guardado para todos los equipos.' : ' Queda guardado en este equipo.') + '</div><div id="rxMsg" class="m-msg"></div>';
-    return A.modalShell('Receta electrónica · ' + (p.short || p.name || ''), b, '<button class="btn" data-act="rxBack">Cancelar</button>' + (cur.url ? '<button class="btn ghost" data-act="rxDel">Quitar</button>' : '') + '<button class="btn primary" data-act="rxSave">Guardar</button>');
+    return A.modalShell('Receta electrónica · ' + (p.short || p.name || ''), b, '<button class="btn" data-act="rxBack">Cancelar</button>' + (cur.url ? '<button class="btn ghost" data-act="rxcDel">Quitar</button>' : '') + '<button class="btn primary" data-act="rxcSave">Guardar</button>');
   };
   A.chg.rxK = el => { S.modal.k = el.value; A.renderModal(); };
   A.acts.rxBack = () => { S.modal = S.modal.back || null; A.renderModal(); };
-  A.acts.rxSave = () => {
+  A.acts.rxcSave = () => {   /* ojo: «rxSave» y «rxDel» son de las indicaciones; hasta 1.154 estos dos las pisaban */
     const m = S.modal, k = ($('#rxK') || {}).value || 'rcta', P = PLAT.filter(x => x.k === k)[0], url = String(($('#rxU') || {}).value || '').trim();
     if (!/^https?:\/\/\S+\.\S+/.test(url)) { const x = $('#rxMsg'); if (x) x.textContent = 'Poné la dirección completa (empieza con https://).'; return; }
     const rx = { k, name: k === 'otra' ? (String(($('#rxN') || {}).value || '').trim() || 'Receta electrónica') : P.name, url };
@@ -79,7 +79,7 @@
     else LS.set('odontovoz.rx.' + m.pro, JSON.stringify(rx));
     S.modal = m.back || null; A.renderModal(); A.refresh(); A.toast('Listo: ' + rx.name + ' configurada.');
   };
-  A.acts.rxDel = () => { const m = S.modal, p = A.PRO(m.pro); if (p && (!A.isBoss || A.isBoss())) { delete p.rx; A.save(); } LS.set('odontovoz.rx.' + m.pro, null); S.modal = m.back || null; A.renderModal(); A.refresh(); };
+  A.acts.rxcDel = () => { const m = S.modal, p = A.PRO(m.pro); if (p && (!A.isBoss || A.isBoss())) { delete p.rx; A.save(); } LS.set('odontovoz.rx.' + m.pro, null); S.modal = m.back || null; A.renderModal(); A.refresh(); };
 
   /* 1.49.2: la receta electrónica va en la pestaña «Indicaciones y recetas» de la historia clínica, arriba de las indicaciones */
   const rxCard = pid => {
