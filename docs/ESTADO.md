@@ -3,7 +3,7 @@
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
 Última actualización: 23/12/2026 · versión **1.156.2** (compilación 1.266.0).
 
-- **1.156.2 (en la rama, sin publicar):** pérdida de turnos y evoluciones anotados a mano (ver LEEME, error de fondo de la sincronización). Sin SQL. **Falta:** actualizar todos los equipos y que el consultorio revise la agenda de hoy y los próximos días.
+- **1.156.2 (publicada el 23/12, web y APK, pruebas bien):** pérdida de turnos y evoluciones anotados a mano (ver LEEME, error de fondo de la sincronización). Sin SQL. **Falta:** actualizar todos los equipos y que el consultorio revise la agenda de hoy y los próximos días.
 - **1.156.1 (publicada el 23/12, web y APK, pruebas bien):** «atrás» y ventana que saltaba en la ficha que ve la secretaría. Sin SQL.
 - **1.156.0 (publicada el 23/12, web y APK):** turnos online que no aparecían (ver LEEME). Sin SQL. **Falta:** que abran la app, revisen el aviso «turnos online sin anotar» y digan quiénes usan la cuenta.
 - **1.155.0 (publicada el 23/12, web y APK):** aviso de cambio de turno por WhatsApp (`app210`), mensajes editables desde donde se usan (también la secretaría; registro «watpl»), y arreglados 4 botones pisados: indicaciones con medicamentos, «Guardar» de gastos de Caja, solapas de Laboratorios y ejemplos del motivo. **Falta:** permiso para publicar. El usuario cortó un pedido en «quiero que corrijas…»: preguntar qué era.
