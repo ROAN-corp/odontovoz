@@ -376,15 +376,19 @@
     return await CL.api('/rest/v1/ov_booking_req?id=in.(' + mine.join(',') + ')&status=eq.nuevo', { method: 'PATCH', body: { status: 'cargado' }, headers: { Prefer: 'return=representation' } }) || [];
   }
   /* un pedido → ficha del paciente (si no está) y turno en la agenda */
+  const who0 = d => ((d.first || '') + ' ' + (d.last || '')).trim() || 'Paciente';
   function addBooked(r, extra) {
     const d0 = r.data || {}; if (!/^\d{4}-\d\d-\d\d$/.test(d0.date || '') || d0.start == null) return null;
     const d = r.data || {}, dni = String(d.dni || '').replace(/\D/g, '');
+    /* 1.156.4: el turno lleva siempre el mismo identificador que su pedido: aunque dos equipos lo anoten, queda uno solo */
+    const aid = r.id != null ? 'onl' + r.id : A.uid(), had = (A.day(d.date) || []).filter(x => x.id === aid)[0];
+    if (had) return { a: had, pat: A.PAT(had.pid) || { id: had.pid, name: who0(d) } };
     const nn = A.norm ? A.norm(((d.first || '') + ' ' + (d.last || '')).trim()) : '';
     let pat = dni ? A.PATS.filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0] : null;
     if (!pat && !dni && nn) pat = A.PATS.filter(x => A.norm(x.name || '') === nn || A.norm(((x.first || '') + ' ' + (x.last || '')).trim()) === nn || A.norm(((x.last || '') + ' ' + (x.first || '')).trim()) === nn)[0] || null;
     if (!pat) { pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro }); A.setProfile(pat.id, { age: 0 }); }
     else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
-    const aid = A.uid(), a = { id: aid, regId: aid, reg: [{ at: r.created_at || new Date().toISOString(), who: d.byName || (d.src === 'centro' ? 'Secretaría del centro' : 'El paciente (turnero online)'), act: 'dado' }], pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, centro: d.src === 'centro' ? true : undefined, code: r.code, onlineAt: r.created_at, note: d.note || '' };
+    const a = { id: aid, regId: aid, reg: [{ at: r.created_at || new Date().toISOString(), who: d.byName || (d.src === 'centro' ? 'Secretaría del centro' : 'El paciente (turnero online)'), act: 'dado' }], pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, centro: d.src === 'centro' ? true : undefined, code: r.code, onlineAt: r.created_at, note: d.note || '' };
     { const cl = d.src === 'centro' && A.centroLocId && A.centroLocId(), l = cl || (A.locAt && A.locAt(a.date, a.start, a.pro)); if (l) a.loc = l; }   /* 1.149: lo que dio el centro va a su consultorio aunque sea fuera de horario */
     if (extra) Object.assign(a, extra);
     A.mutate([a.date], () => { A.day(a.date).push(a); });

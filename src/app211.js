@@ -5,6 +5,7 @@
   if (!CL) return;
   const $ = s => document.querySelector(s);
   const BACK = 30, WAIT = 10 * 60000;          /* cuántos días para atrás se revisa; cuánto se espera a un pedido recién hecho */
+  const SETTLE = 3 * 60000, AUTO = 48 * 3600e3;  /* lo que se le da al equipo que lo tomó para guardarlo; hasta cuándo se anota solo */
   const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
   /* avisar y anotar a mano solo pide el permiso: si la sincronización falla, igual hay que ver qué falta */
   const can = () => !(A.perm && !A.perm('agedit')) && CL.devOk !== false;
@@ -52,13 +53,27 @@
     list = rows.filter(r => {
       const d = r.data || {};
       if (d.src === 'mudanza' || /^PRUEBA de la Autogesti/.test(d.note || '') || !/^\d{4}-\d\d-\d\d$/.test(d.date || '') || d.start == null || d.date < from || ok[r.id]) return false;
-      if (r.status === 'nuevo' && Date.now() - Date.parse(r.created_at) < WAIT) return false;
+      if (Date.now() - Date.parse(r.created_at) < (r.status === 'nuevo' ? WAIT : SETTLE)) return false;
       if (me && A.tnPickPro(d) !== me) return false;
       return !inAgenda(r);
     }).sort((a, b) => a.data.date.localeCompare(b.data.date) || a.data.start - b.data.start);
     at = Date.now();
   }
-  const check = () => run || (run = look().catch(e => { if (A.logError && !e.offline) A.logError('turnero', e); }).then(() => { run = null; paint(); return list.slice(); }));
+  /* 1.156.4: lo recién pedido que nunca llegó a guardarse se anota solo (por ejemplo, si lo tomó otro equipo y no lo guardó). Si alguna
+     vez estuvo en la agenda de la nube y ya no está, alguien lo sacó: queda en el aviso para decidir a mano */
+  async function neverSaved(r) {
+    if (!r.code) return false;
+    const q = '?select=k&limit=1&k=eq.day:' + r.data.date + '&v=cs.' + encodeURIComponent(JSON.stringify([{ code: r.code }]));
+    for (const t of ['ov_records', 'ov_history']) { const x = await CL.api('/rest/v1/' + t + q); if (!Array.isArray(x) || x.length) return false; }
+    return true;
+  }
+  async function auto() {
+    if (!CL.pulled || !(A.tnMayWrite && A.tnMayWrite())) return;
+    const today = A.today(), ids = [];
+    for (const r of list) if (r.data.date >= today && Date.now() - Date.parse(r.created_at) < AUTO && await neverSaved(r)) ids.push(r.id);
+    if (ids.length) await add(ids, true);
+  }
+  const check = () => run || (run = look().then(auto).catch(e => { if (A.logError && !e.offline) A.logError('turnero', e); }).then(() => { run = null; paint(); return list.slice(); }));
   A.tnLostCheck = check;
 
   function paint() {
@@ -70,7 +85,8 @@
 
   const rowHTML = r => {
     const d = r.data, c = clash(r), p = A.PROS.length > 1 && A.PRO(A.tnPickPro(d)), id = ' data-id="' + esc(r.id) + '"';
-    return '<li><b>' + esc(who(d)) + '</b><span>' + esc(A.fmtLong(d.date)) + ' · ' + A.mm(+d.start) + ' hs' + (p ? ' · ' + esc(p.name) : '') + '</span>' +
+    const t = new Date(r.created_at), asked = isNaN(t) ? '' : '<span>Lo pidió el ' + esc(A.fmtShort(A.key(t))) + ' a las ' + A.mm(t.getHours() * 60 + t.getMinutes()) + ' hs</span>';
+    return '<li><b>' + esc(who(d)) + '</b><span>' + esc(A.fmtLong(d.date)) + ' · ' + A.mm(+d.start) + ' hs' + (p ? ' · ' + esc(p.name) : '') + '</span>' + asked +
       '<span>' + (d.phone ? 'Tel. ' + esc(d.phone) : 'Sin teléfono') + (d.dni ? ' · DNI ' + esc(d.dni) : '') + '</span>' +
       (c ? '<span class="tnl-x">⚠ A esa hora está ' + esc(clashName(c)) + '</span>' : '') +
       '<div class="row-btns"><button class="btn small primary" data-act="tnLostAdd"' + id + '>Poner en la agenda</button>' +
@@ -80,7 +96,7 @@
   MF.tnLost = () => {
     const today = A.today(), fut = list.filter(r => r.data.date >= today), old = list.filter(r => r.data.date < today);
     const body = !list.length ? '<p>Están todos en la agenda.</p>' :
-      '<p>Estos pacientes sacaron turno online y <b>no figuran en tu agenda</b>.</p>' +
+      '<p>Estos pacientes sacaron turno online y <b>no figuran en tu agenda</b>. Los turnos nuevos se anotan solos; si a alguno lo sacaste de la agenda, tocá «Ya está resuelto».</p>' +
       (fut.length ? '<ul class="tnl">' + fut.map(rowHTML).join('') + '</ul>' : '') +
       (old.length ? '<h3 class="tnl-h">Ya pasaron</h3><ul class="tnl">' + old.map(rowHTML).join('') + '</ul>' : '');
     return A.modalShell('Turnos online sin anotar', body, '<button class="btn" data-act="closeModal">Cerrar</button>' +
@@ -91,9 +107,9 @@
   const find = el => list.filter(r => String(r.id) === el.getAttribute('data-id'))[0];
 
   let adding = false;
-  async function add(ids) {
+  async function add(ids, alone) {
     if (adding) return; adding = true;
-    let n = 0, over = 0, failed = 0;
+    let n = 0, over = 0, failed = 0; const names = [];
     try {
       if (CL.sync) await CL.sync();          /* por si otro equipo ya lo anotó */
       for (const id of ids) {
@@ -104,12 +120,12 @@
             if (!got || !got.length) continue;
             r.status = 'cargado';
           }
-          const c = clash(r); if (A.tnAdd(r, c ? { sobre: true } : null)) { n++; if (c) over++; }
+          const c = clash(r); if (A.tnAdd(r, c ? { sobre: true } : null)) { n++; if (c) over++; names.push(who(r.data) + ', ' + A.fmtShort(r.data.date) + ' ' + A.mm(+r.data.start)); }
         } catch (e) { failed++; if (A.logError) A.logError('turnero', e); }
       }
       A.saveNow(); A.refresh(); if (A.tnPublish) A.tnPublish(true); if (CL.sync) CL.sync();
       list = list.filter(r => !inAgenda(r)); redraw();
-      if (n) A.toast((n === 1 ? 'Anoté 1 turno.' : 'Anoté ' + n + ' turnos.') + (over ? ' ' + (over === 1 ? '1 quedó' : over + ' quedaron') + ' como sobreturno porque esa hora estaba ocupada: avisale para cambiarlo.' : ''));
+      if (n) A.toast((alone ? 'Turno pedido online: ' + names.slice(0, 3).join(' · ') + (n > 3 ? ' y ' + (n - 3) + ' más' : '') + '. Confirmalo por WhatsApp.' : n === 1 ? 'Anoté 1 turno.' : 'Anoté ' + n + ' turnos.') + (over ? ' ' + (over === 1 ? '1 quedó' : over + ' quedaron') + ' como sobreturno porque esa hora estaba ocupada: avisale para cambiarlo.' : ''), null, alone ? 8000 : undefined);
       if (failed) A.toast('No pude anotar ' + failed + '. Probá de nuevo con internet.');
     } finally { adding = false; }
   }
@@ -129,7 +145,7 @@
 
   const first = () => check().then(() => { if (!CL.pulled && real()) setTimeout(first, 15000); });
   setTimeout(first, 20000);
-  setInterval(() => { if (!document.hidden) check(); }, 5 * 60000);
+  setInterval(() => { if (!document.hidden) check(); }, 3 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - at > 120000) setTimeout(check, 4000); });
 
   const css = document.createElement('style');
