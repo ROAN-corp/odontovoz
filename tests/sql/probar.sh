@@ -533,4 +533,37 @@ P -c "set test.uid = '$FD'; select public.ov_center_hc_optout('$FC', true)" >/de
 P -c "set test.uid = '$FD'; select public.ov_center_hc_optout('$FC', false)" >/dev/null 2>&1
 P -c "set role anon; select public.ov_chc_full('', '', '27000111')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "sin sesión no se puede pedir la historia"
 
+# turnos online anotados por el servidor (turnero-servidor.sql)
+SU=a5a5a5a5-0000-0000-0000-000000000001; SC=a5a5a5a5-0000-0000-0000-000000000002; SM=a5a5a5a5-0000-0000-0000-000000000003; SX=a5a5a5a5-0000-0000-0000-000000000004
+MAN=$(P -At -c "select to_char((now() at time zone 'America/Argentina/Buenos_Aires')::date + 3, 'YYYY-MM-DD')")
+P >/dev/null 2>"$T/e" <<SQL
+insert into auth.users (id, email) values ('$SU', 's1@x.com'), ('$SC', 's2@x.com'), ('$SM', 's3@x.com'), ('$SX', 's4@x.com') on conflict do nothing;
+insert into public.ov_booking (owner, slug, data) values ('$SU', 'srvuno1', '{"pros":[{"id":"pr1"}],"types":[{"k":"control","label":"Control y consulta"}]}'),
+  ('$SM', 'srvdos2', '{"pros":[{"id":"pr1"},{"id":"pr2"}],"types":[]}') on conflict do nothing;
+insert into public.ov_center (owner, code, name) values ('$SC', 'SERV0001', 'Centro Servidor') on conflict do nothing;
+insert into public.ov_center_link (center, member, name, room, status) values ('$SC', '$SM', 'Dr. Servidor', '2', 'activo') on conflict do nothing;
+SQL
+ok $? "se preparan las cuentas de prueba del turnero" "$(cat "$T/e")"
+REQ() { P -At -c "set role postgres; insert into public.ov_booking_req (owner, code, data) values ('$1', '$2', jsonb_build_object('type','$3','date','$MAN','start',$4,'pro','$5','dur',30,'first','Prueba','last','Servidor','dni','30111222','phone','2990000000','cov','Particular','note','$6')) returning id" | grep -v '^SET' | head -1; }
+DAY() { P -At -c "select $2 from public.ov_records r where r.owner = '$1' and r.k = 'day:$MAN'"; }
+R1=$(REQ $SU OV-SRV1 control 900 pr1 '')
+[ "$(DAY $SU "jsonb_array_length(v)")" = "1" ] && [ "$(DAY $SU "v->0->>'id' = 'onl$R1' and v->0->>'what' = 'Control y consulta' and v->0->>'status' = 'pendiente'")" = "t" ]; ok $? "el turno online entra solo a la agenda, sin ningún equipo abierto" "$(DAY $SU v)"
+[ "$(P -At -c "select status from public.ov_booking_req where id = '$R1'")" = "cargado" ]; ok $? "el pedido queda tomado: la app no lo vuelve a anotar"
+[ "$(P -At -c "select jsonb_array_length(v) = 1 and v->0->>'dni' = '30111222' and v->0->>'id' = (select d.v->0->>'pid' from public.ov_records d where d.owner = '$SU' and d.k = 'day:$MAN') from public.ov_records where owner = '$SU' and k = 'pats'")" = "t" ]; ok $? "se crea la ficha del paciente"
+R2=$(REQ $SU OV-SRV2 otro 960 pr1 'Motivo: se me rompió una muela. Es de ayer')
+[ "$(DAY $SU "jsonb_array_length(v) = 2 and v->1->>'what' = 'Se me rompió una muela' and v->1->>'pid' = v->0->>'pid'")" = "t" ] && [ "$(P -At -c "select jsonb_array_length(v) from public.ov_records where owner = '$SU' and k = 'pats'")" = "1" ]; ok $? "el segundo turno del mismo paciente usa la misma ficha" "$(DAY $SU v)"
+P -c "update public.ov_booking_req set status = 'cancelar' where id = '$R1'" >/dev/null 2>&1
+[ "$(DAY $SU "(v->0->>'status') || (v->1->>'status')")" = "canceladopendiente" ]; ok $? "si cancela, el turno queda como Canceló y el otro sigue" "$(DAY $SU v)"
+# un equipo atrasado vuelve a publicar libre un horario ya tomado: el servidor lo saca
+P -c "update public.ov_booking set data = jsonb_set(data, '{slots}', '{\"control\":{\"$MAN\":[[\"pr1\",960,30],[\"pr1\",990,30],[\"pr1\",900,30]]}}') where owner = '$SU'" >/dev/null 2>&1
+L=$(P -At -c "select data->'slots'->'control'->'$MAN' from public.ov_booking where owner = '$SU'")
+[ "$L" = '[["pr1", 990, 30], ["pr1", 900, 30]]' ]; ok $? "un horario ya sacado no vuelve a quedar libre; el que se canceló sí" "$L"
+R3=$(P -At -c "set test.uid = '$SC'; insert into public.ov_booking_req (owner, code, data) values ('$SM', 'OV-SRV3', '{\"type\":\"control\",\"date\":\"$MAN\",\"start\":600,\"pro\":\"pr2\",\"src\":\"centro\",\"first\":\"Ana\",\"last\":\"Centro\",\"dni\":\"28999111\",\"phone\":\"2991111111\"}') returning id" | grep -v '^SET' | head -1)
+[ "$(DAY $SM "v->0->>'id' = 'onl$R3' and v->0->>'centro' = 'true'")" = "t" ] && [ -z "$(DAY $SC v)" ]; ok $? "lo que da la secretaría queda en la agenda del odontólogo, no en la del centro" "$(DAY $SM v)$(DAY $SC v)"
+[ "$(P -At -c "select rows->0->>'i' = 'onl$R3' and rows->0->>'n' = 'Ana Centro' and rows->0->>'k' = 'OV-SRV3' from public.ov_center_agenda where member = '$SM' and day = '$MAN'")" = "t" ]; ok $? "y se ve enseguida en la agenda del centro"
+R4=$(REQ $SM OV-SRV4 control 700 '' '')
+[ "$(P -At -c "select status from public.ov_booking_req where id = '$R4'")" = "nuevo" ] && [ "$(DAY $SM "jsonb_array_length(v)")" = "1" ]; ok $? "si no se sabe de qué profesional es, queda para que lo anote la app"
+P -c "set role authenticated; set test.uid = '$SX'; set ov.server_owner = '$SU'; insert into public.ov_records (owner, k, v) values ('$SU', 'cfg', '{}')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "nadie puede usar la marca del servidor para escribir en la cuenta de otro"
+[ "$(P -At -c "select has_function_privilege('anon', 'public.ov_srv_book(uuid)', 'execute') or has_function_privilege('authenticated', 'public.ov_srv_book(uuid)', 'execute')")" = "f" ]; ok $? "desde afuera no se puede llamar al anotador"
+
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

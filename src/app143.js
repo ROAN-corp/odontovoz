@@ -13,8 +13,8 @@
       if (!rows.length) return;
       rows.forEach(r => {
         const d = r.data || {}, nm = [d.first, d.last].filter(Boolean).join(' ') || 'Un paciente', when = d.date && A.fmtShort ? A.fmtShort(d.date) + ' ' + A.mm(+d.start || 0) : '';
-        let hit = null; try { hit = d.date ? (A.day(d.date) || []).filter(a => a && a.code === r.code && a.status !== 'cancelado')[0] : null; } catch (e) { hit = null; }
-        if (hit) A.setStatus(hit.id, 'cancelado');
+        let hit = null; try { hit = d.date ? (A.day(d.date) || []).filter(a => a && a.code === r.code)[0] : null; } catch (e) { hit = null; }
+        if (hit && hit.status !== 'cancelado') A.setStatus(hit.id, 'cancelado');   /* el servidor ya puede haberlo marcado */
         const why = d.cancel && d.cancel.reason ? ' Motivo: ' + String(d.cancel.reason).slice(0, 120) : '';
         const txt = nm + ' canceló su turno online' + (when ? ' (' + when + ')' : '') + (hit ? ': ya quedó como «Canceló» en la agenda.' : '.') + why;
         if (A.nfAdd) A.nfAdd({ id: 'tncancel:' + r.id, k: 'info', t: 'Canceló un turno: ' + nm, b: txt, act: '' });

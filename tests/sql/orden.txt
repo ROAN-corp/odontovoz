@@ -65,3 +65,4 @@ sala-fichas
 centro-turnero
 centro-hc
 centro-secretaria
+turnero-servidor

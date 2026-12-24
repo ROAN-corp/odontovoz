@@ -344,6 +344,8 @@ $fn$; end if; end $guard$;
 
 -- los datos de la cuenta: de quien sea el dueño de la sesión
 alter table public.ov_records alter column owner set default public.ov_owner();
+/* ov_touch solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_touch') then execute $fn$
 create or replace function public.ov_touch() returns trigger
 language plpgsql set search_path = public as $$
 begin
@@ -358,6 +360,7 @@ begin
   end if;
   return new;
 end $$;
+$fn$; end if; end $guard$;
 drop policy if exists "ov_records_read" on public.ov_records;
 drop policy if exists "ov_records_insert" on public.ov_records;
 drop policy if exists "ov_records_update" on public.ov_records;

@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.156.5', b: '1.269.0', d: '2026-12-24', items: [
+      ['Turnos online directo a la agenda', 'Cuando un paciente saca un turno, queda anotado en el momento aunque nadie tenga la app abierta. Si lo cancela, queda como «Canceló».']
+    ] },
     { v: '1.156.4', b: '1.268.0', d: '2026-12-24', items: [
       ['Turnos online que no entraban solos', 'Si un turno recién pedido no llegó a guardarse (por ejemplo, porque lo tomó otro equipo), ahora se anota solo en unos minutos.']
     ] },

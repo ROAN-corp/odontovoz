@@ -50,6 +50,10 @@
   };
   async function publish(force) {
     if (!real() || busy || !inCenter()) return;
+    /* 1.157: con la agenda atrasada se borraría de la agenda del centro lo que anotó el servidor: primero se baja */
+    if (CL && CL.sync && CL.pulled && Date.now() - CL.pulled > 60000) { try { await CL.sync(); } catch (e) { /* sin conexión */ } }
+    if (A.tnSrvFix) A.tnSrvFix();
+    if (busy) return;
     const c = collect(), js = JSON.stringify(c);
     if (!force && js === lastJ) return;
     busy = true;

@@ -412,6 +412,22 @@
     if (CL.sync) CL.sync();   /* se sube enseguida */
     if (rows.length >= 200) setTimeout(claim, 1500);   /* el servidor entrega de a 200 */
   }
+  /* 1.157: los turnos online los anota el servidor en el momento (turnero-servidor.sql). Acá se completa lo que solo sabe la app:
+     en qué consultorio cae y, en un centro, que la ficha nueva se comparta. El aviso lo da app35, como con cualquier turno online. */
+  function srvFix() {
+    if (!real() || CL.readonly || !CL.pulled || !mayWrite()) return 0;
+    const me = A.myProOnly && A.myProOnly(), today = A.today(); let n = 0;
+    Object.keys(A.S.days || {}).forEach(d => { if (d >= today) (A.S.days[d] || []).forEach(a => {
+      if (!a || !a.srv || (me && a.pro !== me)) return;
+      if (!a.loc) { const l = (a.centro && A.centroLocId && A.centroLocId()) || (A.locAt && A.locAt(a.date, a.start, a.pro)); if (l) { a.loc = l; A.S.dirtyDays[d] = 1; n++; } }
+      const p = A.PAT(a.pid);
+      if (p && p.srv) { delete p.srv; n++; if (A.centroActive && A.centroActive()) { A.pd(p.id).ctr = 1; A.touchPd(p.id); } }
+    }); });
+    if (n) { A.saveNow(); A.refresh(); publish(false); }
+    return n;
+  }
+  A.tnSrvFix = srvFix;
+  setInterval(srvFix, 5000);
   let pt = null;
   const saveNowP2 = A.saveNow;
   A.saveNow = () => { const r = saveNowP2(); clearTimeout(pt); pt = setTimeout(() => publish(false), 4000); return r; };

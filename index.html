@@ -8408,10 +8408,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.156.4';
+  A.VERSION = '1.156.5';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.268.0';
+  A.VBUILD = '1.269.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -11219,6 +11219,22 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (CL.sync) CL.sync();   /* se sube enseguida */
     if (rows.length >= 200) setTimeout(claim, 1500);   /* el servidor entrega de a 200 */
   }
+  /* 1.157: los turnos online los anota el servidor en el momento (turnero-servidor.sql). Acá se completa lo que solo sabe la app:
+     en qué consultorio cae y, en un centro, que la ficha nueva se comparta. El aviso lo da app35, como con cualquier turno online. */
+  function srvFix() {
+    if (!real() || CL.readonly || !CL.pulled || !mayWrite()) return 0;
+    const me = A.myProOnly && A.myProOnly(), today = A.today(); let n = 0;
+    Object.keys(A.S.days || {}).forEach(d => { if (d >= today) (A.S.days[d] || []).forEach(a => {
+      if (!a || !a.srv || (me && a.pro !== me)) return;
+      if (!a.loc) { const l = (a.centro && A.centroLocId && A.centroLocId()) || (A.locAt && A.locAt(a.date, a.start, a.pro)); if (l) { a.loc = l; A.S.dirtyDays[d] = 1; n++; } }
+      const p = A.PAT(a.pid);
+      if (p && p.srv) { delete p.srv; n++; if (A.centroActive && A.centroActive()) { A.pd(p.id).ctr = 1; A.touchPd(p.id); } }
+    }); });
+    if (n) { A.saveNow(); A.refresh(); publish(false); }
+    return n;
+  }
+  A.tnSrvFix = srvFix;
+  setInterval(srvFix, 5000);
   let pt = null;
   const saveNowP2 = A.saveNow;
   A.saveNow = () => { const r = saveNowP2(); clearTimeout(pt); pt = setTimeout(() => publish(false), 4000); return r; };
@@ -19221,6 +19237,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.156.5', b: '1.269.0', d: '2026-12-24', items: [
+      ['Turnos online directo a la agenda', 'Cuando un paciente saca un turno, queda anotado en el momento aunque nadie tenga la app abierta. Si lo cancela, queda como «Canceló».']
+    ] },
     { v: '1.156.4', b: '1.268.0', d: '2026-12-24', items: [
       ['Turnos online que no entraban solos', 'Si un turno recién pedido no llegó a guardarse (por ejemplo, porque lo tomó otro equipo), ahora se anota solo en unos minutos.']
     ] },
@@ -32464,8 +32483,8 @@ const OVMenu = (function () {
       if (!rows.length) return;
       rows.forEach(r => {
         const d = r.data || {}, nm = [d.first, d.last].filter(Boolean).join(' ') || 'Un paciente', when = d.date && A.fmtShort ? A.fmtShort(d.date) + ' ' + A.mm(+d.start || 0) : '';
-        let hit = null; try { hit = d.date ? (A.day(d.date) || []).filter(a => a && a.code === r.code && a.status !== 'cancelado')[0] : null; } catch (e) { hit = null; }
-        if (hit) A.setStatus(hit.id, 'cancelado');
+        let hit = null; try { hit = d.date ? (A.day(d.date) || []).filter(a => a && a.code === r.code)[0] : null; } catch (e) { hit = null; }
+        if (hit && hit.status !== 'cancelado') A.setStatus(hit.id, 'cancelado');   /* el servidor ya puede haberlo marcado */
         const why = d.cancel && d.cancel.reason ? ' Motivo: ' + String(d.cancel.reason).slice(0, 120) : '';
         const txt = nm + ' canceló su turno online' + (when ? ' (' + when + ')' : '') + (hit ? ': ya quedó como «Canceló» en la agenda.' : '.') + why;
         if (A.nfAdd) A.nfAdd({ id: 'tncancel:' + r.id, k: 'info', t: 'Canceló un turno: ' + nm, b: txt, act: '' });
@@ -36511,6 +36530,10 @@ const OVMenu = (function () {
   };
   async function publish(force) {
     if (!real() || busy || !inCenter()) return;
+    /* 1.157: con la agenda atrasada se borraría de la agenda del centro lo que anotó el servidor: primero se baja */
+    if (CL && CL.sync && CL.pulled && Date.now() - CL.pulled > 60000) { try { await CL.sync(); } catch (e) { /* sin conexión */ } }
+    if (A.tnSrvFix) A.tnSrvFix();
+    if (busy) return;
     const c = collect(), js = JSON.stringify(c);
     if (!force && js === lastJ) return;
     busy = true;

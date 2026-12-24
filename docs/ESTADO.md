@@ -1,8 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 24/12/2026 · versión **1.156.4** (compilación 1.268.0).
+Última actualización: 24/12/2026 · versión **1.156.5** (compilación 1.269.0).
 
+- **1.156.5:** los turnos online los anota el servidor (`supabase/turnero-servidor.sql`). **Falta que el usuario corra el SQL**; después probar con un turno real y la app cerrada.
 - **1.156.4 (publicada el 24/12, web y APK, pruebas bien):** los turnos online recién pedidos que no se guardaron se anotan solos. Falta saber qué equipo los toma sin guardarlos (pedir que actualicen y reabran todos). Sin SQL.
 - **1.156.3 (publicada el 24/12, web y APK, pruebas bien):** Centro en red, la tira de días muestra los turnos de todos los días. Sin SQL.
 - **1.156.2 (publicada el 23/12, web y APK, pruebas bien):** pérdida de turnos y evoluciones anotados a mano (ver LEEME, error de fondo de la sincronización). Sin SQL. **Falta:** actualizar todos los equipos y que el consultorio revise la agenda de hoy y los próximos días.
