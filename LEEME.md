@@ -1,6 +1,9 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.156.3 (compilación 1.267.0)
+**Centro en red: la tira de días solo contaba el día cargado.** En «Día», `ov_cag_list` trae ese día, así que el resto salía con «—». Ahora los números se piden aparte (de a 31 días, cada 2 minutos como mucho) y se cambian sin redibujar. No se cuentan las marcas de horario y, con «solo administración», tampoco los turnos propios que no tienen columna. Sin SQL. Prueba `tests/ui/centro-tira.js`.
+
 ## 1.156.2 (compilación 1.266.0)
 **Se perdían turnos, evoluciones y otros datos anotados a mano.** `cloud.js` subía el dato vivo y, al volver la respuesta, anotaba como «ya subido» lo que había en ese momento (incluido lo escrito mientras viajaba). Eso nunca subía y el siguiente cambio de otro equipo lo borraba. Ahora se manda y se anota una copia fija, y en el choque entre equipos se une y aplica sin esperas. Una sola vez por equipo se compara con el servidor y sus versiones anteriores (`ov_history`) para subir lo trabado en vez de borrarlo. Lo ya borrado de todos los equipos sin haber llegado al servidor no se puede recuperar. Sin SQL. Prueba `tests/ui/nube-guardado.js`.
 

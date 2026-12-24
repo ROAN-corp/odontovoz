@@ -104,7 +104,7 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '-panel.png' });
 
   /* ---------- 5) del lado del odontólogo: lo que llega del centro queda a nombre de quien lo hizo ---------- */
-  const dia = await pg.evaluate(() => { const A = window.App; A.centroLink = () => ({ status: 'activo' }); return A.add(A.today(), 4); });
+  const dia = await pg.evaluate(() => { const A = window.App; A.centroLink = () => ({ status: 'activo' }); const d = A.add(A.today(), 4); A.S.days[d] = []; return d; });   /* sin turnos de ejemplo: según la fecha chocaban */
   claim = [{ id: 'r1', code: 'OV-ZZZZ', created_at: '2026-12-20T09:30:00', data: { src: 'centro', byName: 'Abril Prueba', date: dia, start: 900, dur: 30, type: 'otro', first: 'Siete', last: 'Inventado', phone: '1155550007' } }];
   const llega = await pg.evaluate(async () => { const A = window.App; await A.tnClaim(); await new Promise(r => setTimeout(r, 500)); const a = Object.values(A.S.days).flat().find(x => x.code === 'OV-ZZZZ'); return a ? a.reg.map(e => e.act + ':' + e.who) : null; });
   ok(llega && llega.join() === 'dado:Abril Prueba', 'turno que llega del centro: queda a nombre de quien lo dio', llega);

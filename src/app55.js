@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.156.3', b: '1.267.0', d: '2026-12-24', items: [
+      ['Centro en red: turnos en la tira de días', 'En la vista «Día», cada día de la tira muestra cuántos turnos tiene, no solo el que estás mirando.']
+    ] },
     { v: '1.156.2', b: '1.266.0', d: '2026-12-23', items: [
       ['Turnos y evoluciones que desaparecían', 'Lo que anotabas mientras la app estaba guardando podía borrarse después. Arreglado. Actualizá todos los equipos: cada uno vuelve a subir lo que le haya quedado sin llegar.']
     ] },

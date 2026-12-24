@@ -60,6 +60,7 @@ jobs:
           node tests/ui/centro-hc.js
           node tests/ui/centro-ficha.js
           node tests/ui/aviso-mover.js
+          node tests/ui/centro-tira.js
           node tests/ui/turnero-perdidos.js
           node tests/ui/nube-guardado.js
           node tests/ui/acceso-completo.js

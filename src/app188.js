@@ -179,6 +179,7 @@
   let polling = false;
   async function poll() {
     if (polling || document.hidden || S.tab !== 'ctrpan' || G.busy || S.modal || G.book || !G.data || !real() || navigator.onLine === false) return;
+    loadCounts();
     polling = true;
     try {
       const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day];
@@ -190,16 +191,16 @@
         const old = {}; Object.keys((G.data || {}).days || {}).forEach(k => (G.data.days[k] || []).forEach(r => { old[r.m + '|' + r.i] = r.s; }));
         const dn = {}; ((d && d.dentists) || []).forEach(x => { dn[x.m] = x.name || 'Odontólogo'; });
         Object.keys((d || {}).days || {}).forEach(k => (d.days[k] || []).forEach(r => { const o = old[r.m + '|' + r.i]; if (o && o !== r.s && !G.ovr[r.m + '|' + r.i]) A.toast(dn[r.m] + ': ' + (r.n || 'Paciente') + ' · ' + stTxt(r.s)); }));
-        G.data = d; G.acts = ac; paint();
+        G.data = d; G.acts = ac; noteCnt(rr); paint();
       }
     } catch (e) { /* se reintenta */ } finally { polling = false; }
   }
   setInterval(poll, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   async function load() {
     G.busy = true; G.err = ''; paint();
-    try { const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day], t0 = Date.now(), d = normHrs(await api('ov_cag_list', { p_from: rr[0], p_to: rr[1] })); try { G.acts = (await api('ov_cag_acts_list')) || []; } catch (e) { G.acts = []; } applyOvr(d); mvSettle(G.acts); G.data = applyMv(d); G.opt = (G.opt || []).filter(o => o.at > t0); }
+    try { const rr = G.view === 'mes' ? monthRange(G.day) : G.view === 'semana' ? weekRange(G.day) : [G.day, G.day], t0 = Date.now(), d = normHrs(await api('ov_cag_list', { p_from: rr[0], p_to: rr[1] })); try { G.acts = (await api('ov_cag_acts_list')) || []; } catch (e) { G.acts = []; } applyOvr(d); mvSettle(G.acts); G.data = applyMv(d); noteCnt(rr); G.opt = (G.opt || []).filter(o => o.at > t0); }
     catch (e) { G.err = 'No se pudo traer la agenda. Revisá la conexión.'; }
-    G.busy = false; paint();
+    G.busy = false; paint(); loadCounts();
   }
   function paint() { if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); if (S.modal && S.modal.type === 'cag') A.renderModal(); }
   MF.cag = () => {
@@ -289,7 +290,31 @@
     });
     return h + '</div></div>';
   }
-  const dayCount = k => ((A.isSolo && A.isSolo()) ? 0 : ((A.day && A.day(k)) || []).filter(a => a && a.type !== 'block' && a.status !== 'cancelado').length) + ((((G.data || {}).days || {})[k]) || []).length;
+  /* 1.156.3: cuántos turnos tiene cada día de la tira. En «Día» la agenda trae solo ese día, así que los números se piden aparte,
+     de a 31 días (el máximo del servidor). Las marcas de horario vienen mezcladas con los turnos y no se cuentan */
+  const cntRows = rows => (rows || []).filter(r => r && r.s !== 'horario').length;
+  G.cnt = {};
+  const noteCnt = rr => { for (let k = rr[0], i = 0; k <= rr[1] && i < 32; k = A.add(k, 1), i++) G.cnt[k] = cntRows(((G.data || {}).days || {})[k]); };
+  const dayCount = k => ((A.isSolo && A.isSolo()) || (A.CFG && A.CFG.ctrSoloAdm) ? 0 : ((A.day && A.day(k)) || []).filter(a => a && a.type !== 'block' && a.status !== 'cancelado').length) + (G.cnt[k] || 0);
+  const nTxt = n => (n ? n + ' t.' : '—');
+  let cntBusy = false;
+  async function loadCounts() {
+    if (cntBusy || !real() || document.hidden || G.view !== 'grilla' || navigator.onLine === false) return;
+    const first = A.monthStart(G.day), key = CL.session.user.id + first;
+    if (G.cntKey === key && Date.now() - G.cntAt < 120000) return;
+    cntBusy = true;
+    try {
+      const from = A.add(first, -7), to = A.add(A.addMonths(first, 2), 13), n = {};           /* todo lo que puede mostrar la tira */
+      for (let k = from; k <= to; k = A.add(k, 1)) n[k] = 0;
+      for (let a = from; a <= to; a = A.add(a, 32)) {
+        const b = A.add(a, 31), d = await api('ov_cag_list', { p_from: a, p_to: b < to ? b : to });
+        Object.keys((d && d.days) || {}).forEach(k => { n[k] = cntRows(d.days[k]); });
+      }
+      Object.assign(G.cnt, n); G.cntKey = key; G.cntAt = Date.now();
+      /* solo se cambian los números: no se redibuja la pantalla mientras la están usando */
+      document.querySelectorAll('.daystrip [data-act="cagDayPick"] span').forEach(s => { s.textContent = nTxt(dayCount(s.parentNode.getAttribute('data-d'))); });
+    } catch (e) { /* se reintenta */ } finally { cntBusy = false; }
+  }
   function stripHTML() {
     const first = A.monthStart(G.day), from = A.add(first, -7), to = A.add(A.addMonths(G.day, 1), 13), tdy = today();
     let h = '<div class="daystrip" id="cagStrip" role="group" aria-label="Días">', k = from, guard = 0;
@@ -297,7 +322,7 @@
       const dw = A.dow(k);
       if (k.slice(8) === '01') h += '<span class="ds-month">' + A.MON[A.parse(k).getMonth()].slice(0, 3) + '</span>';
       const n = dayCount(k);
-      h += '<button class="wk' + (k === tdy ? ' today' : '') + (dw === 0 ? ' closed' : '') + '" data-act="cagDayPick" data-d="' + k + '" aria-pressed="' + (k === G.day) + '"><small>' + A.DOW[dw].slice(0, 3) + '</small><b>' + A.parse(k).getDate() + '</b><span>' + (n ? n + ' t.' : '—') + '</span></button>';
+      h += '<button class="wk' + (k === tdy ? ' today' : '') + (dw === 0 ? ' closed' : '') + '" data-act="cagDayPick" data-d="' + k + '" aria-pressed="' + (k === G.day) + '"><small>' + A.DOW[dw].slice(0, 3) + '</small><b>' + A.parse(k).getDate() + '</b><span>' + nTxt(n) + '</span></button>';
       k = A.add(k, 1);
     }
     return h + '</div><p class="swipe-hint">Tocá un día para verlo. Deslizá la tira de días para ver otras fechas.</p>';
