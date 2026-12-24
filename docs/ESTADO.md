@@ -3,7 +3,7 @@
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
 Última actualización: 24/12/2026 · versión **1.156.3** (compilación 1.267.0).
 
-- **1.156.3 (en la rama, sin publicar):** Centro en red, la tira de días muestra los turnos de todos los días. Sin SQL.
+- **1.156.3 (publicada el 24/12, web y APK, pruebas bien):** Centro en red, la tira de días muestra los turnos de todos los días. Sin SQL.
 - **1.156.2 (publicada el 23/12, web y APK, pruebas bien):** pérdida de turnos y evoluciones anotados a mano (ver LEEME, error de fondo de la sincronización). Sin SQL. **Falta:** actualizar todos los equipos y que el consultorio revise la agenda de hoy y los próximos días.
 - **1.156.1 (publicada el 23/12, web y APK, pruebas bien):** «atrás» y ventana que saltaba en la ficha que ve la secretaría. Sin SQL.
 - **1.156.0 (publicada el 23/12, web y APK):** turnos online que no aparecían (ver LEEME). Sin SQL. **Falta:** que abran la app, revisen el aviso «turnos online sin anotar» y digan quiénes usan la cuenta.
