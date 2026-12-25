@@ -38,13 +38,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     A.DEMO = false; A.CFG.demo = false; CL.readonly = false; CL.checkLicense = null; CL.ownerId = 'u1'; localStorage.setItem('odontovoz.dataOwner', 'u1');
     CL.session = { user: { id: 'u1', email: 'prueba@example.com' }, access_token: 'x', refresh_token: 'y', expires_at: 9e15 };
     A.S.days = {}; A.S.pd = {}; A.S.newPats = [];
-    window.__ap = (id, start) => { const A = window.App, d = A.today(); A.mutate([d], () => { A.day(d).push({ id, pid: 'p1', pro: A.PROS[0].id, date: d, start, dur: 30, status: 'pendiente', what: 'Control' }); }); A.saveNow(); };
+    window.__hoy = A.today();   /* un solo «hoy» para toda la prueba: si pasa la medianoche no cambia a mitad de camino */
+    window.__ap = (id, start) => { const A = window.App, d = window.__hoy; A.mutate([d], () => { A.day(d).push({ id, pid: 'p1', pro: A.PROS[0].id, date: d, start, dur: 30, status: 'pendiente', what: 'Control' }); }); A.saveNow(); };
   });
-  const day = 'day:' + await pg.evaluate(() => window.App.today());
+  const day = 'day:' + await pg.evaluate(() => window.__hoy);
   const idle = async () => { for (let i = 0; i < 80; i++) { await sleep(250); const n = writing.length, t = await pg.evaluate(() => window.App.cloud.state); if (t !== 'busy') { await sleep(1300); if (writing.length === n && await pg.evaluate(() => window.App.cloud.state) !== 'busy') return; } } };
   const inflight = async (key, from) => { for (let i = 0; i < 200; i++) { if (writing.slice(from).indexOf(key) >= 0) return true; await sleep(50); } return false; };
   const ids = k => ((DB[k] && DB[k].v) || []).map(x => x.id).sort().join(',');
-  const local = () => pg.evaluate(() => window.App.day(window.App.today()).map(x => x.id).sort().join(','));
+  const local = () => pg.evaluate(() => window.App.day(window.__hoy).map(x => x.id).sort().join(','));
 
   await pg.evaluate(() => window.App.cloud.sync()); await idle();
   await pg.evaluate(() => window.__ap('a0', 540)); await idle();
@@ -80,14 +81,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('con choque entre equipos queda todo, en la nube y en el equipo', ids(day) === todo && (await local()) === todo, { equipo: await local(), nube: ids(day) });
 
   /* 5) lo que se borra a propósito sigue borrado */
-  await pg.evaluate(() => { const A = window.App, d = A.today(); A.mutate([d], () => { A.S.days[d] = A.day(d).filter(x => x.id !== 'a1'); }); A.saveNow(); }); await idle();
+  await pg.evaluate(() => { const A = window.App, d = window.__hoy; A.mutate([d], () => { A.S.days[d] = A.day(d).filter(x => x.id !== 'a1'); }); A.saveNow(); }); await idle();
   put(day, DB[day].v.concat([{ id: 'otro3', pid: 'p2', pro: 'pr1', date: day.slice(4), start: 870, dur: 30, status: 'pendiente' }]));
   await pg.evaluate(() => window.App.cloud.sync()); await idle();
   const sin = 'a0,a2,a3,a4,a5,otro,otro2,otro3';
   ok('un turno borrado no vuelve', ids(day) === sin && (await local()) === sin, { equipo: await local(), nube: ids(day) });
 
   /* 6) un equipo que ya quedó mal por el error anterior: tiene un turno anotado como «subido» que nunca llegó */
-  const stuck = id => pg.evaluate(([id, rev]) => { const A = window.App, d = A.today(); A.day(d).push({ id, pid: 'p1', pro: 'pr1', date: d, start: 930, dur: 30, status: 'pendiente' });
+  const stuck = id => pg.evaluate(([id, rev]) => { const A = window.App, d = window.__hoy; A.day(d).push({ id, pid: 'p1', pro: 'pr1', date: d, start: 930, dur: 30, status: 'pendiente' });
     A.noCloudPush = true; A.saveNow(); A.noCloudPush = false; A.cloud._base['day:' + d] = { v: JSON.parse(JSON.stringify(A.day(d))), rev }; localStorage.removeItem('odontovoz.cloud.fix1'); }, [id, DB[day].rev]);
   await stuck('trabado1'); await pg.evaluate(() => window.App.cloud.sync()); await idle();
   ok('al actualizar, lo que nunca había llegado se sube', ids(day).indexOf('trabado1') >= 0, { nube: ids(day) });
