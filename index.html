@@ -8425,10 +8425,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.157.0';
+  A.VERSION = '1.158.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.270.0';
+  A.VBUILD = '1.271.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -10129,7 +10129,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   function others(pid) {
     const c = ctrOf(pid), d = c && c.data; if (!d || !d.ok) return [];
     const mine = {}; (A.pd(pid).notes || []).forEach(n => { mine[n.id] = 1; });
-    const E = (d.entries || []).filter(e => !e.mine), voids = {}, base = {};
+    const E = (d.entries || []).filter(e => !e.mine || /^rx-/.test(e.id)), voids = {}, base = {};
     E.forEach(e => { if (e.kind === 'anulacion' && e.ref) voids[e.ref] = e; else base[e.id] = 1; });
     return E.filter(e => !(e.kind === 'anulacion' && base[e.ref]) && !mine['ctr-' + e.id] && !mine[e.id]).map(e => {
       const v = voids[e.id], n = { id: 'ctr-' + e.id, date: String(e.date).slice(0, 10), text: String(e.text || ''), auto: e.kind === 'practica', ctrx: { name: e.name || '', mat: e.mat || '', room: e.room || '' } };
@@ -11130,7 +11130,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       }
       slots[k] = byD; if (CLOC) cslots[k] = byC;
     });
-    return { n, data: Object.assign({ clinic: A.CLINIC, addr: A.CFG.addr || '', phone: A.CFG.phone || '', wa: A.waNumber ? A.waNumber(A.CFG.phone || '') || '' : '', sena: o.sena || 0, senaInfo: o.senaInfo || '', cancelHours: o.cancelHours || 24, msg: o.msg || '',
+    return { n, data: Object.assign({ red: !!A.CFG.tnRed, clinic: A.CLINIC, addr: A.CFG.addr || '', phone: A.CFG.phone || '', wa: A.waNumber ? A.waNumber(A.CFG.phone || '') || '' : '', sena: o.sena || 0, senaInfo: o.senaInfo || '', cancelHours: o.cancelHours || 24, msg: o.msg || '',
       types: types.map(k => { const mo = A.tnMotive && A.tnMotive(k); return { k, label: k === 'otro' ? 'Otro motivo (lo escribo yo)' : (mo && mo.label) || PUB_LABEL[k] || (A.TYPES[k] || [k])[0], dur: k === 'otro' ? (MO ? (o.otherDur || 30) : 0) : (MO ? (mo ? mo.dur : 0) : 0), price: mo && mo.price > 0 && mo.showPrice !== false ? mo.price : 0 }; }), otherHint: MO ? (o.otherHint || '') : '', pros: pros.map(p => ({ id: p.id, name: p.name, spec: p.spec || '' })), slots, solo: A.isSolo() }, CLOC ? { cslots } : {}) };
   }
   async function publish(force) {
@@ -19271,6 +19271,11 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.158.0', b: '1.271.0', d: '2026-12-26', items: [
+      ['Los turnos ya no se mueven sin querer', 'En el celular y la tablet, para mover o estirar un turno mantené apretado el asa un momento. Si solo pasás el dedo, la agenda se desplaza. Y el Centro en red ya no queda en un recuadro ni vuelve arriba al actualizarse.'],
+      ['Secretaría: recetas e indicaciones', 'Desde la historia que abre en el Centro en red, el botón «Receta / indicaciones». Queda anotado en la historia, a nombre del odontólogo.'],
+      ['Televisor de la sala', 'Suena más fuerte, con timbre nuevo, y en SalaVoz se elige el volumen y la voz (la del televisor o una grabada). Tu link de turnos vuelve a mostrar tu consultorio.']
+    ] },
     { v: '1.157.0', b: '1.270.0', d: '2026-12-26', items: [
       ['Anamnesis más detallada', 'En cada punto podés marcar Sí o No y escribir el detalle (por ejemplo, qué medicación toma). Y cada apartado (Alergias, Corazón, Metabólicas…) tiene su cuadro para escribir. Lo que anotes en Alergias sale como alerta.'],
       ['Restauración filtrada y por erupcionar', 'En el odontograma hay un botón para marcar la restauración filtrada y otro para «Por erupcionar» (doble línea roja). También se pueden dictar.'],
@@ -33049,7 +33054,7 @@ const OVMenu = (function () {
     return out.slice(0, 400);
   };
   const tvNum = (v, d, lo, hi) => (v === undefined || v === null || v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, Math.round(+v))));
-  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: tvNum(c.tvRep, 2, 1, 10), cs: tvNum(c.tvSec, 20, 5, 600), rg: tvNum(c.tvGap, 1, 0, 60), hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem !== false, px: +(c.frnAdj || {}).x || undefined, py: +(c.frnAdj || {}).y || undefined, pz: c.frnPaper === 'card' ? 'card' : undefined, place: c.frnPlace || undefined }; };
+  const cfgOut = () => { const c = CF(); return { t: A.CLINIC || '', v: c.tvVoice !== false, vol: tvNum(c.tvVol, 100, 20, 100), vm: c.tvMode === 'rec' ? 'rec' : undefined, ads: String(c.ads || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), sound: c.tvSound !== false, pin: c.pinH || undefined, rp: tvNum(c.tvRep, 2, 1, 10), cs: tvNum(c.tvSec, 20, 5, 600), rg: tvNum(c.tvGap, 1, 0, 60), hc: !!c.hcShared, st: c.st || undefined, bk: ((A.CFG.online || {}).on !== false && (A.CFG.online || {}).link !== false && (A.CFG.online || {}).slug) || '', pf: c.frnTotem !== false, px: +(c.frnAdj || {}).x || undefined, py: +(c.frnAdj || {}).y || undefined, pz: c.frnPaper === 'card' ? 'card' : undefined, place: c.frnPlace || undefined }; };
 
   /* ---------- 1.151: la sala del centro, para la administración y la secretaría ----------
      Los pacientes de los odontólogos no están en la agenda de esta cuenta: vienen del servidor (tótem o «Llegó» en la agenda del centro). */
@@ -33330,6 +33335,8 @@ const OVMenu = (function () {
     return '<div class="sl-cfg">' + ps.map(p => '<div class="field"><label for="slR' + esc(p.id) + '">Consultorio de ' + esc(p.name) + ' (así lo dice el televisor)</label><input id="slR' + esc(p.id) + '" data-chg="salaCfg" data-k="room" data-pro="' + esc(p.id) + '" value="' + esc(A.salaRoom(p.id)) + '" maxlength="30"></div>').join('') +
       '<div class="field"><label for="slPriv">Cómo se muestran los pacientes en el televisor</label><select id="slPriv" data-chg="salaCfg" data-k="priv"><option value="ini"' + (priv() === 'ini' ? ' selected' : '') + '>Nombre e inicial del apellido (María P.) · recomendado</option><option value="first"' + (priv() === 'first' ? ' selected' : '') + '>Solo el nombre (María)</option><option value="full"' + (priv() === 'full' ? ' selected' : '') + '>Nombre y apellido completos</option></select></div>' +
       '<label class="chk"><input type="checkbox" data-chg="salaCfg" data-k="tvVoice"' + (c.tvVoice !== false ? ' checked' : '') + '> El televisor dice en voz alta a quién llama</label>' +
+      '<div class="field"><label for="slVm">Voz del televisor</label><select id="slVm" data-chg="salaCfg" data-k="tvMode"><option value="">La del televisor (dice el nombre)</option><option value="rec"' + (c.tvMode === 'rec' ? ' selected' : '') + '>Grabada (dice el consultorio; suena en cualquier televisor)</option></select></div>' +
+      '<label>Volumen del televisor, del 20 al 100 <span class="small-note">(además subí el volumen con el control del televisor)</span><input type="number" inputmode="numeric" min="20" max="100" step="10" data-chg="salaCfg" data-k="tvVol" value="' + tvNum(c.tvVol, 100, 20, 100) + '"></label>' +
       '<label>PIN para salir del modo quiosco <span class="small-note">(4 a 8 números; vacío = sin PIN)</span><input id="slPin" inputmode="numeric" maxlength="8" autocomplete="off" name="sv-pin-equipo" data-lpignore="true" data-1p-ignore="true" data-chg="salaCfg" data-k="pin" value="' + esc(c.pinTxt || '') + '" placeholder="Ej.: 4812"></label>' +
       '<h3 class="sl-h">Llamado en el televisor</h3>' +
       '<label>Cuántos segundos queda el llamado en grande <input type="number" inputmode="numeric" min="5" max="600" data-chg="salaCfg" data-k="tvSec" value="' + tvNum(c.tvSec, 20, 5, 600) + '"></label>' +
@@ -33861,7 +33868,7 @@ const OVMenu = (function () {
   };
   A.acts.ctrRetry = el => { const pid = el.getAttribute('data-pid'); forget(pid); repaint(pid); };
   function cardHTML(pid, r) {
-    const others = (r.entries || []).filter(e => !e.mine && e.kind !== 'anulacion'), isCenter = !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
+    const others = (r.entries || []).filter(e => (!e.mine || /^rx-/.test(e.id)) && e.kind !== 'anulacion'), isCenter = !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
     const one = '<span class="ctr-one">' + (!r.cons ? 'Falta el consentimiento del paciente' : others.length ? others.length + ' nota' + (others.length === 1 ? '' : 's') + ' de otros odontólogos, en «Evolución clínica»' : 'Sin asientos de otros odontólogos') + '</span>';
     let h = '<details class="ctr-hc"' + (hcOpen[pid] ? ' open' : '') + ' data-pid="' + esc(pid) + '"><summary><b>Historia del centro</b> <span class="ctr-pill">inalterable</span> ' + one + '</summary>';
     h += '<p class="small-note">Lo que cargaron otros se ve en «Evolución clínica», solo lectura. Los asientos no se modifican ni se borran: las correcciones se agregan. Cada consulta de esta historia queda registrada.' + (isCenter ? ' <button class="btn small" data-act="ctrLog" data-pid="' + esc(pid) + '">¿Quién la consultó?</button>' : '') + '</p><div class="row-btns"><button class="btn small" data-act="ctrDetach" data-pid="' + esc(pid) + '">Ya no es paciente del centro (me lo llevo)</button></div><div id="ctrLogBox"></div></details>';
@@ -39181,8 +39188,9 @@ const OVMenu = (function () {
     const h = document.getElementById('tnHost'); if (!h || !document.body.classList.contains('tn-on')) return;
     const old = h.querySelector('#tnCentro'); if (!cen()) { if (old) old.remove(); return; }
     if (old) return;
-    h.insertAdjacentHTML('afterbegin', '<div class="tn-link" id="tnCentro"><b>Sos un centro: a tus pacientes mandales este link</b>' + linkRow() + '<p class="hint" style="margin:4px 0 0">Muestra a todos los odontólogos del centro. El de abajo es solo el de esta cuenta.</p><div class="row-btns"><button class="btn small primary" data-act="ctrTurVer">Ver quién aparece</button></div></div>');
+    h.insertAdjacentHTML('afterbegin', '<div class="tn-link" id="tnCentro"><b>Sos un centro: a tus pacientes mandales este link</b>' + linkRow() + '<p class="hint" style="margin:4px 0 0">Muestra a todos los odontólogos del centro. El link de abajo es solo el de tu consultorio.</p><label class="chk"><input type="checkbox" data-chg="tnRed"' + (A.CFG.tnRed ? ' checked' : '') + '> Que el link de abajo también lleve al turnero de todo el centro</label><div class="row-btns"><button class="btn small primary" data-act="ctrTurVer">Ver quién aparece</button></div></div>');
   }
+  A.chg.tnRed = el => { A.CFG.tnRed = !!el.checked; (A.saveNow || A.save)(); try { if (A.tnPublish) A.tnPublish(true); } catch (e) { /* nada */ } A.toast(el.checked ? 'Tu link ahora muestra a todo el centro.' : 'Tu link ahora muestra solo tu consultorio.'); };
   A.acts.ctrTurVer = () => { if (A.acts.tnClose) A.acts.tnClose(); st = null; if (A.cagGo) A.cagGo('turnero'); };
   /* esa pantalla se redibuja sola: se repone el recuadro */
   let seen = null;
@@ -39364,7 +39372,11 @@ const OVMenu = (function () {
     /* botones que cargan, cambian o cobran: no se muestran */
     const NO = /^(avEdit|photoOK|preOpen|motivoEdit|newAppt|patMenu|patMore|roEdit|secSave|dictate|addNote|hx|hcpOpen|hcxOpen|pracFrom|hcConfirm|hcVoice|anSN|anTir|signDoc|consentPick|signBudgetPick|ofnNew|frnOpenPat|fornOpen|frnSig|od(?!Zoom)|pc|tpWa|tpMore|tpPh|tpAdd|tpUp|tpUndo|tpDel|tpBud|tpClear|addTx|rxCfg|rxChoose|rxPad|imNew|enNew|enPay|dvNew|oxStart|oxSave|evDel|evVoid|evRestore|evEdit|mvn|ctr|viewCierre|waOpen|waChat|waTpl|mud|cuota|pay|cobr|fbOpen|stk|apEdit|labNew|labOrder|evo|tx|gear|drawer)/;
     const NOEND = /(Edit|Del|Add|New|Save|Start|Void|Go|Ask|Remove|Sign|Pick|Up|Cfg)$/;
-    const blocked = a => !!a && !/^(fichaTab|goFicha|fichaVista|fselToggle|closeModal|toastClose|drawerClose|odZoom)$/.test(a) && (NO.test(a) || NOEND.test(a));
+    /* 1.158: lo único que la secretaría puede hacer acá: indicaciones, pedidos de estudios y abrir la receta electrónica. Nunca firmar por el odontólogo */
+    const RXOK = /^(rxChoose|rxNew|rxxOpen|rxxTpl|rxxPre|rxxSave|rxSave|rxView|rxDel|rxWa|pdfRx|rxGo|copyText)$/;
+    const rxModal = () => !!(S.modal && /^(rx|rxX|rxKind|rxView)$/.test(S.modal.type));
+    const inRx = el => rxModal() && !!(el.closest && el.closest('#modalHost'));
+    const blocked = a => !!a && !RXOK.test(a) && (/^rx/.test(a) || !/^(fichaTab|goFicha|fichaVista|fselToggle|closeModal|toastClose|drawerClose|odZoom)$/.test(a) && (NO.test(a) || NOEND.test(a)));
     /* filtros y buscadores de la historia: esos sí */
     const VIEWF = /^(evQ|evFrom|evTo|evKind|evPro|evAnul|imFilter)/;
     const field = el => el.getAttribute('data-chg') || el.getAttribute('data-in') || '';
@@ -39375,7 +39387,8 @@ const OVMenu = (function () {
     /* los carteles que la app abre sola (novedades, aranceles, etc.) acá no van: solo las ventanas que se abren tocando algo */
     let tap = 0; const okM = new WeakSet(), rm = A.renderModal;
     document.addEventListener('click', () => { tap = Date.now(); }, true);
-    A.renderModal = function () { const m = S.modal; if (m && /^(fornSrc|setup)$/.test(m.type)) S.modal = null;   /* estas se abren solas y pueden caer justo después de un toque */
+    A.renderModal = function () { if (S.modal && S.modal.type === 'rxPad') S.modal = { type: 'rxView', pid: S.modal.pid, id: S.modal.id };   /* la firma es del odontólogo */
+      const m = S.modal; if (m && /^(fornSrc|setup)$/.test(m.type)) S.modal = null;   /* estas se abren solas y pueden caer justo después de un toque */
       else if (m && !okM.has(m)) { if (Date.now() - tap < 2000) okM.add(m); else S.modal = null; } return rm.apply(this, arguments); };
 
     document.addEventListener('click', e => {
@@ -39384,7 +39397,7 @@ const OVMenu = (function () {
     }, true);
     ['change', 'input', 'submit'].forEach(t => document.addEventListener(t, e => {
       if (t === 'submit') { e.preventDefault(); e.stopImmediatePropagation(); return; }
-      const el = e.target; if (!el.getAttribute || el.type === 'search' || VIEWF.test(field(el))) return;
+      const el = e.target; if (!el.getAttribute || el.type === 'search' || VIEWF.test(field(el)) || inRx(el)) return;
       e.stopImmediatePropagation();
     }, true));
 
@@ -39394,13 +39407,28 @@ const OVMenu = (function () {
       document.querySelectorAll('[data-act]').forEach(el => { if (blocked(el.getAttribute('data-act'))) el.classList.add('hcv-no'); });
       document.querySelectorAll('#view-ficha input, #view-ficha textarea, #view-ficha select, #modalHost input, #modalHost textarea, #modalHost select').forEach(el => {
         if (el.type === 'file') { (el.closest('label') || el).classList.add('hcv-no'); return; }
-        if (el.type === 'search' || VIEWF.test(field(el))) return;
+        if (el.type === 'search' || VIEWF.test(field(el)) || inRx(el)) return;
         if (el.tagName === 'TEXTAREA') { if (!el.value) el.classList.add('hcv-no'); el.readOnly = true; return; }
         if (!el.disabled) el.disabled = true;
       });
     };
     /* «atrás» adentro del marco: cierra la ventana abierta y, si no hay ninguna, cierra el visor */
     A.back = () => { if (S.modal) { A.closeModal(); return true; } V.close(); return true; };
+
+    A.saveFile = (n, b) => V.save(n, b);
+    /* al guardar una indicación o un pedido, se manda a la historia compartida */
+    ['rxSave', 'rxxSave'].forEach(k => { const prev = A.acts[k]; if (!prev) return; A.acts[k] = function () {
+      const list = () => A.pd(V.pid).rx || [], before = (list()[0] || {}).id, r = prev.apply(this, arguments), x = list()[0];
+      if (x && x.id !== before) {
+        const items = (x.items || []).map(i => i.name + (i.pos ? ', ' + i.pos : '') + (i.dur ? ' durante ' + i.dur : '')).join('; ');
+        const text = x.kind === 'estudio' ? 'Pedido de estudios: ' + items + (x.zone ? '. Zona o pieza: ' + x.zone : '') + (x.dx ? '. Motivo: ' + x.dx : '') + (x.notes ? '. ' + x.notes : '')
+          : x.kind === 'indic' ? (x.title || 'Indicaciones') + ': ' + x.notes : 'Indicaciones de medicamentos: ' + items + (x.dx ? '. Motivo: ' + x.dx : '') + (x.notes ? '. ' + x.notes : '');
+        const pro = A.PRO(x.pro) || {};
+        Promise.resolve(V.rx({ id: x.id, text, name: pro.name || '', mat: pro.mat || '' })).then(msg => { if (msg) A.toast(msg, null, 6000); });
+      }
+      return r;
+    }; });
+    A.hcvRx = () => { tap = Date.now(); A.openFicha(V.pid, 'rx'); A.acts.rxChoose(); tidy(); };
 
     setTimeout(() => {
       document.body.classList.add('hcv');
@@ -39478,7 +39506,8 @@ const OVMenu = (function () {
     pd.prof = Object.assign({}, pd.prof, { birth: pat.birth, addr: pat.addr, loc: pat.loc, afil: pat.afil || pat.afiliado });
     Object.keys(pd.prof).forEach(f => { if (!pd.prof[f]) delete pd.prof[f]; });
     let pros = clone(arr(main.pros).length ? main.pros : A.PROS);
-    pros = pros.map(p => Object.assign({ color: '#0b6b6f', sched: {} }, p, { short: p.short || p.name || 'Odontólogo' }));
+    pros = pros.map(p => Object.assign({ color: '#0b6b6f', sched: {}, rx: { k: 'rcta', name: 'RCTA', url: 'https://rcta.me' } }, p, { short: p.short || p.name || 'Odontólogo' }));
+    if (pros[0] && !pros.some(p => p.id === pat.pro)) pat.pro = pros[0].id;
     const cfg = { demo: false, addr: A.CFG.addr || '', phone: A.CFG.phone || '', logo: A.CFG.logo || null, mail: A.CFG.mail || '', web: A.CFG.web || '' };
     const state = { v: 2, schema: 5, days: {}, pd: { [pat.id]: pd }, newPats: [pat], seq: 1, pros, prosOld: [], cfg,
       ui: { conv: S.conv, theme: S.theme, mode: 'consultorio', me: pros[0] && pros[0].id, uimode: 'admin', tut: true, setup: { type: 'solo', clinic: A.CLINIC || '' } } };
@@ -39504,12 +39533,22 @@ const OVMenu = (function () {
     close(); return true;
   };
 
+  /* lo que la secretaría indica queda anotado en la historia compartida, a nombre del odontólogo de la ficha que está mirando */
+  const keepRx = async (src, e) => {
+    const no = 'El documento está listo, pero NO quedó anotado en la historia: ';
+    const dni = digits(src && src.pat && src.pat.dni);
+    if (dni.length < 6) return no + 'el paciente no tiene DNI cargado.';
+    if (!remote()) return no + 'no hay conexión.';
+    try { return (await api('ov_chc_rx', { p_dni: dni, p_owner: src.owner || null, p_e: e })) ? 'Anotado en la historia del paciente.' : no + 'avisale al odontólogo.'; }
+    catch (er) { return no + (/ov_chc_rx|could not find|PGRST202/i.test(String((er && er.message) || '')) ? 'falta correr el SQL nuevo (centro-rx).' : 'revisá la conexión.'); }
+  };
+
   const show = k => {
     const c = cur, b = build(c.sources, k, c.shared);
     c.k = k;
-    window.__hcv = { state: b.state, pid: b.pid, media: id => fetchMedia(b.owners[id], id), close };
+    window.__hcv = { state: b.state, pid: b.pid, media: id => fetchMedia(b.owners[id], id), close, save: (n, blob) => A.saveFile(n, blob), rx: e => keepRx(c.sources[k], e) };
     const host = c.el.querySelector('.hcv-body'); host.innerHTML = '';
-    const f = document.createElement('iframe'); f.className = 'hcv-f'; f.title = 'Historia clínica de ' + b.name; f.src = location.pathname + '?hcview=1';
+    const f = document.createElement('iframe'); f.className = 'hcv-f'; f.title = 'Historia clínica de ' + b.name; f.src = location.pathname + '?hcview=1'; f.allow = 'web-share; clipboard-write';
     host.appendChild(f);
   };
   const paint = () => {
@@ -39522,12 +39561,19 @@ const OVMenu = (function () {
     close();
     const el = document.createElement('div'); el.className = 'hcv-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Historia clínica');
     el.innerHTML = '<div class="hcv-bar"><div class="hcv-t"><b>Historia clínica</b><span><span class="hcv-who"></span><select class="hcv-src" aria-label="Qué ficha ver" hidden></select><em>Solo lectura</em></span></div>' +
-      (from ? '<button type="button" class="btn small hcv-turn">Ver el turno</button>' : '') + '<button type="button" class="btn small primary hcv-x">Cerrar</button></div>' +
+      (from ? '<button type="button" class="btn small hcv-turn">Ver el turno</button>' : '') + '<button type="button" class="btn small hcv-rx">Receta / indicaciones</button><button type="button" class="btn small primary hcv-x">Cerrar</button></div>' +
       '<div class="hcv-body"><p class="small-note">Abriendo la historia de ' + esc(name || 'el paciente') + '…</p></div>';
     document.body.appendChild(el); document.body.classList.add('hcv-on');
     cur = { el, sources: [], shared: [], k: 0 };
     el.querySelector('.hcv-x').addEventListener('click', close);
     el.querySelector('.hcv-src').addEventListener('change', e => { show(+e.target.value); paint(); });
+    el.querySelector('.hcv-rx').addEventListener('click', () => {
+      if (!cur || !cur.sources.length) return;                     /* todavía abriendo */
+      const turn = cur.sources.findIndex(s => s.turn); if (turn >= 0 && turn !== cur.k) { show(turn); paint(); }   /* a nombre del odontólogo del turno */
+      let n = 0;
+      const go = () => { try { const f = el.querySelector('iframe'), inner = f && f.contentWindow && f.contentWindow.App; if (inner && inner.hcvRx && f.contentDocument.body.classList.contains('hcv')) { inner.hcvRx(); return; } } catch (e) { /* cargando */ } if (n++ < 60 && el.isConnected) setTimeout(go, 150); };
+      go();
+    });
     const t = el.querySelector('.hcv-turn');
     if (t) t.addEventListener('click', () => {
       close();
@@ -40057,6 +40103,60 @@ const OVMenu = (function () {
     '.an-q{display:inline-flex;gap:6px}.an-chip{border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;padding:5px 12px;cursor:pointer}' +
     '.anam-grid .an-gtx{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:2px 0 8px}.anam-grid .an-gtx>span{font-size:13px;color:var(--ink-2)}.anam-grid .an-gtx textarea{width:100%;min-height:52px;resize:vertical;font:inherit}.an-more .an-det{font:inherit;resize:none;overflow:hidden;min-height:38px;line-height:1.35}.anam-grid .anam-sp{flex-wrap:wrap}' +
     '</style>');
+})();
+/* ===== 1.158: agenda con el dedo: un turno solo se mueve o se estira si lo mantenés apretado; Centro en red sin recuadro y sin volver arriba al actualizarse ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S;
+  if (!A || !S) return;
+
+  /* ---------- 1. con el dedo, el asa ⠿ y el borde para estirar piden mantener apretado; si el dedo se mueve antes, la pantalla se desplaza ---------- */
+  const HOLD = 450, SEL = '.grip[data-grip], .cag-gw .cag-grip, .blk .rz';
+  let press = null, armed = null, replay = false;
+  const drop = () => { if (press) { clearTimeout(press.t); press = null; } };
+  const disarm = () => { if (armed) { armed.el.classList.remove('hold-on'); armed = null; } };
+  window.addEventListener('pointerdown', e => {
+    if (replay || e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    e.stopImmediatePropagation(); drop(); disarm();
+    const o = { bubbles: true, cancelable: true, composed: true, pointerId: e.pointerId, pointerType: 'touch', isPrimary: e.isPrimary, clientX: e.clientX, clientY: e.clientY, button: 0, buttons: 1 };
+    press = { el, id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(() => {
+      press = null; if (!el.isConnected) return;
+      armed = { el, id: o.pointerId }; el.classList.add('hold-on'); try { if (navigator.vibrate) navigator.vibrate(30); } catch (er) { /* nada */ }
+      replay = true; try { el.dispatchEvent(new PointerEvent('pointerdown', o)); } finally { replay = false; }
+    }, HOLD) };
+  }, true);
+  window.addEventListener('pointermove', e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) drop(); }, true);
+  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { drop(); disarm(); }, true));
+  /* ya apretado: el dedo mueve el turno y no la pantalla */
+  document.addEventListener('touchmove', e => { if (armed && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
+  document.addEventListener('contextmenu', e => { if (e.target && e.target.closest && e.target.closest(SEL)) e.preventDefault(); }, true);
+
+  /* ---------- 2. Centro en red: la agenda se recorre con la página (como la de siempre) y al actualizarse queda donde estaba ---------- */
+  const prev = A.render.ctrpan;
+  if (prev) {
+    let last = '';
+    const where = () => { const h = document.querySelector('#view-ctrpan'); if (!h) return ''; const tabs = h.querySelectorAll('.cag [aria-pressed="true"], .cag [aria-selected="true"]'); return Array.prototype.map.call(tabs, x => x.textContent).join('|') + '|' + (A.cagDayNow ? A.cagDayNow() : ''); };
+    A.render.ctrpan = function () {
+      const gw = document.querySelector('#view-ctrpan .cag-gw'), strip = document.getElementById('cagStrip');
+      const keep = { l: gw ? gw.scrollLeft : null, s: strip ? strip.scrollLeft : null, y: window.scrollY, was: last || where() };
+      const r = prev.apply(this, arguments);
+      last = where();
+      if (keep.was === last && S.tab === 'ctrpan') {
+        const g2 = document.querySelector('#view-ctrpan .cag-gw'), s2 = document.getElementById('cagStrip');
+        if (g2 && keep.l !== null) g2.scrollLeft = keep.l;
+        if (s2 && keep.s !== null) { s2.style.scrollBehavior = 'auto'; s2.scrollLeft = keep.s; s2.style.scrollBehavior = ''; }
+        if (Math.abs(window.scrollY - keep.y) > 2) window.scrollTo(window.scrollX, keep.y);
+      }
+      return r;
+    };
+  }
+
+  const css = document.createElement('style'); css.id = 'ovApp213';
+  css.textContent = '#view-ctrpan .grid-wrap{max-height:none!important;min-height:0!important}' +
+    '@media (pointer:coarse){.blk .grip[data-grip],.cag-gw .blk .cag-grip,.blk .rz{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}' +
+    '.blk .hold-on{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:8px}';
+  document.body.appendChild(css);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

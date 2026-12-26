@@ -91,7 +91,7 @@ button { font: inherit; cursor: pointer; }
 .tvb { display: flex; align-items: center; gap: 1.4vmin; }
 .vbtn { border: 1px solid rgba(var(--wh),.35); background: rgba(var(--wh),.1); color: var(--fg); border-radius: 999px; padding: .7vmin 1.8vmin; font-size: clamp(13px, 2vmin, 22px); font-weight: 700; }
 .vnote { position: fixed; left: 14px; right: 14px; bottom: 56px; text-align: center; background: rgba(0,0,0,.45); color: var(--mint); border-radius: 12px; padding: 8px 14px; font-size: clamp(13px, 2.2vmin, 22px); z-index: 4; }
-.snd { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 5; border: 0; border-radius: 999px; padding: 14px 26px; background: var(--sun); color: var(--accink); font-weight: 800; font-size: clamp(16px, 2.8vmin, 30px); animation: pulso 1.6s ease-in-out infinite; }
+.snd { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 5; width: min(94vw, 1100px); border: 0; border-radius: 22px; padding: 4vmin 3vmin; background: var(--sun); color: var(--accink); font-weight: 800; font-size: clamp(20px, 5vmin, 54px); animation: pulso 1.6s ease-in-out infinite; }
 @keyframes pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(246,196,83,.6); } 50% { box-shadow: 0 0 0 14px rgba(246,196,83,0); } }
 .off { position: fixed; left: 14px; bottom: 14px; z-index: 5; background: var(--red); color: var(--fg); border-radius: 999px; padding: 6px 14px; font-weight: 700; }
 @media (max-width: 760px) { .main { grid-template-columns: 1fr; } }
@@ -419,7 +419,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     app.innerHTML = '<div class="screen tv"><div class="tvh"><div class="t" id="ttl">Odonto<b>Voz</b></div><div class="tvb"><button class="vbtn" id="vz" type="button"></button><button class="vbtn" id="vt" type="button">▶ Probar</button><div class="clk" id="clk"></div></div></div>' +
       '<div class="main"><div class="panel"><h2>Llamando</h2><div class="call" id="call"><div class="none">Esperá a que te llamemos</div></div><div class="prev" id="prev"></div></div>' +
       '<div class="panel"><h2>En sala de espera</h2><ul class="wl" id="wl"></ul></div></div><div class="ads" id="ads"></div>' +
-      '<button class="snd" id="snd">🔈 Tocá la pantalla o apretá OK para activar el sonido</button><div class="vnote hide" id="vnote"></div><div class="off hide" id="off">Sin conexión…</div></div>';
+      '<button class="snd" id="snd">🔇 SIN SONIDO · Tocá la pantalla o apretá OK para activarlo</button><div class="vnote hide" id="vnote"></div><div class="off hide" id="off">Sin conexión…</div></div>';
     const $ = id => document.getElementById(id);
     const VK = 'odontovoz.tvVoz';
     const voiceOn = () => { try { return localStorage.getItem(VK) !== '0'; } catch (e) { return true; } };
@@ -428,14 +428,16 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     const esVoices = () => voices().filter(v => /^es/i.test(v.lang));
     /* si el televisor no puede decir nombres (sin voz propia o sin español), anuncia el consultorio con voz grabada */
     let ttsBad = !window.speechSynthesis || !window.SpeechSynthesisUtterance;
-    const clip = new Audio();
+    const clip = new Audio(), bell = new Audio('voz/timbre.mp3');
+    const vol = () => { const v = +cfg.vol; return v >= 20 && v <= 100 ? v / 100 : 1; };
     const clipFor = room => { const m = /(\d+)/.exec(room || ''); return 'voz/' + (m && +m[1] >= 1 && +m[1] <= 20 ? 'consultorio-' + +m[1] : /recep/i.test(room || '') ? 'recepcion' : 'llamado') + '.mp3'; };
-    const noTts = () => ttsBad || (voices().length > 0 && !esVoices().length);
-    const paintNote = () => { const n = $('vnote'); if (n && noTts()) { n.textContent = 'Este televisor no puede decir nombres: anuncia el consultorio con voz grabada.'; n.classList.remove('hide'); } };
+    const noTts = () => ttsBad || cfg.vm === 'rec' || !esVoices().length;     /* sin voz en español a la vista: la grabada, que suena seguro */
+    const paintNote = () => { const n = $('vnote'); if (n && noTts() && cfg.vm !== 'rec') { n.textContent = 'Este televisor no puede decir nombres: anuncia el consultorio con voz grabada.'; n.classList.remove('hide'); } };
     const unlock = () => {
       if (soundOk) return; soundOk = true; const b = $('snd'); if (b) b.remove();
       try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) { /* nada */ }
       try { clip.muted = true; clip.src = 'voz/llamado.mp3'; const p = clip.play(); if (p && p.then) p.then(() => { clip.pause(); clip.muted = false; }).catch(() => { clip.muted = false; }); else clip.muted = false; } catch (e) { /* nada */ }
+      try { bell.muted = true; const q = bell.play(); if (q && q.then) q.then(() => { bell.pause(); bell.currentTime = 0; bell.muted = false; }).catch(() => { bell.muted = false; }); else bell.muted = false; } catch (e) { /* nada */ }
       setTimeout(paintNote, 2500);
     };
     ['click', 'keydown', 'touchstart', 'pointerdown', 'mousedown'].forEach(ev => document.addEventListener(ev, unlock));
@@ -444,11 +446,13 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     paintVz();
     $('vz').onclick = e => { e.stopPropagation(); try { localStorage.setItem(VK, voiceOn() ? '0' : '1'); } catch (x) { /* nada */ } paintVz(); };
     $('vt').onclick = e => { e.stopPropagation(); unlock(); beep(); setTimeout(() => announce('Consultorio 1', 'Prueba de voz. María P., pasá al Consultorio 1.'), 900); };
-    function beep() { try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 784; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.35, c.currentTime + .04); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .9); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 1); setTimeout(() => { try { c.close(); } catch (e) { /* nada */ } }, 1500); } catch (e) { /* nada */ } }
+    function tone() { try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 784; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.9 * vol(), c.currentTime + .04); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .9); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 1); setTimeout(() => { try { c.close(); } catch (e) { /* nada */ } }, 1500); } catch (e) { /* nada */ } }
+    /* timbre grabado (se oye mucho más que el tono del navegador); si no puede sonar, el tono */
+    function beep() { try { bell.muted = false; bell.volume = vol(); bell.currentTime = 0; const p = bell.play(); if (p && p.catch) p.catch(tone); } catch (e) { tone(); } }
     function playClip(room) {
       return new Promise(res => {
         let done = false; const fin = () => { if (!done) { done = true; res(); } };
-        try { window.__lastClip = clipFor(room); clip.muted = false; clip.onended = fin; clip.onerror = fin; clip.src = window.__lastClip; const p = clip.play(); if (p && p.catch) p.catch(fin); } catch (e) { fin(); }
+        try { window.__lastClip = clipFor(room); clip.muted = false; clip.volume = vol(); clip.onended = fin; clip.onerror = fin; clip.src = window.__lastClip; const p = clip.play(); if (p && p.catch) p.catch(fin); } catch (e) { fin(); }
         setTimeout(fin, 6000);
       });
     }
@@ -460,7 +464,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         const fin = () => { if (!done) { done = true; res(); } };
         const fall = () => { if (fell || done) return; fell = true; ttsBad = true; try { window.speechSynthesis.cancel(); } catch (e) { /* nada */ } paintNote(); playClip(room).then(fin); };
         try {
-          const ss = window.speechSynthesis, u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; u.rate = .95;
+          const ss = window.speechSynthesis, u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; u.rate = .95; u.volume = vol();
           const es = esVoices(), p = es.filter(v => /AR|419|US|MX/i.test(v.lang))[0] || es[0]; if (p) u.voice = p;
           u.onstart = () => { started = true; }; u.onend = () => { if (!fell) fin(); }; u.onerror = () => { if (fell) return; if (started) fin(); else fall(); };
           ss.speak(u);
@@ -486,9 +490,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       if (presenting || !queue.length) return;
       const c = queue.shift(); presenting = c; const t0 = Date.now(); showBig(c); drawRes();
       window.__lastCall = nm(c) + ' → ' + (c.room || '');
-      beep(); await wait(1100);
+      beep(); await wait(1600);
       const t = nm(c) + ', pasá al ' + (c.room || 'consultorio') + '.', n = num(cfg.rp, 2, 1, 10), gap = num(cfg.rg, 1, 0, 60) * 1000, hold = num(cfg.cs, 20, 5, 600) * 1000;
-      if (cfg.v !== false && soundOk && voiceOn()) for (let k = 0; k < n; k++) { await announce(c.room, t); if (k < n - 1) { await wait(Math.max(400, gap)); if (gone(c) || !voiceOn()) break; } }
+      if (cfg.v !== false && voiceOn()) for (let k = 0; k < n; k++) { await announce(c.room, t); if (k < n - 1) { await wait(Math.max(400, gap)); if (gone(c) || !voiceOn()) break; } }
       /* queda en grande el tiempo elegido; si hay otro esperando se adelanta (nunca antes de 8 segundos) y si ya pasó se saca */
       const min = Date.now() - t0 + 2000;
       while (Date.now() - t0 < Math.max(hold, min)) {

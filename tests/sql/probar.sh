@@ -533,6 +533,15 @@ P -c "set test.uid = '$FD'; select public.ov_center_hc_optout('$FC', true)" >/de
 P -c "set test.uid = '$FD'; select public.ov_center_hc_optout('$FC', false)" >/dev/null 2>&1
 P -c "set role anon; select public.ov_chc_full('', '', '27000111')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "sin sesión no se puede pedir la historia"
 
+# 1.158: la secretaría anota en la historia compartida las indicaciones que prepara (centro-rx.sql)
+RX="public.ov_chc_rx('27000111', '$FD', '{\"id\":\"r1\",\"text\":\"Pedido de estudios: panorámica\",\"name\":\"Dra. Prueba\",\"mat\":\"999\"}')"
+[ "$(RM $HS "$RX")" = "t" ]; ok $? "la secretaría deja anotada la indicación" "$(RM $HS "$RX")"
+RA="$(Q "(select (author = '$FD')::text || '|' || id || '|' || (text like '%Preparado en secretaría%')::text from public.ov_center_hc where dni = '27000111' and id = 'rx-r1')")"
+[ "$RA" = "true|rx-r1|true" ]; ok $? "queda a nombre del odontólogo y dice que la preparó secretaría" "$RA"
+[ "$(RM $HS "public.ov_chc_rx('40999888', '$FD', '{\"id\":\"r2\",\"text\":\"x\"}')")" = "f" ]; ok $? "no sobre un paciente que no es del centro"
+[ "$(RM $HP "$RX")" = "f" ]; ok $? "otro puesto sin permiso de historia no puede"
+P -c "set role anon; select $RX" >/dev/null 2>&1; [ $? != 0 ]; ok $? "sin sesión no"
+
 # turnos online anotados por el servidor (turnero-servidor.sql)
 SU=a5a5a5a5-0000-0000-0000-000000000001; SC=a5a5a5a5-0000-0000-0000-000000000002; SM=a5a5a5a5-0000-0000-0000-000000000003; SX=a5a5a5a5-0000-0000-0000-000000000004
 MAN=$(P -At -c "select to_char((now() at time zone 'America/Argentina/Buenos_Aires')::date + 3, 'YYYY-MM-DD')")

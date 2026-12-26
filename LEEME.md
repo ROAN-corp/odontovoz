@@ -1,6 +1,13 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.158.0 (compilación 1.271.0)
+- **Agenda con el dedo** (`src/app213.js`): el asa ⠿ y el borde para estirar piden mantener apretado (0,45 s); antes, pasar el dedo encima movía el turno. Centro en red: la grilla se recorre con la página (sin recuadro) y al actualizarse queda donde estaba.
+- **Turnero:** el link propio ya no salta solo al del centro en red. Una cuenta que es centro puede tildar en «Turnero online» que sí lo haga (`cfg.tnRed`, publicado como `red`).
+- **Televisor de SalaVoz:** timbre grabado, audios más fuertes, volumen y voz (del televisor o grabada) en los ajustes; sin voz en español a la vista usa la grabada; dice el llamado aunque no se haya tocado la pantalla (si el navegador lo deja) y el aviso de «sin sonido» es grande.
+- **Secretaría del centro:** botón «Receta / indicaciones» en la historia en solo lectura. Queda anotado en la historia compartida a nombre del odontólogo, con quién lo preparó; no firma por él. **SQL: correr `supabase/centro-rx.sql`.**
+- Pruebas: `tests/ui/agenda-dedo.js`, `centro-ficha.js`, `sala-tv.js`, `turnero-todos.js`.
+
 ## 1.157.0 (compilación 1.270.0)
 Pedidos de una clienta.
 - **Anamnesis** (`src/app212.js`): cada punto tiene Sí / No y, con Sí, un renglón de detalle; cada apartado tiene un cuadro «Aclaraciones». Datos nuevos en `hc.det`, `hc.no` y `hc.gtx` (`hc.conds` sigue siendo el «Sí»: lo ya cargado no cambia). El detalle y lo escrito en Alergias salen en las alertas; todo sale en el resumen, la firma, el PDF, la ficha de la secretaría del centro y los avisos de la receta.

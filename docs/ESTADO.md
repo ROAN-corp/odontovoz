@@ -1,8 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 26/12/2026 · versión **1.157.0** (compilación 1.270.0).
+Última actualización: 26/12/2026 · versión **1.158.0** (compilación 1.271.0).
 
+- **1.158.0 (en la rama, falta subir a `main`):** turnos que no se mueven con un roce, Centro en red sin recuadro ni saltos, link de turnos propio separado del centro, televisor más fuerte con volumen y voz elegibles, receta/indicaciones para la secretaría del centro. **Falta:** correr `supabase/centro-rx.sql`, probar el televisor real (antes no hablaba) y la ficha impresa del tótem (preguntar qué dato falta, con foto).
 - **Controles diarios de GitHub (en la rama, falta subir a `main`):** `salud.yml` y `avisos-admin.yml` fallaban desde el 23/12 porque leían la dirección vacía del visor de solo lectura (1.154). Arreglado; `salud` corrido desde la rama: servidor ok, nada faltante. Hasta subirlo, los avisos de vencimientos a administradores no salen.
 - **1.157.0 (publicada el 26/12, web y APK, pruebas bien):** pedidos de una clienta: anamnesis con Sí/No, detalle y aclaraciones por apartado (`app212`); botón «restauración filtrada» y marca «por erupcionar» en el odontograma; limpieza y apertura pasan a cobrar aunque les hayan cambiado el nombre en la lista. Decirle que revise el precio de «Apertura» en «Prácticas y aranceles».
 - **1.156.5 (publicada el 24/12, web y APK, pruebas bien):** los turnos online los anota el servidor (`supabase/turnero-servidor.sql`). El usuario ya corrió el SQL (dio bien, 0 pendientes). **Falta** probar con un turno real y la app cerrada, y la cancelación. El aviso al celular con la app cerrada ya existía (depende de que tengan las notificaciones activadas).

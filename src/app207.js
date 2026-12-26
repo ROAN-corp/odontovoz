@@ -47,8 +47,9 @@
     const h = document.getElementById('tnHost'); if (!h || !document.body.classList.contains('tn-on')) return;
     const old = h.querySelector('#tnCentro'); if (!cen()) { if (old) old.remove(); return; }
     if (old) return;
-    h.insertAdjacentHTML('afterbegin', '<div class="tn-link" id="tnCentro"><b>Sos un centro: a tus pacientes mandales este link</b>' + linkRow() + '<p class="hint" style="margin:4px 0 0">Muestra a todos los odontólogos del centro. El de abajo es solo el de esta cuenta.</p><div class="row-btns"><button class="btn small primary" data-act="ctrTurVer">Ver quién aparece</button></div></div>');
+    h.insertAdjacentHTML('afterbegin', '<div class="tn-link" id="tnCentro"><b>Sos un centro: a tus pacientes mandales este link</b>' + linkRow() + '<p class="hint" style="margin:4px 0 0">Muestra a todos los odontólogos del centro. El link de abajo es solo el de tu consultorio.</p><label class="chk"><input type="checkbox" data-chg="tnRed"' + (A.CFG.tnRed ? ' checked' : '') + '> Que el link de abajo también lleve al turnero de todo el centro</label><div class="row-btns"><button class="btn small primary" data-act="ctrTurVer">Ver quién aparece</button></div></div>');
   }
+  A.chg.tnRed = el => { A.CFG.tnRed = !!el.checked; (A.saveNow || A.save)(); try { if (A.tnPublish) A.tnPublish(true); } catch (e) { /* nada */ } A.toast(el.checked ? 'Tu link ahora muestra a todo el centro.' : 'Tu link ahora muestra solo tu consultorio.'); };
   A.acts.ctrTurVer = () => { if (A.acts.tnClose) A.acts.tnClose(); st = null; if (A.cagGo) A.cagGo('turnero'); };
   /* esa pantalla se redibuja sola: se repone el recuadro */
   let seen = null;

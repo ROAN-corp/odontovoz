@@ -21,7 +21,7 @@
   function others(pid) {
     const c = ctrOf(pid), d = c && c.data; if (!d || !d.ok) return [];
     const mine = {}; (A.pd(pid).notes || []).forEach(n => { mine[n.id] = 1; });
-    const E = (d.entries || []).filter(e => !e.mine), voids = {}, base = {};
+    const E = (d.entries || []).filter(e => !e.mine || /^rx-/.test(e.id)), voids = {}, base = {};
     E.forEach(e => { if (e.kind === 'anulacion' && e.ref) voids[e.ref] = e; else base[e.id] = 1; });
     return E.filter(e => !(e.kind === 'anulacion' && base[e.ref]) && !mine['ctr-' + e.id] && !mine[e.id]).map(e => {
       const v = voids[e.id], n = { id: 'ctr-' + e.id, date: String(e.date).slice(0, 10), text: String(e.text || ''), auto: e.kind === 'practica', ctrx: { name: e.name || '', mat: e.mat || '', room: e.room || '' } };

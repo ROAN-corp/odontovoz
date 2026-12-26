@@ -84,6 +84,17 @@ const SHARED = [{ id: 'h9', date: '2026-10-01', at: '2026-10-01T10:00:00Z', kind
   /* la ficha del centro */
   await pg.selectOption('.hcv-src', { label: 'Ficha del centro' }); f = await frame(); await pg.waitForTimeout(900); t = await text();
   ok(/Calle Falsa 123/.test(t + await f.$eval('#view-ficha', e => [...e.querySelectorAll('input')].map(i => i.value).join(' '))) && /Limpieza de hace dos años/.test(t) && /Arreglo de la pieza 16/.test(t), 'se puede pasar a la ficha del centro', t.slice(0, 600));
+  /* 1.158: la secretaría hace un pedido de estudios desde el visor */
+  await pg.evaluate(() => { const prev = App.cloud.api; window.__rx = []; App.cloud.api = async (u, o) => { if (u.split('/').pop() === 'ov_chc_rx') { window.__rx.push(o.body); return true; } return prev(u, o); }; });
+  await pg.click('.hcv-rx'); await pg.waitForTimeout(1800); f = await frame();
+  ok(!!(await f.$('#modalHost [data-act="rxxOpen"]')), 'el botón abre «Indicaciones y recetas» a nombre del odontólogo del turno');
+  await f.click('#modalHost [data-act="rxxOpen"][data-k="estudio"]'); await f.waitForTimeout(300);
+  await f.click('#modalHost .rxx-it:has-text("panorámica") >> nth=0'); await f.fill('#rxxZone', '36');
+  ok(await f.$eval('#rxxZone', e => !e.disabled && e.value === '36'), 'puede escribir en la receta');
+  await f.click('#modalHost [data-act="rxxSave"]'); await pg.waitForTimeout(900);
+  const rx = await pg.evaluate(() => window.__rx);
+  ok(rx.length === 1 && rx[0].p_dni === '30111222' && /panor/i.test(rx[0].p_e.text), 'queda anotado en la historia compartida', JSON.stringify(rx));
+  ok(await f.evaluate(() => window.App.S.modal && window.App.S.modal.type === 'rxView' && !!document.querySelector('#modalHost [data-act="pdfRx"]') && !document.querySelector('#modalHost [data-act="rxPadOpen"]:not(.hcv-no)')), 'se puede bajar en PDF y no firma por el odontólogo');
   await pg.click('.hcv-x'); await pg.waitForTimeout(200);
   ok(!(await pg.$('.hcv-ov')), 'Cerrar saca el visor');
   /* quien no tiene permiso, o sin el SQL nuevo, sigue con la ventana de antes */
