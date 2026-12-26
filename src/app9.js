@@ -192,7 +192,7 @@
 
   /* en el teléfono, con una herramienta de cara elegida (caries, arreglo…), al tocar una pieza se abre la pieza grande
      para elegir la cara con el dedo sin errar */
-  const FACE_TOOLS = { caries: 1, composite: 1, amalgama: 1, ionomero: 1, sellador: 1, fractura: 1, obturacion: 1 };
+  const FACE_TOOLS = { caries: 1, filtrada: 1, composite: 1, amalgama: 1, ionomero: 1, sellador: 1, fractura: 1, obturacion: 1 };
   const origTouch = A.acts.odTouch;
   A.acts.odTouch = el => {
     const tool = S.od && S.od.tool;
@@ -205,7 +205,7 @@
     closePick();
     const q = Math.floor(n / 10), upper = q === 1 || q === 2 || q === 5 || q === 6, left = q === 1 || q === 4 || q === 5 || q === 8;
     const top = upper ? 'V' : 'L', bot = upper ? 'L' : 'V', lf = left ? 'D' : 'M', rt = left ? 'M' : 'D';
-    const d = (A.pd(S.fichaPid).odon || {})[n] || {}, fc = f => { const mk = d.faces && d.faces[f]; return mk ? (mk.status === 'realizado' ? 'f-done' : 'f-todo') : ''; };
+    const d = (A.pd(S.fichaPid).odon || {})[n] || {}, fc = f => { const mk = d.faces && d.faces[f]; return mk ? (mk.status === 'realizado' ? 'f-done' : 'f-todo') + (mk.cond === 'filtrada' ? ' f-fil' : '') : ''; };
     const P = [['0,0 120,0 82,38 38,38', top, 60, 22], ['0,120 120,120 82,82 38,82', bot, 60, 104], ['0,0 38,38 38,82 0,120', lf, 18, 64], ['120,0 82,38 82,82 120,120', rt, 102, 64], ['38,38 82,38 82,82 38,82', 'O', 60, 64]];
     const lbl = A.P.COND_META[S.od.tool] ? (S.od.tool === 'composite' ? 'Arreglo de resina' : A.P.COND_META[S.od.tool].label) : S.od.tool;
     const w = document.createElement('div'); w.id = 'toothPick'; w.className = 'tp-wrap';

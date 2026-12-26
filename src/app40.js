@@ -27,16 +27,32 @@
     [/control de ortodoncia|ortodoncia.*control/, 'Control de ortodoncia'],
     [/limpieza|profilaxis|tartrectomia|destartraje/, 'Limpieza y control'],
     [/panoramic/, 'Radiografía panorámica'],
+    [/ferula|placa de descanso|placa miorrelajante/, 'Férula de descarga'],
     [/radiograf|\brx\b|periapical|placa/, 'Radiografía periapical'],
     [/fluor/, 'Aplicación de flúor'],
     [/urgencia/, 'Atención de urgencia'],
     [/raspaje|alisado radicular/, 'Raspaje y alisado (por cuadrante)'],
     [/blanqueamiento/, 'Blanqueamiento dental'],
-    [/ferula|placa de descanso|placa miorrelajante/, 'Férula de descarga'],
     [/retenedor/, 'Retenedores'],
     [/consulta|diagnostico|primera vez|revision/, 'Consulta / diagnóstico']
   ];
+  /* 1.157: la práctica se busca en TU lista de precios, aunque le hayas cambiado el nombre («Limpieza» en vez de
+     «Limpieza y control») y también las que hayas agregado vos, escribiendo su nombre completo */
+  const bare = l => N(l).replace(/[^a-z0-9ñ]+/g, ' ').trim();
+  const OWN = /apertura|pulpectom|pulpotom|proteccion pulpar|recubrimiento pulpar/;          /* de estas se ocupa app187 */
+  const NOUN = /^(corona|implante|perno|puente|protesis|carilla|endodoncia|extraccion|obturacion|composite|amalgama|ionomero|restauracion|caries|control)$/;
+  const findCat = (seg, kw) => {
+    const s = ' ' + bare(seg) + ' ', ok = c => !OWN.test(bare(c.label));
+    const full = A.CAT.filter(c => { const b = bare(c.label); return ok(c) && b.length >= 5 && !NOUN.test(b) && s.indexOf(' ' + b + ' ') >= 0; }).sort((a, b) => bare(b.label).length - bare(a.label).length)[0];
+    if (full) return full;
+    if (!kw) return null;
+    return A.CAT.filter(c => c.label === kw[1])[0] || A.CAT.filter(c => ok(c) && kw[0].test(bare(c.label)))[0] || null;
+  };
+  /* «próxima sesión limpieza», «falta hacer…», «no se hizo…»: todavía no está hecho, no se cobra */
+  const LATER = /^(?:(?:para|en) )?(?:(?:la|el) )?proxim[ao](?: sesion| turno| vez| visita| cita| semana)?\b|^(?:falta|queda(?:n)? pendientes?|pendiente|turno para)\b|^no (?:se |le )?(?:hizo|realizo|hice|hicimos|realice)\b|\b(?:para|en) (?:la|el) proxim[ao](?: sesion| turno| vez| visita| cita| semana)?$|^[a-z]+ pendiente$/;
+  A.pracLater = seg => LATER.test(N(seg).replace(/\s+/g, ' ').trim());
   const SYN = [
+    [/\bno (?:se (?:hizo|realizo)|le hice|le hicimos|hice|hicimos|realice)\b/g, 'pendiente '],
     [/\b(le\s+)?(saque|extraje|sacamos|exodoncia de|exodoncia)\b/g, 'extraccion '],
     [/\b(hice|hicimos|realice|realizamos|se hizo|se realizo|le hice|le hicimos)\b/g, ' '],
     [/\btratamiento de conducto\b/g, 'endodoncia '],
@@ -85,11 +101,12 @@
       }
       /* solo números («26», «la 27»): repite la práctica anterior */
       if (nums.length && last && /^(?:(?:la|las|el|los|en|de|del|pieza|piezas|y|e|tambien)\s*|\d{2}\s*)+$/.test(seg)) { nums.forEach(n => odonItem(last, n)); return; }
-      const kw = CATKW.filter(x => x[0].test(seg))[0];
-      if (kw && A.CAT.some(c => c.label === kw[1])) {
-        const price = A.catPrice(kw[1], 0), t = { label: kw[1] }, os = osCalc(pid, t);
-        let qty = 1; const mq = /\b(\d|dos|tres|cuatro)\s+cuadrantes?\b/.exec(seg); if (mq && /cuadrante/.test(kw[1])) qty = { dos: 2, tres: 3, cuatro: 4 }[mq[1]] || +mq[1] || 1;
-        push({ key: 'c' + kw[1], kind: 'cat', label: kw[1] + (qty > 1 ? ' × ' + qty : ''), price: price * qty, os, qty, pay: payFor({ price: price * qty, os }, qty), on: true });
+      if (A.pracLater(seg)) return;
+      const c = findCat(seg, CATKW.filter(x => x[0].test(seg))[0]);
+      if (c) {
+        const price = +c.price || 0, t = { label: c.label }, os = osCalc(pid, t);
+        let qty = 1; const mq = /\b(\d|dos|tres|cuatro)\s+cuadrantes?\b/.exec(seg); if (mq && /cuadrante/i.test(c.label)) qty = { dos: 2, tres: 3, cuatro: 4 }[mq[1]] || +mq[1] || 1;
+        push({ key: 'c' + c.label, kind: 'cat', label: c.label + (qty > 1 ? ' × ' + qty : ''), price: price * qty, os, qty, pay: payFor({ price: price * qty, os }, qty), on: true });
       }
     });
     return out;

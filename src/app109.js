@@ -311,9 +311,10 @@
     const od = (A.pd(pid) || {}).odon || {}, out = {};
     Object.keys(od).forEach(n => {
       const d = od[n] || {}, w = d.whole || [], faces = {};
-      Object.keys(d.faces || {}).forEach(k => { const mk = d.faces[k]; if (mk) faces[k] = mk.status === 'realizado' ? 'r' : 'b'; });
+      Object.keys(d.faces || {}).forEach(k => { const mk = d.faces[k]; if (mk) faces[k] = mk.status === 'realizado' ? (mk.cond === 'filtrada' ? 'f' : 'r') : 'b'; });
       const gone = w.filter(x => x.cond === 'ausente' || x.cond === 'extraido')[0], crown = w.filter(x => x.cond === 'corona')[0];
-      out[n] = { faces, x: gone ? (gone.status === 'realizado' || gone.cond === 'ausente' ? 'r' : 'b') : '', crown: crown ? (crown.status === 'realizado' ? 'r' : 'b') : '' };
+      const erup = w.filter(x => x.cond === 'erupcion')[0];
+      out[n] = { faces, x: gone ? (gone.status === 'realizado' || gone.cond === 'ausente' ? 'r' : 'b') : '', crown: crown ? (crown.status === 'realizado' ? 'r' : 'b') : '', erup: erup ? (erup.status === 'realizado' ? 'r' : 'b') : '' };
     });
     return out;
   }
@@ -324,11 +325,12 @@
     const m = mk || { faces: {} };
     Object.keys(P).forEach(k => {
       const c = m.faces[k], pts = P[k];
-      d.setDrawColor(...LINE); d.setLineWidth(0.2);
-      if (c) d.setFillColor(...(c === 'r' ? RED : BLUE));
+      d.setDrawColor(...(c === 'f' ? BLUE : LINE)); d.setLineWidth(c === 'f' ? 0.5 : 0.2);      /* «f» = restauración filtrada: roja con borde azul */
+      if (c) d.setFillColor(...(c === 'b' ? BLUE : RED));
       const lines = pts.slice(1).map((p, j) => [p[0] - pts[j][0], p[1] - pts[j][1]]);
       d.lines(lines, pts[0][0], pts[0][1], [1, 1], c ? 'FD' : 'S', true);
     });
+    if (m.erup) { d.setDrawColor(...(m.erup === 'r' ? RED : BLUE)); d.setLineWidth(0.6); [0.4, 0.6].forEach(v => d.line(x - 0.4, y + s * v, x + s + 0.4, y + s * v)); }
     if (m.crown) { d.setDrawColor(...(m.crown === 'r' ? RED : BLUE)); d.setLineWidth(0.6); d.rect(x - 0.8, y - 0.8, s + 1.6, s + 1.6); }
     if (m.x) { d.setDrawColor(...(m.x === 'r' ? RED : BLUE)); d.setLineWidth(0.7); d.line(x, y, x + s, y + s); d.line(x + s, y, x, y + s); }
     d.setDrawColor(...LINE); d.setLineWidth(0.2);
@@ -343,7 +345,7 @@
     const midX = x0 + 8 * P - (P - s) / 2 + gap / 2;
     d.setDrawColor(...LINE); d.setLineWidth(0.4); d.line(midX, y0 - 1, midX, y0 + 46); d.line(x0 - 2, y0 + 10, x0 + 16 * P + gap, y0 + 10);
     d.setTextColor(30, 30, 30); d.setFontSize(8); d.setFont('helvetica', 'bold'); d.text('Derecha', x0 + 4, y0 + 36); d.text('Izquierda', x0 + 16 * P + gap - 16, y0 + 36); d.setFont('helvetica', 'normal');
-    d.setFontSize(6.5); d.setTextColor(...MUT); d.text('Rojo: existente / realizado   ·   Azul: a realizar', x0, y0 + 49);
+    d.setFontSize(6.5); d.setTextColor(...MUT); d.text('Rojo: existente / realizado   ·   Azul: a realizar' + (Object.keys(mk).some(k => mk[k].erup) ? '   ·   Dos rayas: por erupcionar' : ''), x0, y0 + 49);
   }
   function front(d, pid, f, rows, page, pages) {
     const p = patOf(pid, f), pr = proOf(f.pro), W = 297;

@@ -357,6 +357,7 @@ h1, h2, h3 { font-family: var(--f-display); margin: 0; letter-spacing: -.01em; t
 .odon.armed .face { cursor: pointer; } .odon.armed .face:hover { stroke: var(--accent); stroke-width: 2; }
 .odon .dim { opacity: .35; }
 .odon .xmark { stroke: var(--m-done); stroke-width: 3; stroke-linecap: round; }
+.odon .erup { fill: none; stroke: var(--m-done); stroke-width: 2.8; stroke-linecap: round; pointer-events: none; } .odon .erup.todo, .odon .erup.plan { stroke: var(--m-todo); } .odon .erup.plan { stroke-dasharray: 4 3; }
 .odon .xmark.todo { stroke: var(--m-todo); } .odon .xmark.plan { stroke: var(--m-todo); stroke-dasharray: 4 3; }
 .odon .ring { fill: none; stroke: var(--m-done); stroke-width: 2.4; } .odon .ring.plan { stroke: var(--m-todo); stroke-dasharray: 4 3; } .odon .ring.todo { stroke: var(--m-todo); }
 .odon .badge rect { fill: var(--m-done-soft); stroke: var(--m-done); stroke-width: 1; }
@@ -367,7 +368,7 @@ h1, h2, h3 { font-family: var(--f-display); margin: 0; letter-spacing: -.01em; t
 .odon .selbox { fill: none; stroke: var(--accent); stroke-width: 2.4; } .odon .midline { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-top: 8px; align-items: center; }
 .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--ink-2); }
-.legend .l-todo { background: var(--m-todo); border-color: var(--m-todo); } .legend .l-done { background: var(--m-done); border-color: var(--m-done); }
+.legend .l-erup { color: var(--m-done); font-weight: 900; margin-right: 4px; } .legend .l-todo { background: var(--m-todo); border-color: var(--m-todo); } .legend .l-done { background: var(--m-done); border-color: var(--m-done); }
 .legend .l-plan { background: var(--surface); border: 1.5px dashed var(--m-todo); }
 .mic-row { display: flex; gap: 10px; align-items: center; }
 .mic { width: 58px; height: 58px; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface); color: var(--accent); display: grid; place-items: center; flex: none; }
@@ -1157,10 +1158,12 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     perno:        { label: 'Perno',             scope: 'whole', def: 'realizado' },
     implante:     { label: 'Implante',          scope: 'whole', def: 'realizado' },
     restoradicular: { label: 'Resto radicular', scope: 'whole', def: 'patologia' },
-    incluido:     { label: 'Incluido',          scope: 'whole', def: 'patologia' }
+    incluido:     { label: 'Incluido',          scope: 'whole', def: 'patologia' },
+    erupcion:     { label: 'Por erupcionar',    scope: 'whole', def: 'realizado' }
   };
 
   var COND_WORDS = {
+    porerupcionar: 'erupcion',
     caries: 'caries', composite: 'composite', resina: 'composite', amalgama: 'amalgama',
     ionomero: 'ionomero', obturacion: 'obturacion', obturada: 'obturacion', obturado: 'obturacion',
     restauracion: 'obturacion', restaurada: 'obturacion', restaurado: 'obturacion',
@@ -1214,6 +1217,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
    'quiero seria mismo misma molar molares premolar premolares canino caninos incisivo incisivos material vez cosa algo nomas sobre').split(' ').forEach(function (w) { if (w) STOP[w] = 1; });
 
   var PHRASES = [
+    [/(?:posibilidad|probabilidad)\s+de\s+erupcion|posible\s+erupcion|en\s+(?:proceso\s+de\s+)?erupcion|(?:por|sin|falta|a\s+punto\s+de|todavia\s+no|aun\s+no|no)\s+erupcion(?:a|o|an|aron|ar|ad[oa]s?)\b/g, 'porerupcionar'],
     [/resto\s+radicular|raiz\s+remanente|remanente(\s+radicular)?/g, 'restoradicular'],
     [/mancha\s+blanca/g, 'manchablanca'],
     [/a\s+realizar|por\s+realizar|hay\s+que\s+hacer|hay\s+que|pendiente\s+de/g, 'planificado'],
@@ -2406,6 +2410,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       const d = A.ensure(teeth, n); d.sano = false;
       const label = P.COND_META[a.cond].label;
       if (a.faces) {
+        d.whole = d.whole.filter(w => w.cond !== 'erupcion');   /* si tiene una cara marcada, ya salió */
         a.faces.forEach(f => {
           const prev = d.faces[f];
           if (prev && prev.status === 'planificado' && a.status === 'realizado' && prev.cond === a.cond) notes.push(n + ' ' + A.faceName(f, n) + ': planificado → realizado');
@@ -2414,7 +2419,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       } else if (a.cond === 'ausente' || a.cond === 'extraido') {
         d.faces = {}; d.whole = [a.pre ? { cond: a.cond, status: a.status, pre: true } : { cond: a.cond, status: a.status }];
       } else {
-        d.whole = d.whole.filter(w => w.cond !== 'ausente' && w.cond !== 'extraido');
+        d.whole = d.whole.filter(w => w.cond !== 'ausente' && w.cond !== 'extraido' && (w.cond !== 'erupcion' || a.cond === 'erupcion'));
         const i = d.whole.findIndex(w => w.cond === a.cond);
         const w = a.pre ? { cond: a.cond, status: a.status, pre: true } : { cond: a.cond, status: a.status };
         if (i >= 0) { if (d.whole[i].status === 'planificado' && a.status === 'realizado') notes.push(n + ' ' + label.toLowerCase() + ': planificado → realizado'); d.whole[i] = w; }
@@ -2429,7 +2434,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     let ausentes = 0, hallazgos = 0, hechos = 0;
     Object.keys(pd.odon).forEach(n => {
       const d = pd.odon[n]; let absent = false, pat = false, done = false;
-      d.whole.forEach(w => { if (w.cond === 'ausente' || w.cond === 'extraido') absent = true; else if (w.status === 'realizado') done = true; else pat = true; });
+      d.whole.forEach(w => { if (w.cond === 'ausente' || w.cond === 'extraido') absent = true; else if (w.cond === 'erupcion') return; else if (w.status === 'realizado') done = true; else pat = true; });
       Object.keys(d.faces).forEach(f => { if (d.faces[f].status === 'realizado') done = true; else pat = true; });
       if (absent) ausentes++; if (pat) hallazgos++; if (done) hechos++;
     });
@@ -2724,6 +2729,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     });
     s.push('</g>');
     if (gone) s.push('<path class="xmark ' + (gone.cond === 'ausente' ? 'neutral' : KC[gone.status]) + '" d="M2 2 L36 36 M36 2 L2 36"/>');
+    const erup = whole.filter(w => w.cond === 'erupcion')[0];
+    if (erup) s.push('<path class="erup ' + KC[erup.status] + '" d="M-1 15 L39 15 M-1 23 L39 23"><title>Pieza ' + n + ' · por erupcionar</title></path>');
     const crown = whole.filter(w => w.cond === 'corona')[0];
     if (crown) s.push('<rect class="ring ' + KC[crown.status] + '" x="-3" y="-3" width="44" height="44" rx="7"/>');
     const badges = whole.filter(w => BADGE[w.cond]);
@@ -2740,12 +2747,12 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     s.push('</g>');
     return s.join('');
   }
-  A.legendHTML = () => '<div class="legend"><span><i class="l-todo"></i>A realizar (caries, extracciones)</span><span><i class="l-plan"></i>Planificado (rayado)</span><span><i class="l-done"></i>Realizado (extracciones hechas, restauraciones)</span></div>';
+  A.legendHTML = () => '<div class="legend"><span><i class="l-todo"></i>A realizar (caries, extracciones)</span><span><i class="l-plan"></i>Planificado (rayado)</span><span><i class="l-done"></i>Realizado (extracciones hechas, restauraciones)</span><span><b class="l-erup">=</b> Dos rayas: por erupcionar</span></div>';
 
   /* ---------- pestaña Odontograma de la ficha ---------- */
   A.render.odonTab = pid => {
     const od = S.od;
-    const tf = ['caries', 'composite', 'amalgama', 'ionomero', 'sellador', 'fractura'], tw = ['ausente', 'corona', 'endodoncia', 'implante', 'extraccion'];
+    const tf = ['caries', 'filtrada', 'composite', 'amalgama', 'ionomero', 'sellador', 'fractura'], tw = ['ausente', 'erupcion', 'corona', 'endodoncia', 'implante', 'extraccion'];
     const tb = (id, l) => '<button class="tool" data-act="odTool" data-tool="' + id + '" aria-pressed="false">' + l + '</button>';
     const TL = { composite: 'Arreglo · resina', amalgama: 'Arreglo · amalgama' };
     const tools = tf.map(c => tb(c, TL[c] || P.COND_META[c].label)).join('') + '<span class="sep"></span>' + tw.map(c => tb(c, P.COND_META[c].label)).join('') + '<span class="sep"></span>' + tb('sano', 'Sano') + tb('borrar', 'Borrar') +
@@ -4158,7 +4165,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     const pd = A.pd(pid), P = A.P, ausentes = [], hall = [], hecho = [];
     A.SWEEP.forEach(n => {
       const d = pd.odon[n]; if (!d) return; let ab = false, pt = false, dn = false;
-      d.whole.forEach(w => { if (w.cond === 'ausente' || w.cond === 'extraido') ab = true; else if (w.status === 'realizado') dn = true; else pt = true; });
+      d.whole.forEach(w => { if (w.cond === 'ausente' || w.cond === 'extraido') ab = true; else if (w.cond === 'erupcion') return; else if (w.status === 'realizado') dn = true; else pt = true; });
       Object.keys(d.faces).forEach(f => { if (d.faces[f].status === 'realizado') dn = true; else pt = true; });
       if (ab) ausentes.push(n); if (pt) hall.push(n); if (dn) hecho.push(n);
     });
@@ -4645,7 +4652,9 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     const tooth = (n, x, y, upper) => {
       const q = Math.floor(n / 10), sl = q === 1 || q === 4, dd = odon[n], k = s / 38, topK = upper ? 'V' : 'L', botK = upper ? 'L' : 'V', leftK = sl ? 'D' : 'M', rightK = sl ? 'M' : 'D';
       const P2 = [[[[0, 0], [38, 0], [26, 12], [12, 12]], topK], [[[0, 38], [38, 38], [26, 26], [12, 26]], botK], [[[0, 0], [12, 12], [12, 26], [0, 38]], leftK], [[[38, 0], [26, 12], [26, 26], [38, 38]], rightK], [[[12, 12], [26, 12], [26, 26], [12, 26]], 'O']];
-      P2.forEach(pp => { const mk = dd && dd.faces && dd.faces[pp[1]]; poly(x, y, pp[0].map(p => [p[0] * k, p[1] * k]), mk ? COL[mk.status] : [255, 255, 255]); });
+      P2.forEach(pp => { const mk = dd && dd.faces && dd.faces[pp[1]]; poly(x, y, pp[0].map(p => [p[0] * k, p[1] * k]), mk ? COL[mk.status] : [255, 255, 255]);
+        if (mk && mk.cond === 'filtrada') { const b = COL.patologia, pts = pp[0]; d.setDrawColor(b[0], b[1], b[2]); d.setLineWidth(0.45); pts.forEach((p, i) => { const q2 = pts[(i + 1) % pts.length]; d.line(x + p[0] * k, y + p[1] * k, x + q2[0] * k, y + q2[1] * k); }); } });
+      const erup = ((dd && dd.whole) || []).filter(w => w.cond === 'erupcion')[0]; if (erup) { const c = COL[erup.status]; d.setDrawColor(c[0], c[1], c[2]); d.setLineWidth(0.55); [15, 23].forEach(v => d.line(x - 0.4, y + v * k, x + s + 0.4, y + v * k)); }
       const gone = ((dd && dd.whole) || []).filter(w => w.cond === 'ausente' || w.cond === 'extraido')[0];
       if (gone) { const c = gone.cond === 'ausente' ? [120, 130, 135] : COL[gone.status]; d.setDrawColor(c[0], c[1], c[2]); d.setLineWidth(0.6); d.line(x, y, x + s, y + s); d.line(x + s, y, x, y + s); }
       const crown = ((dd && dd.whole) || []).filter(w => w.cond === 'corona')[0]; if (crown) { const c = COL[crown.status]; d.setDrawColor(c[0], c[1], c[2]); d.setLineWidth(0.5); d.roundedRect(x - 0.8, y - 0.8, s + 1.6, s + 1.6, 1.2, 1.2, 'S'); }
@@ -4659,9 +4668,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     // leyenda
     const leg = [['A realizar', COL.patologia], ['Planificado', COL.planificado], ['Realizado', COL.realizado]]; let lx = o.M;
     leg.forEach(l => { d.setFillColor(l[1][0], l[1][1], l[1][2]); d.rect(lx, o.y, 4, 4, 'F'); d.setFont('helvetica', 'normal'); d.setFontSize(8); o.setC(MUT); o.text(l[0], lx + 5.5, o.y + 3.2); lx += 34; });
+    if (Object.keys(odon).some(n => (odon[n].whole || []).some(w => w.cond === 'erupcion'))) o.text('=  Dos rayas: por erupcionar', lx, o.y + 3.2);
     o.y += 7;
   }
-  const wholeList = odon => { const out = []; Object.keys(odon).forEach(n => odon[n].whole.forEach(w => { if (w.cond !== 'ausente' && w.cond !== 'extraido') out.push(n + ': ' + P.COND_META[w.cond].label + ' (' + A.STATUS_TXT[w.status] + ')'); else out.push(n + ': ' + (w.cond === 'ausente' ? 'ausente' : 'extracción ' + (w.status === 'realizado' ? 'realizada' : 'a realizar'))); })); return out; };
+  const wholeList = odon => { const out = []; Object.keys(odon).forEach(n => odon[n].whole.forEach(w => { if (w.cond === 'erupcion') out.push(n + ': por erupcionar'); else if (w.cond !== 'ausente' && w.cond !== 'extraido') out.push(n + ': ' + P.COND_META[w.cond].label + ' (' + A.STATUS_TXT[w.status] + ')'); else out.push(n + ': ' + (w.cond === 'ausente' ? 'ausente' : 'extracción ' + (w.status === 'realizado' ? 'realizada' : 'a realizar'))); })); return out; };
 
   /* ---------- historia clínica completa ---------- */
   A.acts.pdfHC = el => {
@@ -8374,7 +8384,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 
   /* en el teléfono, con una herramienta de cara elegida (caries, arreglo…), al tocar una pieza se abre la pieza grande
      para elegir la cara con el dedo sin errar */
-  const FACE_TOOLS = { caries: 1, composite: 1, amalgama: 1, ionomero: 1, sellador: 1, fractura: 1, obturacion: 1 };
+  const FACE_TOOLS = { caries: 1, filtrada: 1, composite: 1, amalgama: 1, ionomero: 1, sellador: 1, fractura: 1, obturacion: 1 };
   const origTouch = A.acts.odTouch;
   A.acts.odTouch = el => {
     const tool = S.od && S.od.tool;
@@ -8387,7 +8397,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     closePick();
     const q = Math.floor(n / 10), upper = q === 1 || q === 2 || q === 5 || q === 6, left = q === 1 || q === 4 || q === 5 || q === 8;
     const top = upper ? 'V' : 'L', bot = upper ? 'L' : 'V', lf = left ? 'D' : 'M', rt = left ? 'M' : 'D';
-    const d = (A.pd(S.fichaPid).odon || {})[n] || {}, fc = f => { const mk = d.faces && d.faces[f]; return mk ? (mk.status === 'realizado' ? 'f-done' : 'f-todo') : ''; };
+    const d = (A.pd(S.fichaPid).odon || {})[n] || {}, fc = f => { const mk = d.faces && d.faces[f]; return mk ? (mk.status === 'realizado' ? 'f-done' : 'f-todo') + (mk.cond === 'filtrada' ? ' f-fil' : '') : ''; };
     const P = [['0,0 120,0 82,38 38,38', top, 60, 22], ['0,120 120,120 82,82 38,82', bot, 60, 104], ['0,0 38,38 38,82 0,120', lf, 18, 64], ['120,0 82,38 82,82 120,120', rt, 102, 64], ['38,38 82,38 82,82 38,82', 'O', 60, 64]];
     const lbl = A.P.COND_META[S.od.tool] ? (S.od.tool === 'composite' ? 'Arreglo de resina' : A.P.COND_META[S.od.tool].label) : S.od.tool;
     const w = document.createElement('div'); w.id = 'toothPick'; w.className = 'tp-wrap';
@@ -15739,16 +15749,32 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     [/control de ortodoncia|ortodoncia.*control/, 'Control de ortodoncia'],
     [/limpieza|profilaxis|tartrectomia|destartraje/, 'Limpieza y control'],
     [/panoramic/, 'Radiografía panorámica'],
+    [/ferula|placa de descanso|placa miorrelajante/, 'Férula de descarga'],
     [/radiograf|\brx\b|periapical|placa/, 'Radiografía periapical'],
     [/fluor/, 'Aplicación de flúor'],
     [/urgencia/, 'Atención de urgencia'],
     [/raspaje|alisado radicular/, 'Raspaje y alisado (por cuadrante)'],
     [/blanqueamiento/, 'Blanqueamiento dental'],
-    [/ferula|placa de descanso|placa miorrelajante/, 'Férula de descarga'],
     [/retenedor/, 'Retenedores'],
     [/consulta|diagnostico|primera vez|revision/, 'Consulta / diagnóstico']
   ];
+  /* 1.157: la práctica se busca en TU lista de precios, aunque le hayas cambiado el nombre («Limpieza» en vez de
+     «Limpieza y control») y también las que hayas agregado vos, escribiendo su nombre completo */
+  const bare = l => N(l).replace(/[^a-z0-9ñ]+/g, ' ').trim();
+  const OWN = /apertura|pulpectom|pulpotom|proteccion pulpar|recubrimiento pulpar/;          /* de estas se ocupa app187 */
+  const NOUN = /^(corona|implante|perno|puente|protesis|carilla|endodoncia|extraccion|obturacion|composite|amalgama|ionomero|restauracion|caries|control)$/;
+  const findCat = (seg, kw) => {
+    const s = ' ' + bare(seg) + ' ', ok = c => !OWN.test(bare(c.label));
+    const full = A.CAT.filter(c => { const b = bare(c.label); return ok(c) && b.length >= 5 && !NOUN.test(b) && s.indexOf(' ' + b + ' ') >= 0; }).sort((a, b) => bare(b.label).length - bare(a.label).length)[0];
+    if (full) return full;
+    if (!kw) return null;
+    return A.CAT.filter(c => c.label === kw[1])[0] || A.CAT.filter(c => ok(c) && kw[0].test(bare(c.label)))[0] || null;
+  };
+  /* «próxima sesión limpieza», «falta hacer…», «no se hizo…»: todavía no está hecho, no se cobra */
+  const LATER = /^(?:(?:para|en) )?(?:(?:la|el) )?proxim[ao](?: sesion| turno| vez| visita| cita| semana)?\b|^(?:falta|queda(?:n)? pendientes?|pendiente|turno para)\b|^no (?:se |le )?(?:hizo|realizo|hice|hicimos|realice)\b|\b(?:para|en) (?:la|el) proxim[ao](?: sesion| turno| vez| visita| cita| semana)?$|^[a-z]+ pendiente$/;
+  A.pracLater = seg => LATER.test(N(seg).replace(/\s+/g, ' ').trim());
   const SYN = [
+    [/\bno (?:se (?:hizo|realizo)|le hice|le hicimos|hice|hicimos|realice)\b/g, 'pendiente '],
     [/\b(le\s+)?(saque|extraje|sacamos|exodoncia de|exodoncia)\b/g, 'extraccion '],
     [/\b(hice|hicimos|realice|realizamos|se hizo|se realizo|le hice|le hicimos)\b/g, ' '],
     [/\btratamiento de conducto\b/g, 'endodoncia '],
@@ -15797,11 +15823,12 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       }
       /* solo números («26», «la 27»): repite la práctica anterior */
       if (nums.length && last && /^(?:(?:la|las|el|los|en|de|del|pieza|piezas|y|e|tambien)\s*|\d{2}\s*)+$/.test(seg)) { nums.forEach(n => odonItem(last, n)); return; }
-      const kw = CATKW.filter(x => x[0].test(seg))[0];
-      if (kw && A.CAT.some(c => c.label === kw[1])) {
-        const price = A.catPrice(kw[1], 0), t = { label: kw[1] }, os = osCalc(pid, t);
-        let qty = 1; const mq = /\b(\d|dos|tres|cuatro)\s+cuadrantes?\b/.exec(seg); if (mq && /cuadrante/.test(kw[1])) qty = { dos: 2, tres: 3, cuatro: 4 }[mq[1]] || +mq[1] || 1;
-        push({ key: 'c' + kw[1], kind: 'cat', label: kw[1] + (qty > 1 ? ' × ' + qty : ''), price: price * qty, os, qty, pay: payFor({ price: price * qty, os }, qty), on: true });
+      if (A.pracLater(seg)) return;
+      const c = findCat(seg, CATKW.filter(x => x[0].test(seg))[0]);
+      if (c) {
+        const price = +c.price || 0, t = { label: c.label }, os = osCalc(pid, t);
+        let qty = 1; const mq = /\b(\d|dos|tres|cuatro)\s+cuadrantes?\b/.exec(seg); if (mq && /cuadrante/i.test(c.label)) qty = { dos: 2, tres: 3, cuatro: 4 }[mq[1]] || +mq[1] || 1;
+        push({ key: 'c' + c.label, kind: 'cat', label: c.label + (qty > 1 ? ' × ' + qty : ''), price: price * qty, os, qty, pay: payFor({ price: price * qty, os }, qty), on: true });
       }
     });
     return out;
@@ -28652,9 +28679,10 @@ const OVMenu = (function () {
     const od = (A.pd(pid) || {}).odon || {}, out = {};
     Object.keys(od).forEach(n => {
       const d = od[n] || {}, w = d.whole || [], faces = {};
-      Object.keys(d.faces || {}).forEach(k => { const mk = d.faces[k]; if (mk) faces[k] = mk.status === 'realizado' ? 'r' : 'b'; });
+      Object.keys(d.faces || {}).forEach(k => { const mk = d.faces[k]; if (mk) faces[k] = mk.status === 'realizado' ? (mk.cond === 'filtrada' ? 'f' : 'r') : 'b'; });
       const gone = w.filter(x => x.cond === 'ausente' || x.cond === 'extraido')[0], crown = w.filter(x => x.cond === 'corona')[0];
-      out[n] = { faces, x: gone ? (gone.status === 'realizado' || gone.cond === 'ausente' ? 'r' : 'b') : '', crown: crown ? (crown.status === 'realizado' ? 'r' : 'b') : '' };
+      const erup = w.filter(x => x.cond === 'erupcion')[0];
+      out[n] = { faces, x: gone ? (gone.status === 'realizado' || gone.cond === 'ausente' ? 'r' : 'b') : '', crown: crown ? (crown.status === 'realizado' ? 'r' : 'b') : '', erup: erup ? (erup.status === 'realizado' ? 'r' : 'b') : '' };
     });
     return out;
   }
@@ -28665,11 +28693,12 @@ const OVMenu = (function () {
     const m = mk || { faces: {} };
     Object.keys(P).forEach(k => {
       const c = m.faces[k], pts = P[k];
-      d.setDrawColor(...LINE); d.setLineWidth(0.2);
-      if (c) d.setFillColor(...(c === 'r' ? RED : BLUE));
+      d.setDrawColor(...(c === 'f' ? BLUE : LINE)); d.setLineWidth(c === 'f' ? 0.5 : 0.2);      /* «f» = restauración filtrada: roja con borde azul */
+      if (c) d.setFillColor(...(c === 'b' ? BLUE : RED));
       const lines = pts.slice(1).map((p, j) => [p[0] - pts[j][0], p[1] - pts[j][1]]);
       d.lines(lines, pts[0][0], pts[0][1], [1, 1], c ? 'FD' : 'S', true);
     });
+    if (m.erup) { d.setDrawColor(...(m.erup === 'r' ? RED : BLUE)); d.setLineWidth(0.6); [0.4, 0.6].forEach(v => d.line(x - 0.4, y + s * v, x + s + 0.4, y + s * v)); }
     if (m.crown) { d.setDrawColor(...(m.crown === 'r' ? RED : BLUE)); d.setLineWidth(0.6); d.rect(x - 0.8, y - 0.8, s + 1.6, s + 1.6); }
     if (m.x) { d.setDrawColor(...(m.x === 'r' ? RED : BLUE)); d.setLineWidth(0.7); d.line(x, y, x + s, y + s); d.line(x + s, y, x, y + s); }
     d.setDrawColor(...LINE); d.setLineWidth(0.2);
@@ -28684,7 +28713,7 @@ const OVMenu = (function () {
     const midX = x0 + 8 * P - (P - s) / 2 + gap / 2;
     d.setDrawColor(...LINE); d.setLineWidth(0.4); d.line(midX, y0 - 1, midX, y0 + 46); d.line(x0 - 2, y0 + 10, x0 + 16 * P + gap, y0 + 10);
     d.setTextColor(30, 30, 30); d.setFontSize(8); d.setFont('helvetica', 'bold'); d.text('Derecha', x0 + 4, y0 + 36); d.text('Izquierda', x0 + 16 * P + gap - 16, y0 + 36); d.setFont('helvetica', 'normal');
-    d.setFontSize(6.5); d.setTextColor(...MUT); d.text('Rojo: existente / realizado   ·   Azul: a realizar', x0, y0 + 49);
+    d.setFontSize(6.5); d.setTextColor(...MUT); d.text('Rojo: existente / realizado   ·   Azul: a realizar' + (Object.keys(mk).some(k => mk[k].erup) ? '   ·   Dos rayas: por erupcionar' : ''), x0, y0 + 49);
   }
   function front(d, pid, f, rows, page, pages) {
     const p = patOf(pid, f), pr = proOf(f.pro), W = 297;
@@ -36342,7 +36371,7 @@ const OVMenu = (function () {
   /* se suman una sola vez a la lista de aranceles de cada consultorio (después cada uno les pone su precio o las borra) */
   const ensureCat = () => {
     if (!A.CAT || !A.CFG || A.CFG.cat187) return;
-    EXTRA.forEach(x => { if (!A.CAT.some(c => c.label === x[0])) A.CAT.push({ k: A.uid(), label: x[0], price: x[2], cat: x[1] }); });
+    EXTRA.forEach((x, i) => { const re = i ? PP : AP; if (!A.CAT.some(c => c.label === x[0] || re.test(norm(c.label)))) A.CAT.push({ k: A.uid(), label: x[0], price: x[2], cat: x[1] }); });
     A.CFG.cat187 = 1; if (A.save) A.save();
   };
   const segsOf = t => String(t || '').split(/[.;\n,]/).map(x => x.trim()).filter(Boolean);
@@ -36351,9 +36380,15 @@ const OVMenu = (function () {
   const ENDO = /endodoncia|tratamiento de conducto|conductometr|obturacion de conducto|retratamiento|instrumentacion|tcr\b/;
   const PP = /protecci\w*\s+pulpar\w*|recubrimiento\s+pulpar|hidroxido\s+de\s+calcio|capping/;
   const teethOf = t => (t.match(TOOTH) || []).map(Number);
+  /* 1.157: se usa la de TU lista (con tu nombre y tu precio); la de fábrica queda para cuando no cargaste una propia */
+  const AP_WORDS = [/apertura/, /pulpectom/, /pulpotom/, /trepanacion/];
+  const pick = (sg, def, words) => {
+    const L = A.CAT || [], w = words.filter(r => r.test(sg))[0];
+    return (w && L.filter(c => c.label !== def && w.test(norm(c.label)))[0]) || L.filter(c => c.label === def)[0] || (w && L.filter(c => w.test(norm(c.label)))[0]) || null;
+  };
   /* arma el ítem completo (obra social, coseguro…) con el mismo camino que «+ Agregar otra práctica» */
-  const build = (label, pid) => {
-    const c = (A.CAT || []).filter(x => x.label === label)[0]; if (!c) return null;
+  const build = (c, pid) => {
+    if (!c) return null;
     const sm = S.modal, sr = A.renderModal; let it = null;
     try { S.modal = { type: 'pracOk', pid, items: [] }; A.renderModal = () => {}; A.chg.poAdd({ value: c.k }); it = S.modal.items[0] || null; }
     catch (e) { it = null; } finally { S.modal = sm; A.renderModal = sr; }
@@ -36376,19 +36411,20 @@ const OVMenu = (function () {
       segs.forEach(sg => {
         const ts = teethOf(sg), here = ts.length ? ts : last;
         if (ts.length) last = ts;
+        if (A.pracLater && A.pracLater(sg)) return;
         if (AP.test(sg) && !ENDO.test(sg)) {
           const tt = ts.length ? ts : (here.length ? here : [0]);
           tt.forEach(t => {
             for (let i = out.length - 1; i >= 0; i--) if (out[i].a && out[i].a.cond === 'endodoncia' && t && out[i].a.teeth[0] === t) out.splice(i, 1);
-            const it = build(L_AP, pid); if (!it) return;
-            it.key = 'ap' + t; if (t) it.label = L_AP + ' · pieza ' + t;
+            const c = pick(sg, L_AP, AP_WORDS), it = build(c, pid); if (!it) return;
+            it.key = 'ap' + t; if (t) it.label = c.label + ' · pieza ' + t;
             if (!out.some(x => x.key === it.key)) out.push(it);
           });
         }
         if (PP.test(sg)) {
           (here.length ? here : [0]).forEach(t => {
-            const it = build(L_PP, pid); if (!it) return;
-            it.key = 'pp' + t; if (t) it.label = L_PP + ' · pieza ' + t;
+            const c = pick(sg, L_PP, [/protecci\w* pulpar/, /recubrimiento pulpar/, /hidroxido/]), it = build(c, pid); if (!it) return;
+            it.key = 'pp' + t; if (t) it.label = c.label + ' · pieza ' + t;
             if (!out.some(x => x.key === it.key)) out.push(it);
           });
         }
