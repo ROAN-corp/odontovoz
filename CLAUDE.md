@@ -1,6 +1,6 @@
 # OdontoVoz · nota de traspaso para Claude
 
-Leé esto antes de tocar nada. Versión actual: **1.156.5** (compilación 1.269.0), diciembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
+Leé esto antes de tocar nada. Versión actual: **1.157.0** (compilación 1.270.0), diciembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
 
 **Al empezar un tema nuevo, leé también `docs/ESTADO.md`** (resumen vivo de lo hecho, lo pendiente y los errores a no repetir). **Actualizalo cada vez que terminés un cambio** (versión, qué se hizo, pendientes), en pocas líneas.
 
@@ -45,7 +45,7 @@ Leé esto antes de tocar nada. Versión actual: **1.156.5** (compilación 1.269.
 - Soporte WhatsApp: Rodrigo 5492984513279 y Angel 5492984764428 (`A.SUPPORT` en `src/app5.js`).
 
 ## Mapa rápido de módulos (lo más tocado últimamente)
-- Cobros desde la evolución: `app40` (parser `A.pracParse`, `poGo`, cola `pcList`/`pcPay`), `app74` (el `MF.pracOk` que se ve), `app89` («¿Quién cobra?» primero, editor de recepción con coseguro/diferencial/cubierto/particular/nada, `A.evoRewrite`, simple/compuesta/compleja), `app90` (varios medios de pago y recargos por cuotas), `app80` (cobrar antes de atender).
+- Cobros desde la evolución: `app40` (parser `A.pracParse`, `poGo`, cola `pcList`/`pcPay`), `app74` (el `MF.pracOk` que se ve), `app89` («¿Quién cobra?» primero, editor de recepción con coseguro/diferencial/cubierto/particular/nada, `A.evoRewrite`, simple/compuesta/compleja), `app90` (varios medios de pago y recargos por cuotas), `app80` (cobrar antes de atender). Desde 1.157 las prácticas de la lista se buscan aunque les cambien el nombre (`findCat` en `app40`, nunca por nombre exacto) y lo de «la próxima» no se cobra (`A.pracLater`). Anamnesis Sí/No + detalle: `app212` (`hc.det`/`no`/`gtx`; `hc.conds` sigue siendo el «Sí»).
 - Caja y liquidaciones: `app86`/`app87` (caja en 6 secciones), `app64`/`app65` (obras sociales que deben, `cobAlloc`, liquidaciones).
 - Obras sociales: `app7` (editor y aranceles), `app67` (Federación de Río Negro, `sitio/aranceles/forn.json`), `app91`/`app92` (planes por obra social `o.pl`, plan del paciente `p.plan`, plan al cobrar).
 - Ventana de actualización: `app92` (`#updPop`). Novedades: `app55` (sumar arriba cada versión). Importes con centavos: `A.parseMoney`/`A.moneyIn` en `index.html`.

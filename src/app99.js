@@ -58,16 +58,17 @@
   }
   function anamCard(pid) {
     const c = cardBy(/^Anamnesis/); if (!c) return;
-    const hc = A.pd(pid).hc || {}, conds = hc.conds || {}, any = Object.keys(conds).some(k => conds[k]) || hc.meds || hc.ant || hc.alertExtra || hc.saved || hc.reviewedAt;
+    const hc = A.pd(pid).hc || {}, conds = hc.conds || {}, any = Object.keys(conds).some(k => conds[k]) || hc.meds || hc.ant || hc.alertExtra || hc.saved || hc.reviewedAt || (A.anamAny && A.anamAny(hc));
     if (!any && !(ED[pid] && 'anam' in ED[pid])) setEd(pid, 'anam', true);
     const ro = !!any && !edit(pid, 'anam');
     c.classList.toggle('ov-ro', ro); c.classList.add('ov-sumcard');
     let sum = c.querySelector(':scope > .ov-sum');
     if (ro) {
       const al = A.ANAM.filter(x => conds[x[0]] && x[2]), an = A.ANAM.filter(x => conds[x[0]] && !x[2]);
-      const chips = (L, cls) => L.map(x => '<span class="ov-ch ' + cls + '">' + esc(x[1]) + '</span>').join('');
+      const chips = (L, cls) => L.map(x => '<span class="ov-ch ' + cls + '">' + esc(A.anamName ? A.anamName(hc, x) : x[1]) + '</span>').join('');
       const txt = (l, v) => v ? '<div class="ov-tx"><small>' + l + '</small><p>' + esc(v) + '</p></div>' : '';
       const html = (al.length || an.length ? '<div class="ov-chs">' + chips(al, 'al') + chips(an, 'an') + '</div>' : (hc.none ? '<div class="ov-chs"><span class="ov-ch an">Sin particularidades (S/P)</span></div><p class="ov-none">Anamnesis realizada' + (hc.saved ? ' el ' + A.fmtDMY(hc.saved) : '') + ': no refiere ninguno de los antecedentes consultados.</p>' : '<p class="ov-none">Sin antecedentes marcados.</p>')) +
+        (A.anamNotes ? A.anamNotes(hc).map(n => txt(n[0], n[1])).join('') + txt('Contestó que no', A.anamNos(hc).join(', ')) : '') +
         txt('Medicación actual', hc.meds) + txt('Antecedentes odontológicos y hábitos', hc.ant) + txt('Alerta adicional', hc.alertExtra) +
         '<div class="ov-sum-b"><button class="btn small" data-act="roEdit" data-k="anam">✎ Editar anamnesis</button></div>';
       if (!sum) { sum = document.createElement('div'); sum.className = 'ov-sum'; c.querySelector(':scope > h2').after(sum); }

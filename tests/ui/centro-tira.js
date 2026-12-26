@@ -8,8 +8,8 @@ let bad = 0; const ok = (name, cond, extra) => { console.log((cond ? '  ok  ' : 
   await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
   await pg.addInitScript(() => { window.WebSocket = class { constructor() { this.readyState = 3; } close() {} send() {} addEventListener() {} }; });
   await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
-  /* turnos de prueba a N días de hoy: hoy 2, +4 días 22, +20 días 1, +40 días 3; además todos los días vienen marcas de horario */
-  const PLAN = { 0: 2, 4: 22, 20: 1, 40: 3 }, calls = [];
+  /* turnos de prueba a N días de hoy: hoy 2, +4 días 22, +12 días 1, +40 días 3; además todos los días vienen marcas de horario */
+  const PLAN = { 0: 2, 4: 22, 12: 1, 40: 3 }, calls = [];
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   await pg.exposeFunction('__srv', (fn, body) => {
     if (fn === 'ov_cag_who') return 'c1';
@@ -33,7 +33,7 @@ let bad = 0; const ok = (name, cond, extra) => { console.log((cond ? '  ok  ' : 
     A.acts.cagView({ getAttribute: () => 'grilla' }); await w(1200);
   });
   const txt = n => pg.evaluate(k => { const s = document.querySelector('#view-ctrpan .daystrip [data-d="' + k + '"] span'); return s ? s.textContent : null; }, day(n));
-  const nums = async () => [await txt(0), await txt(4), await txt(20), await txt(2)];
+  const nums = async () => [await txt(0), await txt(4), await txt(12), await txt(2)];
   ok('cada día muestra sus turnos, sin contar las marcas de horario', (await nums()).join('|') === '2 t.|22 t.|1 t.|—', await nums());
   await pg.evaluate(k => document.querySelector('#view-ctrpan .daystrip [data-d="' + k + '"]').click(), day(4)); await pg.waitForTimeout(1200);
   ok('al tocar otro día los números siguen', (await nums()).join('|') === '2 t.|22 t.|1 t.|—', await nums());

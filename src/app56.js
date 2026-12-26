@@ -192,7 +192,7 @@
         if (Array.isArray(a[k]) && a[k].length) { const have = {}; (b[k] || []).forEach(x => { if (x && x.id) have[x.id] = 1; }); b[k] = (b[k] || []).concat(a[k].filter(x => !(x && x.id && have[x.id]))); }
       });
       mergeOdon(b.odon || (b.odon = {}), a.odon);
-      if (a.hc && b.hc) { Object.keys(a.hc.conds || {}).forEach(c => { if (a.hc.conds[c]) b.hc.conds[c] = true; }); Object.keys(a.hc).forEach(k => { if (k !== 'conds' && blank(b.hc[k]) && !blank(a.hc[k])) b.hc[k] = a.hc[k]; }); }
+      if (a.hc && b.hc) { Object.keys(a.hc.conds || {}).forEach(c => { if (a.hc.conds[c]) b.hc.conds[c] = true; }); ['det', 'no', 'gtx'].forEach(f => { if (a.hc[f]) b.hc[f] = Object.assign({}, a.hc[f], b.hc[f] || {}); }); Object.keys(a.hc).forEach(k => { if (k !== 'conds' && blank(b.hc[k]) && !blank(a.hc[k])) b.hc[k] = a.hc[k]; }); }
       if (b.notes) b.notes.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
     }
     const fill = {}; Object.keys(pf).forEach(k => { if (!SKIP[k] && typeof pf[k] !== 'function' && blank(pt[k]) && !blank(pf[k])) fill[k] = pf[k]; });

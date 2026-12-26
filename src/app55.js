@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.157.0', b: '1.270.0', d: '2026-12-26', items: [
+      ['Anamnesis más detallada', 'En cada punto podés marcar Sí o No y escribir el detalle (por ejemplo, qué medicación toma). Y cada apartado (Alergias, Corazón, Metabólicas…) tiene su cuadro para escribir. Lo que anotes en Alergias sale como alerta.'],
+      ['Restauración filtrada y por erupcionar', 'En el odontograma hay un botón para marcar la restauración filtrada y otro para «Por erupcionar» (doble línea roja). También se pueden dictar.'],
+      ['Limpieza y apertura pasan a cobrar', 'Se reconocen con el nombre y el precio que tengan en tu lista de aranceles, aunque los hayas cambiado. Lo que anotes como «para la próxima» o «no se hizo» no se cobra.']
+    ] },
     { v: '1.156.5', b: '1.269.0', d: '2026-12-24', items: [
       ['Turnos online directo a la agenda', 'Cuando un paciente saca un turno, queda anotado en el momento aunque nadie tenga la app abierta. Si lo cancela, queda como «Canceló».']
     ] },

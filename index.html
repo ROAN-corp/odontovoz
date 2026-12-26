@@ -2376,7 +2376,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (a.type === 'clear') return w + ' · borrado';
     const meta = P.COND_META[a.cond];
     const f = a.faces ? ' · ' + a.faces.map(x => A.faceName(x, a.teeth[0])).join(' + ') : '';
-    return w + f + ' · ' + meta.label + ' (' + A.STATUS_TXT[a.status] + ')';
+    return w + f + ' · ' + meta.label + (a.cond === 'erupcion' && a.status === 'realizado' ? '' : ' (' + A.STATUS_TXT[a.status] + ')');
   };
   A.txLabel = (cond, tooth, faces) => (P.COND_META[cond] ? P.COND_META[cond].label.replace('Extraído', 'Extracción') : cond) + ' · pieza ' + tooth + (faces ? ' · ' + faces.split('').map(f => A.faceName(f, tooth)).join(' + ') : '');
 
@@ -3727,6 +3727,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     host.className = 'alert-strip' + (al.length ? '' : ' none');
     host.innerHTML = al.length ? '<span class="label">Alertas</span>' + al.map(x => '<span>' + esc(x) + '</span>').join('<span>·</span>') : 'Sin alertas clínicas';
   }
+  A.refreshAlerts = refreshAlerts;
   A.acts.addNote = () => {
     const t = $('#noteTxt').value.trim(); if (!t) return; const pd = A.pd(S.fichaPid);
     pd.notes.unshift({ id: A.uid(), date: A.today(), pro: A.PAT(S.fichaPid).pro, text: t }); A.touchPd(S.fichaPid); A.refresh();
@@ -4155,9 +4156,11 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 
   /* ---------- contenido de cada tipo de documento ---------- */
   A.anamBody = pid => {
-    const pd = A.pd(pid), hc = pd.hc, yes = A.ANAM.filter(a => hc.conds[a[0]]).map(a => a[1]);
+    const pd = A.pd(pid), hc = pd.hc, yes = A.ANAM.filter(a => hc.conds[a[0]]).map(a => A.anamName ? A.anamName(hc, a) : a[1]);
+    const no = A.anamNos ? A.anamNos(hc) : [], notes = A.anamNotes ? A.anamNotes(hc) : [];
     return { title: 'Anamnesis · historia clínica odontológica', lead: 'Declaración de antecedentes de salud del paciente.', sections: [
       { h: 'Antecedentes declarados', list: yes.length ? yes : [hc.none ? 'Sin particularidades (S/P): el paciente fue interrogado y no refiere ninguno de los antecedentes consultados.' : 'El paciente no declara antecedentes de los consultados.'] },
+      ...notes.map(n => ({ h: 'Aclaraciones: ' + n[0], p: n[1] })), ...(no.length ? [{ h: 'Contestó que no', p: no.join(', ') + '.' }] : []),
       { h: 'Medicación actual', p: hc.meds || 'No declara.' }, { h: 'Antecedentes odontológicos y hábitos', p: hc.ant || 'Sin datos.' },
       { h: 'Declaración', p: 'Declaro que los datos son verdaderos y completos, y me comprometo a informar cualquier cambio en mi salud o medicación antes de cada atención.' }] };
   };
@@ -4452,6 +4455,9 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   A.rxWarnings = (pid, items) => {
     const c = A.pd(pid).hc.conds, out = []; const has = re => items.some(i => re.test(A.norm(i.name)));
     if (c.penicilina && has(/amoxi|penicil|ampicil/)) out.push('El paciente tiene registrada alergia a penicilina: revisá el antibiótico.');
+    const al = A.anamAllergyText ? A.norm(A.anamAllergyText(A.pd(pid).hc)) : '';
+    if (!c.penicilina && /amoxi|penicil|ampicil/.test(al) && has(/amoxi|penicil|ampicil/)) out.push('En Alergias está anotado algo sobre penicilina o amoxicilina: leelo antes de indicar el antibiótico.');
+    if (!c.aines && /ibuprofeno|aspirina|diclofenac|naproxeno|ketorolac|aine/.test(al) && has(/ibuprofeno|diclofenac|ketorolac|naproxeno|aspirina/)) out.push('En Alergias está anotado algo sobre antiinflamatorios: leelo antes de indicarlo.');
     if (c.anticoag && has(/ibuprofeno|diclofenac|ketorolac|naproxeno|aspirina/)) out.push('Toma anticoagulantes o antiagregantes: los antiinflamatorios aumentan el riesgo de sangrado. Consultá con su médico.');
     if (c.hta && has(/ibuprofeno|diclofenac|naproxeno/)) out.push('Hipertensión: los antiinflamatorios pueden subir la presión. Usá el menor tiempo posible.');
     if (c.diabetes && has(/dexametasona|prednis/)) out.push('Diabetes: los corticoides elevan la glucemia.');
@@ -4679,7 +4685,8 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     o.head('Historia clínica odontológica', 'Emitida el ' + A.fmtDMY(A.today()) + ' · a pedido del paciente o del profesional', pat, '');
     o.h('Datos del paciente'); o.rows([['Nombre y apellido', pat.name], ['DNI', String(pat.dni)], ['Edad', pat.age ? pat.age + ' años' : '-'], ['Teléfono', pat.phone || '-'], ['Cobertura', pat.cov + (pat.afil ? ' · afiliado ' + pat.afil : '')], ['Domicilio', pat.addr || '-'], ['Profesional de cabecera', A.PRO(pat.pro).name]]);
     const al = A.alertsOf(pid); o.h('Alertas clínicas'); o.p(al.length ? al.join(' · ') : 'Sin alertas registradas.');
-    const yes = A.ANAM.filter(a => pd.hc.conds[a[0]]).map(a => a[1]); o.h('Anamnesis'); o.list([yes.length ? 'Antecedentes marcados: ' + yes.join(', ') + '.' : (pd.hc.none ? 'Sin particularidades (S/P): anamnesis realizada, no refiere antecedentes.' : 'Sin antecedentes marcados.'), 'Medicación actual: ' + (pd.hc.meds || 'no refiere') + '.', 'Antecedentes odontológicos y hábitos: ' + (pd.hc.ant || 'sin datos') + '.'].concat(pd.hc.alertExtra ? ['Alerta adicional: ' + pd.hc.alertExtra + '.'] : []).concat(pd.hc.reviewedAt ? ['Datos confirmados con el paciente el ' + A.fmtDMY(pd.hc.reviewedAt) + '.'] : []));
+    const yes = A.ANAM.filter(a => pd.hc.conds[a[0]]).map(a => A.anamName ? A.anamName(pd.hc, a) : a[1]); o.h('Anamnesis'); o.list([yes.length ? 'Antecedentes marcados: ' + yes.join(', ') + '.' : (pd.hc.none ? 'Sin particularidades (S/P): anamnesis realizada, no refiere antecedentes.' : 'Sin antecedentes marcados.')]
+      .concat(A.anamNotes ? A.anamNotes(pd.hc).map(n => n[0] + ': ' + n[1]) : []).concat(A.anamNos && A.anamNos(pd.hc).length ? ['Contestó que no: ' + A.anamNos(pd.hc).join(', ') + '.'] : []).concat(['Medicación actual: ' + (pd.hc.meds || 'no refiere') + '.', 'Antecedentes odontológicos y hábitos: ' + (pd.hc.ant || 'sin datos') + '.'].concat(pd.hc.alertExtra ? ['Alerta adicional: ' + pd.hc.alertExtra + '.'] : []).concat(pd.hc.reviewedAt ? ['Datos confirmados con el paciente el ' + A.fmtDMY(pd.hc.reviewedAt) + '.'] : [])));
     o.h('Odontograma' + (pd.odonDate ? ' · último registro ' + A.fmtDMY(pd.odonDate) : '')); if (Object.keys(pd.odon).length) { drawOdon(o, pd.odon); const wl = wholeList(pd.odon); if (wl.length) { o.p('Detalle por pieza: ' + wl.join(' · '), 8.5, MUT); } } else o.p('Todavía no hay odontograma realizado.');
     const done = pd.tx.filter(t => t.status === 'hecho').sort((a, b) => ((a.doneDate || '') < (b.doneDate || '') ? -1 : 1)), plan = pd.tx.filter(t => t.status === 'plan');
     o.h('Tratamientos realizados'); if (done.length) o.table([{ h: 'Fecha', w: 22 }, { h: 'Práctica', w: 100 }, { h: 'Profesional', w: 44 }], done.map(t => [A.fmtDMY(t.doneDate || t.planDate), t.label, A.PRO(t.pro).name])); else o.p('Ninguno registrado.');
@@ -8418,10 +8425,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.156.5';
+  A.VERSION = '1.157.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.269.0';
+  A.VBUILD = '1.270.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -8888,7 +8895,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   const hasClinical = pid => {
     if (!A.PAT(pid)) return false; const pd = A.pd(pid); if (!pd || pd.deleted) return false; const hc = pd.hc || {};
     return !!((pd.notes || []).some(n => !n.auto) || (pd.tx || []).length || (pd.images || []).length || (pd.labs || []).length || (pd.rx || []).length ||
-      Object.keys(hc.conds || {}).some(k => hc.conds[k]) || hc.meds || hc.ant || hc.motivo);
+      Object.keys(hc.conds || {}).some(k => hc.conds[k]) || hc.meds || hc.ant || hc.motivo || (A.anamAny && A.anamAny(hc)));
   };
   const apptsOf = pid => { const out = []; Object.keys(A.S.days || {}).forEach(d => (A.S.days[d] || []).forEach(a => { if (a.pid === pid) out.push(a); })); return out; };
   A.deletePatient = pid => {
@@ -19264,6 +19271,11 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.157.0', b: '1.270.0', d: '2026-12-26', items: [
+      ['Anamnesis más detallada', 'En cada punto podés marcar Sí o No y escribir el detalle (por ejemplo, qué medicación toma). Y cada apartado (Alergias, Corazón, Metabólicas…) tiene su cuadro para escribir. Lo que anotes en Alergias sale como alerta.'],
+      ['Restauración filtrada y por erupcionar', 'En el odontograma hay un botón para marcar la restauración filtrada y otro para «Por erupcionar» (doble línea roja). También se pueden dictar.'],
+      ['Limpieza y apertura pasan a cobrar', 'Se reconocen con el nombre y el precio que tengan en tu lista de aranceles, aunque los hayas cambiado. Lo que anotes como «para la próxima» o «no se hizo» no se cobra.']
+    ] },
     { v: '1.156.5', b: '1.269.0', d: '2026-12-24', items: [
       ['Turnos online directo a la agenda', 'Cuando un paciente saca un turno, queda anotado en el momento aunque nadie tenga la app abierta. Si lo cancela, queda como «Canceló».']
     ] },
@@ -20463,7 +20475,7 @@ const OVMenu = (function () {
         if (Array.isArray(a[k]) && a[k].length) { const have = {}; (b[k] || []).forEach(x => { if (x && x.id) have[x.id] = 1; }); b[k] = (b[k] || []).concat(a[k].filter(x => !(x && x.id && have[x.id]))); }
       });
       mergeOdon(b.odon || (b.odon = {}), a.odon);
-      if (a.hc && b.hc) { Object.keys(a.hc.conds || {}).forEach(c => { if (a.hc.conds[c]) b.hc.conds[c] = true; }); Object.keys(a.hc).forEach(k => { if (k !== 'conds' && blank(b.hc[k]) && !blank(a.hc[k])) b.hc[k] = a.hc[k]; }); }
+      if (a.hc && b.hc) { Object.keys(a.hc.conds || {}).forEach(c => { if (a.hc.conds[c]) b.hc.conds[c] = true; }); ['det', 'no', 'gtx'].forEach(f => { if (a.hc[f]) b.hc[f] = Object.assign({}, a.hc[f], b.hc[f] || {}); }); Object.keys(a.hc).forEach(k => { if (k !== 'conds' && blank(b.hc[k]) && !blank(a.hc[k])) b.hc[k] = a.hc[k]; }); }
       if (b.notes) b.notes.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
     }
     const fill = {}; Object.keys(pf).forEach(k => { if (!SKIP[k] && typeof pf[k] !== 'function' && blank(pt[k]) && !blank(pf[k])) fill[k] = pf[k]; });
@@ -27524,16 +27536,17 @@ const OVMenu = (function () {
   }
   function anamCard(pid) {
     const c = cardBy(/^Anamnesis/); if (!c) return;
-    const hc = A.pd(pid).hc || {}, conds = hc.conds || {}, any = Object.keys(conds).some(k => conds[k]) || hc.meds || hc.ant || hc.alertExtra || hc.saved || hc.reviewedAt;
+    const hc = A.pd(pid).hc || {}, conds = hc.conds || {}, any = Object.keys(conds).some(k => conds[k]) || hc.meds || hc.ant || hc.alertExtra || hc.saved || hc.reviewedAt || (A.anamAny && A.anamAny(hc));
     if (!any && !(ED[pid] && 'anam' in ED[pid])) setEd(pid, 'anam', true);
     const ro = !!any && !edit(pid, 'anam');
     c.classList.toggle('ov-ro', ro); c.classList.add('ov-sumcard');
     let sum = c.querySelector(':scope > .ov-sum');
     if (ro) {
       const al = A.ANAM.filter(x => conds[x[0]] && x[2]), an = A.ANAM.filter(x => conds[x[0]] && !x[2]);
-      const chips = (L, cls) => L.map(x => '<span class="ov-ch ' + cls + '">' + esc(x[1]) + '</span>').join('');
+      const chips = (L, cls) => L.map(x => '<span class="ov-ch ' + cls + '">' + esc(A.anamName ? A.anamName(hc, x) : x[1]) + '</span>').join('');
       const txt = (l, v) => v ? '<div class="ov-tx"><small>' + l + '</small><p>' + esc(v) + '</p></div>' : '';
       const html = (al.length || an.length ? '<div class="ov-chs">' + chips(al, 'al') + chips(an, 'an') + '</div>' : (hc.none ? '<div class="ov-chs"><span class="ov-ch an">Sin particularidades (S/P)</span></div><p class="ov-none">Anamnesis realizada' + (hc.saved ? ' el ' + A.fmtDMY(hc.saved) : '') + ': no refiere ninguno de los antecedentes consultados.</p>' : '<p class="ov-none">Sin antecedentes marcados.</p>')) +
+        (A.anamNotes ? A.anamNotes(hc).map(n => txt(n[0], n[1])).join('') + txt('Contestó que no', A.anamNos(hc).join(', ')) : '') +
         txt('Medicación actual', hc.meds) + txt('Antecedentes odontológicos y hábitos', hc.ant) + txt('Alerta adicional', hc.alertExtra) +
         '<div class="ov-sum-b"><button class="btn small" data-act="roEdit" data-k="anam">✎ Editar anamnesis</button></div>';
       if (!sum) { sum = document.createElement('div'); sum.className = 'ov-sum'; c.querySelector(':scope > h2').after(sum); }
@@ -36214,7 +36227,7 @@ const OVMenu = (function () {
     const r = await ssPrev.apply(this, arguments);
     try {
       if (pid && isAnam) {
-        const hc = A.pd(pid).hc || {}, any = Object.keys(hc.conds || {}).some(k => hc.conds[k]) || hc.meds || hc.ant || hc.alertExtra;
+        const hc = A.pd(pid).hc || {}, any = Object.keys(hc.conds || {}).some(k => hc.conds[k]) || hc.meds || hc.ant || hc.alertExtra || (A.anamNotes && A.anamNotes(hc).length);
         const want = !any; if (!!hc.none !== want) { hc.none = want; A.touchPd(pid); A.refresh(); }
       }
     } catch (x) { /* nada */ }
@@ -39236,8 +39249,9 @@ const OVMenu = (function () {
     const dni = digits(p.dni || info.dni), name = p.name || info.name || m.name || 'Paciente';
     const head = [dni ? 'DNI ' + dni : 'Sin DNI', p.age && p.birth ? p.age + ' años' : '', p.cov || info.cov || '', p.afil ? 'afiliado ' + p.afil : '', p.phone || info.phone || ''].filter(Boolean);
     const al = m.pid && S.pd && S.pd[m.pid] && A.alertsOf ? A.alertsOf(m.pid) : [];
-    const yes = (A.ANAM || []).filter(a => (hc.conds || {})[a[0]]).map(a => a[1]);
-    const ant = (yes.length ? '<p class="chc-kv">' + esc(yes.join(' · ')) + '</p>' : hc.none ? '<p class="chc-kv">Sin particularidades (S/P).</p>' : '') + txt('Medicación', hc.meds) + txt('Antecedentes y hábitos', hc.ant) + txt('Alerta', hc.alertExtra);
+    const yes = (A.ANAM || []).filter(a => (hc.conds || {})[a[0]]).map(a => A.anamName ? A.anamName(hc, a) : a[1]);
+    const more = A.anamNotes ? A.anamNotes(hc).map(n => txt(n[0], n[1])).join('') + txt('Contestó que no', A.anamNos(hc).join(', ')) : '';
+    const ant = (yes.length ? '<p class="chc-kv">' + esc(yes.join(' · ')) + '</p>' : hc.none ? '<p class="chc-kv">Sin particularidades (S/P).</p>' : '') + more + txt('Medicación', hc.meds) + txt('Antecedentes y hábitos', hc.ant) + txt('Alerta', hc.alertExtra);
     const plan = (pd.tx || []).filter(t => t && t.status === 'plan');
     const pend = plan.length ? '<ul class="chc-p">' + plan.slice(0, 30).map(t => '<li>' + esc(t.label || '') + '</li>').join('') + '</ul>' : '';
     const count = (m.notes || []).length;
@@ -39348,7 +39362,7 @@ const OVMenu = (function () {
   const V = window.OV_HCV;
   if (V) {
     /* botones que cargan, cambian o cobran: no se muestran */
-    const NO = /^(avEdit|photoOK|preOpen|motivoEdit|newAppt|patMenu|patMore|roEdit|secSave|dictate|addNote|hx|hcpOpen|hcxOpen|pracFrom|hcConfirm|hcVoice|signDoc|consentPick|signBudgetPick|ofnNew|frnOpenPat|fornOpen|frnSig|od(?!Zoom)|pc|tpWa|tpMore|tpPh|tpAdd|tpUp|tpUndo|tpDel|tpBud|tpClear|addTx|rxCfg|rxChoose|rxPad|imNew|enNew|enPay|dvNew|oxStart|oxSave|evDel|evVoid|evRestore|evEdit|mvn|ctr|viewCierre|waOpen|waChat|waTpl|mud|cuota|pay|cobr|fbOpen|stk|apEdit|labNew|labOrder|evo|tx|gear|drawer)/;
+    const NO = /^(avEdit|photoOK|preOpen|motivoEdit|newAppt|patMenu|patMore|roEdit|secSave|dictate|addNote|hx|hcpOpen|hcxOpen|pracFrom|hcConfirm|hcVoice|anSN|anTir|signDoc|consentPick|signBudgetPick|ofnNew|frnOpenPat|fornOpen|frnSig|od(?!Zoom)|pc|tpWa|tpMore|tpPh|tpAdd|tpUp|tpUndo|tpDel|tpBud|tpClear|addTx|rxCfg|rxChoose|rxPad|imNew|enNew|enPay|dvNew|oxStart|oxSave|evDel|evVoid|evRestore|evEdit|mvn|ctr|viewCierre|waOpen|waChat|waTpl|mud|cuota|pay|cobr|fbOpen|stk|apEdit|labNew|labOrder|evo|tx|gear|drawer)/;
     const NOEND = /(Edit|Del|Add|New|Save|Start|Void|Go|Ask|Remove|Sign|Pick|Up|Cfg)$/;
     const blocked = a => !!a && !/^(fichaTab|goFicha|fichaVista|fselToggle|closeModal|toastClose|drawerClose|odZoom)$/.test(a) && (NO.test(a) || NOEND.test(a));
     /* filtros y buscadores de la historia: esos sí */
@@ -39452,7 +39466,7 @@ const OVMenu = (function () {
     rest.forEach(o => Object.keys(o.pat).forEach(f => { const v = pat[f]; if (f !== 'id' && f !== 'pro' && (v === undefined || v === null || v === '' || (f === 'cov' && /particular/i.test(v))) && o.pat[f]) pat[f] = o.pat[f]; }));
     pat.id = String(pat.id || 'x1-hcv'); pat.debt = 0; pat.seed = pat.seed || []; pat.conds = pat.conds || [];
     pat.name = pat.name || [pat.first, pat.last].filter(Boolean).join(' ');
-    const emptyHc = h => !h || (!Object.keys(h.conds || {}).length && !h.meds && !h.ant && !h.alertExtra && !h.none);
+    const emptyHc = h => !h || (!Object.keys(h.conds || {}).length && !h.meds && !h.ant && !h.alertExtra && !h.none && !(A.anamAny && A.anamAny(h)));
     if (emptyHc(pd.hc)) { const o = rest.filter(s => !emptyHc(s.pd.hc))[0]; if (o) pd.hc = clone(o.pd.hc); }
     pd.hc = pd.hc || { conds: {} };
     const images = [];
@@ -39882,6 +39896,167 @@ const OVMenu = (function () {
     'ul.tnl li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2)}ul.tnl li span{display:block;font-size:.9em;color:var(--ink-2)}' +
     'ul.tnl li span.tnl-x{color:var(--warn);font-weight:700}ul.tnl .row-btns{margin-top:8px;flex-wrap:wrap;gap:6px}h3.tnl-h{margin:12px 0 8px}';
   document.body.appendChild(css);
+})();
+/* ===== 1.157: anamnesis detallada: Sí / No en cada punto, un renglón de detalle y un cuadro para escribir en cada apartado ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, esc = A.esc;
+  if (!A || !A.ANAM) return;
+
+  /* se guarda aparte de las casillas de siempre (hc.conds sigue siendo el «Sí»), así lo cargado no cambia:
+     hc.det[punto] = detalle escrito · hc.no[punto] = contestó que no · hc.gtx[apartado] = aclaraciones */
+  const GK = { 'Corazón y sangre': 'cora', 'Metabólicas y órganos': 'meta', 'Infecciones e inmunidad': 'infe', 'Alergias': 'aler', 'Otras': 'otra', 'Hábitos': 'habi' };
+  const PH = {
+    penicilina: '¿Qué reacción tuvo? ¿Cómo se trató?', aines: '¿A cuál? ¿Qué reacción tuvo?', latex: '¿Qué reacción tuvo?', anestesia: '¿Qué pasó?',
+    alergOtra: '¿A qué? ¿Qué reacción tuvo? ¿Qué toleró?', tiroides: 'Medicación que toma', embarazo: '¿Meses? ¿Lactancia?', fuma: '¿Cuánto por día?'
+  };
+  const GPH = { aler: 'Ej.: reacción a un antibiótico, cuál, qué pasó y cómo se trató' };
+  const clean = v => String(v == null ? '' : v).trim();
+  const det = (hc, k) => clean(hc && hc.det && hc.det[k]);
+  const gtx = (hc, g) => clean(hc && hc.gtx && hc.gtx[g]);
+  const short = t => (t.length > 60 ? t.slice(0, 57).trim() + '…' : t);
+
+  /* ---------- para mostrar (ficha, firma, PDF, secretaría) ---------- */
+  A.anamName = (hc, x) => x[1] + (det(hc, x[0]) ? ': ' + det(hc, x[0]) : '');
+  A.anamNos = hc => A.ANAM.filter(x => hc && hc.no && hc.no[x[0]] && !(hc.conds || {})[x[0]]).map(x => x[1]);
+  A.anamNotes = hc => Object.keys(GK).filter(n => gtx(hc, GK[n])).map(n => [n, gtx(hc, GK[n])]);
+  A.anamAny = hc => !!(hc && (Object.keys(hc.no || {}).some(k => hc.no[k]) || A.anamNotes(hc).length));
+  /* texto de alergias escrito a mano (para avisar al hacer una receta) */
+  A.anamAllergyText = hc => [gtx(hc, 'aler'), clean(hc && hc.alertExtra)].concat(['penicilina', 'aines', 'alergOtra'].filter(k => (hc.conds || {})[k]).map(k => det(hc, k))).filter(Boolean).join(' · ');
+
+  const hcOf = pid => (A.pd(pid) || {}).hc || {};
+  const alPrev = A.alertsOf;
+  A.alertsOf = pid => {
+    const hc = hcOf(pid);
+    const out = alPrev(pid).map(l => { const x = A.ANAM.filter(y => y[1] === l)[0]; return x && det(hc, x[0]) ? l + ': ' + short(det(hc, x[0])) : l; });
+    if (gtx(hc, 'aler')) out.push('Alergias: ' + short(gtx(hc, 'aler')));
+    return out;
+  };
+  A.antecOf = pid => {
+    const hc = hcOf(pid), c = hc.conds || {};
+    return A.ANAM.filter(x => c[x[0]] && !x[2]).map(x => x[1].replace(/\s*\(.*$/, '').split(' / ')[0] + (det(hc, x[0]) ? ': ' + short(det(hc, x[0])) : ''));
+  };
+
+  /* ---------- el formulario ---------- */
+  const paint = it => {
+    const inp = it.querySelector('input[type=checkbox]'), yes = !!inp.checked, no = !yes && it.hasAttribute('data-no');
+    it.querySelector('[data-v="1"]').setAttribute('aria-pressed', String(yes));
+    it.querySelector('[data-v="0"]').setAttribute('aria-pressed', String(no));
+    const box = it.querySelector('.an-more'); box.hidden = !yes; if (yes) grow(box.querySelector('.an-det'));
+  };
+  /* el renglón de detalle crece solo, para que lo largo se lea entero */
+  const grow = t => { if (!t.scrollHeight) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; };
+  document.addEventListener('input', e => { const t = e.target; if (t && t.classList && t.classList.contains('an-det')) grow(t); });
+  const saved = () => { const s = document.querySelector('#savedH'); if (s) s.textContent = 'Guardado ✓'; if (A.refreshAlerts) A.refreshAlerts(); };
+  const put = (field, k, v) => {
+    const pid = S.fichaPid; if (!pid) return; const hc = A.pd(pid).hc, o = hc[field] || {};
+    if (!v && o[k] === undefined) return;
+    hc[field] = o; o[k] = v;
+    if (v && field === 'gtx' && hc.none) hc.none = false;
+    A.touchPd(pid); saved();
+  };
+
+  function enhance(grid) {
+    if (!grid || grid.getAttribute('data-an') || !grid.getAttribute('data-grp')) return;
+    const np = !!grid.querySelector('input.np-cond');
+    const pid = !np && grid.closest('#view-ficha') ? S.fichaPid : null;
+    if (!np && !pid) return;
+    grid.setAttribute('data-an', '1');
+    const hc = pid ? hcOf(pid) : {};
+    let group = '', last = null;
+    const flush = () => {
+      if (!group || !last) return;
+      const g = GK[group] || 'otra';
+      last.insertAdjacentHTML('afterend', '<label class="an-gtx"><span>Aclaraciones · ' + esc(group) + '</span><textarea class="inp" rows="2" data-an-g="' + g + '"' + (pid ? ' data-chg="anGtx"' : '') + ' placeholder="' + esc(GPH[g] || 'Escribí lo que haga falta') + '">' + esc(gtx(hc, g)) + '</textarea></label>');
+      last = null;
+    };
+    [].slice.call(grid.children).forEach(el => {
+      if (el.matches('h4.anam-g')) { flush(); group = el.textContent; return; }
+      const inp = el.tagName === 'LABEL' && el.querySelector('input[data-k], input.np-cond'); if (!inp) return;
+      const k = inp.getAttribute('data-k') || inp.value;
+      const it = document.createElement('div'); it.className = 'an-it' + (el.classList.contains('anam-al') ? ' al' : '');
+      it.setAttribute('data-ak', k);
+      if (hc.no && hc.no[k] && !inp.checked) it.setAttribute('data-no', '');
+      el.parentNode.insertBefore(it, el);
+      const row = document.createElement('div'); row.className = 'an-row'; row.appendChild(el);
+      row.insertAdjacentHTML('beforeend', '<span class="an-sn" role="group" aria-label="Sí o no"><button type="button" class="an-b si" data-act="anSN" data-v="1">Sí</button><button type="button" class="an-b no" data-act="anSN" data-v="0">No</button></span>');
+      it.appendChild(row);
+      it.insertAdjacentHTML('beforeend', '<div class="an-more">' +
+        (k === 'tiroides' ? '<span class="an-q"><button type="button" class="an-chip" data-act="anTir" data-v="Hipo">Hipo</button><button type="button" class="an-chip" data-act="anTir" data-v="Hiper">Hiper</button></span>' : '') +
+        '<textarea class="an-det inp" rows="1" data-k="' + esc(k) + '"' + (pid ? ' data-chg="anDet"' : '') + ' aria-label="Detalle" placeholder="' + esc(PH[k] || 'Detalle · medicación que toma') + '">' + esc(det(hc, k)) + '</textarea></div>');
+      paint(it); last = it;
+    });
+    flush();
+  }
+
+  A.acts.anSN = el => {
+    const it = el.closest('.an-it'); if (!it) return;
+    const inp = it.querySelector('input[type=checkbox]'), on = el.getAttribute('aria-pressed') === 'true';
+    if (el.getAttribute('data-v') === '1') { it.removeAttribute('data-no'); inp.checked = !on; }
+    else { inp.checked = false; if (on) it.removeAttribute('data-no'); else it.setAttribute('data-no', ''); }
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  A.acts.anTir = el => {
+    const inp = el.closest('.an-it').querySelector('.an-det'), v = el.getAttribute('data-v');
+    const rest = inp.value.replace(/^\s*hip(o|er)(tiroidismo)?\b[\s,·:;-]*/i, '');
+    inp.value = v + 'tiroidismo' + (rest ? ' · ' + rest : '');
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  A.chg.anDet = el => put('det', el.getAttribute('data-k'), el.value);
+  A.chg.anGtx = el => put('gtx', el.getAttribute('data-an-g'), el.value);
+
+  /* cualquier cambio en una casilla (tocando Sí, No o el nombre) deja los botones al día */
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t || t.type !== 'checkbox' || !t.closest) return;
+    const it = t.closest('.an-it');
+    if (it) {
+      if (t.checked) it.removeAttribute('data-no');
+      if (t.hasAttribute('data-k')) put('no', t.getAttribute('data-k'), it.hasAttribute('data-no'));
+      paint(it); return;
+    }
+    const grid = t.closest('.anam-sp') && t.closest('.check-grid');   /* «Sin particularidades» destilda todo */
+    if (grid) setTimeout(() => grid.querySelectorAll('.an-it').forEach(paint), 0);
+  });
+
+  /* paciente nuevo: lo escrito se guarda junto con la ficha */
+  const npPrev = A.acts.npSave;
+  if (npPrev) A.acts.npSave = function () {
+    const got = { det: {}, no: {}, gtx: {} };
+    document.querySelectorAll('#modalHost .an-it').forEach(it => {
+      const k = it.getAttribute('data-ak'), yes = it.querySelector('input[type=checkbox]').checked, v = clean(it.querySelector('.an-det').value);
+      if (yes && v) got.det[k] = v;
+      if (!yes && it.hasAttribute('data-no')) got.no[k] = true;
+    });
+    document.querySelectorAll('#modalHost textarea[data-an-g]').forEach(t => { if (clean(t.value)) got.gtx[t.getAttribute('data-an-g')] = clean(t.value); });
+    const before = {}; A.PATS.forEach(p => { before[p.id] = 1; });
+    const r = npPrev.apply(this, arguments);
+    const pid = S.fichaPid;
+    if (pid && !before[pid] && ['det', 'no', 'gtx'].some(f => Object.keys(got[f]).length)) {
+      const hc = A.pd(pid).hc;
+      ['det', 'no', 'gtx'].forEach(f => { if (Object.keys(got[f]).length) hc[f] = Object.assign({}, hc[f], got[f]); });
+      if (Object.keys(got.gtx).length) hc.none = false;
+      A.touchPd(pid); A.refresh();
+    }
+    return r;
+  };
+
+  const run = () => { document.querySelectorAll('.check-grid[data-grp]:not([data-an])').forEach(g => { try { enhance(g); } catch (e) { /* nada */ } }); };
+  let queued = false;
+  new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; run(); }); }).observe(document.body, { childList: true, subtree: true });
+  run();
+
+  document.head.insertAdjacentHTML('beforeend', '<style id="ovApp212">' +
+    '.anam-grid .an-it{display:flex;flex-direction:column;gap:6px;min-width:0;padding:2px 0}' +
+    '.anam-grid .an-row{display:flex;gap:8px;align-items:center}.anam-grid .an-row>label{flex:1;min-width:0;margin:0}' +
+    '.anam-grid .an-row>label input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}' +
+    '.an-sn{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:999px;overflow:hidden}' +
+    '.an-b{border:0;background:var(--surface);color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;padding:5px 11px;min-width:40px;cursor:pointer}.an-b+.an-b{border-left:1px solid var(--line)}' +
+    '.an-b.si[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}.an-it.al .an-b.si[aria-pressed="true"]{background:var(--red);color:var(--surface)}' +
+    '.an-b.no[aria-pressed="true"]{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink-2)}' +
+    '.an-more{display:flex;gap:6px;flex-wrap:wrap}.an-more[hidden]{display:none}.an-more .an-det{flex:1 1 180px;min-width:0}' +
+    '.an-q{display:inline-flex;gap:6px}.an-chip{border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;padding:5px 12px;cursor:pointer}' +
+    '.anam-grid .an-gtx{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:2px 0 8px}.anam-grid .an-gtx>span{font-size:13px;color:var(--ink-2)}.anam-grid .an-gtx textarea{width:100%;min-height:52px;resize:vertical;font:inherit}.an-more .an-det{font:inherit;resize:none;overflow:hidden;min-height:38px;line-height:1.35}.anam-grid .anam-sp{flex-wrap:wrap}' +
+    '</style>');
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

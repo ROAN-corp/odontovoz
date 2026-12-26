@@ -9,7 +9,7 @@
   const V = window.OV_HCV;
   if (V) {
     /* botones que cargan, cambian o cobran: no se muestran */
-    const NO = /^(avEdit|photoOK|preOpen|motivoEdit|newAppt|patMenu|patMore|roEdit|secSave|dictate|addNote|hx|hcpOpen|hcxOpen|pracFrom|hcConfirm|hcVoice|signDoc|consentPick|signBudgetPick|ofnNew|frnOpenPat|fornOpen|frnSig|od(?!Zoom)|pc|tpWa|tpMore|tpPh|tpAdd|tpUp|tpUndo|tpDel|tpBud|tpClear|addTx|rxCfg|rxChoose|rxPad|imNew|enNew|enPay|dvNew|oxStart|oxSave|evDel|evVoid|evRestore|evEdit|mvn|ctr|viewCierre|waOpen|waChat|waTpl|mud|cuota|pay|cobr|fbOpen|stk|apEdit|labNew|labOrder|evo|tx|gear|drawer)/;
+    const NO = /^(avEdit|photoOK|preOpen|motivoEdit|newAppt|patMenu|patMore|roEdit|secSave|dictate|addNote|hx|hcpOpen|hcxOpen|pracFrom|hcConfirm|hcVoice|anSN|anTir|signDoc|consentPick|signBudgetPick|ofnNew|frnOpenPat|fornOpen|frnSig|od(?!Zoom)|pc|tpWa|tpMore|tpPh|tpAdd|tpUp|tpUndo|tpDel|tpBud|tpClear|addTx|rxCfg|rxChoose|rxPad|imNew|enNew|enPay|dvNew|oxStart|oxSave|evDel|evVoid|evRestore|evEdit|mvn|ctr|viewCierre|waOpen|waChat|waTpl|mud|cuota|pay|cobr|fbOpen|stk|apEdit|labNew|labOrder|evo|tx|gear|drawer)/;
     const NOEND = /(Edit|Del|Add|New|Save|Start|Void|Go|Ask|Remove|Sign|Pick|Up|Cfg)$/;
     const blocked = a => !!a && !/^(fichaTab|goFicha|fichaVista|fselToggle|closeModal|toastClose|drawerClose|odZoom)$/.test(a) && (NO.test(a) || NOEND.test(a));
     /* filtros y buscadores de la historia: esos sí */
@@ -113,7 +113,7 @@
     rest.forEach(o => Object.keys(o.pat).forEach(f => { const v = pat[f]; if (f !== 'id' && f !== 'pro' && (v === undefined || v === null || v === '' || (f === 'cov' && /particular/i.test(v))) && o.pat[f]) pat[f] = o.pat[f]; }));
     pat.id = String(pat.id || 'x1-hcv'); pat.debt = 0; pat.seed = pat.seed || []; pat.conds = pat.conds || [];
     pat.name = pat.name || [pat.first, pat.last].filter(Boolean).join(' ');
-    const emptyHc = h => !h || (!Object.keys(h.conds || {}).length && !h.meds && !h.ant && !h.alertExtra && !h.none);
+    const emptyHc = h => !h || (!Object.keys(h.conds || {}).length && !h.meds && !h.ant && !h.alertExtra && !h.none && !(A.anamAny && A.anamAny(h)));
     if (emptyHc(pd.hc)) { const o = rest.filter(s => !emptyHc(s.pd.hc))[0]; if (o) pd.hc = clone(o.pd.hc); }
     pd.hc = pd.hc || { conds: {} };
     const images = [];

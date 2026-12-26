@@ -28,7 +28,7 @@
     const r = await ssPrev.apply(this, arguments);
     try {
       if (pid && isAnam) {
-        const hc = A.pd(pid).hc || {}, any = Object.keys(hc.conds || {}).some(k => hc.conds[k]) || hc.meds || hc.ant || hc.alertExtra;
+        const hc = A.pd(pid).hc || {}, any = Object.keys(hc.conds || {}).some(k => hc.conds[k]) || hc.meds || hc.ant || hc.alertExtra || (A.anamNotes && A.anamNotes(hc).length);
         const want = !any; if (!!hc.none !== want) { hc.none = want; A.touchPd(pid); A.refresh(); }
       }
     } catch (x) { /* nada */ }

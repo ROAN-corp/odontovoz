@@ -57,8 +57,9 @@
     const dni = digits(p.dni || info.dni), name = p.name || info.name || m.name || 'Paciente';
     const head = [dni ? 'DNI ' + dni : 'Sin DNI', p.age && p.birth ? p.age + ' años' : '', p.cov || info.cov || '', p.afil ? 'afiliado ' + p.afil : '', p.phone || info.phone || ''].filter(Boolean);
     const al = m.pid && S.pd && S.pd[m.pid] && A.alertsOf ? A.alertsOf(m.pid) : [];
-    const yes = (A.ANAM || []).filter(a => (hc.conds || {})[a[0]]).map(a => a[1]);
-    const ant = (yes.length ? '<p class="chc-kv">' + esc(yes.join(' · ')) + '</p>' : hc.none ? '<p class="chc-kv">Sin particularidades (S/P).</p>' : '') + txt('Medicación', hc.meds) + txt('Antecedentes y hábitos', hc.ant) + txt('Alerta', hc.alertExtra);
+    const yes = (A.ANAM || []).filter(a => (hc.conds || {})[a[0]]).map(a => A.anamName ? A.anamName(hc, a) : a[1]);
+    const more = A.anamNotes ? A.anamNotes(hc).map(n => txt(n[0], n[1])).join('') + txt('Contestó que no', A.anamNos(hc).join(', ')) : '';
+    const ant = (yes.length ? '<p class="chc-kv">' + esc(yes.join(' · ')) + '</p>' : hc.none ? '<p class="chc-kv">Sin particularidades (S/P).</p>' : '') + more + txt('Medicación', hc.meds) + txt('Antecedentes y hábitos', hc.ant) + txt('Alerta', hc.alertExtra);
     const plan = (pd.tx || []).filter(t => t && t.status === 'plan');
     const pend = plan.length ? '<ul class="chc-p">' + plan.slice(0, 30).map(t => '<li>' + esc(t.label || '') + '</li>').join('') + '</ul>' : '';
     const count = (m.notes || []).length;

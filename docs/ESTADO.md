@@ -1,8 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 24/12/2026 · versión **1.156.5** (compilación 1.269.0).
+Última actualización: 26/12/2026 · versión **1.157.0** (compilación 1.270.0).
 
+- **1.157.0 (en la rama, sin publicar):** pedidos de una clienta: anamnesis con Sí/No, detalle y aclaraciones por apartado (`app212`); botón «restauración filtrada» y marca «por erupcionar» en el odontograma; limpieza y apertura pasan a cobrar aunque les hayan cambiado el nombre en la lista. Decirle que revise el precio de «Apertura» en «Prácticas y aranceles».
 - **1.156.5 (publicada el 24/12, web y APK, pruebas bien):** los turnos online los anota el servidor (`supabase/turnero-servidor.sql`). El usuario ya corrió el SQL (dio bien, 0 pendientes). **Falta** probar con un turno real y la app cerrada, y la cancelación. El aviso al celular con la app cerrada ya existía (depende de que tengan las notificaciones activadas).
 - **1.156.4 (publicada el 24/12, web y APK, pruebas bien):** los turnos online recién pedidos que no se guardaron se anotan solos. Falta saber qué equipo los toma sin guardarlos (pedir que actualicen y reabran todos). Sin SQL.
 - **1.156.3 (publicada el 24/12, web y APK, pruebas bien):** Centro en red, la tira de días muestra los turnos de todos los días. Sin SQL.

@@ -3,7 +3,8 @@
    1) Que la versión sea la misma en todos lados y que index.html esté al día con src/.
    2) Que cada módulo de src/ esté dentro de index.html y bien armado.
    3) Que ninguna pantalla tire errores de JavaScript, que ningún botón apunte a una acción que no existe y que nada se salga del ancho en el celular.
-   4) Que anden las funciones principales (consentimientos, alquileres, mensajes de WhatsApp, Implantes, Endodoncia, Escaneos 3D, vínculos y datos del profesional).
+   4) Que anden las funciones principales (consentimientos, alquileres, mensajes de WhatsApp, Implantes, Endodoncia, Escaneos 3D, vínculos y datos del profesional,
+      cobro por nombre de la práctica, marcas del odontograma y anamnesis detallada).
    Uso:  node tests/ui/humo.js [carpeta_capturas]     (capturas fuera del repo; por defecto /tmp/ov-humo)
    Necesita: npm i --no-save playwright jspdf   y   npx playwright install chromium (o un Chrome en CHROME=/ruta). */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -207,6 +208,26 @@ const PASOS = [
     let got = null; const sv = A.saveFile; A.saveFile = (n, b) => { got = { n, size: b.size }; return Promise.resolve(true); }; await A.acts.rpGo(); A.saveFile = sv;
     const r = { btn, abre, titulo: /Informe para un colega/.test(html), pdf: !!got && got.size > 1500 && /^informe-/.test(got.n), cerro: !A.S.modal }; r.ok = Object.keys(r).every(k => r[k]); r.d = JSON.stringify(Object.assign({}, r, { tam: got && got.size })); return r; });
   await T('logo del consultorio: se puede subir desde Datos del centro', () => { const A = window.App; A.S.modal = null; A.acts.cfgOpen({ getAttribute: k => (k === 'data-t' ? 'centro' : null) }); const h = document.body.innerHTML; return /Logo del consultorio/.test(h) && /data-chg="cfgLogo"/.test(h); });
+  await T('cobro: limpieza y apertura se reconocen aunque les hayan cambiado el nombre; lo que queda para la próxima no se cobra', () => { const A = window.App, p = A.PATS.find(x => /particular/i.test(x.cov || '')), saved = A.CAT.map(c => Object.assign({}, c));
+    A.CAT.forEach(c => { if (c.label === 'Limpieza y control') { c.label = 'Limpieza'; c.price = 40000; } if (/^Apertura/.test(c.label)) { c.label = 'Apertura'; c.price = 55000; } }); if (!A.CAT.some(c => c.label === 'Apertura')) A.CAT.push({ k: 'hx', label: 'Apertura', price: 55000, cat: 'Endodoncia' });
+    const run = t => (A.pracParse(t, p.id) || []).map(i => i.label + ' ' + i.pay).join(' | ');
+    const r = { limpieza: run('le hice una limpieza') === 'Limpieza 40000', apertura: run('apertura en el 36') === 'Apertura · pieza 36 55000', proxima: run('proxima sesion limpieza') === '', no: run('no se hizo limpieza') === '', filtrada: /reemplaza una filtrada/.test(run('restauración filtrada oclusal del 36')) };
+    A.CAT.length = 0; saved.forEach(c => A.CAT.push(c)); r.ok = Object.keys(r).every(k => r[k]); r.d = JSON.stringify(r); return r; });
+  await T('odontograma: «por erupcionar» (dos rayas) y «restauración filtrada» se marcan hablando y tocando', async () => { const A = window.App, P = window.OdontoParser, p = A.PATS[3]; A.S.modal = null; A.renderModal(); A.openFicha(p.id, 'odon'); const pd = A.pd(p.id), before = JSON.stringify(pd.odon);
+    pd.odon = {}; P.parse('el 17 y 27 por erupcionar', {}).actions.forEach(a => A.applyAction(pd, a)); P.parse('posibilidad de erupción en el 18', {}).actions.forEach(a => A.applyAction(pd, a)); A.refresh(); await new Promise(r => setTimeout(r, 200));
+    const r = { dibuja: document.querySelectorAll('#view-ficha .odon .erup').length === 3, botones: !!document.querySelector('#view-ficha [data-tool="erupcion"]') && !!document.querySelector('#view-ficha [data-tool="filtrada"]') };
+    P.parse('caries oclusal 17', {}).actions.forEach(a => A.applyAction(pd, a)); r.sale = !(pd.odon[17].whole || []).some(w => w.cond === 'erupcion');
+    pd.odon = JSON.parse(before); A.refresh(); r.ok = r.dibuja && r.botones && r.sale; r.d = JSON.stringify(r); return r; });
+  await T('anamnesis: Sí / No, detalle y aclaraciones por apartado; lo de Alergias sale como alerta', async () => { const A = window.App, p = A.PATS[4]; A.S.modal = null; A.renderModal(); const pd = A.pd(p.id), before = JSON.stringify(pd.hc); pd.hc = { conds: {} }; A.openFicha(p.id, 'datos'); await new Promise(r => setTimeout(r, 500));
+    const it = k => document.querySelector('#view-ficha .an-it[data-ak="' + k + '"]'), wait = () => new Promise(r => setTimeout(r, 150));
+    const r = { filas: document.querySelectorAll('#view-ficha .an-it').length > 20, cuadros: document.querySelectorAll('#view-ficha textarea[data-an-g]').length === 6 };
+    if (!r.filas) { pd.hc = JSON.parse(before); return { ok: false, d: JSON.stringify(r) }; }
+    it('alergOtra').querySelector('[data-v="1"]').click(); await wait(); it('latex').querySelector('[data-v="0"]').click(); await wait();
+    const d = it('alergOtra').querySelector('.an-det'); d.value = 'antibiótico de prueba'; d.dispatchEvent(new Event('change', { bubbles: true })); const g = document.querySelector('#view-ficha textarea[data-an-g="aler"]'); g.value = 'toleró con antialérgico'; g.dispatchEvent(new Event('change', { bubbles: true })); await wait();
+    const al = A.alertsOf(p.id).join(' / ');
+    r.si = pd.hc.conds.alergOtra === true; r.no = pd.hc.no && pd.hc.no.latex === true && !pd.hc.conds.latex; r.alerta = /antibiótico de prueba/.test(al) && /toleró con antialérgico/.test(al);
+    r.nombre = /antibiótico de prueba/.test(A.anamName(pd.hc, A.ANAM.find(x => x[0] === 'alergOtra')));
+    pd.hc = JSON.parse(before); A.refresh(); r.ok = Object.keys(r).every(k => r[k]); r.d = JSON.stringify(r); return r; });
   const falta = await pg.evaluate(() => Object.keys(window.__falta)); ok(!falta.length, 'funciones: todos los botones que aparecieron tienen su acción', falta);
   ok(!errs.length, 'funciones: sin errores de JavaScript', errs.slice(0, 5));
   await b.close();

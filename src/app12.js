@@ -50,7 +50,7 @@
   const hasClinical = pid => {
     if (!A.PAT(pid)) return false; const pd = A.pd(pid); if (!pd || pd.deleted) return false; const hc = pd.hc || {};
     return !!((pd.notes || []).some(n => !n.auto) || (pd.tx || []).length || (pd.images || []).length || (pd.labs || []).length || (pd.rx || []).length ||
-      Object.keys(hc.conds || {}).some(k => hc.conds[k]) || hc.meds || hc.ant || hc.motivo);
+      Object.keys(hc.conds || {}).some(k => hc.conds[k]) || hc.meds || hc.ant || hc.motivo || (A.anamAny && A.anamAny(hc)));
   };
   const apptsOf = pid => { const out = []; Object.keys(A.S.days || {}).forEach(d => (A.S.days[d] || []).forEach(a => { if (a.pid === pid) out.push(a); })); return out; };
   A.deletePatient = pid => {
