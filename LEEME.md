@@ -1,6 +1,10 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.161.0 (compilación 1.274.0)
+
+- Centro en red: la agenda usa todo el ancho. «Ver y pasar» al odontograma también con lo que se ve de la historia del centro (`A.ctrImported`, `pd.odonCtr`).
+
 ## 1.160.0 (compilación 1.273.0)
 
 - Botón «Mostrar» en las contraseñas y PIN (app, panel y laboratorio; `src/app216.js`).

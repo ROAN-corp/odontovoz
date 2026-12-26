@@ -79,7 +79,8 @@
   };
 
   /* aplica las evoluciones de un paciente (de la más vieja a la más nueva), una sola vez cada una */
-  const pending = pd => (pd.notes || []).filter(n => n && n.imp && !n.odon && !n.void);
+  /* 1.161: cuentan las traídas por uno mismo, las copiadas del centro y las que se ven del centro */
+  const pending = (pd, pid) => (pd.notes || []).filter(n => n && (n.imp || (n.ext && /^\[(Sistema anterior|Historia en papel)/.test(n.text || ''))) && !n.odon && !n.void).concat(pid && A.ctrImported ? A.ctrImported(pid) : []);
   /* Qué se marca de cada evolución vieja:
      - lo hecho (restauraciones, endodoncias, coronas, extracciones) siempre: sigue estando en la boca;
      - lo pendiente y lo visto (caries, «la próx…») solo si es reciente (S.evoMonths, 12 meses por defecto): lo viejo seguramente ya se resolvió;
@@ -88,7 +89,7 @@
   const cutoff = () => { const mo = S.evoMonths == null ? 12 : +S.evoMonths; if (!mo) return ''; const d = new Date(); d.setMonth(d.getMonth() - mo); return d.toISOString().slice(0, 10); };
   A.evoPlan = pid => {
     const pd = (A.S.pd || {})[pid]; if (!pd) return { list: [], acts: [], old: 0 };
-    const list = pending(pd).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    const list = pending(pd, pid).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     const cut = cutoff(); let acts = [], old = 0;
     list.forEach(n => A.evoOdon(n.text).forEach(a => {
       if (cut && String(n.date || '') < cut && a.status !== 'realizado') { old++; return; }
@@ -105,10 +106,10 @@
     const pl = A.evoPlan(pid), pd = (A.S.pd || {})[pid];
     let done = 0, plan = 0;
     pl.acts.forEach(a => { if (a.status === 'planificado') plan++; else done++; if (!dry) { const b = Object.assign({}, a); delete b.nofaces; delete b.date; A.applyAction(pd, b); } });
-    if (!dry) { pl.list.forEach(n => { n.odon = 1; }); if (pl.list.length) { if (!pd.odonDate) pd.odonDate = A.today(); A.touchPd(pid); } }
+    if (!dry) { pl.list.forEach(n => { if (n.ctrE) (pd.odonCtr = pd.odonCtr || []).push(n.ctrE); else n.odon = 1; }); if (pl.list.length) { if (!pd.odonDate) pd.odonDate = A.today(); A.touchPd(pid); } }
     return { marks: pl.acts.length, done, plan, notes: pl.list.length, old: pl.old, acts: pl.acts };
   };
-  const withImp = () => A.PATS.filter(p => { const pd = (A.S.pd || {})[p.id]; return pd && pending(pd).length; });
+  const withImp = () => A.PATS.filter(p => { const pd = (A.S.pd || {})[p.id]; return pd && pending(pd, p.id).length; });
   A.evoApplyAll = dry => {
     const tot = { pats: 0, marks: 0, done: 0, plan: 0, notes: 0, old: 0, ex: [] };
     withImp().forEach(p => {
@@ -160,7 +161,7 @@
   const bnr = () => {
     const v = document.getElementById('view-ficha'); if (!v || S.tab !== 'ficha') return;
     const st = v.querySelector('.od-sticky'), pid = S.fichaPid; if (!st || !pid) return;
-    const pd = (A.S.pd || {})[pid], n = pd ? pending(pd).length : 0;
+    const pd = (A.S.pd || {})[pid], n = pd ? pending(pd, pid).length : 0;
     const old = v.querySelector('.ev-bnr');
     if (!n) { if (old) old.remove(); return; }
     if (old && old.getAttribute('data-n') === String(n)) return;

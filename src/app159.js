@@ -142,6 +142,15 @@
     if (!c.busy && Date.now() - c.at > 60000) fetchHist(pid, c);
     return c;
   };
+  /* 1.161: lo que otro odontólogo del centro trajo del sistema anterior y este paciente tiene a la vista: también se puede pasar al odontograma (solo lee lo ya bajado) */
+  A.ctrImported = pid => {
+    if (!shared(pid)) return [];
+    const c = cache[keyOf(pid)], r = c && c.data, pd = A.S.pd && A.S.pd[pid]; if (!r || !r.ok || !pd) return [];
+    const gone = {}; (r.entries || []).forEach(e => { if (e.kind === 'anulacion' && e.ref) gone[e.ref] = 1; });
+    const done = pd.odonCtr || [], copied = {}; (pd.notes || []).forEach(n => { copied[n.id] = 1; });
+    return (r.entries || []).filter(e => !e.mine && e.kind !== 'anulacion' && !gone[e.id] && /^\[(Sistema anterior|Historia en papel)/.test(e.text || '') && done.indexOf(String(e.id)) < 0 && !copied['ctr-' + e.id])
+      .map(e => ({ id: 'ctr-' + e.id, ctrE: String(e.id), date: String(e.date).slice(0, 10), text: e.text }));
+  };
   A.acts.ctrRetry = el => { const pid = el.getAttribute('data-pid'); forget(pid); repaint(pid); };
   function cardHTML(pid, r) {
     const others = (r.entries || []).filter(e => (!e.mine || /^rx-/.test(e.id)) && e.kind !== 'anulacion'), isCenter = !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);

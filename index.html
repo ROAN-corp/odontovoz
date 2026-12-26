@@ -8428,10 +8428,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.160.0';
+  A.VERSION = '1.161.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.273.0';
+  A.VBUILD = '1.274.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -19106,7 +19106,8 @@ const OVMenu = (function () {
   };
 
   /* aplica las evoluciones de un paciente (de la más vieja a la más nueva), una sola vez cada una */
-  const pending = pd => (pd.notes || []).filter(n => n && n.imp && !n.odon && !n.void);
+  /* 1.161: cuentan las traídas por uno mismo, las copiadas del centro y las que se ven del centro */
+  const pending = (pd, pid) => (pd.notes || []).filter(n => n && (n.imp || (n.ext && /^\[(Sistema anterior|Historia en papel)/.test(n.text || ''))) && !n.odon && !n.void).concat(pid && A.ctrImported ? A.ctrImported(pid) : []);
   /* Qué se marca de cada evolución vieja:
      - lo hecho (restauraciones, endodoncias, coronas, extracciones) siempre: sigue estando en la boca;
      - lo pendiente y lo visto (caries, «la próx…») solo si es reciente (S.evoMonths, 12 meses por defecto): lo viejo seguramente ya se resolvió;
@@ -19115,7 +19116,7 @@ const OVMenu = (function () {
   const cutoff = () => { const mo = S.evoMonths == null ? 12 : +S.evoMonths; if (!mo) return ''; const d = new Date(); d.setMonth(d.getMonth() - mo); return d.toISOString().slice(0, 10); };
   A.evoPlan = pid => {
     const pd = (A.S.pd || {})[pid]; if (!pd) return { list: [], acts: [], old: 0 };
-    const list = pending(pd).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    const list = pending(pd, pid).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     const cut = cutoff(); let acts = [], old = 0;
     list.forEach(n => A.evoOdon(n.text).forEach(a => {
       if (cut && String(n.date || '') < cut && a.status !== 'realizado') { old++; return; }
@@ -19132,10 +19133,10 @@ const OVMenu = (function () {
     const pl = A.evoPlan(pid), pd = (A.S.pd || {})[pid];
     let done = 0, plan = 0;
     pl.acts.forEach(a => { if (a.status === 'planificado') plan++; else done++; if (!dry) { const b = Object.assign({}, a); delete b.nofaces; delete b.date; A.applyAction(pd, b); } });
-    if (!dry) { pl.list.forEach(n => { n.odon = 1; }); if (pl.list.length) { if (!pd.odonDate) pd.odonDate = A.today(); A.touchPd(pid); } }
+    if (!dry) { pl.list.forEach(n => { if (n.ctrE) (pd.odonCtr = pd.odonCtr || []).push(n.ctrE); else n.odon = 1; }); if (pl.list.length) { if (!pd.odonDate) pd.odonDate = A.today(); A.touchPd(pid); } }
     return { marks: pl.acts.length, done, plan, notes: pl.list.length, old: pl.old, acts: pl.acts };
   };
-  const withImp = () => A.PATS.filter(p => { const pd = (A.S.pd || {})[p.id]; return pd && pending(pd).length; });
+  const withImp = () => A.PATS.filter(p => { const pd = (A.S.pd || {})[p.id]; return pd && pending(pd, p.id).length; });
   A.evoApplyAll = dry => {
     const tot = { pats: 0, marks: 0, done: 0, plan: 0, notes: 0, old: 0, ex: [] };
     withImp().forEach(p => {
@@ -19187,7 +19188,7 @@ const OVMenu = (function () {
   const bnr = () => {
     const v = document.getElementById('view-ficha'); if (!v || S.tab !== 'ficha') return;
     const st = v.querySelector('.od-sticky'), pid = S.fichaPid; if (!st || !pid) return;
-    const pd = (A.S.pd || {})[pid], n = pd ? pending(pd).length : 0;
+    const pd = (A.S.pd || {})[pid], n = pd ? pending(pd, pid).length : 0;
     const old = v.querySelector('.ev-bnr');
     if (!n) { if (old) old.remove(); return; }
     if (old && old.getAttribute('data-n') === String(n)) return;
@@ -19279,6 +19280,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.161.0', b: '1.274.0', d: '2026-12-26', items: [
+      ['Agenda del centro a lo ancho', 'La agenda de Centro en red usa toda la pantalla y cada odontólogo se distingue mejor.'],
+      ['Odontograma desde la historia del centro', 'Si un paciente trae evoluciones del sistema anterior cargadas por otro odontólogo del centro, arriba del odontograma aparece «Ver y pasar».']
+    ] },
     { v: '1.160.0', b: '1.273.0', d: '2026-12-26', items: [
       ['Ver la contraseña', 'Debajo de cada contraseña o PIN hay un botón «Mostrar» para revisar lo que escribiste.'],
       ['Nombre de cada odontólogo en el centro', 'En Centro en red › Configuración › Odontólogos podés cambiar cómo figura cada uno y tocar «Guardar». En su cuenta personal no cambia nada.']
@@ -33891,6 +33896,15 @@ const OVMenu = (function () {
     if (!c.busy && Date.now() - c.at > 60000) fetchHist(pid, c);
     return c;
   };
+  /* 1.161: lo que otro odontólogo del centro trajo del sistema anterior y este paciente tiene a la vista: también se puede pasar al odontograma (solo lee lo ya bajado) */
+  A.ctrImported = pid => {
+    if (!shared(pid)) return [];
+    const c = cache[keyOf(pid)], r = c && c.data, pd = A.S.pd && A.S.pd[pid]; if (!r || !r.ok || !pd) return [];
+    const gone = {}; (r.entries || []).forEach(e => { if (e.kind === 'anulacion' && e.ref) gone[e.ref] = 1; });
+    const done = pd.odonCtr || [], copied = {}; (pd.notes || []).forEach(n => { copied[n.id] = 1; });
+    return (r.entries || []).filter(e => !e.mine && e.kind !== 'anulacion' && !gone[e.id] && /^\[(Sistema anterior|Historia en papel)/.test(e.text || '') && done.indexOf(String(e.id)) < 0 && !copied['ctr-' + e.id])
+      .map(e => ({ id: 'ctr-' + e.id, ctrE: String(e.id), date: String(e.date).slice(0, 10), text: e.text }));
+  };
   A.acts.ctrRetry = el => { const pid = el.getAttribute('data-pid'); forget(pid); repaint(pid); };
   function cardHTML(pid, r) {
     const others = (r.entries || []).filter(e => (!e.mine || /^rx-/.test(e.id)) && e.kind !== 'anulacion'), isCenter = !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
@@ -37039,7 +37053,7 @@ const OVMenu = (function () {
     const np = boss() ? (A.centroInfo().center.links || []).filter(l => l.status === 'pendiente').length : 0, T = tabsFor();
     if (!T.some(x => x[0] === G.tab) && !(boss() && CONF.indexOf(G.tab) >= 0)) G.tab = (can || boss()) ? 'agenda' : 'inicio';
     const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'perfil' ? (A.ctrPerfilHTML ? A.ctrPerfilHTML() : '') : G.tab === 'turnero' ? (A.ctrTurneroHTML ? A.ctrTurneroHTML() : '') : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'rep' ? A.crepHTML() : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
-    host.innerHTML = '<div class="cag"><div class="ag-bar"><h1 class="ag-title">Centro en red<small>' + esc(nm) + '</small></h1></div>' +
+    host.innerHTML = '<div class="cag' + (G.tab === 'agenda' ? ' cag-wide' : '') + '"><div class="ag-bar"><h1 class="ag-title">Centro en red<small>' + esc(nm) + '</small></h1></div>' +
       '<div class="seg cag-seg" role="tablist" aria-label="Secciones">' + T.map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0] || (boss() && x[1] === 'Configuración' && CONF.indexOf(G.tab) >= 0)) + '">' + x[1] + (x[1] === 'Configuración' && np ? ' (' + np + ')' : '') + '</button>').join('') + '</div>' +
       (boss() && CONF.indexOf(G.tab) >= 0 ? '<div class="seg cag-seg cag-sub" role="tablist" aria-label="Configuración del centro">' + [['inicio', 'Resumen'], ['odon', 'Odontólogos' + (np ? ' (' + np + ')' : '')], ['invit', 'Invitaciones'], ['turnero', 'Turnero'], ['perfil', 'Datos del centro']].map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' : '') +
       body + '</div>';
@@ -37293,7 +37307,10 @@ const OVMenu = (function () {
 
   const css = document.createElement('style'); css.id = 'ovApp188';
   css.textContent = '.cag-wait{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;margin:8px 0}.cag-wait0{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink-2)}.cag-wait0 b{color:var(--ink)}.cag-wh{display:flex;gap:8px;align-items:center}.cag-wait ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.cag-wait li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:6px}.cag-wait li>div{flex:1;min-width:0;display:flex;flex-direction:column}.cag-wait small{color:var(--ink-2)}.cag-wm{font-family:var(--f-mono);font-weight:700;color:var(--ok)}.cag-wm.late{color:var(--red)}.cgh{display:grid;gap:8px;margin:8px 0}.cgh-day{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.cgh-day.on2{background:var(--accent-soft)}.cgh-h{min-width:64px}.cgh-r{display:flex;gap:6px;align-items:center}.cgh-r input{min-width:0;width:7.4em}.cag-seg{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;margin:6px 0 10px}.cag-seg::-webkit-scrollbar{display:none}.cag-seg button{flex:0 0 auto;white-space:nowrap}.cag-gw{margin-top:6px}.blk.cag-pend{outline:2px dashed var(--warn);outline-offset:-2px}.cag .ag-title{margin:0}.cag-chk{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:14px}.cag-chk li.ok{color:var(--ok)}.cag-chk li.bad2{color:var(--red)}.cag-chk small{display:block;color:var(--ink-2);font-size:13px}.cag-dg{margin:8px 0 0}.cag-chips .btn{font-size:14px;padding:8px 14px}.cgg-t.pend{border-style:dashed}.cgg-t.pend small:last-child{color:var(--warn)}.cgg{display:grid;grid-template-columns:48px repeat(var(--n),minmax(170px,1fr));overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.cgg-hd{height:48px;box-sizing:border-box;padding:6px 8px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;background:var(--surface-2)}.cgg-hd span{font-size:12px;color:var(--ink-2)}.cgg-c{border-left:1px solid var(--line)}.cgg-bd{position:relative;background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 54px}.cgg-ax .cgg-bd span{position:absolute;left:4px;font-size:11px;color:var(--ink-2);transform:translateY(-6px)}.cgg-t{position:absolute;left:3px;right:3px;box-sizing:border-box;overflow:hidden;text-align:left;font:inherit;font-size:12.5px;line-height:1.25;padding:3px 6px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--ink);cursor:default}button.cgg-t{cursor:pointer}.cgg-t small{display:block;color:var(--ink-2)}.cgg-t.ok{border-color:var(--ok)}.cgg-t.bad{border-color:var(--red);opacity:.7}.cgg-t.warn{border-color:var(--warn)}.cgm-h,.cgm-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cgm-h span{text-align:center;font-size:12px;color:var(--ink-2)}.cgm-g{margin-top:4px}.cgm-d{min-height:64px;text-align:left;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:2px}.cgm-d span{font-size:12px;color:var(--accent)}.cgm-d.has{background:var(--accent-soft)}.cgm-d.hoy{border-color:var(--accent);border-width:2px}.cgm-x{min-height:64px}' +
-    '.cag-own header span{color:var(--accent)}.cag-tb{display:grid;gap:1px;text-align:left;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;width:100%}.cag-ban{display:grid;gap:3px;border-radius:12px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);background:var(--surface-2)}.cag-ban b{font-size:16px}.cag-ban span{font-size:13.5px;color:var(--ink-2)}.cag-ban.ok{border-color:var(--ok)}.cag-ban.warn{border-color:var(--warn)}.cag-ban.bad{border-color:var(--red)}.cag-how{padding-left:20px;display:grid;gap:6px;font-size:14px;color:var(--ink-2)}.cag{max-width:1200px;margin:0 auto;padding:0 16px 40px}.cag-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.cag-tabs .btn{font-size:16px;padding:12px 18px}.cag-sec{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;margin:0 0 14px}.cag-sec h2{margin:0 0 8px;font-size:18px}.cag-sec textarea{width:100%;box-sizing:border-box;margin:6px 0}.cag-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.cag-ul li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cag-ul li b{flex:1;min-width:140px}.cag-ul li span{color:var(--ink-2);font-size:14px}.cag-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-day{flex:1;min-width:150px;text-align:center;font-size:17px}.cag-date{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);color:var(--ink)}' +
+    '.cag-own header span{color:var(--accent)}.cag-tb{display:grid;gap:1px;text-align:left;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;width:100%}.cag-ban{display:grid;gap:3px;border-radius:12px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);background:var(--surface-2)}.cag-ban b{font-size:16px}.cag-ban span{font-size:13.5px;color:var(--ink-2)}.cag-ban.ok{border-color:var(--ok)}.cag-ban.warn{border-color:var(--warn)}.cag-ban.bad{border-color:var(--red)}.cag-how{padding-left:20px;display:grid;gap:6px;font-size:14px;color:var(--ink-2)}.cag{max-width:1200px;margin:0 auto;padding:0 16px 40px}.cag.cag-wide{max-width:none;padding:0 0 40px}' +
+    /* 1.161: la agenda ocupa todo el ancho y cada odontólogo se distingue mejor */
+    '.cag-wide .cag-gw{border-radius:16px;box-shadow:0 6px 22px rgba(0,0,0,.07)}.cag-wide .cag-gw .gh{background:var(--surface-2);box-shadow:inset 0 3px 0 var(--accent);align-items:stretch;text-align:center;padding-left:6px;padding-right:40px}.cag-wide .cag-gw .gh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cag-wide .cag-gw .gh b{display:block;min-width:0;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.cag-wide .cag-gw .gcol+.gcol{border-left:1px solid var(--line)}.cag-wide .cag-gw .gcol:nth-child(odd) .gb{background-color:color-mix(in srgb,var(--accent) 4%,transparent)}.cag-wide .cag-gw .blk{border-radius:10px}.cag-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.cag-tabs .btn{font-size:16px;padding:12px 18px}.cag-sec{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;margin:0 0 14px}.cag-sec h2{margin:0 0 8px;font-size:18px}.cag-sec textarea{width:100%;box-sizing:border-box;margin:6px 0}.cag-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.cag-ul li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cag-ul li b{flex:1;min-width:140px}.cag-ul li span{color:var(--ink-2);font-size:14px}.cag-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-day{flex:1;min-width:150px;text-align:center;font-size:17px}.cag-date{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);color:var(--ink)}' +
     '.cag-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-f input{flex:1;min-width:180px}' +
     '.cag-grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}.cag-col{flex:0 0 210px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px;display:flex;flex-direction:column;gap:6px}' +
     '.cag-col header{display:flex;flex-direction:column}.cag-col header span{font-size:12px;color:var(--ink-2)}.cag-col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}' +

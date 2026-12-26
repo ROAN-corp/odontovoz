@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.161.0', b: '1.274.0', d: '2026-12-26', items: [
+      ['Agenda del centro a lo ancho', 'La agenda de Centro en red usa toda la pantalla y cada odontólogo se distingue mejor.'],
+      ['Odontograma desde la historia del centro', 'Si un paciente trae evoluciones del sistema anterior cargadas por otro odontólogo del centro, arriba del odontograma aparece «Ver y pasar».']
+    ] },
     { v: '1.160.0', b: '1.273.0', d: '2026-12-26', items: [
       ['Ver la contraseña', 'Debajo de cada contraseña o PIN hay un botón «Mostrar» para revisar lo que escribiste.'],
       ['Nombre de cada odontólogo en el centro', 'En Centro en red › Configuración › Odontólogos podés cambiar cómo figura cada uno y tocar «Guardar». En su cuenta personal no cambia nada.']
