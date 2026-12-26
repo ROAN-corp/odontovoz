@@ -575,4 +575,15 @@ R4=$(REQ $SM OV-SRV4 control 700 '' '')
 P -c "set role authenticated; set test.uid = '$SX'; set ov.server_owner = '$SU'; insert into public.ov_records (owner, k, v) values ('$SU', 'cfg', '{}')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "nadie puede usar la marca del servidor para escribir en la cuenta de otro"
 [ "$(P -At -c "select has_function_privilege('anon', 'public.ov_srv_book(uuid)', 'execute') or has_function_privilege('authenticated', 'public.ov_srv_book(uuid)', 'execute')")" = "f" ]; ok $? "desde afuera no se puede llamar al anotador"
 
+# 1.159: el mismo equipo no ocupa dos lugares (equipos-mismo.sql) y datos para el turnero y el reporte del centro (centro-os.sql)
+ED=ed000000-0000-0000-0000-000000000001; FPR='Mozilla (Windows)|Win32|1920|1080|8|8|es-AR|web|America/Buenos_Aires'
+P -c "insert into auth.users (id, email) values ('$ED', 'ed@x.com') on conflict do nothing; insert into public.ov_devices (owner, id, name, fp, last_seen) values ('$ED', 'equipoviejo0001', 'PC', '$FPR', now() - interval '1 hour')" >/dev/null 2>&1
+[ "$(RM $ED "public.ov_device_same('equiponuevo0001', '$FPR')->>'same'")" = "true" ]; ok $? "el mismo equipo con otro número toma el lugar del anterior"
+[ "$(Q "(select count(*) || '|' || max(id) from public.ov_devices where owner = '$ED')")" = "1|equiponuevo0001" ]; ok $? "sigue contando uno solo"
+[ "$(RM $ED "public.ov_device_same('equipootro00001', '$FPR')->>'same'")" = "false" ]; ok $? "dos equipos iguales usados a la vez cuentan dos"
+P -c "set role anon; select public.ov_device_same('equiponuevo0002', '$FPR')" >/dev/null 2>&1; [ $? != 0 ]; ok $? "sin sesión no"
+[ "$(RM $HS "jsonb_typeof(public.ov_cag_covs('', 500))")" = "array" ] && [ "$(RM $HS "jsonb_array_length(public.ov_cag_covs('', 500)) > 0")" = "t" ]; ok $? "la secretaría lee nombre y obra social para el reporte" "$(RM $HS "public.ov_cag_covs('', 500)")"
+RM $ED "public.ov_cag_covs('', 500)" >/dev/null 2>&1; [ $? != 0 ] || [ -z "$(RM $ED "public.ov_cag_covs('', 500)" 2>/dev/null)" ]; ok $? "alguien de afuera no"
+[ "$(P -At -c "set role anon; select jsonb_typeof(public.ov_cbook_os('SERV0001'))" | tail -1)" = "object" ]; ok $? "el turnero puede preguntar las obras sociales"
+
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

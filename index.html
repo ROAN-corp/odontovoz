@@ -7257,11 +7257,14 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     } finally { running = false; SYNC_UID = null; if (again) { again = false; setTimeout(CL.sync, 300); } }
   };
   /* registro del equipo (se repite cada 6 horas para que figure activo) */
+  /* 1.159: el mismo equipo que entra de nuevo (borró datos del navegador, ventana privada) no ocupa otro lugar del plan */
+  const devPrint = () => { const s = window.screen || {}, n = navigator; return [String(n.userAgent || '').replace(/[\d._]+/g, ''), n.platform, Math.max(s.width, s.height), Math.min(s.width, s.height), n.hardwareConcurrency, n.deviceMemory, n.language, window.OV_NATIVE ? 'app' : 'web', (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone].join('|').slice(0, 300); };
   async function devCheck() {
     /* se revisa cada minuto: si lo desconectaron desde el panel o desde otro equipo, se entera enseguida */
     if (CL.devOk && Date.now() - (CL.devAt || 0) < 60e3) return true;
     if (!CL.devOk && CL.devFull && Date.now() - (CL.devFullAt || 0) < 60000) return false;
     try {
+      try { await api('/rest/v1/rpc/ov_device_same', { method: 'POST', body: { p_id: A.devId(), p_fp: devPrint() } }); } catch (e) { /* sin el SQL nuevo se sigue como antes */ }
       const r = await api('/rest/v1/rpc/ov_device_register', { method: 'POST', body: { p_id: A.devId(), p_name: A.deviceLabel() } });
       if (r && r.ok) { CL.devOk = true; CL.devAt = Date.now(); CL.devFull = null; const sc = 'scope' in r ? (r.scope || null) : undefined; if (sc !== undefined) { const ch = sc !== CL.devScope || !!r.empresa !== !!CL.empresaOn; CL.devScope = sc; CL.empresaOn = !!r.empresa; LS.set('odontovoz.scope', JSON.stringify({ s: sc, e: !!r.empresa })); if (ch && A.onScope) A.onScope(sc); } return true; }
       if (r && r.revoked) { CL.devOk = false; if (A.onDeviceRevoked) A.onDeviceRevoked(r); return false; }
@@ -8425,10 +8428,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.158.0';
+  A.VERSION = '1.159.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.271.0';
+  A.VBUILD = '1.272.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -8585,6 +8588,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (CL.readonly && !was) A.toast('Tu suscripción no está vigente: podés ver y descargar tus datos, pero no cargar cambios nuevos.');
     if (A.afterRefresh) A.afterRefresh();
   }
+  /* 1.159: el aviso se puede cerrar. Si solo está por vencer queda en el sobre; si ya venció, queda una burbuja chica. Al abrir la app vuelve a aparecer */
+  let hid = false;
+  A.acts.licHide = () => { hid = true; banner(); };
+  A.acts.licShow = () => { hid = false; banner(); };
   function banner() {
     let b = $('#licBar');
     const l = CL.lic, d = daysLeft(l);
@@ -8593,10 +8600,11 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       if (CL.readonly) html = '<b>' + (l.status === 'suspendida' ? 'Cuenta suspendida.' : 'Tu suscripción venció' + (until(l) ? ' el ' + A.fmtDMY(until(l)) : '') + '.') + '</b> Podés ver y descargar tus datos. Para seguir cargando, renovala. <button class="btn small" data-act="licOpen">Ver cómo</button>';
       else if (d != null && d <= 7) html = (l.plan === 'prueba' ? 'Tu prueba gratis termina ' : 'Tu suscripción vence ') + (d <= 0 ? 'hoy' : d === 1 ? 'mañana' : 'en ' + d + ' días') + '. <button class="btn small" data-act="licOpen">Renovar</button>';
     }
-    if (!html) { if (b) b.remove(); return; }
+    if (!html || (hid && !CL.readonly)) { if (b) b.remove(); if (!html) hid = false; return; }
     if (!b) { b = document.createElement('div'); b.id = 'licBar'; document.body.appendChild(b); }
-    b.className = 'lic-bar' + (CL.readonly ? ' ro' : ''); b.innerHTML = html;
-    requestAnimationFrame(() => document.documentElement.style.setProperty('--licH', b.offsetHeight + 'px'));
+    b.className = 'lic-bar' + (CL.readonly ? ' ro' : '') + (hid ? ' mini' : '');
+    b.innerHTML = hid ? '<button class="lic-bub" data-act="licShow">Suscripción vencida</button>' : html + '<button class="lic-x" data-act="licHide" aria-label="Cerrar el aviso">✕</button>';
+    requestAnimationFrame(() => document.documentElement.style.setProperty('--licH', (hid ? 0 : b.offsetHeight) + 'px'));
   }
 
   /* modo solo lectura: se puede mirar, buscar, descargar e imprimir; no se puede cargar ni cambiar nada */
@@ -8646,7 +8654,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (CL.isAdmin) h = h.replace('<div class="block"><h3>Tus datos</h3>', '<div class="block"><h3>Administración</h3><div class="hint" style="margin:0">Sos administrador: desde el panel manejás las cuentas de todos los usuarios.</div><div class="row-btns"><a class="btn small primary" href="' + ADMIN_URL + '" target="_blank" rel="noopener">Abrir panel de administración</a></div></div><div class="block"><h3>Tus datos</h3>');
     return h;
   };
-  document.head.insertAdjacentHTML('beforeend', '<style>.lic-bar{position:fixed;left:0;right:0;bottom:0;z-index:118;background:#7a4b00;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}.lic-bar.ro{background:#8a1f1a}.lic-bar .btn{background:#fff;color:#111;border-color:#fff}body:has(.lic-bar) .vdock{bottom:calc(var(--licH,80px) + 12px + env(safe-area-inset-bottom,0px))}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>.lic-bar{position:fixed;left:0;right:0;bottom:0;z-index:118;background:#7a4b00;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}.lic-bar.ro{background:#8a1f1a}.lic-bar{padding-right:52px}.lic-bar .lic-x{position:absolute;right:8px;top:8px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:inherit;font-size:15px;cursor:pointer}.lic-bar.mini{left:10px;right:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:0;background:none}.lic-bar.mini .lic-bub{border:0;border-radius:999px;background:#8a1f1a;color:inherit;padding:7px 12px;font-size:12.5px;cursor:pointer;opacity:.92}.lic-bar .btn{background:#fff;color:#111;border-color:#fff}body:has(.lic-bar) .vdock{bottom:calc(var(--licH,80px) + 12px + env(safe-area-inset-bottom,0px))}</style>');
   if (CL.lic && CL.session) apply();
 })();
 /* ===== 1.3: resumen estable al sincronizar, ficha completa para paciente nuevo, edad por fecha de nacimiento ===== */
@@ -11130,7 +11138,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
       }
       slots[k] = byD; if (CLOC) cslots[k] = byC;
     });
-    return { n, data: Object.assign({ red: !!A.CFG.tnRed, clinic: A.CLINIC, addr: A.CFG.addr || '', phone: A.CFG.phone || '', wa: A.waNumber ? A.waNumber(A.CFG.phone || '') || '' : '', sena: o.sena || 0, senaInfo: o.senaInfo || '', cancelHours: o.cancelHours || 24, msg: o.msg || '',
+    return { n, data: Object.assign({ red: !!A.CFG.tnRed, os: Array.isArray(A.CFG.tnOs) ? A.CFG.tnOs : undefined, clinic: A.CLINIC, addr: A.CFG.addr || '', phone: A.CFG.phone || '', wa: A.waNumber ? A.waNumber(A.CFG.phone || '') || '' : '', sena: o.sena || 0, senaInfo: o.senaInfo || '', cancelHours: o.cancelHours || 24, msg: o.msg || '',
       types: types.map(k => { const mo = A.tnMotive && A.tnMotive(k); return { k, label: k === 'otro' ? 'Otro motivo (lo escribo yo)' : (mo && mo.label) || PUB_LABEL[k] || (A.TYPES[k] || [k])[0], dur: k === 'otro' ? (MO ? (o.otherDur || 30) : 0) : (MO ? (mo ? mo.dur : 0) : 0), price: mo && mo.price > 0 && mo.showPrice !== false ? mo.price : 0 }; }), otherHint: MO ? (o.otherHint || '') : '', pros: pros.map(p => ({ id: p.id, name: p.name, spec: p.spec || '' })), slots, solo: A.isSolo() }, CLOC ? { cslots } : {}) };
   }
   async function publish(force) {
@@ -15161,7 +15169,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (A.DEMO || !isOwner() || !CL || !CL.lic) return;
     const l = CL.lic, u = [l.trial_until, l.paid_until].filter(Boolean).sort().pop(); if (!u) return;
     const d = Math.round((new Date(u + 'T12:00:00') - new Date(A.today() + 'T12:00:00')) / 86400000);
-    if (d >= 0 && d <= 5) A.nfAdd({ id: 'plan:' + u + ':' + (d <= 1 ? 1 : 5), k: 'plan', t: (l.plan === 'prueba' && !l.paid_until ? 'Tu prueba gratis ' : 'Tu plan ') + (d === 0 ? 'vence hoy' : d === 1 ? 'vence mañana' : 'vence en ' + d + ' días'), b: 'Para seguir usando OdontoVoz sin cortes, elegí tu plan.', act: 'planOpen', args: {} });
+    if (d >= 0 && d <= 7) A.nfAdd({ id: 'plan:' + u + ':' + (d <= 1 ? 1 : 5), k: 'plan', t: (l.plan === 'prueba' && !l.paid_until ? 'Tu prueba gratis ' : 'Tu plan ') + (d === 0 ? 'vence hoy' : d === 1 ? 'vence mañana' : 'vence en ' + d + ' días'), b: 'Para seguir usando OdontoVoz sin cortes, elegí tu plan.', act: 'planOpen', args: {} });
   }
 
   /* 8) este equipo hace mucho que no guarda en la nube */
@@ -19271,6 +19279,11 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.159.0', b: '1.272.0', d: '2026-12-26', items: [
+      ['Reportes del centro', 'En Centro en red › Reportes: pacientes por obra social, cuántos vienen por primera vez cada día y cuántos siguen. Se descarga para Excel.'],
+      ['Turnero del centro por obra social', 'Cada odontólogo marca las obras sociales que atiende (Centro en red › Inicio) y el paciente nuevo ve solo los horarios de quienes la atienden.'],
+      ['Arreglos', 'El aviso de suscripción se puede cerrar. Lo que escribís en el centro ya no se borra solo. La pantalla no se corre detrás de una ventana. No vuelve a pedir configurar el consultorio, y el mismo equipo no se cuenta dos veces.']
+    ] },
     { v: '1.158.0', b: '1.271.0', d: '2026-12-26', items: [
       ['Los turnos ya no se mueven sin querer', 'En el celular y la tablet, para mover o estirar un turno mantené apretado el asa un momento. Si solo pasás el dedo, la agenda se desplaza. Y el Centro en red ya no queda en un recuadro ni vuelve arriba al actualizarse.'],
       ['Secretaría: recetas e indicaciones', 'Desde la historia que abre en el Centro en red, el botón «Receta / indicaciones». Queda anotado en la historia, a nombre del odontólogo.'],
@@ -37004,6 +37017,7 @@ const OVMenu = (function () {
     if (ag) t.push(['agenda', 'Agenda']);
     if (A.centroActive && A.centroActive()) t.push(['pac', 'Pacientes']);
     const cb = A.ccobTab && A.ccobTab(); if (cb) t.push(['cob', cb]);
+    if (ag && A.crepHTML) t.push(['rep', 'Reportes']);
     if (boss()) t.push(['inicio', 'Configuración']);
     return t;
   };
@@ -37012,7 +37026,7 @@ const OVMenu = (function () {
     const I = A.centroInfo && A.centroInfo(), nm = (I && I.center && I.center.name) || (I && I.link && I.link.name) || (G.data && G.data.name) || '';
     const np = boss() ? (A.centroInfo().center.links || []).filter(l => l.status === 'pendiente').length : 0, T = tabsFor();
     if (!T.some(x => x[0] === G.tab) && !(boss() && CONF.indexOf(G.tab) >= 0)) G.tab = (can || boss()) ? 'agenda' : 'inicio';
-    const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'perfil' ? (A.ctrPerfilHTML ? A.ctrPerfilHTML() : '') : G.tab === 'turnero' ? (A.ctrTurneroHTML ? A.ctrTurneroHTML() : '') : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
+    const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'perfil' ? (A.ctrPerfilHTML ? A.ctrPerfilHTML() : '') : G.tab === 'turnero' ? (A.ctrTurneroHTML ? A.ctrTurneroHTML() : '') : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'rep' ? A.crepHTML() : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
     host.innerHTML = '<div class="cag"><div class="ag-bar"><h1 class="ag-title">Centro en red<small>' + esc(nm) + '</small></h1></div>' +
       '<div class="seg cag-seg" role="tablist" aria-label="Secciones">' + T.map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0] || (boss() && x[1] === 'Configuración' && CONF.indexOf(G.tab) >= 0)) + '">' + x[1] + (x[1] === 'Configuración' && np ? ' (' + np + ')' : '') + '</button>').join('') + '</div>' +
       (boss() && CONF.indexOf(G.tab) >= 0 ? '<div class="seg cag-seg cag-sub" role="tablist" aria-label="Configuración del centro">' + [['inicio', 'Resumen'], ['odon', 'Odontólogos' + (np ? ' (' + np + ')' : '')], ['invit', 'Invitaciones'], ['turnero', 'Turnero'], ['perfil', 'Datos del centro']].map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' : '') +
@@ -37033,7 +37047,7 @@ const OVMenu = (function () {
   };
   A.cagApi = api; A.cagNorm = normHrs; A.cagDayNow = () => G.day;
   A.acts.cagAlta = () => { if (A.acts.cpAdm) A.acts.cpAdm({ getAttribute: k => (k === 'data-i' ? '-1' : '') }); };
-  A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'perfil' && A.ctrPerfilLoad) A.ctrPerfilLoad(); if (G.tab === 'cob' && A.ccobLoad) A.ccobLoad(); if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
+  A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'perfil' && A.ctrPerfilLoad) A.ctrPerfilLoad(); if (G.tab === 'cob' && A.ccobLoad) A.ccobLoad(); if (G.tab === 'rep' && A.crepLoad) A.crepLoad(); if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
   A.acts.cagApr = async el => { try { await api('ov_center_set', { p_member: el.getAttribute('data-m'), p_status: 'activo', p_room: null }); G.msg = ''; A.toast('Odontólogo aprobado.'); } catch (e) { G.msg = 'No se pudo aprobar.'; } if (A.centroLoad) await A.centroLoad(); await load(); };
   A.acts.cagInvite = async () => {
     const txt = (($('#cagInv') || {}).value || ''); G.invTxt = txt;
@@ -40157,6 +40171,177 @@ const OVMenu = (function () {
     '@media (pointer:coarse){.blk .grip[data-grip],.cag-gw .blk .cag-grip,.blk .rz{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}' +
     '.blk .hold-on{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:8px}';
   document.body.appendChild(css);
+})();
+/* ===== 1.159: lo escrito no se pierde al redibujar el centro, la ventana no arrastra la pantalla de atrás y «Bienvenido» espera a que bajen los datos ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, MF = A.modalFns, CL = A.cloud, $ = q => document.querySelector(q);
+
+  /* ---------- 1. el centro se actualiza solo: lo que la persona está escribiendo se conserva ---------- */
+  const typed = {};
+  const isField = el => !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!el.id && el.type !== 'file';
+  const centerModal = () => !!(S.modal && /^(ctr|cag)/.test(S.modal.type || ''));
+  const scopeOf = el => (el.closest('#view-ctrpan') ? 'p' : el.closest('#modalHost') && centerModal() ? 'm:' + S.modal.type : '');
+  const note = e => { const el = e.target; if (!isField(el)) return; const k = scopeOf(el); if (k) (typed[k] || (typed[k] = {}))[el.id] = el.type === 'checkbox' || el.type === 'radio' ? { c: el.checked } : { v: el.value }; };
+  document.addEventListener('input', note, true);
+  document.addEventListener('change', note, true);
+  /* tocó un botón: lo escrito ya se usó (o se descartó a propósito) */
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-act]'); if (!b) return; const k = scopeOf(b); if (k) delete typed[k]; }, true);
+  function keep(boxSel, scope, draw) {
+    const a = document.activeElement, box = $(boxSel);
+    const f = box && isField(a) && box.contains(a) ? { id: a.id, s: null, e: null } : null;
+    if (f) { try { f.s = a.selectionStart; f.e = a.selectionEnd; } catch (x) { /* nada */ } }
+    const r = draw();
+    const now = $(boxSel), k = scope(); if (!now || !k) return r;
+    const d = typed[k] || {};
+    Object.keys(d).forEach(id => { const el = document.getElementById(id); if (!el || !now.contains(el)) return; if ('c' in d[id]) el.checked = d[id].c; else if (el.value !== d[id].v) el.value = d[id].v; });
+    if (f) { const el = document.getElementById(f.id); if (el && now.contains(el) && document.activeElement !== el) { try { el.focus({ preventScroll: true }); if (f.s != null) el.setSelectionRange(f.s, f.e); } catch (x) { /* nada */ } } }
+    return r;
+  }
+  const panPrev = A.render.ctrpan;
+  if (panPrev) A.render.ctrpan = function () { const t = this, a = arguments; return keep('#view-ctrpan', () => 'p', () => panPrev.apply(t, a)); };
+  const rmPrev = A.renderModal;
+  A.renderModal = function () {
+    const t = this, a = arguments;
+    if (!S.modal) Object.keys(typed).forEach(k => { if (k.charAt(0) === 'm') delete typed[k]; });
+    return keep('#modalHost', () => (centerModal() ? 'm:' + S.modal.type : ''), () => rmPrev.apply(t, a));
+  };
+
+  /* ---------- 2. con una ventana abierta, la pantalla de atrás no se mueve ---------- */
+  const css = document.createElement('style'); css.id = 'ovApp214';
+  css.textContent = 'html:has(#modalHost .modal-scrim),html:has(#modalHost .modal-scrim) body{overflow:hidden!important;overscroll-behavior:none}.modal-scrim,.modal .m-body{overscroll-behavior:contain}';
+  document.body.appendChild(css);
+
+  /* ---------- 3. «Bienvenido»: con la cuenta abierta, primero se bajan los datos. Antes, un equipo sin datos pedía configurar de nuevo y creaba otra agenda encima ---------- */
+  if (!CL) return;
+  const waiting = () => !!(CL.session && !A.DEMO && !S.setup && !CL.pulled);
+  const setupPrev = MF.setup;
+  const stKey = () => waiting() + '|' + (CL.state === 'offline' || CL.state === 'err');
+  let shown = false, drawn = '';
+  MF.setup = m => {
+    shown = waiting(); drawn = stKey();
+    if (!shown) return setupPrev(m);
+    const bad = CL.state === 'offline' || CL.state === 'err';
+    return A.modalShell('Bajando tus datos', '<p>Estamos trayendo tu consultorio desde la nube. No hace falta configurar nada de nuevo.</p>' + (bad ? '<p class="m-msg">No se pudieron bajar todavía. Revisá la conexión a internet.</p>' : '<p class="hint">Tarda unos segundos.</p>'),
+      '<button class="btn" data-act="acctOut">Cerrar sesión</button><button class="btn primary" data-act="setupRetry">Reintentar</button>');
+  };
+  A.acts.setupRetry = () => { if (CL.sync) CL.sync(); };
+  const goPrev = A.acts.setupGo;
+  A.acts.setupGo = function (el, ev) { if (waiting()) { A.renderModal(); return; } return goPrev.call(this, el, ev); };
+  const watch = () => {
+    if (!S.modal || S.modal.type !== 'setup') return;
+    if (S.setup && shown) { S.modal = null; A.renderModal(); A.refresh(); return; }
+    if (stKey() !== drawn && (waiting() || shown)) A.renderModal();
+  };
+  setInterval(watch, 700);
+  if (S.modal && S.modal.type === 'setup') A.renderModal();
+})();
+/* ===== 1.159: centro en red: obras sociales que atiende cada odontólogo (filtran el turnero) y reportes de pacientes para la secretaría ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, CL = A.cloud, esc = A.esc, $ = q => document.querySelector(q);
+  if (!CL || !CL.api) return;
+  const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
+  const repaint = () => { if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); if (S.modal && S.modal.type === 'ctr') A.renderModal(); };
+
+  /* ---------- 1. mis obras sociales en el turnero del centro ---------- */
+  const siglas = () => Array.from(new Set((A.osList ? A.osList() : []).filter(o => o.on && o.kind !== 'particular').map(o => o.sigla).concat(Array.isArray(A.CFG.tnOs) ? A.CFG.tnOs : []))).sort((a, b) => a.localeCompare(b, 'es'));
+  const osHTML = () => {
+    const L = A.CFG.tnOs, set = Array.isArray(L) ? L : [], only = Array.isArray(L) && !L.length;
+    return '<div class="cag-sec"><h2>Obras sociales que atendés en el centro</h2><p class="small-note">' + (!Array.isArray(L) ? 'Todavía no marcaste ninguna: el turnero te muestra a pacientes de <b>cualquier</b> obra social. Marcá las que atendés.' : only ? 'El turnero te muestra solo a pacientes <b>particulares</b>.' : 'El turnero te muestra a particulares y a quienes tengan alguna de las marcadas.') + '</p>' +
+      '<div class="tnos">' + siglas().map(s => '<label class="chk"><input type="checkbox" data-chg="tnOsChk" data-s="' + esc(s) + '"' + (set.indexOf(s) >= 0 ? ' checked' : '') + '> ' + esc(s) + '</label>').join('') + '</div>' +
+      '<label class="chk"><input type="checkbox" data-chg="tnOsOnly"' + (only ? ' checked' : '') + '> Solo atiendo particulares</label></div>';
+  };
+  const saveOs = () => { (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); repaint(); };
+  A.chg.tnOsChk = el => { const s = el.getAttribute('data-s'), L = (Array.isArray(A.CFG.tnOs) ? A.CFG.tnOs : []).filter(x => x !== s); if (el.checked) L.push(s); if (L.length) A.CFG.tnOs = L; else delete A.CFG.tnOs; saveOs(); };
+  A.chg.tnOsOnly = el => { if (el.checked) A.CFG.tnOs = []; else delete A.CFG.tnOs; saveOs(); };
+  const lkPrev = A.ctrLinkedHTML;
+  if (lkPrev) A.ctrLinkedHTML = () => { const h = lkPrev(), l = A.centroLink && A.centroLink(); return h && l ? osHTML() + h : h; };
+
+  /* ---------- 2. reportes: pacientes por obra social y de primera vez ---------- */
+  const R = { from: '', to: '', busy: false, err: '', data: null, os: '' };
+  const monthStart = () => A.today().slice(0, 8) + '01';
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const nameKey = s => norm(s).split(' ').sort().join(' ');
+  const tel = s => { const d = String(s || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(-8) : ''; };
+  async function cpats() {                                              /* sin el SQL nuevo el reporte sale igual, sin obra social */
+    const all = []; let after = '';
+    for (let i = 0; i < 40; i++) { const L = (await api('ov_cag_covs', { p_after: after, p_limit: 500 })) || []; all.push(...L); if (L.length < 500) break; after = L[L.length - 1].dni; }
+    return all;
+  }
+  async function agenda(from, to) {                                  /* el servidor entrega de a 31 días */
+    const out = [];
+    for (let a = from, i = 0; a <= to && i < 48; i++) {
+      const b = A.add(a, 30) < to ? A.add(a, 30) : to, d = await api('ov_cag_list', { p_from: a, p_to: b });
+      Object.keys((d && d.days) || {}).forEach(day => (d.days[day] || []).forEach(r => { if (r.s !== 'horario' && r.s !== 'cancelado' && String(r.i || '').charAt(0) !== '~' && r.n) out.push(Object.assign({ day }, r)); }));
+      a = A.add(b, 1);
+    }
+    return out;
+  }
+  /* pura (la usan las pruebas): quién es cada paciente, su primera vez, si volvió y su obra social */
+  A.crepCalc = (rows, pats, from, to, today) => {
+    const byName = {}, byTel = {};
+    (pats || []).forEach(p => { const n = nameKey((p.first || '') + ' ' + (p.last || '')), t = tel(p.phone); if (n) (byName[n] || (byName[n] = [])).push(p); if (t) (byTel[t] || (byTel[t] = [])).push(p); });
+    const who = r => {
+      const n = nameKey(r.n), t = tel(r.p), N = byName[n] || [], T = (t && byTel[t]) || [];
+      const p = N.filter(x => t && tel(x.phone) === t)[0] || T.filter(x => norm(r.n).split(' ').indexOf(norm(x.first).split(' ')[0]) >= 0)[0] || (N.length === 1 ? N[0] : null);
+      return p ? { k: 'd' + p.dni, cov: p.cov || '' } : { k: 'n' + n, cov: '' };
+    };
+    const P = {};
+    (rows || []).slice().sort((a, b) => (a.day + String(a.t).padStart(4, '0')).localeCompare(b.day + String(b.t).padStart(4, '0'))).forEach(r => {
+      if (r.s === 'ausente' && r.day < today) return;
+      const w = who(r), x = P[w.k] || (P[w.k] = { name: r.n, cov: w.cov, days: [] });
+      if (x.days.indexOf(r.day) < 0) x.days.push(r.day);
+    });
+    const inR = d => d >= from && d <= to, list = Object.keys(P).map(k => P[k]).filter(x => x.days.some(inR));
+    const os = {}, byDay = {};
+    list.forEach(x => {
+      const o = String(x.cov || '').trim(), key = !o ? 'Sin dato' : /^(particular|no|ninguna|no tiene)$/i.test(o) ? 'Particular' : o.toUpperCase();
+      x.os = key; (os[key] || (os[key] = [])).push(x.name);
+      const f = x.days[0]; if (inR(f)) { const d = byDay[f] || (byDay[f] = { n: 0, back: 0, names: [] }); d.n++; d.names.push(x.name); if (x.days.length > 1) d.back++; }
+    });
+    const firsts = Object.keys(byDay).reduce((s, d) => s + byDay[d].n, 0), back = Object.keys(byDay).reduce((s, d) => s + byDay[d].back, 0);
+    return { total: list.length, firsts, back, os: Object.keys(os).map(k => ({ os: k, n: os[k].length, names: os[k].sort((a, b) => a.localeCompare(b, 'es')) })).sort((a, b) => b.n - a.n || a.os.localeCompare(b.os, 'es')), days: Object.keys(byDay).sort().reverse().map(d => Object.assign({ day: d }, byDay[d])) };
+  };
+  A.crepLoad = async () => {
+    R.from = R.from || monthStart(); R.to = R.to || A.today(); R.busy = true; R.err = ''; repaint();
+    try {
+      /* para saber si es la primera vez hace falta lo anterior (hasta 2 años); para saber si volvió, lo posterior (2 meses adelante) */
+      const start = A.add(R.from, -730), end = A.add(A.today(), 62) > R.to ? A.add(A.today(), 62) : R.to;
+      const [pats, rows] = await Promise.all([cpats().catch(() => []), agenda(start, end)]);
+      R.data = A.crepCalc(rows, pats, R.from, R.to, A.today());
+    } catch (e) { R.data = null; R.err = 'No se pudo armar el reporte. Revisá la conexión y probá de nuevo.'; }
+    R.busy = false; repaint();
+  };
+  const dmy = d => d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+  A.crepHTML = () => {
+    const D = R.data;
+    let h = '<div class="cag-sec"><h2>Reporte de pacientes</h2><div class="crep-range"><label>Desde <input type="date" id="crepFrom" data-chg="crepDate" value="' + esc(R.from || monthStart()) + '"></label><label>Hasta <input type="date" id="crepTo" data-chg="crepDate" value="' + esc(R.to || A.today()) + '"></label></div>' +
+      (R.busy ? '<p class="small-note">Armando el reporte…</p>' : R.err ? '<p class="m-msg">' + esc(R.err) + '</p>' : '');
+    if (D && !R.busy) {
+      h += '<div class="stats"><div class="stat"><b>' + D.total + '</b>pacientes en el período</div><div class="stat"><b>' + D.firsts + '</b>por primera vez</div><div class="stat"><b>' + D.back + '</b>de ellos volvieron o tienen otro turno</div></div>' +
+        '<h3 class="sl-h">Por obra social</h3>' + (D.os.length ? D.os.map(o => '<button class="crep-row" data-act="crepOs" data-s="' + esc(o.os) + '" aria-expanded="' + (R.os === o.os) + '"><span>' + esc(o.os) + '</span><b>' + o.n + '</b></button>' + (R.os === o.os ? '<p class="small-note crep-names">' + o.names.map(esc).join(' · ') + '</p>' : '')).join('') : '<p class="small-note">No hay turnos en esas fechas.</p>') +
+        '<h3 class="sl-h">Primera vez, por día</h3>' + (D.days.length ? '<table class="crep-t"><thead><tr><th>Día</th><th>Nuevos</th><th>Siguen</th></tr></thead><tbody>' + D.days.map(d => '<tr><td>' + dmy(d.day) + '<small>' + d.names.map(esc).join(' · ') + '</small></td><td>' + d.n + '</td><td>' + d.back + '</td></tr>').join('') + '</tbody></table>' : '<p class="small-note">Nadie vino por primera vez en esas fechas.</p>') +
+        '<div class="row-btns"><button class="btn primary" data-act="crepCsv">Descargar para Excel</button><button class="btn" data-act="crepGo">Actualizar</button></div>' +
+        '<p class="small-note">Sale de la agenda del centro: «primera vez» es el primer turno de esa persona desde que el centro usa OdontoVoz. La obra social sale de la ficha del paciente; «Sin dato» es que no está cargada.</p>';
+    }
+    return h + '</div>';
+  };
+  A.acts.crepGo = () => A.crepLoad();
+  A.acts.crepOs = el => { const s = el.getAttribute('data-s'); R.os = R.os === s ? '' : s; repaint(); };
+  A.chg.crepDate = () => { const a = ($('#crepFrom') || {}).value, b = ($('#crepTo') || {}).value; if (!a || !b || b < a) return; R.from = a; R.to = b; A.crepLoad(); };
+  A.acts.crepCsv = () => {
+    const D = R.data; if (!D) return;
+    const q = v => '"' + String(v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"', line = a => a.map(q).join(';');
+    const t = ['﻿' + line(['Reporte de pacientes', dmy(R.from) + ' a ' + dmy(R.to)]), line(['Pacientes', D.total]), line(['Primera vez', D.firsts]), line(['Siguen', D.back]), '', line(['Obra social', 'Pacientes', 'Nombres'])]
+      .concat(D.os.map(o => line([o.os, o.n, o.names.join(', ')])), '', line(['Día', 'Primera vez', 'Siguen', 'Nombres']), D.days.map(d => line([dmy(d.day), d.n, d.back, d.names.join(', ')]))).join('\r\n');
+    A.saveFile('reporte-pacientes-' + R.from + '-a-' + R.to + '.csv', new Blob([t], { type: 'text/csv;charset=utf-8' }));
+  };
+  const css = document.createElement('style'); css.id = 'ovApp215';
+  css.textContent = '.tnos{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}.crep-range{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.crep-range input{margin-left:6px}' +
+    '.crep-row{display:flex;justify-content:space-between;width:100%;padding:10px 12px;margin:4px 0;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);cursor:pointer;text-align:left}' +
+    '.crep-names{margin:0 12px 8px}.crep-t{width:100%;border-collapse:collapse;font-size:14px}.crep-t th,.crep-t td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}.crep-t th:first-child,.crep-t td:first-child{text-align:left}.crep-t small{display:block;color:var(--ink-2)}';
+  document.head.appendChild(css);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

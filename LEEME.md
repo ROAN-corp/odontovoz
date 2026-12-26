@@ -1,6 +1,15 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.159.0 (compilación 1.271.0)
+
+- Aviso de suscripción: se puede cerrar; por vencer queda en el sobre (desde 7 días), vencida queda una burbuja. Vuelve al abrir la app.
+- Centro en red: lo escrito no se borra cuando la pantalla se actualiza sola; con una ventana abierta el fondo no se corre.
+- «Bienvenido»: con la cuenta abierta se espera a bajar los datos antes de pedir configurar.
+- Equipos: el mismo equipo que vuelve a entrar no ocupa otro lugar (`supabase/equipos-mismo.sql`).
+- Turnero del centro: el paciente nuevo dice su obra social y ve solo a quienes la atienden (`supabase/centro-os.sql`).
+- Reportes del centro: por obra social, primera vez por día y quiénes siguen; se descarga para Excel.
+
 ## 1.158.0 (compilación 1.271.0)
 - **Agenda con el dedo** (`src/app213.js`): el asa ⠿ y el borde para estirar piden mantener apretado (0,45 s); antes, pasar el dedo encima movía el turno. Centro en red: la grilla se recorre con la página (sin recuadro) y al actualizarse queda donde estaba.
 - **Turnero:** el link propio ya no salta solo al del centro en red. Una cuenta que es centro puede tildar en «Turnero online» que sí lo haga (`cfg.tnRed`, publicado como `red`).

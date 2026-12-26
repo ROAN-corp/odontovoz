@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.159.0', b: '1.272.0', d: '2026-12-26', items: [
+      ['Reportes del centro', 'En Centro en red › Reportes: pacientes por obra social, cuántos vienen por primera vez cada día y cuántos siguen. Se descarga para Excel.'],
+      ['Turnero del centro por obra social', 'Cada odontólogo marca las obras sociales que atiende (Centro en red › Inicio) y el paciente nuevo ve solo los horarios de quienes la atienden.'],
+      ['Arreglos', 'El aviso de suscripción se puede cerrar. Lo que escribís en el centro ya no se borra solo. La pantalla no se corre detrás de una ventana. No vuelve a pedir configurar el consultorio, y el mismo equipo no se cuenta dos veces.']
+    ] },
     { v: '1.158.0', b: '1.271.0', d: '2026-12-26', items: [
       ['Los turnos ya no se mueven sin querer', 'En el celular y la tablet, para mover o estirar un turno mantené apretado el asa un momento. Si solo pasás el dedo, la agenda se desplaza. Y el Centro en red ya no queda en un recuadro ni vuelve arriba al actualizarse.'],
       ['Secretaría: recetas e indicaciones', 'Desde la historia que abre en el Centro en red, el botón «Receta / indicaciones». Queda anotado en la historia, a nombre del odontólogo.'],

@@ -166,7 +166,7 @@
     if (A.DEMO || !isOwner() || !CL || !CL.lic) return;
     const l = CL.lic, u = [l.trial_until, l.paid_until].filter(Boolean).sort().pop(); if (!u) return;
     const d = Math.round((new Date(u + 'T12:00:00') - new Date(A.today() + 'T12:00:00')) / 86400000);
-    if (d >= 0 && d <= 5) A.nfAdd({ id: 'plan:' + u + ':' + (d <= 1 ? 1 : 5), k: 'plan', t: (l.plan === 'prueba' && !l.paid_until ? 'Tu prueba gratis ' : 'Tu plan ') + (d === 0 ? 'vence hoy' : d === 1 ? 'vence mañana' : 'vence en ' + d + ' días'), b: 'Para seguir usando OdontoVoz sin cortes, elegí tu plan.', act: 'planOpen', args: {} });
+    if (d >= 0 && d <= 7) A.nfAdd({ id: 'plan:' + u + ':' + (d <= 1 ? 1 : 5), k: 'plan', t: (l.plan === 'prueba' && !l.paid_until ? 'Tu prueba gratis ' : 'Tu plan ') + (d === 0 ? 'vence hoy' : d === 1 ? 'vence mañana' : 'vence en ' + d + ' días'), b: 'Para seguir usando OdontoVoz sin cortes, elegí tu plan.', act: 'planOpen', args: {} });
   }
 
   /* 8) este equipo hace mucho que no guarda en la nube */

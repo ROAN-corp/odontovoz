@@ -49,6 +49,10 @@
     if (CL.readonly && !was) A.toast('Tu suscripción no está vigente: podés ver y descargar tus datos, pero no cargar cambios nuevos.');
     if (A.afterRefresh) A.afterRefresh();
   }
+  /* 1.159: el aviso se puede cerrar. Si solo está por vencer queda en el sobre; si ya venció, queda una burbuja chica. Al abrir la app vuelve a aparecer */
+  let hid = false;
+  A.acts.licHide = () => { hid = true; banner(); };
+  A.acts.licShow = () => { hid = false; banner(); };
   function banner() {
     let b = $('#licBar');
     const l = CL.lic, d = daysLeft(l);
@@ -57,10 +61,11 @@
       if (CL.readonly) html = '<b>' + (l.status === 'suspendida' ? 'Cuenta suspendida.' : 'Tu suscripción venció' + (until(l) ? ' el ' + A.fmtDMY(until(l)) : '') + '.') + '</b> Podés ver y descargar tus datos. Para seguir cargando, renovala. <button class="btn small" data-act="licOpen">Ver cómo</button>';
       else if (d != null && d <= 7) html = (l.plan === 'prueba' ? 'Tu prueba gratis termina ' : 'Tu suscripción vence ') + (d <= 0 ? 'hoy' : d === 1 ? 'mañana' : 'en ' + d + ' días') + '. <button class="btn small" data-act="licOpen">Renovar</button>';
     }
-    if (!html) { if (b) b.remove(); return; }
+    if (!html || (hid && !CL.readonly)) { if (b) b.remove(); if (!html) hid = false; return; }
     if (!b) { b = document.createElement('div'); b.id = 'licBar'; document.body.appendChild(b); }
-    b.className = 'lic-bar' + (CL.readonly ? ' ro' : ''); b.innerHTML = html;
-    requestAnimationFrame(() => document.documentElement.style.setProperty('--licH', b.offsetHeight + 'px'));
+    b.className = 'lic-bar' + (CL.readonly ? ' ro' : '') + (hid ? ' mini' : '');
+    b.innerHTML = hid ? '<button class="lic-bub" data-act="licShow">Suscripción vencida</button>' : html + '<button class="lic-x" data-act="licHide" aria-label="Cerrar el aviso">✕</button>';
+    requestAnimationFrame(() => document.documentElement.style.setProperty('--licH', (hid ? 0 : b.offsetHeight) + 'px'));
   }
 
   /* modo solo lectura: se puede mirar, buscar, descargar e imprimir; no se puede cargar ni cambiar nada */
@@ -110,6 +115,6 @@
     if (CL.isAdmin) h = h.replace('<div class="block"><h3>Tus datos</h3>', '<div class="block"><h3>Administración</h3><div class="hint" style="margin:0">Sos administrador: desde el panel manejás las cuentas de todos los usuarios.</div><div class="row-btns"><a class="btn small primary" href="' + ADMIN_URL + '" target="_blank" rel="noopener">Abrir panel de administración</a></div></div><div class="block"><h3>Tus datos</h3>');
     return h;
   };
-  document.head.insertAdjacentHTML('beforeend', '<style>.lic-bar{position:fixed;left:0;right:0;bottom:0;z-index:118;background:#7a4b00;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}.lic-bar.ro{background:#8a1f1a}.lic-bar .btn{background:#fff;color:#111;border-color:#fff}body:has(.lic-bar) .vdock{bottom:calc(var(--licH,80px) + 12px + env(safe-area-inset-bottom,0px))}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>.lic-bar{position:fixed;left:0;right:0;bottom:0;z-index:118;background:#7a4b00;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}.lic-bar.ro{background:#8a1f1a}.lic-bar{padding-right:52px}.lic-bar .lic-x{position:absolute;right:8px;top:8px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:inherit;font-size:15px;cursor:pointer}.lic-bar.mini{left:10px;right:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:0;background:none}.lic-bar.mini .lic-bub{border:0;border-radius:999px;background:#8a1f1a;color:inherit;padding:7px 12px;font-size:12.5px;cursor:pointer;opacity:.92}.lic-bar .btn{background:#fff;color:#111;border-color:#fff}body:has(.lic-bar) .vdock{bottom:calc(var(--licH,80px) + 12px + env(safe-area-inset-bottom,0px))}</style>');
   if (CL.lic && CL.session) apply();
 })();
