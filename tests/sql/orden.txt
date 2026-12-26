@@ -69,3 +69,4 @@ turnero-servidor
 centro-rx
 equipos-mismo
 centro-os
+centro-nombre

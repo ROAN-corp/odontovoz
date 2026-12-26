@@ -103,6 +103,17 @@ const dt = new Date(Date.now() + 3 * 864e5), DIA = dt.getFullYear() + '-' + Stri
   await pt.click('[data-t="600"]'); await pt.click('[data-s="0"]');
   ok(await pt.$eval('#fC', e => e.value) === 'Particular', 'la obra social queda puesta en sus datos');
 
+  /* 1.160: el centro cambia el nombre de un odontólogo */
+  await pg.evaluate(() => {
+    const A = App, CL = A.cloud; window.__sent = []; A.S.modal = null; A.renderModal();
+    CL.api = async (u, o) => { const fn = u.split('/').pop(); window.__sent.push([fn, o && o.body]); if (fn === 'ov_center_me') return { center: { code: 'C1234567', name: 'Centro', links: [{ member: 'm1', name: 'Dr/a.', room: '2', status: 'activo' }] }, link: null }; if (fn === 'ov_cag_who') return 'u1'; if (fn === 'ov_cag_list') return { ok: true, code: 'C1234567', name: 'Centro', dentists: [], days: {} }; return fn === 'ov_center_rename' || fn === 'ov_center_set' ? true : []; };
+    A.acts.cagOpen();
+  });
+  await pg.waitForTimeout(800); await pg.click('[data-act="cagTab"][data-t="inicio"]'); await pg.waitForTimeout(400); await pg.click('[data-act="cagTab"][data-t="odon"]'); await pg.waitForTimeout(800);
+  await pg.fill('#view-ctrpan #ctrNm1', 'Dra. Ana Prueba'); await pg.evaluate(() => App.render.ctrpan()); await pg.click('#view-ctrpan [data-act="ctrSet"][data-st="activo"]'); await pg.waitForTimeout(600);
+  const sent = await pg.evaluate(() => window.__sent.filter(x => x[0] === 'ov_center_rename').map(x => x[1]));
+  ok(sent.length === 1 && sent[0].p_member === 'm1' && sent[0].p_name === 'Dra. Ana Prueba', 'el centro guarda el nombre nuevo del odontólogo', sent);
+
   ok(!errs.length, 'sin errores de la página', errs.slice(0, 4));
   await b.close(); console.log(bad ? bad + ' MAL' : 'todo bien'); process.exit(bad ? 1 : 0);
 })();

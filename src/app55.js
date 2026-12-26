@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.160.0', b: '1.273.0', d: '2026-12-26', items: [
+      ['Nombre de cada odontólogo en el centro', 'En Centro en red › Configuración › Odontólogos podés cambiar cómo figura cada uno y tocar «Guardar». En su cuenta personal no cambia nada.']
+    ] },
     { v: '1.159.0', b: '1.272.0', d: '2026-12-26', items: [
       ['Reportes del centro', 'En Centro en red › Reportes: pacientes por obra social, cuántos vienen por primera vez cada día y cuántos siguen. Se descarga para Excel.'],
       ['Turnero del centro por obra social', 'Cada odontólogo marca las obras sociales que atiende (Centro en red › Inicio) y el paciente nuevo ve solo los horarios de quienes la atienden.'],

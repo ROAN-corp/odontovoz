@@ -586,4 +586,9 @@ P -c "set role anon; select public.ov_device_same('equiponuevo0002', '$FPR')" >/
 RM $ED "public.ov_cag_covs('', 500)" >/dev/null 2>&1; [ $? != 0 ] || [ -z "$(RM $ED "public.ov_cag_covs('', 500)" 2>/dev/null)" ]; ok $? "alguien de afuera no"
 [ "$(P -At -c "set role anon; select jsonb_typeof(public.ov_cbook_os('SERV0001'))" | tail -1)" = "object" ]; ok $? "el turnero puede preguntar las obras sociales"
 
+# 1.160: el nombre del odontólogo en el centro lo cambia quien lo administra (centro-nombre.sql)
+[ "$(RM $FC "public.ov_center_rename('$FD', 'Dra. Ana Prueba')")" = "t" ] && [ "$(Q "(select name from public.ov_center_link where center = '$FC' and member = '$FD')")" = "Dra. Ana Prueba" ]; ok $? "el centro cambia cómo se ve el odontólogo"
+[ "$(RM $FD "public.ov_center_rename('$FD', 'Otro nombre')")" = "f" ]; ok $? "quien no administra el centro no puede"
+[ "$(RM $FC "public.ov_center_rename('$FD', ' ')")" = "f" ]; ok $? "vacío no"
+
 rm -rf "$T"; if [ "$FALLAS" = "0" ]; then echo "todo bien · $OKS pruebas"; else echo "$FALLAS FALLAS (de $((FALLAS+OKS)))"; exit 1; fi

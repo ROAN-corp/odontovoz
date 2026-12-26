@@ -46,7 +46,8 @@
   A.centroActive = () => !!(info && (info.center || (info.link && info.link.status === 'activo')));
   A.ctrExtra = A.ctrExtra || [];                       /* otros módulos suman secciones a la ventana del centro */
   const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
-  const myName = () => { try { const p = A.PRO && A.myProId && A.PRO(A.myProId()); return (p && p.name) || ''; } catch (e) { return ''; } };
+  /* el nombre de relleno («Dr/a.», «Profesional») no se manda: pisaba el que el centro puso en la invitación */
+  const myName = () => { try { const p = A.PRO && A.myProId && A.PRO(A.myProId()), n = String((p && p.name) || '').trim(); return /^(dr\/a|dra?|od|profesional)\.?$/i.test(n) ? '' : n; } catch (e) { return ''; } };
   async function load() {
     if (!(real() && canSee())) { info = null; menu(); return null; }      /* una sola consulta al abrir: así el vínculo se ve también desde otro equipo */
     try { info = await api('ov_center_me'); if (info && info.link) ls.set('odontovoz.centroLink', '1'); else if (!A.centroOn()) ls.set('odontovoz.centroLink', ''); }
@@ -68,7 +69,7 @@
   const stTxt = s => (s === 'activo' ? 'Aprobado' : s === 'pendiente' ? 'Esperando aprobación' : s);
   const linkOf = (code, t) => PUBLIC + 'app/?centro=' + encodeURIComponent(code) + (t ? '&i=' + encodeURIComponent(t) : '');
   /* 1.102.11: las dos vistas de «quién sos» se comparten con la pantalla nueva del centro */
-  const linksHTML = c => ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + (l.admin ? ' · <b>Administra el centro</b>' : '') + '</span></div><div class="sl-b"><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' +
+  const linksHTML = c => ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + (l.admin ? ' · <b>Administra el centro</b>' : '') + '</span></div><div class="sl-b"><label class="ctr-room ctr-nom">Nombre en el centro <input id="ctrN' + esc(l.member) + '" data-was="' + esc(l.name || '') + '" value="' + esc(l.name || '') + '" maxlength="60"></label><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' +
           '<button class="btn small primary" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="activo">' + (l.status === 'activo' ? 'Guardar' : 'Aprobar') + '</button>' + (l.status === 'activo' ? '<button class="btn small" data-act="ctrAdm" data-m="' + esc(l.member) + '" data-on="' + (l.admin ? '0' : '1') + '">' + (l.admin ? 'Quitar rol de administrador' : 'Hacer administrador') + '</button>' : '') + '<button class="btn small danger" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="baja">Quitar</button></div></li>').join('') + '</ul>'
           : '<p class="small-note">Todavía no se unió nadie.</p>');
   A.ctrLinksHTML = () => (info && info.center ? linksHTML(info.center) : '');
@@ -80,7 +81,7 @@
         '<div class="row-btns"><button class="btn small danger" data-act="ctrLeave">Salir del centro</button></div>';
   const joinHTML = () => '<p class="m-lead">Unite al centro donde atendés con el código que te dio el centro.</p>' +
         '<div class="field"><label for="ctrCode">Código del centro</label><input id="ctrCode" value="' + esc(draft.code || pre) + '" maxlength="12" autocapitalize="characters" placeholder="Ej.: C7K2M9QX"></div>' +
-        '<div class="field"><label for="ctrName">Tu nombre (como te ve el centro)</label><input id="ctrName" value="' + esc(draft.name || myName() || '') + '" maxlength="60"></div>' +
+        '<div class="field"><label for="ctrName">Tu nombre (como te ve el centro)</label><input id="ctrName" value="' + esc(draft.name || (tok ? '' : myName())) + '" maxlength="60"></div>' +
         '<div class="field"><label for="ctrRoom">Tu número de consultorio</label><input id="ctrRoom" value="' + esc(draft.room || '') + '" maxlength="30" placeholder="Ej.: 5"></div>' +
         (tok ? '<p class="small-note">Tenés una invitación personal del centro: si dejás nombre y consultorio vacíos, se usan los que el centro puso.</p>' : '') +
         '<div class="row-btns"><button class="btn primary" data-act="ctrJoin">' + (tok ? 'Unirme al centro' : 'Enviar solicitud') + '</button></div>';
@@ -125,9 +126,16 @@
     await load(); A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan();
   };
   A.acts.ctrSet = async el => {
-    const m = el.getAttribute('data-m'), st = el.getAttribute('data-st'), room = (($('#ctrR' + m) || {}).value || '').trim();
+    const m = el.getAttribute('data-m'), st = el.getAttribute('data-st'), li = el.closest('li'), field = p => (li && li.querySelector('[id="' + p + m + '"]')) || {};   /* la lista puede estar en la vista y en una ventana */
+    const room = (field('ctrR').value || '').trim(), nm = (field('ctrN').value || '').trim(), was = field('ctrN').getAttribute ? field('ctrN').getAttribute('data-was') : '';
     if (st === 'baja' && !window.confirm('¿Quitar a este odontólogo del centro?')) return;
-    try { await api('ov_center_set', { p_member: m, p_status: st, p_room: room || null }); msg = ''; } catch (e) { msg = 'No se pudo guardar.'; }
+    try {
+      await api('ov_center_set', { p_member: m, p_status: st, p_room: room || null }); msg = '';
+      if (st !== 'baja' && nm && nm !== was) {
+        if (nm.length < 2) A.toast('El nombre es muy corto: quedó el anterior.');
+        else { try { if (await api('ov_center_rename', { p_member: m, p_name: nm })) A.toast('Listo: en el centro figura como «' + nm + '».'); else A.toast('No se pudo cambiar el nombre.'); } catch (e) { A.toast(e.status === 404 || /could not find the function|schema cache/i.test(String(e.message)) ? 'Falta correr el SQL nuevo en Supabase (centro-nombre.sql).' : 'No se pudo cambiar el nombre.'); } }
+      }
+    } catch (e) { msg = 'No se pudo guardar.'; }
     await load(); A.renderModal();
   };
   A.acts.ctrAdm = async el => {
@@ -192,6 +200,6 @@
 
   const css = document.createElement('style'); css.id = 'ovApp158';
   css.textContent = '.ctr-code{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:10px 14px;margin:10px 0}.ctr-code span{font-size:12.5px;color:var(--ink-2)}.ctr-code b{font-size:26px;letter-spacing:.14em}' +
-    '.ctr-room{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}.ctr-room input{width:90px}';
+    '.ctr-room{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}.ctr-room input{width:90px}.ctr-nom{flex:1 1 100%}.ctr-nom input{flex:1;width:auto;min-width:0}';
   document.head.appendChild(css);
 })();
