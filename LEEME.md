@@ -1,7 +1,7 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
-## 1.159.0 (compilación 1.271.0)
+## 1.159.0 (compilación 1.272.0)
 
 - Aviso de suscripción: se puede cerrar; por vencer queda en el sobre (desde 7 días), vencida queda una burbuja. Vuelve al abrir la app.
 - Centro en red: lo escrito no se borra cuando la pantalla se actualiza sola; con una ventana abierta el fondo no se corre.
