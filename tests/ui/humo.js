@@ -30,6 +30,8 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const sin = mods.filter(f => order.indexOf("'" + f + "'") < 0); ok(!sin.length, 'todos los módulos están en inline-src.js', sin);
   const malos = mods.filter(f => { const L = read('src/' + f).split('\n'); return !L[0].startsWith('/* =====') || L.slice(1).some(l => l.startsWith('/* =====')); }); ok(!malos.length, 'la primera línea de cada módulo es la única que empieza con «/* =====»', malos);
   const fuera = mods.filter(f => { const first = read('src/' + f).split('\n')[0]; return idx.indexOf(first) < 0; }); ok(!fuera.length, 'cada módulo de src/ está dentro de index.html', fuera);
+  /* los controles diarios de GitHub leen la dirección del servidor de index.html (desde 1.154 hay otra vacía antes) */
+  ['salud.yml', 'avisos-admin.yml'].forEach(w => (read('.github/workflows/' + w).match(/grep -o "[^"]+" index\.html \| head -1 \| cut -d"'" -f2/g) || []).forEach(c => { const v = execFileSync('bash', ['-c', c], { cwd: ROOT }).toString().trim(); ok(v.length > 10, w + ': encuentra la dirección y la clave del servidor', c); }));
   /* index.html al día: se vuelve a armar y no tiene que cambiar */
   const antes = idx; try { execFileSync('node', [path.join(ROOT, 'scripts', 'inline-src.js')], { cwd: ROOT, stdio: 'pipe' }); } catch (e) { /* se juzga abajo */ }
   const despues = read('index.html'); ok(antes === despues, 'index.html está al día con src/ (corré node scripts/inline-src.js)'); if (antes !== despues) fs.writeFileSync(path.join(ROOT, 'index.html'), antes);

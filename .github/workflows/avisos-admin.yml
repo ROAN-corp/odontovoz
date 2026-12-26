@@ -19,8 +19,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Revisar vencimientos
         run: |
-          URL=$(grep -o "supabaseUrl: '[^']*'" index.html | head -1 | cut -d"'" -f2)
-          KEY=$(grep -o "supabaseAnonKey: '[^']*'" index.html | head -1 | cut -d"'" -f2)
+          URL=$(grep -o "supabaseUrl: 'https[^']*'" index.html | head -1 | cut -d"'" -f2)
+          KEY=$(grep -o "supabaseAnonKey: '[^']\+'" index.html | head -1 | cut -d"'" -f2)
           R=$(curl -sS -m 30 -X POST "$URL/rest/v1/rpc/ov_admin_sweep" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}' || true)
           echo "$R"
           echo "$R" | grep -q '"ok"' || { echo "::error::El servidor no respondió (¿falta correr supabase/avisos-admin.sql?)"; exit 1; }
