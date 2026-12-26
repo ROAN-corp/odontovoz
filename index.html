@@ -19280,6 +19280,7 @@ const OVMenu = (function () {
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
     { v: '1.160.0', b: '1.273.0', d: '2026-12-26', items: [
+      ['Ver la contraseña', 'Debajo de cada contraseña o PIN hay un botón «Mostrar» para revisar lo que escribiste.'],
       ['Nombre de cada odontólogo en el centro', 'En Centro en red › Configuración › Odontólogos podés cambiar cómo figura cada uno y tocar «Guardar». En su cuenta personal no cambia nada.']
     ] },
     { v: '1.159.0', b: '1.272.0', d: '2026-12-26', items: [
@@ -40352,6 +40353,26 @@ const OVMenu = (function () {
   css.textContent = '.tnos{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}.crep-range{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.crep-range input{margin-left:6px}' +
     '.crep-row{display:flex;justify-content:space-between;width:100%;padding:10px 12px;margin:4px 0;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);cursor:pointer;text-align:left}' +
     '.crep-names{margin:0 12px 8px}.crep-t{width:100%;border-collapse:collapse;font-size:14px}.crep-t th,.crep-t td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}.crep-t th:first-child,.crep-t td:first-child{text-align:left}.crep-t small{display:block;color:var(--ink-2)}';
+  document.head.appendChild(css);
+})();
+/* ===== 1.160: ver la contraseña (o el PIN) que se está escribiendo ===== */
+(function () {
+  'use strict';
+  /* cada campo de contraseña o PIN suma su botón «Mostrar», también los que aparecen después */
+  const add = i => {
+    if (i.dataset.pweye) return; i.dataset.pweye = '1';
+    i.setAttribute('autocapitalize', 'off'); i.setAttribute('autocorrect', 'off'); i.spellcheck = false;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.textContent = '👁 Mostrar'; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('mousedown', e => e.preventDefault());                 /* no cierra el teclado */
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const see = i.type === 'password'; i.type = see ? 'text' : 'password'; b.textContent = see ? '🙈 Ocultar' : '👁 Mostrar'; b.setAttribute('aria-pressed', String(see)); });
+    i.insertAdjacentElement('afterend', b);
+  };
+  let due = false;
+  const scan = () => { due = false; document.querySelectorAll('input[type=password]:not([data-pweye])').forEach(add); };
+  new MutationObserver(() => { if (!due) { due = true; requestAnimationFrame(scan); } }).observe(document.body, { childList: true, subtree: true });
+  scan();
+  const css = document.createElement('style');
+  css.textContent = '.pw-eye{display:block;margin:4px 0 0 auto;padding:6px 10px;border:0;background:none;color:inherit;opacity:.8;font:inherit;font-size:13px;cursor:pointer}';
   document.head.appendChild(css);
 })();
 /* ===== arranque, navegación y eventos ===== */

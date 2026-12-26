@@ -3,6 +3,7 @@
 
 ## 1.160.0 (compilación 1.273.0)
 
+- Botón «Mostrar» en las contraseñas y PIN (app, panel y laboratorio; `src/app216.js`).
 - Centro en red: quien administra cambia el nombre con el que figura cada odontólogo (`supabase/centro-nombre.sql`); no toca su cuenta. Al unirse con invitación, el nombre de relleno «Dr/a.» ya no pisa el que puso el centro.
 
 ## 1.159.0 (compilación 1.272.0)

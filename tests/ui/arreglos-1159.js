@@ -103,6 +103,10 @@ const dt = new Date(Date.now() + 3 * 864e5), DIA = dt.getFullYear() + '-' + Stri
   await pt.click('[data-t="600"]'); await pt.click('[data-s="0"]');
   ok(await pt.$eval('#fC', e => e.value) === 'Particular', 'la obra social queda puesta en sus datos');
 
+  /* 1.160: ver la contraseña */
+  const eye = await pg.evaluate(async () => { const d = document.createElement('div'); d.innerHTML = '<input type="password" id="pwT" value="abc">'; document.body.appendChild(d); await new Promise(r => setTimeout(r, 200)); const i = d.querySelector('input'), b = d.querySelector('.pw-eye'); if (!b) return []; b.click(); const a = i.type; b.click(); const z = i.type; d.remove(); return [a, z]; });
+  ok(eye.join() === 'text,password', 'la contraseña se puede mostrar y volver a ocultar', eye);
+
   /* 1.160: el centro cambia el nombre de un odontólogo */
   await pg.evaluate(() => {
     const A = App, CL = A.cloud; window.__sent = []; A.S.modal = null; A.renderModal();
