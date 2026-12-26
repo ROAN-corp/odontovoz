@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.162.0', b: '1.275.0', d: '2026-12-26', items: [
+      ['Cada cuánto son los turnos, en el centro', 'En «Mis horarios en el centro» cada odontólogo elige la duración de sus turnos. La secretaría, al tocar un hueco, recibe esa duración.']
+    ] },
     { v: '1.161.0', b: '1.274.0', d: '2026-12-26', items: [
       ['Agenda del centro a lo ancho', 'La agenda de Centro en red usa toda la pantalla y cada odontólogo se distingue mejor.'],
       ['Odontograma desde la historia del centro', 'Si un paciente trae evoluciones del sistema anterior cargadas por otro odontólogo del centro, arriba del odontograma aparece «Ver y pasar».']

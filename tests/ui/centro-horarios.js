@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME ||
     if (fn === 'ov_cag_list') {
       const days = {}, d = body.p_from, dw = new Date(d + 'T12:00:00').getDay();
       /* Ana atiende todos los días 9–13; Beto publica horarios pero no atiende este día; Carla no publica horarios (versión vieja) */
-      days[d] = [{ m: 'hA', i: '~h0', t: 540, d: 240, n: '', w: '', s: 'horario' }, { m: 'hB', i: '~h', t: 0, d: 0, n: '', w: '', s: 'horario' }, { m: 'hA', i: 'ap1', t: 600, d: 30, n: 'Paciente Uno', w: 'Control', s: 'confirmado' }];
+      days[d] = [{ m: 'hA', i: '~h0', t: 540, d: 240, n: '', w: '45', s: 'horario' }, { m: 'hB', i: '~h', t: 0, d: 0, n: '', w: '', s: 'horario' }, { m: 'hA', i: 'ap1', t: 600, d: 30, n: 'Paciente Uno', w: 'Control', s: 'confirmado' }];
       return { ok: true, code: 'CT', name: 'Centro T', dentists: [{ m: 'hA', name: 'Dra Ana', room: '1' }, { m: 'hB', name: 'Dr Beto', room: '2' }, { m: 'hC', name: 'Dra Carla', room: '3' }], days }; }
     if (fn === 'ov_cag_acts_list') return [];
     return null; });
@@ -28,6 +28,8 @@ const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME ||
     o.sinBeto = heads().indexOf('Dr Beto') < 0 && heads().indexOf('Dra Ana') >= 0 && heads().indexOf('Dra Carla') >= 0;
     o.sinMarcaComoTurno = !/horario/i.test(q('.cag-gw').innerText) && /1 turnos|1 turno/.test(q('.cag-gw').innerText);
     o.sombra = !!q('.cag-gw .cag-off');
+    A.acts.cagNewCol({ getAttribute: a => (a === 'data-k' ? 'l:hA' : A.add(A.today(), 0)) }); await w(400);
+    o.du = (q('#cg_du') || {}).value; A.S.modal = null; A.renderModal(); await w(200);
     document.querySelector('[data-act="cagTab"][data-t="inicio"]').click(); await w(300);
     o.conf = !!q('.cag-sub') && /Odontólogos/.test(q('.cag-sub').innerText) && /Invitaciones/.test(q('.cag-sub').innerText) && /Datos del centro/.test(q('.cag-sub').innerText);
     return o;
@@ -43,6 +45,10 @@ const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME ||
   const dd = Object.keys(mk).sort(), lun = dd.filter(d => new Date(d + 'T12:00:00').getDay() === 1)[0], mie = dd.filter(d => new Date(d + 'T12:00:00').getDay() === 3)[0];
   const pubOk = !!lun && mk[lun] === '540-780,900-1080' && !!mie && mk[mie] === '0-0';
   console.log((pubOk ? '  ok  ' : ' MAL  ') + 'el odontólogo publica sus horarios del centro', JSON.stringify({ lun: mk[lun], mie: mk[mie] }));
-  const good = pubOk && r.primero === 'Agenda' && r.sinBeto && r.sinMarcaComoTurno && r.sombra && r.conf && !/Odontólogos|Invitaciones/.test(r.tabs) && !errs.length;
+  /* 1.162: cada cuánto son los turnos */
+  const sl = await pg.evaluate(async () => { const A = window.App, w = ms => new Promise(r => setTimeout(r, ms)); A.acts.cagHrs(); await w(300); const s = document.querySelector('#cgSlot'); if (!s) return null; s.value = '45'; document.querySelector('[data-act="cagHrsSave"]').click(); await w(300); await A.cagPublish(true); await w(200); return A.PROS[0].slot; });
+  const sent = Object.keys((put && put.p_days) || {}).some(d => put.p_days[d].some(x => x.s === 'horario' && x.w === '45'));
+  console.log((sl === 45 && sent ? '  ok  ' : ' MAL  ') + 'la duración de los turnos se elige en los horarios del centro y viaja', JSON.stringify({ sl, sent }));
+  const good = sl === 45 && sent && pubOk && r.primero === 'Agenda' && r.sinBeto && r.sinMarcaComoTurno && r.sombra && r.du === '45' && r.conf && !/Odontólogos|Invitaciones/.test(r.tabs) && !errs.length;
   console.log((good ? '  ok  ' : ' MAL  ') + 'agenda del centro: primero la agenda, solo quienes atienden ese día', JSON.stringify(r), errs.slice(0, 3).join(' | ')); await b.close(); process.exit(good ? 0 : 1);
 })();
