@@ -26,7 +26,7 @@
   const sinConsultorio = () => {
     if (!CL.pulled) return false;                 /* un equipo que todavía no bajó los datos no decide nada */
     const p = A.PROS[0] || {}, sc = p.sched || {}, days = Object.keys(sc).filter(k => (sc[k] || []).length);
-    if ((A.CLINIC && A.CLINIC !== 'Mi consultorio') || A.CFG.addr) return false;
+    if (['', 'Mi consultorio', 'Consultorio Odontológico', 'Centro Odontológico'].indexOf(A.CLINIC || '') < 0 || A.CFG.addr) return false;   /* los nombres genéricos que pone la app no cuentan */
     if (Object.keys(S.days || {}).some(d => (S.days[d] || []).some(a => a && a.type !== 'block' && !a.centro))) return false;
     return !days.length || (!!p.blank && days.join() === '1,2,3,4,5' && days.every(k => JSON.stringify(sc[k].map(r => [r[0], r[1]])) === FABRICA));
   };

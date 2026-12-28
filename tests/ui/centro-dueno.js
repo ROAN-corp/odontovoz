@@ -65,7 +65,7 @@ const srv = { calls: [], me: { center: null, link: { center: 'c1', name: 'Centro
   /* ---------- B: odontólogo que nunca tuvo consultorio propio ---------- */
   pg = await open('solo');
   const b1 = await pg.evaluate(async () => {
-    const A = window.App, pr = A.PROS[0]; A.PROS.length = 1; A.CLINIC = 'Mi consultorio'; A.CFG.addr = '';
+    const A = window.App, pr = A.PROS[0]; A.PROS.length = 1; A.CLINIC = 'Consultorio Odontológico'; A.CFG.addr = '';   /* lo que deja la bienvenida con el nombre vacío */
     pr.blank = true; pr.sched = {}; [1, 2, 3, 4, 5].forEach(d => { pr.sched[d] = [[540, 780], [900, 1140]]; }); pr.extra = []; pr.freq = {};
     await A.centroLoad(); A.refresh(); await new Promise(r => setTimeout(r, 300));
     A.acts.ajOpen(); const rows = [].slice.call(document.querySelectorAll('.aj-cons .aj-row')).map(x => x.querySelector('b').textContent);
