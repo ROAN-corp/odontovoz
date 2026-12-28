@@ -8,10 +8,10 @@
   const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
   /* las marcas de horario no son turnos: se guardan aparte (d.hrs[odontólogo][día] = [[desde, hasta]…]; vacío = no atiende ese día) */
   const normHrs = d => {
-    if (!d || !d.days) return d; d.hrs = {};
+    if (!d || !d.days) return d; d.hrs = {}; d.step = {};
     Object.keys(d.days).forEach(day => {
       const keep = [];
-      (d.days[day] || []).forEach(r => { if (r && r.s === 'horario') { const o = d.hrs[r.m] || (d.hrs[r.m] = {}); (o[day] = o[day] || []); if (r.d > 0) o[day].push([r.t, r.t + r.d]); } else keep.push(r); });
+      (d.days[day] || []).forEach(r => { if (r && r.s === 'horario') { if (+r.w > 0) d.step[r.m] = +r.w; const o = d.hrs[r.m] || (d.hrs[r.m] = {}); (o[day] = o[day] || []); if (r.d > 0) o[day].push([r.t, r.t + r.d]); } else keep.push(r); });
       d.days[day] = keep;
     });
     return d;
@@ -32,7 +32,7 @@
     return out.sort((a, b) => a[0] - b[0]);
   };
   const collect = () => {
-    const from = today(), cl = A.centroLocId ? A.centroLocId() : null, days = {};
+    const from = today(), cl = A.centroLocId ? A.centroLocId() : null, days = {}, me = (A.myProId && A.PRO && A.PRO(A.myProId())) || (A.PROS && A.PROS[0]), slot = String((me && me.slot) || 30);   /* 1.162: cada cuánto da turnos */
     for (let i = 0; i < 31; i++) {
       const d = A.add(from, i), rows = [];
       (A.day(d) || []).forEach(a => {
@@ -43,7 +43,7 @@
         rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || ''), p: String((p && p.phone) || '').slice(0, 24), k: a.code || undefined, g });
       });
       /* 1.134: los días y horarios que atiende en el centro (para que la agenda de todos muestre solo a quien trabaja ese día): una marca por intervalo, o «no atiende» */
-      const hrs = hrsOn(d); if (hrs) { if (hrs.length) hrs.forEach((r, j) => rows.push({ i: '~h' + j, t: r[0], d: Math.max(0, r[1] - r[0]), n: '', w: '', s: 'horario' })); else rows.push({ i: '~h', t: 0, d: 0, n: '', w: '', s: 'horario' }); }
+      const hrs = hrsOn(d); if (hrs) { if (hrs.length) hrs.forEach((r, j) => rows.push({ i: '~h' + j, t: r[0], d: Math.max(0, r[1] - r[0]), n: '', w: slot, s: 'horario' })); else rows.push({ i: '~h', t: 0, d: 0, n: '', w: slot, s: 'horario' }); }
       if (rows.length) days[d] = rows;
     }
     return { from, days };
@@ -94,10 +94,10 @@
   const hrsTxt = () => { const h = myHrs(); return DAYN.filter(d => h[d[0]]).map(d => d[1] + ' ' + h[d[0]].map(r => A.mm(r[0]) + '–' + A.mm(r[1])).join(' y ')).join(' · '); };
   /* los horarios del consultorio propio (fuera del centro), para traspasarlos */
   const otherHrs = () => { const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] !== id) (o[d] = o[d] || []).push([r[0], r[1]]); })); return o; };
-  A.acts.cagHrs = () => { S.modal = { type: 'cagHrs', rows: JSON.parse(JSON.stringify(myHrs())), msg: '' }; A.renderModal(); };
+  A.acts.cagHrs = () => { S.modal = { type: 'cagHrs', rows: JSON.parse(JSON.stringify(myHrs())), slot: (myPro() && myPro().slot) || 30, msg: '' }; A.renderModal(); };
   /* lo escrito en pantalla pasa al estado antes de redibujar */
   const hrsRead = () => {
-    const m = S.modal; if (!m || m.type !== 'cagHrs') return; const rows = {};
+    const m = S.modal; if (!m || m.type !== 'cagHrs') return; const rows = {}, sl = $('#cgSlot'); if (sl) m.slot = +sl.value || 30;
     document.querySelectorAll('.cgh-day').forEach(el => {
       const d = el.getAttribute('data-d'), on = el.querySelector('.cgD').checked; if (!on) return;
       const rr = [].slice.call(el.querySelectorAll('.cgh-r')).map(r => [toMin(r.querySelector('.cgF').value), toMin(r.querySelector('.cgT').value)]); if (rr.length) rows[d] = rr;
@@ -106,6 +106,7 @@
   };
   MF.cagHrs = m => A.modalShell('Mis horarios en el centro',
     '<p class="m-lead">Elegí los días que atendés en el centro y, para cada uno, su horario. Podés poner más de un tramo por día (mañana y tarde) y un horario distinto cada día. Con esto la secretaría y el turnero del centro pueden darte turnos.</p>' +
+    '<div class="field"><label for="cgSlot">Cada cuánto son tus turnos</label><select id="cgSlot">' + [15, 20, 30, 40, 45, 60, 90].concat([15, 20, 30, 40, 45, 60, 90].indexOf(+m.slot) < 0 && m.slot ? [+m.slot] : []).map(n => '<option value="' + n + '"' + (n === +m.slot ? ' selected' : '') + '>' + n + ' minutos</option>').join('') + '</select></div>' +
     '<div class="cgh">' + DAYN.map(d => {
       const rs = m.rows[d[0]], on = !!rs;
       return '<div class="cgh-day' + (on ? ' on2' : '') + '" data-d="' + d[0] + '"><label class="chk cgh-h"><input type="checkbox" class="cgD" data-chg="cagHrsDay" data-d="' + d[0] + '"' + (on ? ' checked' : '') + '> <b>' + d[1] + '</b></label>' +
@@ -133,6 +134,7 @@
       }
     }
     Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).filter(r => r[2] !== id); });
+    pr.slot = +m.slot || 30; if (A.dropDayCache) A.dropDayCache();
     days.forEach(d => { const rs = sc[d] || []; m.rows[d].forEach(r => rs.push([r[0], r[1], id])); rs.sort((x, y) => x[0] - y[0]); sc[d] = rs; });
     const ks = Object.keys(sc).filter(k => (sc[k] || []).length).map(Number).sort(); if (ks.length) A.CFG.days = ks;
     (A.saveNow || A.save)(); S.modal = null; A.renderModal(); A.refresh(); A.toast(days.length ? 'Listo: ya figurás en el centro esos días.' : 'Quitaste tus horarios del centro.');
@@ -468,6 +470,7 @@
     if (ag) t.push(['agenda', 'Agenda']);
     if (A.centroActive && A.centroActive()) t.push(['pac', 'Pacientes']);
     const cb = A.ccobTab && A.ccobTab(); if (cb) t.push(['cob', cb]);
+    if (ag && A.crepHTML) t.push(['rep', 'Reportes']);
     if (boss()) t.push(['inicio', 'Configuración']);
     return t;
   };
@@ -476,8 +479,8 @@
     const I = A.centroInfo && A.centroInfo(), nm = (I && I.center && I.center.name) || (I && I.link && I.link.name) || (G.data && G.data.name) || '';
     const np = boss() ? (A.centroInfo().center.links || []).filter(l => l.status === 'pendiente').length : 0, T = tabsFor();
     if (!T.some(x => x[0] === G.tab) && !(boss() && CONF.indexOf(G.tab) >= 0)) G.tab = (can || boss()) ? 'agenda' : 'inicio';
-    const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'perfil' ? (A.ctrPerfilHTML ? A.ctrPerfilHTML() : '') : G.tab === 'turnero' ? (A.ctrTurneroHTML ? A.ctrTurneroHTML() : '') : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
-    host.innerHTML = '<div class="cag"><div class="ag-bar"><h1 class="ag-title">Centro en red<small>' + esc(nm) + '</small></h1></div>' +
+    const body = G.tab === 'agenda' ? agendaHTML() : G.tab === 'odon' ? odonHTML() : G.tab === 'invit' ? invitHTML() : G.tab === 'perfil' ? (A.ctrPerfilHTML ? A.ctrPerfilHTML() : '') : G.tab === 'turnero' ? (A.ctrTurneroHTML ? A.ctrTurneroHTML() : '') : G.tab === 'cob' ? (A.ccobHTML ? A.ccobHTML() : '') : G.tab === 'rep' ? A.crepHTML() : G.tab === 'pac' ? ((A.ctrExtra || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('') || '<p class="small-note">Todavía no hay pacientes del centro.</p>') : inicioHTML();
+    host.innerHTML = '<div class="cag' + (G.tab === 'agenda' ? ' cag-wide' : '') + '"><div class="ag-bar"><h1 class="ag-title">Centro en red<small>' + esc(nm) + '</small></h1></div>' +
       '<div class="seg cag-seg" role="tablist" aria-label="Secciones">' + T.map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0] || (boss() && x[1] === 'Configuración' && CONF.indexOf(G.tab) >= 0)) + '">' + x[1] + (x[1] === 'Configuración' && np ? ' (' + np + ')' : '') + '</button>').join('') + '</div>' +
       (boss() && CONF.indexOf(G.tab) >= 0 ? '<div class="seg cag-seg cag-sub" role="tablist" aria-label="Configuración del centro">' + [['inicio', 'Resumen'], ['odon', 'Odontólogos' + (np ? ' (' + np + ')' : '')], ['invit', 'Invitaciones'], ['turnero', 'Turnero'], ['perfil', 'Datos del centro']].map(x => '<button role="tab" data-act="cagTab" data-t="' + x[0] + '" aria-pressed="' + (G.tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' : '') +
       body + '</div>';
@@ -497,7 +500,7 @@
   };
   A.cagApi = api; A.cagNorm = normHrs; A.cagDayNow = () => G.day;
   A.acts.cagAlta = () => { if (A.acts.cpAdm) A.acts.cpAdm({ getAttribute: k => (k === 'data-i' ? '-1' : '') }); };
-  A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'perfil' && A.ctrPerfilLoad) A.ctrPerfilLoad(); if (G.tab === 'cob' && A.ccobLoad) A.ccobLoad(); if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
+  A.acts.cagTab = el => { G.tab = el.getAttribute('data-t'); G.msg = ''; if (G.tab === 'perfil' && A.ctrPerfilLoad) A.ctrPerfilLoad(); if (G.tab === 'cob' && A.ccobLoad) A.ccobLoad(); if (G.tab === 'rep' && A.crepLoad) A.crepLoad(); if ((G.tab === 'odon' || G.tab === 'inicio' || G.tab === 'invit') && A.centroLoad) A.centroLoad().then(() => A.render.ctrpan()); A.render.ctrpan(); };
   A.acts.cagApr = async el => { try { await api('ov_center_set', { p_member: el.getAttribute('data-m'), p_status: 'activo', p_room: null }); G.msg = ''; A.toast('Odontólogo aprobado.'); } catch (e) { G.msg = 'No se pudo aprobar.'; } if (A.centroLoad) await A.centroLoad(); await load(); };
   A.acts.cagInvite = async () => {
     const txt = (($('#cagInv') || {}).value || ''); G.invTxt = txt;
@@ -617,7 +620,7 @@
         h += '<div class="row2"><div class="field"><label for="cg_h">Odontólogo</label><select id="cg_h" data-chg="cagFreeChg">' + dl.map(x => '<option value="' + esc(x.m) + '"' + (x.m === p.h ? ' selected' : '') + '>' + esc((x.name || 'Odontólogo') + (x.room ? ' · consultorio ' + x.room : '')) + '</option>').join('') + '</select></div>' +
           '<div class="field"><label for="cg_k">Motivo</label><select id="cg_k"><option value="">Elegí…</option>' + ms.map(m => '<option value="' + esc(m.k) + '"' + (m.k === (f.k || bk.k) ? ' selected' : '') + '>' + esc(m.label) + '</option>').join('') + '</select></div></div>' +
           '<div class="row3"><div class="field"><label for="cg_dt">Día</label><input type="date" id="cg_dt" data-chg="cagFreeChg" value="' + esc(p.date) + '"></div><div class="field"><label for="cg_tm">Hora</label><input type="time" id="cg_tm" step="300" data-chg="cagFreeChg" value="' + A.mm(p.t) + '"></div>' +
-          '<div class="field"><label for="cg_du">Duración</label><select id="cg_du">' + [15, 20, 30, 40, 45, 60, 90].map(n => '<option value="' + n + '"' + (n === (+f.du || 30) ? ' selected' : '') + '>' + n + ' min</option>').join('') + '</select></div></div>' +
+          '<div class="field"><label for="cg_du">Duración</label><select id="cg_du">' + [15, 20, 30, 40, 45, 60, 90].concat([15, 20, 30, 40, 45, 60, 90].indexOf(+f.du) < 0 && f.du ? [+f.du] : []).map(n => '<option value="' + n + '"' + (n === (+f.du || 30) ? ' selected' : '') + '>' + n + ' min</option>').join('') + '</select></div></div>' +
           '<label class="chk"><input type="checkbox" id="cg_over"' + (f.over ? ' checked' : '') + '> Sobreturno (se suma a un horario que ya tiene turno)</label>' + (bk.busy ? '<p class="small-note" style="color:var(--warn)">⚠ A esa hora este odontólogo ya tiene un turno. Si seguís, tildá «Sobreturno».</p>' : '');
         h += '<p class="small-note"><button class="link" data-act="cagNew">Ver los próximos horarios libres por motivo</button></p>';
       } else h += '<p class="m-lead"><b>' + esc(nm[p.h] || 'Odontólogo') + '</b> · ' + esc(A.fmtLong(p.date)) + ' · ' + A.mm(p.t) + ' <button class="btn small" data-act="cagEdit">Cambiar horario</button></p>';
@@ -681,26 +684,31 @@
   A.acts.cagDoc = el => { const bk = G.book, h = el.getAttribute('data-h'); bk.open = bk.open === h ? '' : h; A.renderModal(); };
   A.acts.cagAny = () => { G.book.h = ''; if (G.book.k) A.chg.cagK({ value: G.book.k }); else A.renderModal(); };
   /* tocar un espacio libre de la agenda de todos: dar un turno o un sobreturno ahí mismo */
+  const stepOfH = h => (((G.data || {}).step || {})[h]) || 30;
   A.cagFree = async (key, date, t) => {
     if (!key) return;
     if (key.indexOf('o:') === 0) { if (A.openNewAppt) A.openNewAppt({ pro: key.slice(2), date, start: t }); return; }
     if (key.indexOf('l:') !== 0 || !G.data) return;
     const h = key.slice(2);
-    G.book = { step: 'form', free: true, h, k: '', motives: null, days: null, pick: { date, t, du: 30, h, pro: '' }, msg: '', f: {} }; G.book.busy = busyAt(G.book); if (G.book.busy) G.book.f.over = true; S.modal = { type: 'cag' }; A.renderModal();
+    G.book = { step: 'form', free: true, h, k: '', motives: null, days: null, pick: { date, t, du: stepOfH(h), h, pro: '' }, msg: '', f: { du: stepOfH(h) } }; G.book.busy = busyAt(G.book); if (G.book.busy) G.book.f.over = true; S.modal = { type: 'cag' }; A.renderModal();
     try { const r = await api('ov_cbook_get', { p_code: G.data.code }); G.book.motives = (r && r.motives) || []; if (!r || !r.ok) G.book.msg = (r && r.msg) || 'El turnero del centro no está disponible.'; }
     catch (e) { G.book.msg = 'No se pudo traer los motivos.'; }
     A.renderModal();
   };
   document.addEventListener('click', e => {
     const gb = e.target && e.target.closest && e.target.closest('.cag-gw .gb'); if (!gb || e.target.closest('.blk,.cag-tb,button,a')) return;
-    const r = gb.getBoundingClientRect(), a = +gb.getAttribute('data-a'), t = a + Math.floor((e.clientY - r.top) / SH) * 15;
+    const r = gb.getBoundingClientRect(), a = +gb.getAttribute('data-a');
+    let t = a + Math.floor((e.clientY - r.top) / SH) * 15;
+    const k = gb.getAttribute('data-k') || '';                                  /* 1.162: el toque cae en el comienzo de un turno de ese odontólogo */
+    if (k.indexOf('l:') === 0) { const c = colsOf(gb.getAttribute('data-dt')).filter(x => x.key === k)[0], h = ((c && c.hrs) || []).filter(x => t >= x[0] && t < x[1])[0], st = stepOfH(k.slice(2)); if (h) t = h[0] + Math.floor((t + 14 - h[0]) / st) * st; }
     if (isFinite(t)) A.cagFree(gb.getAttribute('data-k'), gb.getAttribute('data-dt'), t);
   });
   /* 1.141: «+ Turno» y «+» de cada columna: el primer hueco libre del día (se puede cambiar en el formulario) */
   const freeAt = (key, date) => {
     const c = colsOf(date).filter(x => x.key === key)[0], t = (c && c.t) || [], hrs = c && c.hrs && c.hrs.length ? c.hrs.slice().sort((p, q) => p[0] - q[0]) : [[540, 1080]];
     const min = date === today() && A.nowMin ? Math.ceil(A.nowMin() / 15) * 15 : 0;
-    for (let i = 0; i < hrs.length; i++) for (let m = Math.max(hrs[i][0], min); m + 30 <= hrs[i][1]; m += 15) if (!t.some(x => x.s < m + 30 && m < x.s + x.d)) return m;
+    const own = String(key).indexOf('l:') === 0, du = own ? stepOfH(key.slice(2)) : 30, inc = own ? du : 15;
+    for (let i = 0; i < hrs.length; i++) for (let m = hrs[i][0] + Math.ceil(Math.max(0, min - hrs[i][0]) / inc) * inc; m + du <= hrs[i][1]; m += inc) if (!t.some(x => x.s < m + du && m < x.s + x.d)) return m;
     return Math.min(1380, Math.max(hrs[0][0], min));
   };
   const newIn = (key, date) => { const d = date < today() ? today() : date; A.cagFree(key, d, freeAt(key, d)); };
@@ -731,7 +739,10 @@
 
   const css = document.createElement('style'); css.id = 'ovApp188';
   css.textContent = '.cag-wait{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;margin:8px 0}.cag-wait0{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink-2)}.cag-wait0 b{color:var(--ink)}.cag-wh{display:flex;gap:8px;align-items:center}.cag-wait ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.cag-wait li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:6px}.cag-wait li>div{flex:1;min-width:0;display:flex;flex-direction:column}.cag-wait small{color:var(--ink-2)}.cag-wm{font-family:var(--f-mono);font-weight:700;color:var(--ok)}.cag-wm.late{color:var(--red)}.cgh{display:grid;gap:8px;margin:8px 0}.cgh-day{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.cgh-day.on2{background:var(--accent-soft)}.cgh-h{min-width:64px}.cgh-r{display:flex;gap:6px;align-items:center}.cgh-r input{min-width:0;width:7.4em}.cag-seg{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;margin:6px 0 10px}.cag-seg::-webkit-scrollbar{display:none}.cag-seg button{flex:0 0 auto;white-space:nowrap}.cag-gw{margin-top:6px}.blk.cag-pend{outline:2px dashed var(--warn);outline-offset:-2px}.cag .ag-title{margin:0}.cag-chk{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:14px}.cag-chk li.ok{color:var(--ok)}.cag-chk li.bad2{color:var(--red)}.cag-chk small{display:block;color:var(--ink-2);font-size:13px}.cag-dg{margin:8px 0 0}.cag-chips .btn{font-size:14px;padding:8px 14px}.cgg-t.pend{border-style:dashed}.cgg-t.pend small:last-child{color:var(--warn)}.cgg{display:grid;grid-template-columns:48px repeat(var(--n),minmax(170px,1fr));overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.cgg-hd{height:48px;box-sizing:border-box;padding:6px 8px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;background:var(--surface-2)}.cgg-hd span{font-size:12px;color:var(--ink-2)}.cgg-c{border-left:1px solid var(--line)}.cgg-bd{position:relative;background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 54px}.cgg-ax .cgg-bd span{position:absolute;left:4px;font-size:11px;color:var(--ink-2);transform:translateY(-6px)}.cgg-t{position:absolute;left:3px;right:3px;box-sizing:border-box;overflow:hidden;text-align:left;font:inherit;font-size:12.5px;line-height:1.25;padding:3px 6px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--ink);cursor:default}button.cgg-t{cursor:pointer}.cgg-t small{display:block;color:var(--ink-2)}.cgg-t.ok{border-color:var(--ok)}.cgg-t.bad{border-color:var(--red);opacity:.7}.cgg-t.warn{border-color:var(--warn)}.cgm-h,.cgm-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cgm-h span{text-align:center;font-size:12px;color:var(--ink-2)}.cgm-g{margin-top:4px}.cgm-d{min-height:64px;text-align:left;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:2px}.cgm-d span{font-size:12px;color:var(--accent)}.cgm-d.has{background:var(--accent-soft)}.cgm-d.hoy{border-color:var(--accent);border-width:2px}.cgm-x{min-height:64px}' +
-    '.cag-own header span{color:var(--accent)}.cag-tb{display:grid;gap:1px;text-align:left;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;width:100%}.cag-ban{display:grid;gap:3px;border-radius:12px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);background:var(--surface-2)}.cag-ban b{font-size:16px}.cag-ban span{font-size:13.5px;color:var(--ink-2)}.cag-ban.ok{border-color:var(--ok)}.cag-ban.warn{border-color:var(--warn)}.cag-ban.bad{border-color:var(--red)}.cag-how{padding-left:20px;display:grid;gap:6px;font-size:14px;color:var(--ink-2)}.cag{max-width:1200px;margin:0 auto;padding:0 16px 40px}.cag-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.cag-tabs .btn{font-size:16px;padding:12px 18px}.cag-sec{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;margin:0 0 14px}.cag-sec h2{margin:0 0 8px;font-size:18px}.cag-sec textarea{width:100%;box-sizing:border-box;margin:6px 0}.cag-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.cag-ul li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cag-ul li b{flex:1;min-width:140px}.cag-ul li span{color:var(--ink-2);font-size:14px}.cag-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-day{flex:1;min-width:150px;text-align:center;font-size:17px}.cag-date{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);color:var(--ink)}' +
+    '.cag-own header span{color:var(--accent)}.cag-tb{display:grid;gap:1px;text-align:left;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;width:100%}.cag-ban{display:grid;gap:3px;border-radius:12px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);background:var(--surface-2)}.cag-ban b{font-size:16px}.cag-ban span{font-size:13.5px;color:var(--ink-2)}.cag-ban.ok{border-color:var(--ok)}.cag-ban.warn{border-color:var(--warn)}.cag-ban.bad{border-color:var(--red)}.cag-how{padding-left:20px;display:grid;gap:6px;font-size:14px;color:var(--ink-2)}.cag{max-width:1200px;margin:0 auto;padding:0 16px 40px}.cag.cag-wide{max-width:none;padding:0 0 40px}' +
+    /* 1.161: la agenda ocupa todo el ancho y cada odontólogo se distingue mejor */
+    '.cag-wide .cag-gw{border-radius:16px;box-shadow:0 6px 22px rgba(0,0,0,.07)}.cag-wide .cag-gw .gh{background:var(--surface-2);box-shadow:inset 0 3px 0 var(--accent);align-items:stretch;text-align:center;padding-left:6px;padding-right:40px}.cag-wide .cag-gw .gh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cag-wide .cag-gw .gh b{display:block;min-width:0;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.cag-wide .cag-gw .gcol+.gcol{border-left:1px solid var(--line)}.cag-wide .cag-gw .gcol:nth-child(odd) .gb{background-color:color-mix(in srgb,var(--accent) 4%,transparent)}.cag-wide .cag-gw .blk{border-radius:10px}.cag-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.cag-tabs .btn{font-size:16px;padding:12px 18px}.cag-sec{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;margin:0 0 14px}.cag-sec h2{margin:0 0 8px;font-size:18px}.cag-sec textarea{width:100%;box-sizing:border-box;margin:6px 0}.cag-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.cag-ul li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cag-ul li b{flex:1;min-width:140px}.cag-ul li span{color:var(--ink-2);font-size:14px}.cag-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-day{flex:1;min-width:150px;text-align:center;font-size:17px}.cag-date{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);color:var(--ink)}' +
     '.cag-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cag-f input{flex:1;min-width:180px}' +
     '.cag-grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}.cag-col{flex:0 0 210px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px;display:flex;flex-direction:column;gap:6px}' +
     '.cag-col header{display:flex;flex-direction:column}.cag-col header span{font-size:12px;color:var(--ink-2)}.cag-col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}' +

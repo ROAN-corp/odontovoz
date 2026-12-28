@@ -102,6 +102,14 @@ const srv = {
   const antes = srv.hc.A.length, res = await own.evaluate(async () => { const A = window.App; await A.acts.ctrResend(); return A.ctrLast; });
   ok('«Revisar que esté todo enviado» manda solo lo que faltaba', res.added === 11 && srv.hc.A.length === antes + 11, JSON.stringify(res));
 
+  /* 7) odontograma: lo que otro odontólogo trajo del sistema anterior también se puede pasar (1.161) */
+  await note(own, await own.evaluate(dni => window.App.PATS.filter(x => String(x.dni) === dni)[0].id, DNI), { id: 'vieja-odon', date: '2026-01-05', text: '[Sistema anterior] obturación oclusal 16' });
+  await ficha(a2, p2); await a2.evaluate(pid => window.App.openFicha(pid, 'odon', {}), p2); await a2.waitForTimeout(600); await a2.evaluate(pid => window.App.acts.ctrRetry({ getAttribute: () => pid }), p2); await a2.waitForTimeout(1500);
+  const bn = await a2.evaluate(() => { const x = document.querySelector('#view-ficha .ev-bnr'); return x ? x.textContent : ''; });
+  ok('en la ficha del otro odontólogo aparece «Ver y pasar»', /Ver y pasar/.test(bn), bn);
+  const od = await a2.evaluate(async pid => { const A = window.App, w = ms => new Promise(r => setTimeout(r, ms)); const btn = document.querySelector('#view-ficha .ev-bnr button'); if (!btn) return null; btn.click(); await w(400); document.querySelector('[data-act="evoOneGo"]').click(); await w(900); const pd = A.pd(pid); return { done: (pd.odonCtr || []).length, odon: JSON.stringify(pd), left: A.ctrImported(pid).length, banner: !!document.querySelector('#view-ficha .ev-bnr'), notes: pd.notes.length }; }, p2);
+  ok('marca el odontograma, no copia notas y no vuelve a ofrecerlo', !!od && od.done > 0 && od.left === 0 && !od.banner && /obturacion/.test(od.odon), JSON.stringify(od && { done: od.done, left: od.left, banner: od.banner }));
+
   await b.close();
   let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });
   if (errs.length) console.log('errores de JavaScript:', errs.slice(0, 5));

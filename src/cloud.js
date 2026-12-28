@@ -416,11 +416,14 @@
     } finally { running = false; SYNC_UID = null; if (again) { again = false; setTimeout(CL.sync, 300); } }
   };
   /* registro del equipo (se repite cada 6 horas para que figure activo) */
+  /* 1.159: el mismo equipo que entra de nuevo (borró datos del navegador, ventana privada) no ocupa otro lugar del plan */
+  const devPrint = () => { const s = window.screen || {}, n = navigator; return [String(n.userAgent || '').replace(/[\d._]+/g, ''), n.platform, Math.max(s.width, s.height), Math.min(s.width, s.height), n.hardwareConcurrency, n.deviceMemory, n.language, window.OV_NATIVE ? 'app' : 'web', (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone].join('|').slice(0, 300); };
   async function devCheck() {
     /* se revisa cada minuto: si lo desconectaron desde el panel o desde otro equipo, se entera enseguida */
     if (CL.devOk && Date.now() - (CL.devAt || 0) < 60e3) return true;
     if (!CL.devOk && CL.devFull && Date.now() - (CL.devFullAt || 0) < 60000) return false;
     try {
+      try { await api('/rest/v1/rpc/ov_device_same', { method: 'POST', body: { p_id: A.devId(), p_fp: devPrint() } }); } catch (e) { /* sin el SQL nuevo se sigue como antes */ }
       const r = await api('/rest/v1/rpc/ov_device_register', { method: 'POST', body: { p_id: A.devId(), p_name: A.deviceLabel() } });
       if (r && r.ok) { CL.devOk = true; CL.devAt = Date.now(); CL.devFull = null; const sc = 'scope' in r ? (r.scope || null) : undefined; if (sc !== undefined) { const ch = sc !== CL.devScope || !!r.empresa !== !!CL.empresaOn; CL.devScope = sc; CL.empresaOn = !!r.empresa; LS.set('odontovoz.scope', JSON.stringify({ s: sc, e: !!r.empresa })); if (ch && A.onScope) A.onScope(sc); } return true; }
       if (r && r.revoked) { CL.devOk = false; if (A.onDeviceRevoked) A.onDeviceRevoked(r); return false; }

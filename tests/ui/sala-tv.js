@@ -34,7 +34,7 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
     ok(said === 3, who + ': dice el nombre las veces elegidas (3)', said);
     await t.pg.waitForFunction(() => /Esperá a que te llamemos/.test(document.getElementById('call').textContent), null, { timeout: 15000 });
     const s = (Date.now() - t0) / 1000; ok(s >= 13.5 && s <= 21, who + ': se saca a los 14 segundos elegidos', s);
-    ok(!(await t.pg.evaluate(() => window.__clips.length)), who + ': con voz en español no usa la grabada'); await t.pg.close();
+    ok(!(await t.pg.evaluate(() => window.__clips.filter(x => !/timbre/.test(x)).length)), who + ': con voz en español no usa la grabada'); await t.pg.close();
   };
   await dur(['sala.html'], 'televisor'); await dur(['tv', 'sala.html'], 'televisor viejo');
 

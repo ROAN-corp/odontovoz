@@ -142,9 +142,18 @@
     if (!c.busy && Date.now() - c.at > 60000) fetchHist(pid, c);
     return c;
   };
+  /* 1.161: lo que otro odontólogo del centro trajo del sistema anterior y este paciente tiene a la vista: también se puede pasar al odontograma (solo lee lo ya bajado) */
+  A.ctrImported = pid => {
+    if (!shared(pid)) return [];
+    const c = cache[keyOf(pid)], r = c && c.data, pd = A.S.pd && A.S.pd[pid]; if (!r || !r.ok || !pd) return [];
+    const gone = {}; (r.entries || []).forEach(e => { if (e.kind === 'anulacion' && e.ref) gone[e.ref] = 1; });
+    const done = pd.odonCtr || [], copied = {}; (pd.notes || []).forEach(n => { copied[n.id] = 1; });
+    return (r.entries || []).filter(e => !e.mine && e.kind !== 'anulacion' && !gone[e.id] && /^\[(Sistema anterior|Historia en papel)/.test(e.text || '') && done.indexOf(String(e.id)) < 0 && !copied['ctr-' + e.id])
+      .map(e => ({ id: 'ctr-' + e.id, ctrE: String(e.id), date: String(e.date).slice(0, 10), text: e.text }));
+  };
   A.acts.ctrRetry = el => { const pid = el.getAttribute('data-pid'); forget(pid); repaint(pid); };
   function cardHTML(pid, r) {
-    const others = (r.entries || []).filter(e => !e.mine && e.kind !== 'anulacion'), isCenter = !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
+    const others = (r.entries || []).filter(e => (!e.mine || /^rx-/.test(e.id)) && e.kind !== 'anulacion'), isCenter = !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
     const one = '<span class="ctr-one">' + (!r.cons ? 'Falta el consentimiento del paciente' : others.length ? others.length + ' nota' + (others.length === 1 ? '' : 's') + ' de otros odontólogos, en «Evolución clínica»' : 'Sin asientos de otros odontólogos') + '</span>';
     let h = '<details class="ctr-hc"' + (hcOpen[pid] ? ' open' : '') + ' data-pid="' + esc(pid) + '"><summary><b>Historia del centro</b> <span class="ctr-pill">inalterable</span> ' + one + '</summary>';
     h += '<p class="small-note">Lo que cargaron otros se ve en «Evolución clínica», solo lectura. Los asientos no se modifican ni se borran: las correcciones se agregan. Cada consulta de esta historia queda registrada.' + (isCenter ? ' <button class="btn small" data-act="ctrLog" data-pid="' + esc(pid) + '">¿Quién la consultó?</button>' : '') + '</p><div class="row-btns"><button class="btn small" data-act="ctrDetach" data-pid="' + esc(pid) + '">Ya no es paciente del centro (me lo llevo)</button></div><div id="ctrLogBox"></div></details>';

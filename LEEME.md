@@ -1,6 +1,35 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.162.0 (compilación 1.275.0)
+
+- Centro en red: la duración de turnos se elige en «Mis horarios en el centro» (`pro.slot`), viaja en las marcas de horario (`w`) y la usa la agenda del centro al dar un turno. Sin SQL.
+
+## 1.161.0 (compilación 1.274.0)
+
+- Centro en red: la agenda usa todo el ancho. «Ver y pasar» al odontograma también con lo que se ve de la historia del centro (`A.ctrImported`, `pd.odonCtr`).
+
+## 1.160.0 (compilación 1.273.0)
+
+- Botón «Mostrar» en las contraseñas y PIN (app, panel y laboratorio; `src/app216.js`).
+- Centro en red: quien administra cambia el nombre con el que figura cada odontólogo (`supabase/centro-nombre.sql`); no toca su cuenta. Al unirse con invitación, el nombre de relleno «Dr/a.» ya no pisa el que puso el centro.
+
+## 1.159.0 (compilación 1.272.0)
+
+- Aviso de suscripción: se puede cerrar; por vencer queda en el sobre (desde 7 días), vencida queda una burbuja. Vuelve al abrir la app.
+- Centro en red: lo escrito no se borra cuando la pantalla se actualiza sola; con una ventana abierta el fondo no se corre.
+- «Bienvenido»: con la cuenta abierta se espera a bajar los datos antes de pedir configurar.
+- Equipos: el mismo equipo que vuelve a entrar no ocupa otro lugar (`supabase/equipos-mismo.sql`).
+- Turnero del centro: el paciente nuevo dice su obra social y ve solo a quienes la atienden (`supabase/centro-os.sql`).
+- Reportes del centro: por obra social, primera vez por día y quiénes siguen; se descarga para Excel.
+
+## 1.158.0 (compilación 1.271.0)
+- **Agenda con el dedo** (`src/app213.js`): el asa ⠿ y el borde para estirar piden mantener apretado (0,45 s); antes, pasar el dedo encima movía el turno. Centro en red: la grilla se recorre con la página (sin recuadro) y al actualizarse queda donde estaba.
+- **Turnero:** el link propio ya no salta solo al del centro en red. Una cuenta que es centro puede tildar en «Turnero online» que sí lo haga (`cfg.tnRed`, publicado como `red`).
+- **Televisor de SalaVoz:** timbre grabado, audios más fuertes, volumen y voz (del televisor o grabada) en los ajustes; sin voz en español a la vista usa la grabada; dice el llamado aunque no se haya tocado la pantalla (si el navegador lo deja) y el aviso de «sin sonido» es grande.
+- **Secretaría del centro:** botón «Receta / indicaciones» en la historia en solo lectura. Queda anotado en la historia compartida a nombre del odontólogo, con quién lo preparó; no firma por él. **SQL: correr `supabase/centro-rx.sql`.**
+- Pruebas: `tests/ui/agenda-dedo.js`, `centro-ficha.js`, `sala-tv.js`, `turnero-todos.js`.
+
 ## 1.157.0 (compilación 1.270.0)
 Pedidos de una clienta.
 - **Anamnesis** (`src/app212.js`): cada punto tiene Sí / No y, con Sí, un renglón de detalle; cada apartado tiene un cuadro «Aclaraciones». Datos nuevos en `hc.det`, `hc.no` y `hc.gtx` (`hc.conds` sigue siendo el «Sí»: lo ya cargado no cambia). El detalle y lo escrito en Alergias salen en las alertas; todo sale en el resumen, la firma, el PDF, la ficha de la secretaría del centro y los avisos de la receta.

@@ -11,7 +11,11 @@
     /* botones que cargan, cambian o cobran: no se muestran */
     const NO = /^(avEdit|photoOK|preOpen|motivoEdit|newAppt|patMenu|patMore|roEdit|secSave|dictate|addNote|hx|hcpOpen|hcxOpen|pracFrom|hcConfirm|hcVoice|anSN|anTir|signDoc|consentPick|signBudgetPick|ofnNew|frnOpenPat|fornOpen|frnSig|od(?!Zoom)|pc|tpWa|tpMore|tpPh|tpAdd|tpUp|tpUndo|tpDel|tpBud|tpClear|addTx|rxCfg|rxChoose|rxPad|imNew|enNew|enPay|dvNew|oxStart|oxSave|evDel|evVoid|evRestore|evEdit|mvn|ctr|viewCierre|waOpen|waChat|waTpl|mud|cuota|pay|cobr|fbOpen|stk|apEdit|labNew|labOrder|evo|tx|gear|drawer)/;
     const NOEND = /(Edit|Del|Add|New|Save|Start|Void|Go|Ask|Remove|Sign|Pick|Up|Cfg)$/;
-    const blocked = a => !!a && !/^(fichaTab|goFicha|fichaVista|fselToggle|closeModal|toastClose|drawerClose|odZoom)$/.test(a) && (NO.test(a) || NOEND.test(a));
+    /* 1.158: lo único que la secretaría puede hacer acá: indicaciones, pedidos de estudios y abrir la receta electrónica. Nunca firmar por el odontólogo */
+    const RXOK = /^(rxChoose|rxNew|rxxOpen|rxxTpl|rxxPre|rxxSave|rxSave|rxView|rxDel|rxWa|pdfRx|rxGo|copyText)$/;
+    const rxModal = () => !!(S.modal && /^(rx|rxX|rxKind|rxView)$/.test(S.modal.type));
+    const inRx = el => rxModal() && !!(el.closest && el.closest('#modalHost'));
+    const blocked = a => !!a && !RXOK.test(a) && (/^rx/.test(a) || !/^(fichaTab|goFicha|fichaVista|fselToggle|closeModal|toastClose|drawerClose|odZoom)$/.test(a) && (NO.test(a) || NOEND.test(a)));
     /* filtros y buscadores de la historia: esos sí */
     const VIEWF = /^(evQ|evFrom|evTo|evKind|evPro|evAnul|imFilter)/;
     const field = el => el.getAttribute('data-chg') || el.getAttribute('data-in') || '';
@@ -22,7 +26,8 @@
     /* los carteles que la app abre sola (novedades, aranceles, etc.) acá no van: solo las ventanas que se abren tocando algo */
     let tap = 0; const okM = new WeakSet(), rm = A.renderModal;
     document.addEventListener('click', () => { tap = Date.now(); }, true);
-    A.renderModal = function () { const m = S.modal; if (m && /^(fornSrc|setup)$/.test(m.type)) S.modal = null;   /* estas se abren solas y pueden caer justo después de un toque */
+    A.renderModal = function () { if (S.modal && S.modal.type === 'rxPad') S.modal = { type: 'rxView', pid: S.modal.pid, id: S.modal.id };   /* la firma es del odontólogo */
+      const m = S.modal; if (m && /^(fornSrc|setup)$/.test(m.type)) S.modal = null;   /* estas se abren solas y pueden caer justo después de un toque */
       else if (m && !okM.has(m)) { if (Date.now() - tap < 2000) okM.add(m); else S.modal = null; } return rm.apply(this, arguments); };
 
     document.addEventListener('click', e => {
@@ -31,7 +36,7 @@
     }, true);
     ['change', 'input', 'submit'].forEach(t => document.addEventListener(t, e => {
       if (t === 'submit') { e.preventDefault(); e.stopImmediatePropagation(); return; }
-      const el = e.target; if (!el.getAttribute || el.type === 'search' || VIEWF.test(field(el))) return;
+      const el = e.target; if (!el.getAttribute || el.type === 'search' || VIEWF.test(field(el)) || inRx(el)) return;
       e.stopImmediatePropagation();
     }, true));
 
@@ -41,13 +46,28 @@
       document.querySelectorAll('[data-act]').forEach(el => { if (blocked(el.getAttribute('data-act'))) el.classList.add('hcv-no'); });
       document.querySelectorAll('#view-ficha input, #view-ficha textarea, #view-ficha select, #modalHost input, #modalHost textarea, #modalHost select').forEach(el => {
         if (el.type === 'file') { (el.closest('label') || el).classList.add('hcv-no'); return; }
-        if (el.type === 'search' || VIEWF.test(field(el))) return;
+        if (el.type === 'search' || VIEWF.test(field(el)) || inRx(el)) return;
         if (el.tagName === 'TEXTAREA') { if (!el.value) el.classList.add('hcv-no'); el.readOnly = true; return; }
         if (!el.disabled) el.disabled = true;
       });
     };
     /* «atrás» adentro del marco: cierra la ventana abierta y, si no hay ninguna, cierra el visor */
     A.back = () => { if (S.modal) { A.closeModal(); return true; } V.close(); return true; };
+
+    A.saveFile = (n, b) => V.save(n, b);
+    /* al guardar una indicación o un pedido, se manda a la historia compartida */
+    ['rxSave', 'rxxSave'].forEach(k => { const prev = A.acts[k]; if (!prev) return; A.acts[k] = function () {
+      const list = () => A.pd(V.pid).rx || [], before = (list()[0] || {}).id, r = prev.apply(this, arguments), x = list()[0];
+      if (x && x.id !== before) {
+        const items = (x.items || []).map(i => i.name + (i.pos ? ', ' + i.pos : '') + (i.dur ? ' durante ' + i.dur : '')).join('; ');
+        const text = x.kind === 'estudio' ? 'Pedido de estudios: ' + items + (x.zone ? '. Zona o pieza: ' + x.zone : '') + (x.dx ? '. Motivo: ' + x.dx : '') + (x.notes ? '. ' + x.notes : '')
+          : x.kind === 'indic' ? (x.title || 'Indicaciones') + ': ' + x.notes : 'Indicaciones de medicamentos: ' + items + (x.dx ? '. Motivo: ' + x.dx : '') + (x.notes ? '. ' + x.notes : '');
+        const pro = A.PRO(x.pro) || {};
+        Promise.resolve(V.rx({ id: x.id, text, name: pro.name || '', mat: pro.mat || '' })).then(msg => { if (msg) A.toast(msg, null, 6000); });
+      }
+      return r;
+    }; });
+    A.hcvRx = () => { tap = Date.now(); A.openFicha(V.pid, 'rx'); A.acts.rxChoose(); tidy(); };
 
     setTimeout(() => {
       document.body.classList.add('hcv');
@@ -125,7 +145,8 @@
     pd.prof = Object.assign({}, pd.prof, { birth: pat.birth, addr: pat.addr, loc: pat.loc, afil: pat.afil || pat.afiliado });
     Object.keys(pd.prof).forEach(f => { if (!pd.prof[f]) delete pd.prof[f]; });
     let pros = clone(arr(main.pros).length ? main.pros : A.PROS);
-    pros = pros.map(p => Object.assign({ color: '#0b6b6f', sched: {} }, p, { short: p.short || p.name || 'Odontólogo' }));
+    pros = pros.map(p => Object.assign({ color: '#0b6b6f', sched: {}, rx: { k: 'rcta', name: 'RCTA', url: 'https://rcta.me' } }, p, { short: p.short || p.name || 'Odontólogo' }));
+    if (pros[0] && !pros.some(p => p.id === pat.pro)) pat.pro = pros[0].id;
     const cfg = { demo: false, addr: A.CFG.addr || '', phone: A.CFG.phone || '', logo: A.CFG.logo || null, mail: A.CFG.mail || '', web: A.CFG.web || '' };
     const state = { v: 2, schema: 5, days: {}, pd: { [pat.id]: pd }, newPats: [pat], seq: 1, pros, prosOld: [], cfg,
       ui: { conv: S.conv, theme: S.theme, mode: 'consultorio', me: pros[0] && pros[0].id, uimode: 'admin', tut: true, setup: { type: 'solo', clinic: A.CLINIC || '' } } };
@@ -151,12 +172,22 @@
     close(); return true;
   };
 
+  /* lo que la secretaría indica queda anotado en la historia compartida, a nombre del odontólogo de la ficha que está mirando */
+  const keepRx = async (src, e) => {
+    const no = 'El documento está listo, pero NO quedó anotado en la historia: ';
+    const dni = digits(src && src.pat && src.pat.dni);
+    if (dni.length < 6) return no + 'el paciente no tiene DNI cargado.';
+    if (!remote()) return no + 'no hay conexión.';
+    try { return (await api('ov_chc_rx', { p_dni: dni, p_owner: src.owner || null, p_e: e })) ? 'Anotado en la historia del paciente.' : no + 'avisale al odontólogo.'; }
+    catch (er) { return no + (/ov_chc_rx|could not find|PGRST202/i.test(String((er && er.message) || '')) ? 'falta correr el SQL nuevo (centro-rx).' : 'revisá la conexión.'); }
+  };
+
   const show = k => {
     const c = cur, b = build(c.sources, k, c.shared);
     c.k = k;
-    window.__hcv = { state: b.state, pid: b.pid, media: id => fetchMedia(b.owners[id], id), close };
+    window.__hcv = { state: b.state, pid: b.pid, media: id => fetchMedia(b.owners[id], id), close, save: (n, blob) => A.saveFile(n, blob), rx: e => keepRx(c.sources[k], e) };
     const host = c.el.querySelector('.hcv-body'); host.innerHTML = '';
-    const f = document.createElement('iframe'); f.className = 'hcv-f'; f.title = 'Historia clínica de ' + b.name; f.src = location.pathname + '?hcview=1';
+    const f = document.createElement('iframe'); f.className = 'hcv-f'; f.title = 'Historia clínica de ' + b.name; f.src = location.pathname + '?hcview=1'; f.allow = 'web-share; clipboard-write';
     host.appendChild(f);
   };
   const paint = () => {
@@ -169,12 +200,19 @@
     close();
     const el = document.createElement('div'); el.className = 'hcv-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Historia clínica');
     el.innerHTML = '<div class="hcv-bar"><div class="hcv-t"><b>Historia clínica</b><span><span class="hcv-who"></span><select class="hcv-src" aria-label="Qué ficha ver" hidden></select><em>Solo lectura</em></span></div>' +
-      (from ? '<button type="button" class="btn small hcv-turn">Ver el turno</button>' : '') + '<button type="button" class="btn small primary hcv-x">Cerrar</button></div>' +
+      (from ? '<button type="button" class="btn small hcv-turn">Ver el turno</button>' : '') + '<button type="button" class="btn small hcv-rx">Receta / indicaciones</button><button type="button" class="btn small primary hcv-x">Cerrar</button></div>' +
       '<div class="hcv-body"><p class="small-note">Abriendo la historia de ' + esc(name || 'el paciente') + '…</p></div>';
     document.body.appendChild(el); document.body.classList.add('hcv-on');
     cur = { el, sources: [], shared: [], k: 0 };
     el.querySelector('.hcv-x').addEventListener('click', close);
     el.querySelector('.hcv-src').addEventListener('change', e => { show(+e.target.value); paint(); });
+    el.querySelector('.hcv-rx').addEventListener('click', () => {
+      if (!cur || !cur.sources.length) return;                     /* todavía abriendo */
+      const turn = cur.sources.findIndex(s => s.turn); if (turn >= 0 && turn !== cur.k) { show(turn); paint(); }   /* a nombre del odontólogo del turno */
+      let n = 0;
+      const go = () => { try { const f = el.querySelector('iframe'), inner = f && f.contentWindow && f.contentWindow.App; if (inner && inner.hcvRx && f.contentDocument.body.classList.contains('hcv')) { inner.hcvRx(); return; } } catch (e) { /* cargando */ } if (n++ < 60 && el.isConnected) setTimeout(go, 150); };
+      go();
+    });
     const t = el.querySelector('.hcv-turn');
     if (t) t.addEventListener('click', () => {
       close();

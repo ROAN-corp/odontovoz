@@ -6,7 +6,7 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.css': 'text/css' };
 const dt = new Date(Date.now() + 3 * 864e5), DIA = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
 const calls = [];
-let cc = 'C7K2M9QX', ofSlug = { code: 'C7K2M9QX' }, noFn = false;
+let cc = 'C7K2M9QX', ofSlug = { code: 'C7K2M9QX' }, noFn = false, red = true;
 const srv = (fn, b) => {
   calls.push(fn + ' ' + JSON.stringify(b));
   if (fn === 'ov_sala_dev_info') return Object.assign({ ok: true, kind: 'totem', cfg: { t: 'Centro de prueba', bk: 'abc23456' } }, cc ? { cc } : {});
@@ -14,7 +14,7 @@ const srv = (fn, b) => {
   if (fn === 'ov_cbook_get') return { ok: true, name: 'Centro de prueba', motives: [{ k: 'control', label: 'Control' }], dentists: [{ h: 'h1', name: 'Dra. Uno', room: '5', motives: ['control'] }, { h: 'h2', name: 'Dr. Dos', room: '7', motives: ['control'] }] };
   if (fn === 'ov_cbook_slots') return { ok: true, days: { [DIA]: [{ t: 720, d: 30, h: 'h1', pro: 'p1' }, { t: 720, d: 30, h: 'h2', pro: 'p2' }] } };
   if (fn === 'ov_cbook_request') return { ok: true, code: 'OV-ABCD' };
-  if (fn === 'ov_booking_get') return { clinic: 'Consultorio solo', types: [{ k: 'consulta', label: 'Consulta' }], pros: [{ id: 'p1', name: 'Dra. Uno' }], slots: {} };
+  if (fn === 'ov_booking_get') return { red, clinic: 'Consultorio solo', types: [{ k: 'consulta', label: 'Consulta' }], pros: [{ id: 'p1', name: 'Dra. Uno' }], slots: {} };
   return null;
 };
 (async () => {
@@ -68,6 +68,7 @@ const srv = (fn, b) => {
   ok(/centro\.html\?c=C7K2M9QX$/.test(pg.url()), 'el link de la cuenta del centro lleva al turnero del centro', pg.url());
   await pg.goto(base + 'turnos.html?c=abc23456&p=p1'); await pg.waitForTimeout(700); ok(/turnos\.html/.test(pg.url()), 'el link de un solo profesional no cambia', pg.url());
   ofSlug = null; await pg.goto(base + 'turnos.html?c=abc23456'); await pg.waitForTimeout(700); ok(/turnos\.html/.test(pg.url()) && /Consultorio solo/.test(await txt(pg)), 'un consultorio común sigue como siempre', pg.url());
+  red = false; ofSlug = { code: 'C7K2M9QX' }; await pg.goto(base + 'turnos.html?c=abc23456'); await pg.waitForTimeout(700); ok(/turnos\.html/.test(pg.url()), 'cuenta que es centro sin pedirlo: su link muestra solo su consultorio', pg.url()); red = true; ofSlug = null;
   noFn = true; await pg.goto(base + 'turnos.html?c=abc23456'); await pg.waitForTimeout(700); ok(/Consultorio solo/.test(await txt(pg)), 'sin el SQL nuevo el turnero sigue andando', await txt(pg)); noFn = false;
   await pg.close();
 

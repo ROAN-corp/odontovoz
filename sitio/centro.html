@@ -71,13 +71,25 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
   const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const dayTxt = d => { const [y, m, dd] = d.split('-').map(Number), w = new Date(y, m - 1, dd).getDay(); return DOW[w] + ' ' + dd + '/' + String(m).padStart(2, '0'); };
   let G = null;                                   /* datos del centro */
-  const F = { mode: '', h: null, k: '', day: '', slot: null, days: null, mine: null };   /* lo que va eligiendo el paciente */
+  let OS = {};                                     /* obras sociales que atiende cada odontólogo (quien no las cargó atiende cualquiera) */
+  const F = { os: null, mode: '', h: null, k: '', day: '', slot: null, days: null, mine: null };   /* lo que va eligiendo el paciente */
   const mot = k => ((G.motives || []).filter(m => m.k === k)[0] || {}).label || k;
   const dent = h => (G.dentists || []).filter(d => d.h === h)[0] || {};
   const back = (to, txt) => '<button class="back" data-go="' + to + '">‹ ' + (txt || 'Volver') + '</button>';
 
+  const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const osList = () => Array.from(new Set([].concat(...Object.keys(OS).map(h => OS[h] || [])))).sort((a, b) => a.localeCompare(b, 'es'));
+  /* F.os: '' particular · sigla · '*' otra */
+  const takes = h => { const l = OS[h]; if (!l || F.mode === 'old' || F.os === '' || F.os == null) return true; return l.some(x => norm(x) === norm(F.os)); };
+  const freeDays = days => { const out = {}; Object.keys(days || {}).forEach(d => { const L = days[d].filter(s => takes(s.h)); if (L.length) out[d] = L; }); return out; };
+  function askOs() {
+    F.mode = 'new'; const L = osList();
+    app.innerHTML = (PRE && dent(PRE).h ? '' : back('home')) + '<h2>¿Tenés obra social?</h2><button class="big main" data-os=""><b>No, soy particular</b></button>' +
+      L.map(s => '<button class="big" data-os="' + esc(s) + '"><b>' + esc(s) + '</b></button>').join('') + '<button class="big" data-os="*"><b>Otra obra social</b></button>';
+  }
   function home() {
     F.mode = ''; F.h = null; F.k = ''; F.day = ''; F.slot = null; F.days = null; F.mine = null; F.form = null;
+    F.os = null;
     if (PRE && dent(PRE).h) { F.h = PRE; return newMot(); }
     app.innerHTML = '<h2>¿Ya te atendiste en el centro?</h2>' +
       '<button class="big main" data-go="newMot"><b>Soy paciente nuevo</b><small>Elegí el motivo y te mostramos los días y horarios libres</small></button>' +
@@ -87,15 +99,17 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
   /* --- paciente nuevo: motivo → día → hora → odontólogo → datos --- */
   function newMot() {
     F.mode = 'new'; F.h = (PRE && dent(PRE).h) ? PRE : null;
-    const d = F.h ? dent(F.h) : null, ms = d ? (d.motives || []).map(k => ({ k, label: mot(k) })) : (G.motives || []);
-    app.innerHTML = (F.h ? '' : back('home')) + (d ? '<h2>Turno con ' + esc(d.name || 'tu odontólogo') + '</h2><p>' + esc([d.spec, d.room ? 'Consultorio ' + d.room : ''].filter(Boolean).join(' · ')) + '</p><p>¿Para qué querés el turno?</p>' : '<h2>¿Para qué querés el turno?</h2>') +
+    if (osList().length && F.os == null) return askOs();
+    const d = F.h ? dent(F.h) : null, can = (G.dentists || []).filter(x => takes(x.h)), ms = d ? (d.motives || []).map(k => ({ k, label: mot(k) })) : (G.motives || []).filter(m => can.some(x => (x.motives || []).indexOf(m.k) >= 0));
+    if (d && !takes(F.h)) { app.innerHTML = back('askOs') + '<h2>' + esc(d.name || 'Este odontólogo') + '</h2><p>No atiende ' + esc(F.os === '*' ? 'tu obra social' : F.os) + '. Podés pedir turno como particular.</p><button class="big main" data-os=""><b>Seguir como particular</b></button>'; return; }
+    app.innerHTML = (osList().length ? back('askOs', 'Cambiar obra social') : F.h ? '' : back('home')) + (d ? '<h2>Turno con ' + esc(d.name || 'tu odontólogo') + '</h2><p>' + esc([d.spec, d.room ? 'Consultorio ' + d.room : ''].filter(Boolean).join(' · ')) + '</p><p>¿Para qué querés el turno?</p>' : '<h2>¿Para qué querés el turno?</h2>') +
       (ms.length ? ms.map(m => '<button class="big" data-k="' + esc(m.k) + '"><b>' + esc(m.label) + '</b></button>').join('') : '<p>Por ahora no hay horarios disponibles online. Comunicate con el centro.</p>');
   }
   async function pickDay() {
     app.innerHTML = back(F.mode === 'new' ? 'newMot' : 'oldMot') + '<h2>' + esc(mot(F.k)) + '</h2><p>Buscando días con lugar…</p>';
     let r; try { r = await rpc('ov_cbook_slots', { p_code: CODE, p_k: F.k, p_h: F.h }); } catch (e) { r = null; }
     if (!r || !r.ok) { app.innerHTML = back('home') + '<p class="err">No se pudieron traer los horarios. Probá de nuevo.</p>'; return; }
-    F.days = r.days || {}; const ds = Object.keys(F.days).sort();
+    F.days = freeDays(r.days); const ds = Object.keys(F.days).sort();
     app.innerHTML = back(F.mode === 'new' ? 'newMot' : 'oldMot') + '<h2>Elegí el día</h2><p>' + esc(mot(F.k)) + '</p>' +
       (ds.length ? '<div class="row">' + ds.slice(0, 24).map(d => { const n = new Set(F.days[d].map(s => s.t)).size; return '<button class="chip" data-day="' + d + '">' + esc(dayTxt(d)) + ' <small>· ' + n + ' horario' + (n > 1 ? 's' : '') + '</small></button>'; }).join('') + '</div>' : '<p>No hay horarios libres para este motivo en los próximos días. Probá con otro o comunicate con el centro.</p>');
   }
@@ -138,7 +152,7 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
     app.innerHTML = back('hour') + '<h2>Tus datos</h2><div class="big" style="cursor:default"><b>' + esc(mot(F.k)) + '</b><small>' + esc(dayTxt(F.day)) + ' · ' + mm(s.t) + ' · ' + esc(d.name || '') + (d.room ? ' · Consultorio ' + esc(d.room) : '') + '</small></div>' +
       '<div class="two"><div><label for="fF">Nombre</label><input id="fF" value="' + esc(v.first || m.first || '') + '" autocomplete="given-name"></div><div><label for="fL">Apellido</label><input id="fL" value="' + esc(v.last || '') + '" autocomplete="family-name"></div></div>' +
       '<label for="fD">DNI</label><input id="fD" inputmode="numeric" value="' + esc(v.dni || m.dni || '') + '" maxlength="12"><label for="fP">Celular</label><input id="fP" inputmode="tel" value="' + esc(v.phone || '') + '" placeholder="Ej.: 299 555 1234" autocomplete="tel">' +
-      '<label for="fE">Correo (opcional)</label><input id="fE" type="email" value="' + esc(v.email || '') + '"><label for="fC">Obra social (opcional)</label><input id="fC" value="' + esc(v.cov || '') + '">' +
+      '<label for="fE">Correo (opcional)</label><input id="fE" type="email" value="' + esc(v.email || '') + '"><label for="fC">Obra social (opcional)</label><input id="fC" value="' + esc(v.cov || (F.mode === 'new' && F.os && F.os !== '*' ? F.os : F.mode === 'new' && F.os === '' ? 'Particular' : '')) + '">' +
       '<label class="chk" style="margin-top:14px"><input type="checkbox" id="fA"> Acepto que el centro use mis datos para darme este turno y avisarme (Ley 25.326).</label>' +
       '<div class="err" id="fErr">' + esc(err || '') + '</div><button class="btn" id="fGo">Confirmar el turno</button>';
   }
@@ -159,7 +173,8 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
     if (b.id === 'oGo') return oldFind(); if (b.id === 'fGo') return send();
     const go = b.getAttribute('data-go');
     if (go === 'end') { tell('turnoIdle'); return; }
-    if (go) { ({ home, newMot, oldDni, oldMot, day: pickDay, hour: pickHour, oldList: () => { F.h = null; showMine(); } }[go] || home)(); return; }
+    if (go) { ({ home, askOs, newMot, oldDni, oldMot, day: pickDay, hour: pickHour, oldList: () => { F.h = null; showMine(); } }[go] || home)(); return; }
+    if (b.hasAttribute('data-os')) { F.os = b.getAttribute('data-os'); return newMot(); }
     if (b.hasAttribute('data-k')) { F.k = b.getAttribute('data-k'); return pickDay(); }
     if (b.hasAttribute('data-day')) { F.day = b.getAttribute('data-day'); return pickHour(); }
     if (b.hasAttribute('data-t')) return pickDent(+b.getAttribute('data-t'));
@@ -181,9 +196,9 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
     if (rows.length) { const d = document.createElement('div'); d.className = 'note'; d.style.cssText = 'margin-top:28px;border-top:1px solid var(--line);padding-top:14px'; d.innerHTML = rows.map(r => '<div><b>' + r[0] + ':</b> ' + r[1] + '</div>').join(''); document.querySelector('main').appendChild(d); }
   }
   if (!CODE) { app.innerHTML = '<p>Falta el código del centro. Abrí el link que te dio el centro.</p>'; return; }
-  rpc('ov_cbook_get', { p_code: CODE }).then(g => {
+  Promise.all([rpc('ov_cbook_get', { p_code: CODE }), rpc('ov_cbook_os', { p_code: CODE }).catch(() => ({}))]).then(([g, os]) => {
     if (!g || !g.ok) { app.innerHTML = '<p>' + esc((g && g.msg) || 'Este turnero no está disponible.') + '</p>'; return; }
-    G = g; document.getElementById('ttl').textContent = g.name || 'Pedí tu turno'; document.title = (g.name ? g.name + ' · ' : '') + 'Pedir turno'; home();
+    G = g; document.getElementById('ttl').textContent = g.name || 'Pedí tu turno'; document.title = (g.name ? g.name + ' · ' : '') + 'Pedir turno'; OS = os || {}; home();
     if (KIOSK) {
       document.body.classList.add('kiosk');
       const m = QS.get('m'); if (m === 'old') { oldDni(); const d = String(QS.get('dni') || '').replace(/\D/g, ''); if (d) document.getElementById('oD').value = d; } else if (m === 'new') newMot();
