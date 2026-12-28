@@ -26,6 +26,14 @@ h2 { font-size: 24px; margin: 6px 0 14px; color: var(--deep); }
 .chip { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 12px 18px; font: inherit; font-weight: 700; color: var(--deep); cursor: pointer; min-height: 48px; }
 .chip small { font-weight: 500; color: var(--ink2); }
 .chip:hover { border-color: var(--teal); }
+.mes { font-size: 18px; margin: 18px 0 8px; color: var(--deep); }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.cal i { font-style: normal; font-size: 14px; font-weight: 700; color: var(--ink2); }
+.cal .dia, .cal .no { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; }
+.cal .dia { border: 0; background: var(--teal); color: #fff; font: inherit; font-weight: 800; padding: 0; cursor: pointer; }
+.cal .dia:hover, .cal .dia:focus-visible { background: var(--deep); outline: 2px solid var(--deep); outline-offset: 2px; }
+.cal .no { color: var(--ink2); opacity: .45; }
+.horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .back { background: none; border: 0; color: var(--teal); font: inherit; font-weight: 700; padding: 8px 0; cursor: pointer; margin-bottom: 8px; }
 label { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 17px; }
 input, select { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; background: var(--white); color: var(--ink); }
@@ -48,6 +56,9 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
 .kiosk .big { padding: 24px 26px; } .kiosk .big b { font-size: 28px; } .kiosk .big small { font-size: 20px; }
 .kiosk .chip, .kiosk input, .kiosk select, .kiosk .btn, .kiosk .back { font-size: 26px; min-height: 68px; }
 .kiosk label, .kiosk .chk, .kiosk .note { font-size: 21px; }
+.kiosk .cal .dia, .kiosk .cal .no { min-height: 74px; font-size: 30px; }
+.kiosk .cal i, .kiosk .mes { font-size: 24px; }
+.kiosk .horas { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 </style>
 </head>
 <body>
@@ -105,17 +116,42 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
     app.innerHTML = (osList().length ? back('askOs', 'Cambiar obra social') : F.h ? '' : back('home')) + (d ? '<h2>Turno con ' + esc(d.name || 'tu odontólogo') + '</h2><p>' + esc([d.spec, d.room ? 'Consultorio ' + d.room : ''].filter(Boolean).join(' · ')) + '</p><p>¿Para qué querés el turno?</p>' : '<h2>¿Para qué querés el turno?</h2>') +
       (ms.length ? ms.map(m => '<button class="big" data-k="' + esc(m.k) + '"><b>' + esc(m.label) + '</b></button>').join('') : '<p>Por ahora no hay horarios disponibles online. Comunicate con el centro.</p>');
   }
+  /* paciente nuevo: con quién se quiere atender (solo si hay más de uno que haga eso) */
+  const whoCan = () => (G.dentists || []).filter(x => takes(x.h) && (x.motives || []).indexOf(F.k) >= 0);
+  function pickWho() {
+    const can = whoCan(); F.h = (PRE && dent(PRE).h) ? PRE : null; F.who = false;
+    if (F.h || can.length < 2) return pickDay();
+    F.who = true;
+    app.innerHTML = back('newMot') + '<h2>¿Con quién querés atenderte?</h2><p>' + esc(mot(F.k)) + '</p><button class="big main" data-who=""><b>Me da igual</b><small>Ver todos los horarios libres</small></button>' +
+      can.map(d => '<button class="big" data-who="' + esc(d.h) + '"><b>' + esc(d.name || 'Odontólogo') + '</b><small>' + esc([d.spec, d.room ? 'Consultorio ' + d.room : ''].filter(Boolean).join(' · ')) + '</small></button>').join('');
+  }
+  const beforeDay = () => (F.mode !== 'new' ? 'oldMot' : F.who ? 'pickWho' : 'newMot');
   async function pickDay() {
-    app.innerHTML = back(F.mode === 'new' ? 'newMot' : 'oldMot') + '<h2>' + esc(mot(F.k)) + '</h2><p>Buscando días con lugar…</p>';
+    app.innerHTML = back(beforeDay()) + '<h2>' + esc(mot(F.k)) + '</h2><p>Buscando días con lugar…</p>';
     let r; try { r = await rpc('ov_cbook_slots', { p_code: CODE, p_k: F.k, p_h: F.h }); } catch (e) { r = null; }
     if (!r || !r.ok) { app.innerHTML = back('home') + '<p class="err">No se pudieron traer los horarios. Probá de nuevo.</p>'; return; }
     F.days = freeDays(r.days); const ds = Object.keys(F.days).sort();
-    app.innerHTML = back(F.mode === 'new' ? 'newMot' : 'oldMot') + '<h2>Elegí el día</h2><p>' + esc(mot(F.k)) + '</p>' +
-      (ds.length ? '<div class="row">' + ds.slice(0, 24).map(d => { const n = new Set(F.days[d].map(s => s.t)).size; return '<button class="chip" data-day="' + d + '">' + esc(dayTxt(d)) + ' <small>· ' + n + ' horario' + (n > 1 ? 's' : '') + '</small></button>'; }).join('') + '</div>' : '<p>No hay horarios libres para este motivo en los próximos días. Probá con otro o comunicate con el centro.</p>');
+    app.innerHTML = back(beforeDay()) + '<h2>Elegí el día</h2><p>' + esc(mot(F.k)) + (ds.length ? '. Tocá un día marcado.' : '') + '</p>' +
+      (ds.length ? calendar(ds) : '<p>No hay horarios libres para este motivo en los próximos días. Probá con otro o comunicate con el centro.</p>');
+  }
+  /* un calendario por mes, de lunes a domingo, desde la semana del primer día con lugar hasta la del último */
+  const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  function calendar(ds) {
+    return Array.from(new Set(ds.map(d => d.slice(0, 7)))).map(ym => {
+      const [y, m] = ym.split('-').map(Number), L = ds.filter(d => d.slice(0, 7) === ym), fin = new Date(y, m, 0).getDate();
+      const col = n => (new Date(y, m - 1, n).getDay() + 6) % 7, a = +L[0].slice(8), z = +L[L.length - 1].slice(8);
+      let cells = '';
+      for (let n = a - col(a); n <= z + 6 - col(z); n++) {
+        const k = ym + '-' + String(n).padStart(2, '0');
+        cells += n < 1 || n > fin ? '<span></span>' : F.days[k] ? '<button class="dia" data-day="' + k + '" aria-label="' + esc(dayTxt(k)) + '">' + n + '</button>' : '<span class="no">' + n + '</span>';
+      }
+      return '<h3 class="mes">' + MESES[m - 1] + ' ' + y + '</h3><div class="cal"><i>Lu</i><i>Ma</i><i>Mi</i><i>Ju</i><i>Vi</i><i>Sá</i><i>Do</i>' + cells + '</div>';
+    }).join('');
   }
   function pickHour() {
     const L = F.days[F.day] || [], ts = Array.from(new Set(L.map(s => s.t))).sort((a, b) => a - b);
-    app.innerHTML = back('day') + '<h2>' + esc(dayTxt(F.day)) + '</h2><p>Elegí el horario</p><div class="row">' + ts.map(t => '<button class="chip" data-t="' + t + '">' + mm(t) + '</button>').join('') + '</div>';
+    const grp = (title, l) => l.length ? '<h3 class="mes">' + title + '</h3><div class="horas">' + l.map(t => '<button class="chip" data-t="' + t + '">' + mm(t) + '</button>').join('') + '</div>' : '';
+    app.innerHTML = back('day') + '<h2>' + esc(dayTxt(F.day)) + '</h2><p>Elegí el horario</p>' + grp('Por la mañana', ts.filter(t => t < 780)) + grp('Por la tarde', ts.filter(t => t >= 780));
   }
   function pickDent(t) {
     const L = (F.days[F.day] || []).filter(s => s.t === t);
@@ -134,13 +170,15 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
     const dni = document.getElementById('oD').value, t = document.getElementById('oT').value; const b = document.getElementById('oGo'); b.disabled = true;
     let r; try { r = await rpc('ov_cbook_mine', { p_code: CODE, p_dni: dni, p_tel: t }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Probá de nuevo.' }; }
     if (!r.ok) { oldDni(r.msg); document.getElementById('oD').value = dni; return; }
-    F.mine = { dni, first: r.first || '', dentists: r.dentists || [] };
-    if (!F.mine.dentists.length) { oldDni('Todavía no tenemos odontólogos asociados a tu historia. Pedí turno como paciente nuevo.'); return; }
+    F.mine = { dni, first: r.first || '', dentists: (r.dentists || []).filter(d => d.mine !== false || (dent(d.h).motives || []).length) };
+    if (!F.mine.dentists.length) { oldDni('Por ahora no hay horarios disponibles online. Comunicate con el centro.'); return; }
     showMine();
   }
   function showMine() {
+    const L = F.mine.dentists, btn = (d, i) => '<button class="big" data-md="' + i + '"><b>' + esc(d.name || 'Odontólogo') + '</b><small>' + (d.room ? 'Consultorio ' + esc(d.room) : '') + '</small></button>';
+    const grp = (title, known) => { const g = L.map((d, i) => (!!d.mine === known ? btn(d, i) : '')).join(''); return g ? '<h3 class="mes">' + title + '</h3>' + g : ''; };
     app.innerHTML = back('oldDni') + '<h2>Hola' + (F.mine.first ? ', ' + esc(F.mine.first) : '') + '</h2><p>¿Con qué odontólogo querés el turno?</p>' +
-      F.mine.dentists.map((d, i) => '<button class="big" data-md="' + i + '"><b>' + esc(d.name || 'Odontólogo') + '</b><small>' + (d.room ? 'Consultorio ' + esc(d.room) : '') + '</small></button>').join('');
+      (L.some(d => d.mine) ? grp('Te atendiste con', true) + grp('Otros odontólogos del centro', false) : L.map(btn).join(''));
   }
   function oldMot() {
     const d = dent(F.h), ks = d.motives || [];
@@ -173,9 +211,10 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
     if (b.id === 'oGo') return oldFind(); if (b.id === 'fGo') return send();
     const go = b.getAttribute('data-go');
     if (go === 'end') { tell('turnoIdle'); return; }
-    if (go) { ({ home, askOs, newMot, oldDni, oldMot, day: pickDay, hour: pickHour, oldList: () => { F.h = null; showMine(); } }[go] || home)(); return; }
+    if (go) { ({ home, askOs, newMot, pickWho, oldDni, oldMot, day: pickDay, hour: pickHour, oldList: () => { F.h = null; showMine(); } }[go] || home)(); return; }
     if (b.hasAttribute('data-os')) { F.os = b.getAttribute('data-os'); return newMot(); }
-    if (b.hasAttribute('data-k')) { F.k = b.getAttribute('data-k'); return pickDay(); }
+    if (b.hasAttribute('data-k')) { F.k = b.getAttribute('data-k'); return F.mode === 'new' ? pickWho() : pickDay(); }
+    if (b.hasAttribute('data-who')) { F.h = b.getAttribute('data-who') || null; return pickDay(); }
     if (b.hasAttribute('data-day')) { F.day = b.getAttribute('data-day'); return pickHour(); }
     if (b.hasAttribute('data-t')) return pickDent(+b.getAttribute('data-t'));
     if (b.hasAttribute('data-s')) { F.slot = F.cur[+b.getAttribute('data-s')]; return form(); }

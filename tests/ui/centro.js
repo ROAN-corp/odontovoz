@@ -4,6 +4,7 @@ const fs = require('fs'), path = require('path'), { chromium } = require('playwr
 const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p));
 const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
 const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.calls.push(fn + ' ' + JSON.stringify(b || {})); if (fn === 'ov_center_me') return this.me; if (fn === 'ov_center_join') { if (String(b.p_code).toUpperCase() !== 'C7K2M9QX') return { ok: false, msg: 'Ese código no existe o el centro no está habilitado.' }; this.me = { center: null, link: { center: 'c1', name: 'Centro de prueba', room: b.p_room, status: 'pendiente' } }; return { ok: true }; } if (fn === 'ov_center_leave') { this.me = { center: null, link: null }; return null; } if (fn === 'ov_center_set') return true;
+    if (fn === 'ov_center_mats') return { m2: { typed: '', own: '4321' } }; if (fn === 'ov_center_mat_set') return true;
     if (fn === 'ov_center_invite') return b.p_list.map((x, i) => ({ name: x.name, room: x.room, token: 'TOK' + (i + 1) + 'ABCDEFG' }));
     if (fn === 'ov_cpat_search') return /zeta/i.test(b.p_q) ? [{ dni: '27111999', first: 'Zeta', last: 'Gómez', phone: '2995550001', cov: 'OSDE', age: 55, cons: false }] : [{ dni: '30111222', first: 'María', last: 'Pérez', phone: '2995551234', cov: 'Particular', age: 40, cons: false }];
     if (fn === 'ov_cpat_put') return (b.p_list || []).length;
@@ -36,6 +37,9 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   srv.me = { center: { code: 'C7K2M9QX', name: 'Centro de prueba', links: [{ member: 'm1', name: 'Dra. Pérez', email: 'perez@ejemplo.test', room: '5', status: 'pendiente' }, { member: 'm2', name: 'Dr. Ruiz', email: 'ruiz@ejemplo.test', room: '7', status: 'activo' }] }, link: null };
   await pg.evaluate(async () => { const A = window.App; A.cloud.lic = { centro: true, contact_phone: '2984000000' }; await A.centroLoad(); A.acts.ctrOpen(); }); await pg.waitForTimeout(600); await pg.evaluate(() => window.App.acts.cagTab({ getAttribute: () => 'inicio' })); await pg.waitForTimeout(400); s = await t(); const s0 = s; await pg.evaluate(() => window.App.acts.cagTab({ getAttribute: () => 'odon' })); await pg.waitForTimeout(600); s = s0 + ' ' + await t();
   ok('el centro ve su código, el link para invitar y sus odontólogos', /C7K2M9QX/.test(s) && /Copiar el link para invitar/.test(s) && /Dra\. Pérez/.test(s) && /Dr\. Ruiz/.test(s) && /Esperando aprobación/.test(s) && /Aprobado/.test(s));
+  ok('el centro ve la matrícula que cargó el odontólogo y puede escribirla', (await pg.getAttribute('#ctrMm2', 'placeholder')) === 'La que cargó: 4321');
+  await pg.fill('#ctrMm2', '999'); await pg.click('[data-act="ctrSet"][data-m="m2"][data-st="activo"]'); await pg.waitForTimeout(400);
+  ok('la matrícula escrita se guarda', srv.calls.some(c => /ov_center_mat_set/.test(c) && /"p_member":"m2"/.test(c) && /"p_mat":"999"/.test(c)));
   await pg.fill('#ctrRm1', '6'); await pg.click('[data-act="ctrSet"][data-m="m1"][data-st="activo"]'); await pg.waitForTimeout(400);
   ok('el centro aprueba a un odontólogo con su consultorio', srv.calls.some(c => /ov_center_set/.test(c) && /"p_member":"m1"/.test(c) && /"p_status":"activo"/.test(c) && /"p_room":"6"/.test(c)));
   await pg.click('[data-act="ctrSet"][data-m="m2"][data-st="baja"]'); await pg.waitForTimeout(300);

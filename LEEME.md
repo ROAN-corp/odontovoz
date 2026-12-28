@@ -1,6 +1,15 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.163.0 (compilación 1.276.0)
+
+- Turnero del centro (`sitio/centro.html`): el día se elige en un calendario por mes (antes, botones con «N horarios») y las horas van separadas en mañana y tarde.
+- Centro en red › Configuración › Turnero: «Mostrar en el turnero» también para los profesionales cargados en la cuenta del centro, en qué días y horas aparece cada uno y qué prácticas se ofrecen con cada uno (`supabase/centro-web.sql`, tabla `ov_center_web`; `ov_cbook_src` filtra la página, los horarios y el pedido). Cada práctica figura una sola vez en la página. **Hay que correr el SQL**; sin él todo sigue como antes.
+- Paciente nuevo: elige odontólogo (o «me da igual») después del motivo, si hay más de uno. Paciente ya atendido: `ov_cbook_mine` devuelve a todos, primero los que lo atendieron (historia por autor o por nombre, agenda del centro, quien cargó su ficha).
+- Cuentas sin odontólogo propio (`app196`, `A.ownPros`): el «Profesional» de relleno de un centro no se publica ni se ofrece; la casilla «solo de administración» está también en Configuración › Profesionales. El servidor además lo descarta.
+- Ficha FORN sobre cartón: casilleros del afiliado en x 134,1 mm, paso 4,055 (`app192` y `sala.html`). Matrícula: la que escribe el centro, la del profesional o la de «Mis datos profesionales» (`ov_center_mats`, `ov_center_mat_set`).
+- El link del tótem abierto en un celular redirige al turnero (con `&totem=1` sigue como tótem); la ventana de SalaVoz muestra el link para pacientes.
+
 ## 1.162.0 (compilación 1.275.0)
 
 - Centro en red: la duración de turnos se elige en «Mis horarios en el centro» (`pro.slot`), viaja en las marcas de horario (`w`) y la usa la agenda del centro al dar un turno. Sin SQL.

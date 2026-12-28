@@ -1,9 +1,10 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 26/12/2026 · versión **1.158.0** (compilación 1.271.0).
+Última actualización: 28/12/2026 · versión **1.163.0** (compilación 1.276.0).
 
-- **1.162.0 (en la rama, sin publicar):** duración de turnos en «Mis horarios en el centro».
+- **1.163.0 (en la rama, sin publicar):** turnero del centro con calendario; el centro elige quién aparece y qué hace cada uno; paciente nuevo elige odontólogo; el ya atendido nunca queda sin opciones; sin «Profesional» de relleno en cuentas de centro; casilleros y matrícula de la ficha FORN impresa; el link del tótem en celular va al turnero. `supabase/centro-web.sql`, **falta correrlo**. Falta probar la ficha impresa en el cartón.
+- **1.162.0 (publicada, web):** duración de turnos en «Mis horarios en el centro».
 - **1.161.0 (publicada el 26/12, web y APK, pruebas bien):** agenda del centro a lo ancho; «Ver y pasar» al odontograma con la historia del centro.
 - **1.160.0 (publicada el 26/12, web y APK, pruebas bien; incluye botón «Mostrar» en contraseñas):** nombre del odontólogo editable por el centro (`centro-nombre.sql`, falta correrlo). Próximo: rehacer la mudanza de Darchivio con los odontólogos nuevos.
 - **1.159.0 (publicada el 26/12, web y APK, pruebas bien; SQL ya corrido):** aviso de suscripción cerrable; centro no borra lo escrito; fondo quieto con ventanas; «Bienvenido» espera los datos; mismo equipo = un lugar; turnero del centro por obra social; Centro en red › Reportes. Falta: que cada odontólogo marque sus obras sociales; probar en el celular de Ángel el corrimiento de pantalla. Prueba `tests/ui/arreglos-1159.js`.

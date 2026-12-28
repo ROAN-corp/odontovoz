@@ -7,6 +7,13 @@
   const isBoss = () => !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
   const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
   const mark = () => { try { document.body.classList.toggle('ctr-soloadm', on() && real()); } catch (e) { /* nada */ } };
+  /* 1.163: cuentas sin odontólogo propio. La app pone un «Profesional» de relleno (con horarios de fábrica) cuando no hay ninguno
+     cargado: en la cuenta de un centro no es nadie, y una cuenta marcada «solo de administración» no ofrece ninguno */
+  const relleno = p => !!(p && p.blank && !p.custom && p.name === 'Profesional');
+  const isCenter = () => !!(A.centroOn && A.centroOn()) || isBoss();
+  A.ownPros = list => (on() ? [] : isCenter() ? (list || []).filter(p => !relleno(p)) : list || []);
+  /* la casilla, también en Configuración › Profesionales */
+  A.soloAdmHTML = () => (isCenter() ? '<label class="chk"><input type="checkbox" data-chg="ctrSoloAdm"' + (on() ? ' checked' : '') + '> Esta cuenta es solo de administración: sin odontólogo ni agenda propia</label>' : '');
   /* agenda propia fuera de vista: el botón del menú se esconde y cualquier acceso lleva al Centro en red */
   if (!document.getElementById('ctrSoloAdmCss')) { const st = document.createElement('style'); st.id = 'ctrSoloAdmCss'; st.textContent = 'body.ctr-soloadm .dnav[data-tab="agenda"]{display:none}'; document.body.appendChild(st); }
   /* se envuelve cuando termina de cargar todo: el arranque redefine A.acts.tab más abajo */
@@ -18,7 +25,7 @@
   /* tarjeta en «Datos del centro» */
   const hPrev = A.ctrPerfilHTML;
   A.ctrPerfilHTML = () => (hPrev ? hPrev() : '') + (A.memberRaw && A.memberRaw() && A.memberRaw().role !== 'admin' && !(A.isSocio && A.isSocio()) ? '' : '<div class="cag-sec"><h2>Esta cuenta</h2><label class="chk"><input type="checkbox" data-chg="ctrSoloAdm"' + (on() ? ' checked' : '') + '> Esta cuenta es solo de administración: sin odontólogo ni agenda propia</label><p class="small-note">Sirve para la cuenta que arma el centro y que usan las secretarias. Se esconde la agenda de esta cuenta y no sale ningún odontólogo propio en «Agenda de todos». Los odontólogos del centro entran con su propia cuenta y no se tocan. Lo podés volver a cambiar cuando quieras.</p></div>');
-  A.chg.ctrSoloAdm = el => { if (el.checked) A.CFG.ctrSoloAdm = true; else delete A.CFG.ctrSoloAdm; (A.saveNow || A.save)(); mark(); A.toast(el.checked ? 'Listo: esta cuenta ya no muestra agenda propia.' : 'Esta cuenta vuelve a mostrar su agenda.'); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); };
+  A.chg.ctrSoloAdm = el => { if (el.checked) A.CFG.ctrSoloAdm = true; else delete A.CFG.ctrSoloAdm; (A.saveNow || A.save)(); mark(); if (A.tnPublish) A.tnPublish(true); if (S.modal) A.renderModal(); A.toast(el.checked ? 'Listo: esta cuenta ya no muestra agenda propia.' : 'Esta cuenta vuelve a mostrar su agenda.'); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); };
   /* si la cuenta no figura como centro, se dice por qué (antes solo decía «no estás en ningún centro») */
   A.ctrDiag = () => {
     if (isBoss() || !real()) return '';

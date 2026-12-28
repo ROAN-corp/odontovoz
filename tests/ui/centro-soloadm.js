@@ -17,6 +17,15 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.centroInfo = () => ({ center: null, link: null }); A.acts.cagOpen(); await w(500);
     o.diag = /No aparecen las opciones/.test(document.body.innerText) && /centro@x\./.test(document.body.innerText);
     sinCentro = false; A.centroInfo = () => ({ center: { code: 'CT', name: 'Centro T', links: [] } }); A.acts.cagOpen(); await w(500);
+    /* 1.163: el profesional de relleno de la cuenta del centro no se publica ni se muestra como alguien */
+    const real0 = A.PROS.slice(), sched = { 1: [[540, 780]], 2: [[540, 780]], 3: [[540, 780]], 4: [[540, 780]], 5: [[540, 780]] };
+    A.PROS.length = 0; A.PROS.push({ id: 'pr1', name: 'Profesional', short: 'Profesional', spec: 'Odontología general', color: 'var(--pc1)', blank: true, slot: 30, types: [], sched });
+    o.relleno = A.tnPubData().pros.length + ':' + JSON.stringify(A.tnPubData().slots).indexOf('pr1');
+    o.cfgTxt = (() => { A.S.modal = null; A.acts.openSettings ? A.acts.openSettings() : A.acts.cfgOpen && A.acts.cfgOpen(); if (!A.S.modal) return ''; A.S.modal.tab = 'pros'; A.renderModal(); return document.body.innerText.replace(/\s+/g, ' '); })();
+    A.PROS.push({ id: 'pr9', name: 'Dra. Socia', short: 'Socia', spec: 'Odontología', color: 'var(--pc2)', blank: true, custom: true, slot: 30, types: [], sched });
+    o.conSocia = A.tnPubData().pros.map(p => p.name).join(',');
+    A.CFG.ctrSoloAdm = true; o.conCasilla = A.tnPubData().pros.length; delete A.CFG.ctrSoloAdm;
+    A.S.modal = null; A.renderModal(); A.PROS.length = 0; real0.forEach(p => A.PROS.push(p)); A.acts.cagOpen(); await w(300);
     q('[data-act="cagTab"][data-t="agenda"]').click(); await w(300);
     o.conPro = /De la cuenta del centro/.test(document.body.innerText) || !!document.querySelector('.cag-own');
     (q('[data-act="cagTab"][data-t="perfil"]') || (q('[data-act="cagTab"][data-t="inicio"]').click(), q('[data-act="cagTab"][data-t="perfil"]'))).click(); await w(500);
@@ -27,6 +36,10 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     A.S.tab = 'inicio'; A.acts.tab({ getAttribute: () => 'agenda' }); await w(500); o.redir = A.S.tab === 'ctrpan';
     return o;
   });
+  ok('el «Profesional» de relleno de un centro no se publica en el turnero', r.relleno === '0:-1', r.relleno);
+  ok('en Configuración dice que la cuenta no tiene odontólogo propio', /no tiene ningún odontólogo propio/.test(r.cfgTxt || '') && /solo de administración/.test(r.cfgTxt || ''), (r.cfgTxt || '').slice(0, 300));
+  ok('un odontólogo cargado de verdad en la cuenta del centro sí se publica', r.conSocia === 'Dra. Socia', r.conSocia);
+  ok('con «solo de administración» no se publica ninguno', r.conCasilla === 0, r.conCasilla);
   ok('si la cuenta no figura como centro, avisa por qué', r.diag, JSON.stringify(r));
   ok('con la casilla: sin odontólogo propio, agenda escondida y redirige', r.hayCasilla && r.flag && r.body && r.sinPro && r.redir, JSON.stringify(r));
   ok('sin errores de página', !errs.length, errs.join('|'));

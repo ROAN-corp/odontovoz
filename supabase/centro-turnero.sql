@@ -5,6 +5,8 @@
 alter table public.ov_center_link add column if not exists noweb boolean not null default false;   -- oculto en el turnero del centro
 
 -- de dónde salen los odontólogos que ofrece el turnero de un centro (interna)
+/* ov_cbook_src solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cbook_src') then execute $fn$
 create or replace function public.ov_cbook_src(c uuid, p_code text) returns table (h text, member uuid, only_pro text, name text, room text, spec text, data jsonb, ky text)
 language sql stable security definer set search_path = public as $$
   select public.ov_cbook_handle(l.member, p_code), l.member, null::text, l.name, l.room, b.data->'pros'->0->>'spec', b.data, case when b.data ? 'cslots' then 'cslots' else 'slots' end
@@ -16,8 +18,11 @@ language sql stable security definer set search_path = public as $$
    where b.owner = c and b.enabled and public.ov_is_active(c)
      and not exists (select 1 from public.ov_center_link l where l.center = c and l.status = 'activo' and public.ov_norm(l.name) = public.ov_norm(p.x->>'name'))
 $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cbook_src(uuid, text) from public, anon, authenticated;
 
+/* ov_cbook_get solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cbook_get') then execute $fn$
 create or replace function public.ov_cbook_get(p_code text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare c public.ov_center; D jsonb; M jsonb;
@@ -35,6 +40,7 @@ begin
     into D, M;
   return jsonb_build_object('ok', true, 'name', c.name, 'dentists', D, 'motives', M);
 end $$;
+$fn$; end if; end $guard$;
 
 create or replace function public.ov_cbook_slots(p_code text, p_k text, p_h text default null) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -52,6 +58,8 @@ begin
   return jsonb_build_object('ok', true, 'days', R);
 end $$;
 
+/* ov_cbook_request solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cbook_request') then execute $fn$
 create or replace function public.ov_cbook_request(p_code text, p_h text, p_req jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -99,7 +107,10 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'code', ocode);
 end $$;
+$fn$; end if; end $guard$;
 
+/* ov_cbook_mine solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cbook_mine') then execute $fn$
 create or replace function public.ov_cbook_mine(p_code text, p_dni text, p_tel text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare c public.ov_center; d text := regexp_replace(coalesce(p_dni, ''), '\D', '', 'g'); t4 text := right(regexp_replace(coalesce(p_tel, ''), '\D', '', 'g'), 4); n int; P public.ov_center_pat; dl jsonb; tok text;
@@ -120,6 +131,7 @@ begin
    where s.member = P.by_member or exists (select 1 from public.ov_center_hc h where h.center = c.owner and h.dni = d and h.author = s.member);
   return jsonb_build_object('ok', true, 'first', P.data->>'first', 'dentists', dl);
 end $$;
+$fn$; end if; end $guard$;
 
 create or replace function public.ov_sala_dev_info(p_token text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -143,6 +155,8 @@ revoke all on function public.ov_cbook_of_slug(text) from public;
 grant execute on function public.ov_cbook_of_slug(text) to anon, authenticated;
 
 -- la administración del centro: quién aparece en el turnero y, si no, por qué
+/* ov_center_book_status solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_center_book_status') then execute $fn$
 create or replace function public.ov_center_book_status() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare cb uuid := public.ov_center_boss(); c public.ov_center; today text := to_char(now() at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD'); l jsonb;
@@ -166,6 +180,7 @@ begin
     into l from cuenta x;
   return jsonb_build_object('ok', true, 'code', c.code, 'items', l);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_center_book_status() from public, anon;
 grant execute on function public.ov_center_book_status() to authenticated;
 

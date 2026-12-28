@@ -14,7 +14,7 @@
     dni: { x: 22, y: 43.6, w: 38 }, dia: { x: 94.8, y: 44, a: 'c' }, mes: { x: 100.7, y: 44, a: 'c' }, anio: { x: 106.4, y: 44, a: 'c' }, edad: { x: 119, y: 44, w: 9 }, os: { x: 149, y: 44, w: 50 },
     odon: { x: 141, y: 52.9, w: 58 }, mat: { x: 172, y: 60.3, w: 27 }, lugar: { x: 160, y: 67.6, w: 40 }
   };
-  const BOX = { x: 132.7, y: 30.5, n: 15, w: 4.513 };
+  const BOX = { x: 134.1, y: 30.5, n: 15, w: 4.055 };
   const PAGE = { a4: { W: 297, H: 210, k: 0.944, x: 108, y: 36 }, card: { W: 200, H: 140, k: 0.944, x: 0, y: 0 } };
   const paper = () => (CF().frnPaper === 'card' ? 'card' : 'a4');
   const off = () => { const o = CF().frnAdj || {}; return { x: +o.x || 0, y: +o.y || 0 }; };   /* 1.153: clave nueva, los ajustes viejos eran sobre las posiciones equivocadas */

@@ -6,6 +6,14 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.163.0', b: '1.276.0', d: '2026-12-28', items: [
+      ['Turnero del centro: calendario', 'El paciente ahora elige el día en un calendario y las horas separadas en mañana y tarde.'],
+      ['Quién aparece y qué hace cada uno', 'En Centro en red › Configuración › Turnero se elige quién aparece y qué prácticas se ofrecen con cada odontólogo.'],
+      ['El paciente elige con quién', 'El paciente nuevo puede elegir odontólogo. El que ya es del centro siempre puede sacar turno: arriba ve con quién se atendió.'],
+      ['Sin odontólogo de relleno', 'La cuenta del centro ya no publica un «Profesional» inventado. En Configuración › Profesionales se marca «solo de administración».'],
+      ['Ficha FORN impresa', 'El número de afiliado cae dentro de los casilleros. La matrícula sale de los datos del odontólogo, o la escribe la administración en Centro en red › Odontólogos.'],
+      ['Link del tótem en un celular', 'Si un paciente lo abre en su teléfono, va directo a sacar turno.']
+    ] },
     { v: '1.162.0', b: '1.275.0', d: '2026-12-26', items: [
       ['Cada cuánto son los turnos, en el centro', 'En «Mis horarios en el centro» cada odontólogo elige la duración de sus turnos. La secretaría, al tocar un hueco, recibe esa duración.']
     ] },

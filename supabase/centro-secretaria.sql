@@ -95,6 +95,8 @@ language sql immutable as $$
    where w <> ''
 $$;
 
+/* ov_sala_fdata solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_sala_fdata') then execute $fn$
 create or replace function public.ov_sala_fdata(c uuid, m uuid, pa jsonb, proid text, pron text, dn text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare pr jsonb; pros jsonb; mat text; a text; l text;
@@ -124,6 +126,7 @@ begin
     'afil', coalesce(nullif(pa->>'afil', ''), pa->>'afiliado', ''), 'odon', coalesce(pr->>'name', pron, ''),
     'mat', coalesce(mat, ''), 'lugar', public.ov_sala_place(c));
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_sala_fdata(uuid, uuid, jsonb, text, text, text) from public, anon, authenticated;
 
 -- tótem: si el odontólogo todavía no tiene la ficha, sirve la del centro

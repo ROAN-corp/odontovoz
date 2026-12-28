@@ -240,6 +240,53 @@ H="$(Q "(public.ov_cbook_get('$CODE')->'dentists'->0->>'h')")"
 [ "$(Q "count(*) from public.ov_center_pat where center = '$U' and dni = '27333444'")" = "1" ]; ok $? "el paciente nuevo queda en el directorio del centro"
 [ "$(Q "(public.ov_cbook_mine('$CODE', '30111222', '9999')->>'ok')")" = "false" ]; ok $? "«ya me atendí» con celular equivocado no da nada"
 [ "$(Q "(public.ov_cbook_mine('$CODE', '30111222', '299 555-1234')->'dentists'->0->>'name')")" = "Dra. Pérez" ]; ok $? "«ya me atendí» con DNI y celular muestra los odontólogos que lo atendieron"
+# 1.163: el centro elige quién aparece y qué prácticas se ofrecen con cada uno (centro-web.sql)
+P -c "update public.ov_booking set data = data || jsonb_build_object('slots', jsonb_build_object('control', jsonb_build_object('$DIA', '[[\"p1\",630,30]]'::jsonb), 'endo', jsonb_build_object('$DIA', '[[\"p1\",700,60]]'::jsonb))) where owner = '$A2'" >/dev/null 2>&1
+P -c "delete from public.ov_booking where owner = '$U'; insert into public.ov_booking (owner, slug, enabled, data) values ('$U', 'centro0x01', true, jsonb_build_object('types', '[{\"k\":\"control\",\"label\":\"Control\"},{\"k\":\"limpieza\",\"label\":\"Limpieza\"}]'::jsonb, 'pros', '[{\"id\":\"c1\",\"name\":\"Dr. Cargado\"}]'::jsonb, 'slots', jsonb_build_object('control', jsonb_build_object('$DIA', '[[\"c1\",480,30],[\"c1\",1170,30]]'::jsonb), 'limpieza', jsonb_build_object('$DIA', '[[\"c1\",480,30]]'::jsonb))))" >/dev/null 2>&1
+CB() { P -At -c "set test.uid = '$U'; select $1" | tail -1; }
+IT() { CB "(select i $2 from jsonb_array_elements(public.ov_center_book_status()->'items') i where i->>'name' = '$1')"; }
+[ "$(IT 'Dr. Cargado' "->>'key'")" = "p:c1" ] && [ "$(IT 'Dr. Cargado' "->>'t0'")/$(IT 'Dr. Cargado' "->>'t1'")" = "480/1200" ]; ok $? "la lista muestra también a los cargados en la cuenta del centro, con su horario de punta a punta"
+[ "$(IT 'Dra. Pérez' "->'types'->>1" | grep -c endo)" = "1" ]; ok $? "y las prácticas que ofrece cada uno"
+[ "$(Q "string_agg(m->>'k', ',') from jsonb_array_elements(public.ov_cbook_get('$CODE')->'motives') m")" = "control,endo,limpieza" ] || [ "$(Q "string_agg(m->>'k', ',') from jsonb_array_elements(public.ov_cbook_get('$CODE')->'motives') m")" = "control,limpieza,endo" ]; ok $? "cada práctica aparece una sola vez en la página, aunque la tengan varios"
+[ "$(CB "public.ov_center_book_cfg('p:c1', false)")" = "t" ] && [ "$(Q "count(*) from jsonb_array_elements(public.ov_cbook_get('$CODE')->'dentists') d where d->>'name' = 'Dr. Cargado'")" = "0" ]; ok $? "se puede ocultar a un profesional cargado en la cuenta del centro"
+[ "$(IT 'Dr. Cargado' "->>'web'")" = "false" ]; ok $? "y queda en la lista como oculto, para volver a mostrarlo"
+CB "public.ov_center_book_cfg('p:c1', true)" >/dev/null
+[ "$(Q "count(*) from jsonb_array_elements(public.ov_cbook_get('$CODE')->'dentists') d where d->>'name' = 'Dr. Cargado'")" = "1" ]; ok $? "mostrarlo de nuevo"
+[ "$(CB "public.ov_center_book_cfg('$A2', null, array['endo'])")" = "t" ]; ok $? "el centro destilda una práctica de un odontólogo"
+[ "$(Q "(select d->'motives' from jsonb_array_elements(public.ov_cbook_get('$CODE')->'dentists') d where d->>'name' = 'Dra. Pérez')::text")" = '["control"]' ]; ok $? "la página ya no la ofrece con esa persona"
+[ "$(Q "public.ov_cbook_slots('$CODE', 'endo')->'days' = '{}'::jsonb")" = "t" ]; ok $? "ni muestra horarios para esa práctica"
+[ "$(Q "(public.ov_cbook_request('$CODE', '$H', jsonb_build_object('type','endo','date','$DIA','start',700,'dur',60,'pro','p1','first','Eva','last','Diaz','dni','22333444','phone','2995551111'))->>'ok')")" = "false" ]; ok $? "ni deja pedirla aunque la página esté vieja"
+[ "$(Q "data->'slots'->'endo' ? '$DIA' from public.ov_booking where owner = '$A2'")" = "t" ]; ok $? "sin tocar lo que publicó el odontólogo"
+[ "$(IT 'Dra. Pérez' "->>'hide'")" = '["endo"]' ] && [ "$(IT 'Dra. Pérez' "->'types'->>1" | grep -c endo)" = "1" ]; ok $? "en la configuración sigue apareciendo, destildada"
+CB "public.ov_center_book_cfg('$A2', false, null)" >/dev/null
+[ "$(Q "noweb from public.ov_center_link where center = '$U' and member = '$A2'")" = "t" ] && [ "$(Q "hide::text from public.ov_center_web where center = '$U' and k = '$A2'")" = "{endo}" ]; ok $? "ocultar a un vinculado no borra lo destildado"
+CB "public.ov_center_book_cfg('$A2', true, array[]::text[])" >/dev/null
+[ "$(Q "jsonb_array_length(public.ov_cbook_slots('$CODE', 'endo')->'days'->'$DIA')")" = "1" ]; ok $? "al volver a tildar, se ofrece de nuevo"
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_book_cfg('p:c1', false)" | tail -1)" = "f" ]; ok $? "un odontólogo vinculado no puede cambiar la configuración del centro"
+[ "$(CB "public.ov_center_book_cfg('$D4', false)")" = "f" ] && [ "$(CB "public.ov_center_book_cfg('p:noexiste', false)")" = "f" ]; ok $? "no se puede configurar a alguien que no es del centro"
+[ "$(P -At -c "set role anon; select count(*) from public.ov_center_web" 2>&1 | grep -ci 'denied\|permiso')" != "0" ]; ok $? "la tabla nueva no se puede leer desde afuera"
+# el «Profesional» de relleno de una cuenta sin odontólogos no aparece
+P -c "update public.ov_booking set data = jsonb_set(data, '{pros}', (data->'pros') || '[{\"id\":\"pr1\",\"name\":\"Profesional\"}]'::jsonb) where owner = '$U'" >/dev/null 2>&1
+[ "$(Q "count(*) from public.ov_cbook_src('$U', '$CODE') s where s.name = 'Profesional'")" = "0" ] && [ "$(Q "count(*) from public.ov_cbook_src('$U', '$CODE') s where s.name = 'Dr. Cargado'")" = "1" ]; ok $? "el profesional de relleno no sale en el turnero ni para dar turnos"
+# «ya me atendí»: se ofrecen todos; primero quien lo atendió, aunque la historia sea importada (figura por nombre)
+CB "public.ov_center_book_cfg('p:c1', true)" >/dev/null
+P -c "insert into public.ov_booking (owner, slug, enabled, data) values ('$U', 'centro0x01', true, jsonb_build_object('types', '[{\"k\":\"control\",\"label\":\"Control\"}]'::jsonb, 'pros', '[{\"id\":\"c1\",\"name\":\"Dr. Cargado\"}]'::jsonb, 'slots', jsonb_build_object('control', jsonb_build_object('$DIA', '[[\"c1\",480,30]]'::jsonb)))) on conflict (owner) do update set data = excluded.data, enabled = true; insert into public.ov_center_pat (center, dni, data) values ('$U', '40111222', '{\"first\":\"Lola\",\"last\":\"Prueba\",\"phone\":\"2995554321\"}'::jsonb) on conflict (center, dni) do update set data = excluded.data, by_member = null" >/dev/null 2>&1
+[ "$(Q "jsonb_array_length(public.ov_cbook_mine('$CODE', '40111222', '4321')->'dentists')")" = "2" ] && [ "$(Q "count(*) from jsonb_array_elements(public.ov_cbook_mine('$CODE', '40111222', '4321')->'dentists') d where (d->>'mine')::boolean")" = "0" ]; ok $? "un paciente sin historial igual puede elegir entre todos"
+P -c "insert into public.ov_center_hc (center, dni, id, date, author, author_name, text) values ('$U', '40111222', 'imp9', '2025-03-01', '$U', 'CARGADO', 'nota importada')" >/dev/null 2>&1
+[ "$(Q "(public.ov_cbook_mine('$CODE', '40111222', '4321')->'dentists'->0->>'name') || '/' || (public.ov_cbook_mine('$CODE', '40111222', '4321')->'dentists'->0->>'mine')")" = "Dr. Cargado/true" ]; ok $? "quien lo atendió va primero, también con la historia importada (figura solo por el nombre)"
+# matrícula en la ficha impresa: la de «Mis datos profesionales» y la que escribe el centro
+P -c "set test.uid = '$A2'; delete from public.ov_records where owner = '$A2' and (k = 'pros' or k like 'pf:%'); insert into public.ov_records (owner, k, v) values ('$A2', 'pros', '[{\"id\":\"p1\",\"name\":\"Dra. Pérez\"}]'::jsonb), ('$A2', 'pf:p1', '{\"mats\":[{\"n\":\"4321\",\"j\":\"Río Negro\"}]}'::jsonb)" >/dev/null 2>&1
+FD() { Q "public.ov_sala_fdata('$U', '$A2', '{}'::jsonb, 'p1', 'Dra. Pérez', '40111222')->>'mat'"; }
+[ "$(FD)" = "4321" ]; ok $? "la matrícula cargada en «Mis datos profesionales» sale en la ficha"
+[ "$(CB "public.ov_center_mats()->'$A2'->>'own'")" = "4321" ]; ok $? "el centro ve la matrícula que tiene cada uno"
+[ "$(CB "public.ov_center_mat_set('$A2', ' 999 ')")" = "t" ] && [ "$(FD)" = "999" ]; ok $? "la que escribe el centro manda"
+CB "public.ov_center_book_cfg('$A2', null, array['endo'])" >/dev/null
+[ "$(FD)" = "999" ]; ok $? "tocar las prácticas no borra la matrícula"
+CB "public.ov_center_mat_set('$A2', '')" >/dev/null
+[ "$(FD)" = "4321" ]; ok $? "borrarla vuelve a la del odontólogo"
+[ "$(P -At -c "set test.uid = '$A2'; select public.ov_center_mat_set('$A2', '1')" | tail -1)" = "f" ]; ok $? "un vinculado no puede escribirla desde el centro"
+P -c "delete from public.ov_center_pat where center = '$U' and dni = '40111222'" >/dev/null 2>&1
+P -c "delete from public.ov_booking where owner = '$U'; delete from public.ov_center_web" >/dev/null 2>&1
 # consultorio del centro dentro de la cuenta del odontólogo: horarios propios, SalaVoz separada y un consultorio más sin cambiar de plan
 D5=55555555-5555-5555-5555-555555555555
 P -c "insert into auth.users (id, email) values ('$D5', 'odo5@x.com') on conflict do nothing; insert into public.ov_accounts (owner, email, plan, status) values ('$D5', 'odo5@x.com', 'basico', 'activa') on conflict (owner) do update set plan = 'basico', max_locs = null, status = 'activa'" >/dev/null 2>&1

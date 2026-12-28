@@ -210,7 +210,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     dni: { x: 22, y: 43.6, w: 38 }, dia: { x: 94.8, y: 44, a: 'c' }, mes: { x: 100.7, y: 44, a: 'c' }, anio: { x: 106.4, y: 44, a: 'c' }, edad: { x: 119, y: 44, w: 9 }, os: { x: 149, y: 44, w: 50 },
     odon: { x: 141, y: 52.9, w: 58 }, mat: { x: 172, y: 60.3, w: 27 }, lugar: { x: 160, y: 67.6, w: 40 }
   };
-  const FRN_BOX = { x: 132.7, y: 30.5, n: 15, w: 4.513 };
+  const FRN_BOX = { x: 134.1, y: 30.5, n: 15, w: 4.055 };
   const FRN_PAGE = { a4: { W: 297, H: 210, k: 0.944, x: 108, y: 36 }, card: { W: 200, H: 140, k: 0.944, x: 0, y: 0 } };
   /* el tamaño de la hoja al imprimir depende de cómo entra el cartón en la impresora */
   function pageCss(P) {
@@ -538,6 +538,13 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     if (!info || !info.ok) { msg((info && info.msg) || 'Este equipo no está habilitado.'); return; }
     document.title = (info.cfg && info.cfg.t ? info.cfg.t + ' · ' : '') + 'SalaVoz';
     try { applyStyle(info); } catch (e) { /* nada */ }
+    /* el tótem es una tablet o una PC. Si este link se abre en un celular, es un paciente que quiere sacar turno: nada de «ya tengo un turno hoy» */
+    const cc = String(info.cc || '').replace(/[^A-Za-z0-9]/g, ''), bk = String((info.cfg && info.cfg.bk) || '').replace(/[^a-z0-9]/g, '');
+    const celular = window.matchMedia && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500;   /* una tablet de 7 pulgadas ya da más */
+    if (info.kind !== 'tv' && celular && (cc || bk) && new URLSearchParams(location.search).get('totem') !== '1') {
+      try { localStorage.removeItem('odontovoz.salaTok'); } catch (e) { /* nada */ }
+      location.replace(cc ? 'centro.html?c=' + cc : 'turnos.html?c=' + bk); return;
+    }
     if (info.kind === 'tv') tv(info); else totem(info);
   }).catch(() => msg('No hay conexión. Revisá internet y recargá la página.'));
 })();

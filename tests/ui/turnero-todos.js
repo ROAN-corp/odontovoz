@@ -45,7 +45,7 @@ const srv = (fn, b) => {
   let fr = frame(pg); let s = await txt(fr);
   ok(/¿Para qué querés el turno\?/.test(s), 'arranca preguntando el motivo', s);
   ok(await fr.evaluate(() => getComputedStyle(document.querySelector('header')).display === 'none' && parseFloat(getComputedStyle(document.querySelector('.back, .big, .chip, .btn')).fontSize) >= 24), 'en el tótem se ve grande y sin encabezado');
-  await fr.click('[data-k="control"]'); await pg.waitForTimeout(300); await fr.click('[data-day]'); await fr.click('[data-t="720"]'); s = await txt(fr);
+  await fr.click('[data-k="control"]'); ok(/¿Con quién querés atenderte\?/.test(await txt(fr)), 'pregunta con quién, con todos', await txt(fr)); await fr.click('[data-who=""]'); await pg.waitForTimeout(300); await fr.click('[data-day]'); await fr.click('[data-t="720"]'); s = await txt(fr);
   ok(/Dra\. Uno/.test(s) && /Dr\. Dos/.test(s), 'aparecen todos los odontólogos que atienden a esa hora', s);
   await fr.click('[data-s="1"]'); await fr.fill('#fF', 'Rosa'); await fr.fill('#fL', 'Prueba'); await fr.fill('#fD', '27333444'); await fr.fill('#fP', '299 555 1234'); await fr.check('#fA'); await fr.click('#fGo'); await pg.waitForTimeout(500); s = await txt(fr);
   ok(/OV-ABCD/.test(s) && /Terminar/.test(s) && !/Pedir otro turno/.test(s), 'confirma el turno y ofrece «Terminar»', s);
@@ -58,6 +58,13 @@ const srv = (fn, b) => {
   cc = null; pg = await page(1280, 800); await pg.goto(base + 'sala.html?t=Ttok1'); await pg.waitForTimeout(600);
   await pg.click('[data-go="new"]'); await pg.click('[data-go="fresh"]'); await pg.waitForTimeout(600);
   ok(/turnos\.html\?c=abc23456&kiosk=1&m=new$/.test(await src(pg)), 'un consultorio que no es centro sigue como siempre', await src(pg)); await pg.close(); cc = 'C7K2M9QX';
+
+  /* el link del tótem abierto en un celular */
+  { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const m = await ctx.newPage(); m.on('pageerror', e => errs.push(e.message));
+    await m.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue(); const x = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(u); if (!x) return r.abort(); let body = {}; try { body = JSON.parse(r.request().postData() || '{}'); } catch (e) { /* nada */ } return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(srv(x[1], body)) }); });
+    await m.goto(base + 'sala.html?t=Ttok1'); await m.waitForTimeout(1200);
+    ok(/centro\.html\?c=C7K2M9QX$/.test(m.url()) && !/Ya tengo un turno hoy/.test(await txt(m)), 'en un celular ese link lleva directo a sacar turno, sin «tengo turno hoy»', [m.url(), await txt(m)]);
+    await m.goto(base + 'sala.html?t=Ttok1&totem=1'); await m.waitForTimeout(900); ok(/Ya tengo un turno hoy/.test(await txt(m)), 'con &totem=1 se puede usar el tótem en un celular', await txt(m)); await ctx.close(); }
 
   /* con el documento ya escrito */
   pg = await page(1000, 800); await pg.goto(base + 'centro.html?c=C7K2M9QX&kiosk=1&m=old&dni=27123456'); await pg.waitForTimeout(700);
@@ -75,8 +82,12 @@ const srv = (fn, b) => {
   /* ---------- app de la cuenta del centro ---------- */
   pg = await (await b.newContext({ viewport: { width: 1200, height: 820 } })).newPage(); pg.on('pageerror', e => errs.push(e.message));
   await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
-  const sets = []; let oculto = false;
+  const sets = []; let oculto = false, nuevo = null;
   await pg.exposeFunction('__srv', (fn, body) => {
+    if (nuevo && fn === 'ov_center_book_status') return { ok: true, code: 'C7K2M9QX', items: [
+      { key: 'u-1', m: 'u-1', name: 'Dra. Uno', web: nuevo.web, n: 40, t0: 480, t1: 1200, dows: [1, 2, 3, 4, 5], hide: nuevo.hide.slice(), types: [{ k: 'control', label: 'Control' }, { k: 'endo', label: 'Endodoncia' }], st: 'ok' },
+      { key: 'p:c1', m: null, name: 'Dr. Cargado', web: nuevo.casa, n: 8, t0: 540, t1: 720, dows: [1, 3, 5], hide: [], types: [{ k: 'control', label: 'Control' }], st: 'ok' }] };
+    if (nuevo && fn === 'ov_center_book_cfg') { sets.push(body); if (body.p_hide) nuevo.hide = body.p_hide; if (body.p_key === 'p:c1' && body.p_show !== undefined) nuevo.casa = body.p_show; if (body.p_key === 'u-1' && body.p_show !== undefined) nuevo.web = body.p_show; return true; }
     if (fn === 'ov_center_book_status') return { ok: true, code: 'C7K2M9QX', items: [{ m: 'm1', name: 'Dra. Uno', web: true, n: 14, st: 'ok' }, { m: 'm2', name: 'Dr. Dos', web: !oculto, n: 0, st: 'sinhorarios' }, { m: 'm3', name: 'Dr. Tres', web: true, n: 0, st: 'apagado' }, { m: null, name: 'Dra. Casa', web: true, n: 1, st: 'ok' }] };
     if (fn === 'ov_center_book_set') { sets.push(body); oculto = body.p_on === false; return true; }
     return null;
@@ -97,6 +108,20 @@ const srv = (fn, b) => {
   ok(/Dra\. Casa ✓ Aparece · 1 horario libre/.test(s) && (await pg.$$('[data-chg="ctrWeb"]')).length === 3, 'los profesionales de la cuenta del centro aparecen en la lista, sin tilde');
   await pg.click('[data-chg="ctrWeb"][data-m="m2"]'); await pg.waitForTimeout(700);
   ok(sets.length === 1 && sets[0].p_member === 'm2' && sets[0].p_on === false && /Oculto: no aparece/.test(await txt(pg)), 'se puede ocultar a alguien del turnero', sets);
+  /* con el SQL nuevo: prácticas por odontólogo y tilde también para los cargados en la cuenta del centro */
+  nuevo = { web: true, casa: true, hide: [] }; sets.length = 0;
+  await pg.click('[data-act="ctrTurLoad"]'); await pg.waitForTimeout(700); s = await txt(pg);
+  ok(/Lunes a viernes · de 08:00 a 20:00/.test(s) && /Lunes, miércoles, viernes · de 09:00 a 12:00/.test(s) && /Cargado en la cuenta del centro/.test(s), 'muestra en qué días y horas aparece cada uno', s);
+  ok((await pg.$$('[data-chg="ctrWeb"]')).length === 2 && (await pg.$$('[data-chg="ctrMot"]')).length === 3 && /Qué prácticas hace/.test(s), 'cada uno con su tilde y sus prácticas');
+  await pg.click('[data-chg="ctrMot"][data-key="u-1"][data-k="endo"]'); await pg.waitForTimeout(700);
+  ok(sets.length === 1 && sets[0].p_key === 'u-1' && JSON.stringify(sets[0].p_hide) === '["endo"]' && sets[0].p_show === undefined && !(await pg.isChecked('[data-key="u-1"][data-k="endo"]')), 'destildar una práctica la guarda', sets);
+  await pg.click('[data-chg="ctrMot"][data-key="u-1"][data-k="control"]'); await pg.waitForTimeout(700);
+  ok(/le destildaste todas las prácticas/.test(await txt(pg)), 'sin ninguna práctica avisa que no aparece');
+  await pg.click('[data-chg="ctrMot"][data-key="u-1"][data-k="endo"]'); await pg.click('[data-chg="ctrMot"][data-key="u-1"][data-k="control"]'); await pg.waitForTimeout(1000);
+  ok(JSON.stringify(nuevo.hide) === '[]' && (await pg.isChecked('[data-key="u-1"][data-k="endo"]')) && (await pg.isChecked('[data-key="u-1"][data-k="control"]')), 'dos toques seguidos se guardan los dos', JSON.stringify([nuevo.hide, sets]));
+  await pg.click('[data-chg="ctrWeb"][data-key="p:c1"]'); await pg.waitForTimeout(700);
+  ok(nuevo.casa === false && sets[sets.length - 1].p_key === 'p:c1' && sets[sets.length - 1].p_show === false && /Oculto: no aparece/.test(await txt(pg)), 'se puede ocultar a un cargado en la cuenta del centro', sets.slice(-1));
+  await pg.screenshot({ path: process.env.SHOT || '/dev/null', type: 'png', fullPage: true }).catch(() => {});
   await pg.evaluate(() => window.App.acts.tnOpen({ getAttribute: () => null })); await pg.waitForTimeout(1200);
   const box = await pg.evaluate(() => (document.getElementById('tnCentro') || {}).innerText || '');
   ok(/Sos un centro/.test(box) && (await pg.$eval('#tnCentro input', e => e.value)) === 'https://odontovoz.com.ar/centro.html?c=C7K2M9QX', 'en «Turnero online» de la cuenta del centro está primero el link del centro', box);

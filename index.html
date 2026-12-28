@@ -5131,6 +5131,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   /* ---------- 2) profesionales ---------- */
   function tabPros() {
     let h = '<div class="cfg-lead">' + (solo() ? 'Tus datos profesionales y tus días y horarios de atención. Con esto se arma tu agenda.' : 'Cada profesional tiene su propia agenda, su color y sus horarios. Podés sumar o quitar profesionales cuando quieras: los turnos y las historias clínicas ya cargados no se pierden.') + '</div>';
+    if (A.soloAdmHTML) h += A.soloAdmHTML();
+    /* 1.163: sin odontólogo propio (cuenta de un centro o de administración) no se muestra el de relleno como si fuera alguien */
+    if (A.ownPros && !A.ownPros(A.PROS).length) return h + '<div class="tip">Esta cuenta no tiene ningún odontólogo propio: no se publica nadie en el turnero ni se ofrece para dar turnos. Los odontólogos del centro entran con su propia cuenta.</div>' +
+      (A.CFG.ctrSoloAdm || !A.PROS[0] ? '' : '<div class="row-btns"><button class="btn" data-act="cfgProEdit" data-id="' + A.PROS[0].id + '">Cargar un odontólogo que atienda con esta cuenta</button></div>');
     h += A.PROS.map(p => '<div class="pro-card"><span class="pro-dot" style="background:' + p.color + '"></span><div><b>' + esc(p.name) + '</b><span class="s">' + esc(p.spec) + (p.mat ? ' · ' + esc(p.mat) : '') + ' · turnos de ' + A.slotOf(p) + ' min</span><br><span class="s">' + esc(weekTxt(p)) + '</span></div>' +
       '<div class="row-btns"><button class="btn small" data-act="cfgProEdit" data-id="' + p.id + '">Editar datos y horarios</button>' + (!solo() && A.PROS.length > 1 ? '<button class="btn small danger" data-act="cfgProRm" data-id="' + p.id + '">Quitar</button>' : '') + '</div></div>').join('');
     if (solo()) h += '<div class="tip">Esta cuenta es de un solo profesional. Para sumar más, cambiá el tipo de cuenta a «Centro odontológico» desde la pestaña <b>Consultorio</b>.</div>';
@@ -8428,10 +8432,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.162.0';
+  A.VERSION = '1.163.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.275.0';
+  A.VBUILD = '1.276.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -11108,7 +11112,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   const slug = () => { const o = O(); if (!o.slug) { const al = 'abcdefghjkmnpqrstuvwxyz23456789'; o.slug = Array.from({ length: 8 }, () => al[Math.floor(Math.random() * al.length)]).join(''); A.save(); } return o.slug; };
   const link = pro => PUBLIC + 'turnos.html?c=' + slug() + (pro ? '&p=' + encodeURIComponent(pro) : '');
   const TS = { state: 'idle', msg: '', at: null, count: 0, lastJ: null, busy: false };
-  const proList = () => A.PROS.filter(p => O().pros && O().pros[p.id] === false ? false : p.sched && Object.keys(p.sched).length);
+  const proList = () => (A.ownPros ? A.ownPros(A.PROS) : A.PROS).filter(p => O().pros && O().pros[p.id] === false ? false : p.sched && Object.keys(p.sched).length);
   const DEF_TYPES = ['primera', 'control', 'limpieza', 'composite', 'endodoncia', 'extraccion', 'urgencia', 'corona', 'ortodoncia', 'implante', 'blanq'];
   const PUB_LABEL = { primera: 'Primera consulta', control: 'Control', limpieza: 'Limpieza y control', composite: 'Arreglo de caries / restauración', endodoncia: 'Tratamiento de conducto (endodoncia)', extraccion: 'Extracción', urgencia: 'Urgencia · dolor', corona: 'Corona (prueba o cementado)', ortodoncia: 'Control de ortodoncia', implante: 'Control de implante', blanq: 'Blanqueamiento' };
   A.PUB_TYPES = DEF_TYPES; A.PUB_LABEL = PUB_LABEL;
@@ -19280,6 +19284,14 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.163.0', b: '1.276.0', d: '2026-12-28', items: [
+      ['Turnero del centro: calendario', 'El paciente ahora elige el día en un calendario y las horas separadas en mañana y tarde.'],
+      ['Quién aparece y qué hace cada uno', 'En Centro en red › Configuración › Turnero se elige quién aparece y qué prácticas se ofrecen con cada odontólogo.'],
+      ['El paciente elige con quién', 'El paciente nuevo puede elegir odontólogo. El que ya es del centro siempre puede sacar turno: arriba ve con quién se atendió.'],
+      ['Sin odontólogo de relleno', 'La cuenta del centro ya no publica un «Profesional» inventado. En Configuración › Profesionales se marca «solo de administración».'],
+      ['Ficha FORN impresa', 'El número de afiliado cae dentro de los casilleros. La matrícula sale de los datos del odontólogo, o la escribe la administración en Centro en red › Odontólogos.'],
+      ['Link del tótem en un celular', 'Si un paciente lo abre en su teléfono, va directo a sacar turno.']
+    ] },
     { v: '1.162.0', b: '1.275.0', d: '2026-12-26', items: [
       ['Cada cuánto son los turnos, en el centro', 'En «Mis horarios en el centro» cada odontólogo elige la duración de sus turnos. La secretaría, al tocar un hueco, recibe esa duración.']
     ] },
@@ -33300,6 +33312,9 @@ const OVMenu = (function () {
   /* ---------- equipos: tótem de llegada y televisores ---------- */
   let devs = [], devErr = '';
   const linkOf = t => PUBLIC + 'sala.html?t=' + encodeURIComponent(t);
+  /* el link que sí se manda a los pacientes: el turnero del centro, o el propio */
+  const patLink = () => { const i = A.centroInfo && A.centroInfo(), c = i && i.center; const on = (A.CFG && A.CFG.online) || {}; return c && c.code ? PUBLIC + 'centro.html?c=' + encodeURIComponent(c.code) : (A.tnLink && on.slug && on.on !== false && on.link !== false ? A.tnLink() : ''); };
+  A.acts.salaPatCopy = () => { const u = patLink(); try { navigator.clipboard.writeText(u).then(() => A.toast('Link de turnos copiado.'), () => A.toast('Copialo a mano: ' + u)); } catch (e) { A.toast('Copialo a mano: ' + u); } };
   async function loadDevs() { if (!isOwner() && A.salaCanManage()) { try { await CL.api('/rest/v1/rpc/ov_sala_boss', { method: 'POST', body: {} }); } catch (e) { if (e && e.status === 404) { devs = []; devErr = 'Falta correr el SQL nuevo (secretaria-total) para manejar los equipos desde este usuario.'; devRefresh(); return; } } } try { const r = await CL.api('/rest/v1/rpc/ov_sala_dev_list', { method: 'POST', body: {} }); devs = Array.isArray(r) ? r : []; devErr = ''; try { const cs = await CL.api('/rest/v1/rpc/ov_sala_dev_codes', { method: 'POST', body: {} }); (Array.isArray(cs) ? cs : []).forEach(c => { const d = devs.filter(x => x.token === c.token)[0]; if (d) d.short = c.short; }); } catch (e) { /* sin código corto todavía */ } } catch (e) { devErr = 'No se pudo traer la lista de equipos.'; } try { const l = await CL.api('/rest/v1/rpc/ov_sala_limits', { method: 'POST', body: {} }); if (l && l.tot) lim = { tot: +l.tot, tv: +l.tv }; } catch (e) {} devRefresh(); }
   let lim = null;
   A.acts.salaDevNew = async el => {
@@ -33352,6 +33367,7 @@ const OVMenu = (function () {
       (lim ? '<p class="small-note">Tu servicio incluye <b>' + lim.tot + '</b> tótem' + (lim.tot > 1 ? 's' : '') + ' y <b>' + lim.tv + '</b> televisor' + (lim.tv > 1 ? 'es' : '') + '. ¿Necesitás más? Cada equipo de más suma USD 10 por mes: escribinos y lo agregamos.</p>' : '') +
       '<div class="row-btns" style="margin-top:8px"><button class="btn small primary" data-act="salaDevNew" data-kind="totem"' + (lim && devs.filter(d => d.kind === 'totem').length >= lim.tot ? ' disabled' : '') + '>+ Tótem de llegada</button><button class="btn small primary" data-act="salaDevNew" data-kind="tv"' + (lim && devs.filter(d => d.kind === 'tv').length >= lim.tv ? ' disabled' : '') + '>+ Televisor</button></div>' +
       '<p class="small-note">Abrí el link en el navegador de una tablet (tótem) y de un televisor o mini PC (sala). Solo anda con esos links: no los compartas con pacientes.</p>' +
+      (patLink() ? '<p class="small-note"><b>Para tus pacientes mandá el link de turnos:</b> <button class="btn small" data-act="salaPatCopy">Copiar link de turnos</button></p>' : '') +
       '<details class="sl-det" id="slKio"><summary>Que la ficha salga sola, sin cartel (PC con Windows)</summary><p class="small-note">En la computadora del tótem:<br>1) Poné la impresora de las fichas como <b>predeterminada</b> (Windows › Impresoras; apagá «Permitir que Windows administre mi impresora»).<br>2) Tocá <b>«🖨 Imprimir sin preguntar»</b> en el tótem de arriba: baja el archivo <b>Totem-OdontoVoz.bat</b>. Si Chrome avisa, elegí <b>«Conservar»</b>.<br>3) Cerrá el tótem que esté abierto y hacé doble clic en el archivo (si Windows pregunta: «Más información» › «Ejecutar de todas formas»).<br>4) Para que arranque solo al prender: tecla Windows + R, escribí <b>shell:startup</b> y pegá ahí el archivo.<br>Desde ese acceso, cuando el paciente confirma que llegó, la ficha sale sin preguntar nada. En una tablet no se puede.</p></details>' +
       '<details class="sl-det"><summary>Cómo dejarlo fijo en pantalla completa</summary><p class="small-note">1) En la tablet o el televisor abrí el link y tocá <b>«⛶ Pantalla completa»</b>: desaparece la barra del navegador y, si se sale sin querer, con tocar la pantalla vuelve sola.<br>2) Para sacar los botones de Android: en la tablet activá <b>«Fijar pantalla»</b> (Ajustes › Seguridad) y fijá el navegador; se destraba manteniendo apretados Atrás y Recientes. Otra opción es instalar la app gratuita «Fully Kiosk Browser», que bloquea todo.<br>3) Para salir: tocá <b>5 veces</b> la esquina de abajo a la izquierda y escribí el PIN (lo cargás en Ajustes de SalaVoz).<br>4) Si querés un ícono: en Chrome, menú › «Instalar app» o «Agregar a la pantalla de inicio»: abre sin barra y se acuerda del equipo.</p></details>';
   }
@@ -33613,6 +33629,8 @@ const OVMenu = (function () {
       }
       if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
     } catch (e) { /* nada */ }
+    /* 1.163: matrícula de cada odontólogo (sale en la ficha que se imprime en el centro); sin el SQL nuevo no se muestra */
+    mats = null; if (info && info.center) { try { const r = await api('ov_center_mats'); mats = r && typeof r === 'object' && !Array.isArray(r) ? r : null; } catch (e) { /* falta centro-web */ } }
     menu(); if (S.modal && S.modal.type === 'ctr') A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); return info;
   }
   A.centroLoad = load;
@@ -33620,8 +33638,10 @@ const OVMenu = (function () {
   /* ---------- ventana ---------- */
   const stTxt = s => (s === 'activo' ? 'Aprobado' : s === 'pendiente' ? 'Esperando aprobación' : s);
   const linkOf = (code, t) => PUBLIC + 'app/?centro=' + encodeURIComponent(code) + (t ? '&i=' + encodeURIComponent(t) : '');
+  let mats = null;
+  const matField = l => { if (!mats || l.status !== 'activo') return ''; const x = mats[l.member] || {}; return '<label class="ctr-room ctr-nom">Matrícula <input id="ctrM' + esc(l.member) + '" data-was="' + esc(x.typed || '') + '" value="' + esc(x.typed || '') + '" maxlength="30" placeholder="' + esc(x.own ? 'La que cargó: ' + x.own : 'Falta: escribila acá') + '"></label>'; };
   /* 1.102.11: las dos vistas de «quién sos» se comparten con la pantalla nueva del centro */
-  const linksHTML = c => ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + (l.admin ? ' · <b>Administra el centro</b>' : '') + '</span></div><div class="sl-b"><label class="ctr-room ctr-nom">Nombre en el centro <input id="ctrN' + esc(l.member) + '" data-was="' + esc(l.name || '') + '" value="' + esc(l.name || '') + '" maxlength="60"></label><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' +
+  const linksHTML = c => ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + (l.admin ? ' · <b>Administra el centro</b>' : '') + '</span></div><div class="sl-b"><label class="ctr-room ctr-nom">Nombre en el centro <input id="ctrN' + esc(l.member) + '" data-was="' + esc(l.name || '') + '" value="' + esc(l.name || '') + '" maxlength="60"></label><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' + matField(l) +
           '<button class="btn small primary" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="activo">' + (l.status === 'activo' ? 'Guardar' : 'Aprobar') + '</button>' + (l.status === 'activo' ? '<button class="btn small" data-act="ctrAdm" data-m="' + esc(l.member) + '" data-on="' + (l.admin ? '0' : '1') + '">' + (l.admin ? 'Quitar rol de administrador' : 'Hacer administrador') + '</button>' : '') + '<button class="btn small danger" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="baja">Quitar</button></div></li>').join('') + '</ul>'
           : '<p class="small-note">Todavía no se unió nadie.</p>');
   A.ctrLinksHTML = () => (info && info.center ? linksHTML(info.center) : '');
@@ -33683,6 +33703,8 @@ const OVMenu = (function () {
     if (st === 'baja' && !window.confirm('¿Quitar a este odontólogo del centro?')) return;
     try {
       await api('ov_center_set', { p_member: m, p_status: st, p_room: room || null }); msg = '';
+      const mi = field('ctrM');
+      if (st !== 'baja' && mi.getAttribute && mi.value.trim() !== mi.getAttribute('data-was')) { try { if (await api('ov_center_mat_set', { p_member: m, p_mat: mi.value.trim() })) A.toast('Matrícula guardada.'); } catch (e) { A.toast('No se pudo guardar la matrícula.'); } }
       if (st !== 'baja' && nm && nm !== was) {
         if (nm.length < 2) A.toast('El nombre es muy corto: quedó el anterior.');
         else { try { if (await api('ov_center_rename', { p_member: m, p_name: nm })) A.toast('Listo: en el centro figura como «' + nm + '».'); else A.toast('No se pudo cambiar el nombre.'); } catch (e) { A.toast(e.status === 404 || /could not find the function|schema cache/i.test(String(e.message)) ? 'Falta correr el SQL nuevo en Supabase (centro-nombre.sql).' : 'No se pudo cambiar el nombre.'); } }
@@ -37484,7 +37506,7 @@ const OVMenu = (function () {
     dni: { x: 22, y: 43.6, w: 38 }, dia: { x: 94.8, y: 44, a: 'c' }, mes: { x: 100.7, y: 44, a: 'c' }, anio: { x: 106.4, y: 44, a: 'c' }, edad: { x: 119, y: 44, w: 9 }, os: { x: 149, y: 44, w: 50 },
     odon: { x: 141, y: 52.9, w: 58 }, mat: { x: 172, y: 60.3, w: 27 }, lugar: { x: 160, y: 67.6, w: 40 }
   };
-  const BOX = { x: 132.7, y: 30.5, n: 15, w: 4.513 };
+  const BOX = { x: 134.1, y: 30.5, n: 15, w: 4.055 };
   const PAGE = { a4: { W: 297, H: 210, k: 0.944, x: 108, y: 36 }, card: { W: 200, H: 140, k: 0.944, x: 0, y: 0 } };
   const paper = () => (CF().frnPaper === 'card' ? 'card' : 'a4');
   const off = () => { const o = CF().frnAdj || {}; return { x: +o.x || 0, y: +o.y || 0 }; };   /* 1.153: clave nueva, los ajustes viejos eran sobre las posiciones equivocadas */
@@ -37792,6 +37814,13 @@ const OVMenu = (function () {
   const isBoss = () => !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
   const real = () => !!(CL.session && CL.conf && CL.conf() && !A.DEMO && !CL.readonly);
   const mark = () => { try { document.body.classList.toggle('ctr-soloadm', on() && real()); } catch (e) { /* nada */ } };
+  /* 1.163: cuentas sin odontólogo propio. La app pone un «Profesional» de relleno (con horarios de fábrica) cuando no hay ninguno
+     cargado: en la cuenta de un centro no es nadie, y una cuenta marcada «solo de administración» no ofrece ninguno */
+  const relleno = p => !!(p && p.blank && !p.custom && p.name === 'Profesional');
+  const isCenter = () => !!(A.centroOn && A.centroOn()) || isBoss();
+  A.ownPros = list => (on() ? [] : isCenter() ? (list || []).filter(p => !relleno(p)) : list || []);
+  /* la casilla, también en Configuración › Profesionales */
+  A.soloAdmHTML = () => (isCenter() ? '<label class="chk"><input type="checkbox" data-chg="ctrSoloAdm"' + (on() ? ' checked' : '') + '> Esta cuenta es solo de administración: sin odontólogo ni agenda propia</label>' : '');
   /* agenda propia fuera de vista: el botón del menú se esconde y cualquier acceso lleva al Centro en red */
   if (!document.getElementById('ctrSoloAdmCss')) { const st = document.createElement('style'); st.id = 'ctrSoloAdmCss'; st.textContent = 'body.ctr-soloadm .dnav[data-tab="agenda"]{display:none}'; document.body.appendChild(st); }
   /* se envuelve cuando termina de cargar todo: el arranque redefine A.acts.tab más abajo */
@@ -37803,7 +37832,7 @@ const OVMenu = (function () {
   /* tarjeta en «Datos del centro» */
   const hPrev = A.ctrPerfilHTML;
   A.ctrPerfilHTML = () => (hPrev ? hPrev() : '') + (A.memberRaw && A.memberRaw() && A.memberRaw().role !== 'admin' && !(A.isSocio && A.isSocio()) ? '' : '<div class="cag-sec"><h2>Esta cuenta</h2><label class="chk"><input type="checkbox" data-chg="ctrSoloAdm"' + (on() ? ' checked' : '') + '> Esta cuenta es solo de administración: sin odontólogo ni agenda propia</label><p class="small-note">Sirve para la cuenta que arma el centro y que usan las secretarias. Se esconde la agenda de esta cuenta y no sale ningún odontólogo propio en «Agenda de todos». Los odontólogos del centro entran con su propia cuenta y no se tocan. Lo podés volver a cambiar cuando quieras.</p></div>');
-  A.chg.ctrSoloAdm = el => { if (el.checked) A.CFG.ctrSoloAdm = true; else delete A.CFG.ctrSoloAdm; (A.saveNow || A.save)(); mark(); A.toast(el.checked ? 'Listo: esta cuenta ya no muestra agenda propia.' : 'Esta cuenta vuelve a mostrar su agenda.'); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); };
+  A.chg.ctrSoloAdm = el => { if (el.checked) A.CFG.ctrSoloAdm = true; else delete A.CFG.ctrSoloAdm; (A.saveNow || A.save)(); mark(); if (A.tnPublish) A.tnPublish(true); if (S.modal) A.renderModal(); A.toast(el.checked ? 'Listo: esta cuenta ya no muestra agenda propia.' : 'Esta cuenta vuelve a mostrar su agenda.'); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); };
   /* si la cuenta no figura como centro, se dice por qué (antes solo decía «no estás en ningún centro») */
   A.ctrDiag = () => {
     if (isBoss() || !real()) return '';
@@ -39193,6 +39222,7 @@ const OVMenu = (function () {
   document.body.appendChild(css);
 })();
 /* ===== 1.152: Centro en red · turnero online del centro: el link, quién aparece y por qué, mostrar u ocultar a alguien ===== */
+/* 1.163: también se puede ocultar a los cargados en la cuenta del centro y elegir qué prácticas se ofrecen con cada uno (supabase/centro-web.sql) */
 (function () {
   'use strict';
   const A = window.App; if (!A || !A.acts || !A.cloud || !A.cloud.api) return;
@@ -39200,16 +39230,27 @@ const OVMenu = (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const cen = () => { const i = A.centroInfo && A.centroInfo(); return (i && i.center) || null; };
   const url = () => 'https://odontovoz.com.ar/centro.html?c=' + encodeURIComponent((cen() || {}).code || '');
-  let st = null, at = 0, busy = false, err = '';
+  let st = null, at = 0, busy = false, err = '', pending = 0, chain = Promise.resolve();   /* guardados en fila */
   const repaint = () => { if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); };
   async function load() {
-    if (busy || !cen()) return; busy = true;
-    try { const r = await CL.api('/rest/v1/rpc/ov_center_book_status', { method: 'POST', body: {} }); st = (r && r.ok) ? (r.items || []) : []; err = ''; }
+    if (busy || pending || !cen()) return; busy = true;
+    try { const r = await CL.api('/rest/v1/rpc/ov_center_book_status', { method: 'POST', body: {} }); if (!pending) st = (r && r.ok) ? (r.items || []) : []; err = ''; }
     catch (e) { st = []; err = e && e.status === 404 ? 'Falta correr el SQL nuevo (centro-turnero) para ver quién aparece.' : 'No hay conexión: probá de nuevo.'; }
-    at = Date.now(); busy = false; repaint();
+    at = Date.now(); busy = false; if (!pending) repaint();
   }
+  const hidden = (x, k) => (x.hide || []).indexOf(k) >= 0;
+  const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  /* «lunes a viernes · de 08:00 a 20:00», sacado de sus horarios libres (sirve para ver de dónde salen) */
+  const hours = x => {
+    const d = (x.dows || []).map(Number).sort((a, b) => a - b); if (!d.length || x.t0 == null) return '';
+    const seguidos = d.length > 2 && d[d.length - 1] - d[0] === d.length - 1;
+    const t = seguidos ? DIAS[d[0] - 1] + ' a ' + DIAS[d[d.length - 1] - 1] : d.map(n => DIAS[n - 1]).join(', ');
+    return t.charAt(0).toUpperCase() + t.slice(1) + ' · de ' + hhmm(x.t0) + ' a ' + hhmm(x.t1);
+  };
   const why = x => {
     if (x.web === false) return 'Oculto: no aparece en el turnero.';
+    if (x.types && x.types.length && x.types.every(t => hidden(x, t.k))) return '✗ No aparece: le destildaste todas las prácticas.';
     if (x.st === 'ok') return '✓ Aparece · ' + x.n + (x.n === 1 ? ' horario libre' : ' horarios libres');
     if (x.st === 'licencia') return '✗ No aparece: su cuenta de OdontoVoz no está activa.';
     if (x.st === 'apagado') return '✗ No aparece: en su app tiene que entrar a «Turnero online» y dejar tildado «Recibir pedidos online».';
@@ -39219,23 +39260,50 @@ const OVMenu = (function () {
   A.ctrTurneroHTML = () => {
     if (!cen()) return '<p class="small-note">Solo la administración del centro puede ver esto.</p>';
     if (!busy && (st === null || Date.now() - at > 30000)) setTimeout(load, 0);
-    const rows = (st || []).map(x => '<li class="sl-row"><div class="sl-who"><b>' + esc(x.name || 'Odontólogo') + '</b><span>' + esc(why(x)) + '</span></div><div class="sl-b">' +
-      (x.m ? '<label class="chk"><input type="checkbox" data-chg="ctrWeb" data-m="' + esc(x.m) + '"' + (x.web !== false ? ' checked' : '') + '> Mostrar en el turnero</label>' : '') + '</div></li>').join('');
+    const full = (st || []).some(x => x.key);                         /* sin el SQL nuevo se ve como antes */
+    const rows = (st || []).map(x => {
+      const who = x.key || x.m, hs = hours(x), casa = x.key && !x.m;
+      const web = who ? '<label class="chk"><input type="checkbox" data-chg="ctrWeb"' + (x.m ? ' data-m="' + esc(x.m) + '"' : '') + (x.key ? ' data-key="' + esc(x.key) + '"' : '') + (x.web !== false ? ' checked' : '') + '> Mostrar en el turnero</label>' : '';
+      const mots = x.key && (x.types || []).length ? '<div class="tw-p' + (x.web === false ? ' tw-hid' : '') + '" role="group" aria-label="Prácticas de ' + esc(x.name || '') + '"><span>Qué prácticas hace</span>' +
+        x.types.map(t => '<label class="chk"><input type="checkbox" data-chg="ctrMot" data-key="' + esc(x.key) + '" data-k="' + esc(t.k) + '"' + (hidden(x, t.k) ? '' : ' checked') + '> ' + esc(t.label || t.k) + '</label>').join('') + '</div>' : '';
+      return '<li class="sl-row"><div class="sl-who"><b>' + esc(x.name || 'Odontólogo') + '</b><span>' + esc(why(x)) + '</span>' + (hs && x.web !== false ? '<span>' + esc(hs) + '</span>' : '') + (casa ? '<span>Cargado en la cuenta del centro</span>' : '') + '</div><div class="sl-b">' + web + '</div>' + mots + '</li>';
+    }).join('');
     return '<h3 class="sl-h">Turnero online del centro</h3><p class="small-note">Este es el link para tus pacientes: muestra a todos los que atienden en el centro. El tótem usa el mismo en «Quiero sacar un turno».</p>' + linkRow() +
       (err ? '<p class="m-msg">' + esc(err) + '</p>' : '') +
+      (full ? '<p class="small-note">Elegí quién aparece y qué prácticas hace cada uno: lo que destildes no se ofrece en este turnero.</p>' : st && st.length ? '<p class="m-msg">Para elegir las prácticas de cada uno falta correr el SQL nuevo (centro-web).</p>' : '') +
       (st === null ? '<p class="small-note">Buscando…</p>' : rows ? '<ul class="sl-ul">' + rows + '</ul>' : err ? '' : '<p class="small-note">Todavía no hay odontólogos vinculados.</p>') +
-      '<p class="small-note">Los horarios libres los publica solo la app de cada odontólogo. Los motivos y lo que dura cada turno los elige cada uno en su «Turnero online».</p>' +
+      '<p class="small-note">Los horarios libres los publica solo la app de cada odontólogo. Lo que dura cada turno, y las prácticas que figuran en esta lista, los define cada uno en su «Turnero online».</p>' +
       '<div class="row-btns"><button class="btn small" data-act="ctrTurLoad">Actualizar</button></div>';
   };
   A.acts.ctrTurLoad = () => { st = null; load(); repaint(); };
   A.acts.ctrTurCopy = () => { const u = url(); try { navigator.clipboard.writeText(u).then(() => A.toast('Link copiado.'), () => A.toast('Copialo a mano: ' + u)); } catch (e) { A.toast('Copialo a mano: ' + u); } };
   A.acts.ctrTurWa = () => window.open('https://wa.me/?text=' + encodeURIComponent('Hola! Podés sacar tu turno en ' + ((cen() || {}).name || A.CLINIC || 'el centro') + ' desde este link: ' + url()), '_blank', 'noopener');
-  A.chg.ctrWeb = async el => {
-    const on = !!el.checked;
-    try { const ok = await CL.api('/rest/v1/rpc/ov_center_book_set', { method: 'POST', body: { p_member: el.getAttribute('data-m'), p_on: on } }); if (ok === false) throw new Error('no'); A.toast(on ? 'Ahora aparece en el turnero.' : 'Ya no aparece en el turnero.'); }
-    catch (e) { A.toast('No se pudo guardar. Revisá la conexión.'); }
-    load();
+  /* se ve al instante y se guarda en orden; al terminar el último se vuelve a preguntar al servidor */
+  function save(fn, body, msg) {
+    pending++;
+    chain = chain.then(async () => {
+      try { const ok = await CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body }); if (ok === false) throw new Error('no'); if (msg) A.toast(msg); }
+      catch (e) { A.toast('No se pudo guardar. Revisá la conexión.'); }
+    }).then(() => { if (--pending === 0) load(); });
+  }
+  const find = key => (st || []).filter(x => x.key === key)[0];
+  A.chg.ctrWeb = el => {
+    const on = !!el.checked, key = el.getAttribute('data-key'), msg = on ? 'Ahora aparece en el turnero.' : 'Ya no aparece en el turnero.';
+    const x = key ? find(key) : (st || []).filter(y => y.m === el.getAttribute('data-m'))[0]; if (x) x.web = on;
+    if (key) save('ov_center_book_cfg', { p_key: key, p_show: on }, msg);
+    else save('ov_center_book_set', { p_member: el.getAttribute('data-m'), p_on: on }, msg);
+    repaint();
   };
+  A.chg.ctrMot = el => {
+    const x = find(el.getAttribute('data-key')); if (!x) return;
+    const k = el.getAttribute('data-k'), hide = (x.hide || []).filter(h => h !== k); if (!el.checked) hide.push(k); x.hide = hide;
+    save('ov_center_book_cfg', { p_key: x.key, p_hide: hide }, el.checked ? 'Se vuelve a ofrecer.' : 'Ya no se ofrece en el turnero del centro.');
+    repaint();
+  };
+  const css = document.createElement('style'); css.id = 'ovApp207';
+  css.textContent = '.tw-p{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 14px;border-top:1px solid var(--line);padding-top:8px}.tw-p>span{flex-basis:100%;font-size:12.5px;font-weight:600;color:var(--ink-2)}' +
+    '.tw-p .chk{font-size:13.5px;margin:0;min-height:32px;align-items:center}.tw-p.tw-hid{opacity:.55}';
+  document.body.appendChild(css);
   /* en «Turnero online» de una cuenta que es centro: primero el link del centro, que es el que hay que repartir */
   function box() {
     const h = document.getElementById('tnHost'); if (!h || !document.body.classList.contains('tn-on')) return;

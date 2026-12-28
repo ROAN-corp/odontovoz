@@ -70,3 +70,4 @@ centro-rx
 equipos-mismo
 centro-os
 centro-nombre
+centro-web

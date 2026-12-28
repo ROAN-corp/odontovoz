@@ -61,6 +61,8 @@
       }
       if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
     } catch (e) { /* nada */ }
+    /* 1.163: matrícula de cada odontólogo (sale en la ficha que se imprime en el centro); sin el SQL nuevo no se muestra */
+    mats = null; if (info && info.center) { try { const r = await api('ov_center_mats'); mats = r && typeof r === 'object' && !Array.isArray(r) ? r : null; } catch (e) { /* falta centro-web */ } }
     menu(); if (S.modal && S.modal.type === 'ctr') A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); return info;
   }
   A.centroLoad = load;
@@ -68,8 +70,10 @@
   /* ---------- ventana ---------- */
   const stTxt = s => (s === 'activo' ? 'Aprobado' : s === 'pendiente' ? 'Esperando aprobación' : s);
   const linkOf = (code, t) => PUBLIC + 'app/?centro=' + encodeURIComponent(code) + (t ? '&i=' + encodeURIComponent(t) : '');
+  let mats = null;
+  const matField = l => { if (!mats || l.status !== 'activo') return ''; const x = mats[l.member] || {}; return '<label class="ctr-room ctr-nom">Matrícula <input id="ctrM' + esc(l.member) + '" data-was="' + esc(x.typed || '') + '" value="' + esc(x.typed || '') + '" maxlength="30" placeholder="' + esc(x.own ? 'La que cargó: ' + x.own : 'Falta: escribila acá') + '"></label>'; };
   /* 1.102.11: las dos vistas de «quién sos» se comparten con la pantalla nueva del centro */
-  const linksHTML = c => ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + (l.admin ? ' · <b>Administra el centro</b>' : '') + '</span></div><div class="sl-b"><label class="ctr-room ctr-nom">Nombre en el centro <input id="ctrN' + esc(l.member) + '" data-was="' + esc(l.name || '') + '" value="' + esc(l.name || '') + '" maxlength="60"></label><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' +
+  const linksHTML = c => ((c.links || []).length ? '<ul class="sl-ul">' + c.links.map(l => '<li class="sl-row"><div class="sl-who"><b>' + esc(l.name || l.email || 'Odontólogo') + '</b><span>' + esc(l.email || '') + ' · ' + esc(stTxt(l.status)) + (l.admin ? ' · <b>Administra el centro</b>' : '') + '</span></div><div class="sl-b"><label class="ctr-room ctr-nom">Nombre en el centro <input id="ctrN' + esc(l.member) + '" data-was="' + esc(l.name || '') + '" value="' + esc(l.name || '') + '" maxlength="60"></label><label class="ctr-room">Consultorio <input id="ctrR' + esc(l.member) + '" value="' + esc(l.room || '') + '" maxlength="30"></label>' + matField(l) +
           '<button class="btn small primary" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="activo">' + (l.status === 'activo' ? 'Guardar' : 'Aprobar') + '</button>' + (l.status === 'activo' ? '<button class="btn small" data-act="ctrAdm" data-m="' + esc(l.member) + '" data-on="' + (l.admin ? '0' : '1') + '">' + (l.admin ? 'Quitar rol de administrador' : 'Hacer administrador') + '</button>' : '') + '<button class="btn small danger" data-act="ctrSet" data-m="' + esc(l.member) + '" data-st="baja">Quitar</button></div></li>').join('') + '</ul>'
           : '<p class="small-note">Todavía no se unió nadie.</p>');
   A.ctrLinksHTML = () => (info && info.center ? linksHTML(info.center) : '');
@@ -131,6 +135,8 @@
     if (st === 'baja' && !window.confirm('¿Quitar a este odontólogo del centro?')) return;
     try {
       await api('ov_center_set', { p_member: m, p_status: st, p_room: room || null }); msg = '';
+      const mi = field('ctrM');
+      if (st !== 'baja' && mi.getAttribute && mi.value.trim() !== mi.getAttribute('data-was')) { try { if (await api('ov_center_mat_set', { p_member: m, p_mat: mi.value.trim() })) A.toast('Matrícula guardada.'); } catch (e) { A.toast('No se pudo guardar la matrícula.'); } }
       if (st !== 'baja' && nm && nm !== was) {
         if (nm.length < 2) A.toast('El nombre es muy corto: quedó el anterior.');
         else { try { if (await api('ov_center_rename', { p_member: m, p_name: nm })) A.toast('Listo: en el centro figura como «' + nm + '».'); else A.toast('No se pudo cambiar el nombre.'); } catch (e) { A.toast(e.status === 404 || /could not find the function|schema cache/i.test(String(e.message)) ? 'Falta correr el SQL nuevo en Supabase (centro-nombre.sql).' : 'No se pudo cambiar el nombre.'); } }

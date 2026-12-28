@@ -6,6 +6,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME ||
 const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
 const dt = new Date(Date.now() + 3 * 864e5), DIA = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
 const calls = [];
+let mineAll = false;
 const srv = (fn, b) => {
   calls.push(fn + ' ' + JSON.stringify(b));
   if (fn === 'ov_cbook_get') return { ok: true, name: 'Centro de prueba', motives: [{ k: 'control', label: 'Control' }, { k: 'endo', label: 'Endodoncia' }], dentists: [{ h: 'h1', name: 'Dra. Pérez', room: '5', spec: 'Odontología general', motives: ['control', 'endo'] }, { h: 'h2', name: 'Dr. Ruiz', room: '7', spec: 'Endodoncia', motives: ['endo'] }] };
@@ -13,7 +14,7 @@ const srv = (fn, b) => {
     const all = { endo: [{ t: 600, d: 60, h: 'h1', pro: 'p1' }, { t: 600, d: 60, h: 'h2', pro: 'p2' }, { t: 660, d: 60, h: 'h2', pro: 'p2' }], control: [{ t: 720, d: 30, h: 'h1', pro: 'p1' }] }[b.p_k] || [];
     const L = all.filter(s => !b.p_h || s.h === b.p_h); const days = {}; if (L.length) days[DIA] = L; return { ok: true, days };
   }
-  if (fn === 'ov_cbook_mine') { if (String(b.p_tel).replace(/\D/g, '').slice(-4) !== '1234') return { ok: false, msg: 'No encontramos tus datos con ese DNI y celular. Probá como paciente nuevo.' }; return { ok: true, first: 'María', dentists: [{ h: 'h1', name: 'Dra. Pérez', room: '5' }] }; }
+  if (fn === 'ov_cbook_mine') { if (String(b.p_tel).replace(/\D/g, '').slice(-4) !== '1234') return { ok: false, msg: 'No encontramos tus datos con ese DNI y celular. Probá como paciente nuevo.' }; return { ok: true, first: 'María', dentists: mineAll ? [{ h: 'h2', name: 'Dr. Ruiz', room: '7', mine: true }, { h: 'h1', name: 'Dra. Pérez', room: '5', mine: false }] : [{ h: 'h1', name: 'Dra. Pérez', room: '5' }] }; }
   if (fn === 'ov_cbook_profile') return { phone: '299 4123456', address: 'San Martín 100, Cipolletti', color: '#aa3322', welcome: 'Bienvenido a Sensa', hours: 'Lunes a viernes de 8 a 20', logo: 'data:image/png;base64,iVBORw0KGgo=' };
   if (fn === 'ov_cbook_request') return { ok: true, code: 'OV-ABCD' };
   return null;
@@ -27,8 +28,15 @@ const srv = (fn, b) => {
   { const s0 = await t(), c0 = await pg.evaluate(() => ({ teal: getComputedStyle(document.documentElement).getPropertyValue('--teal').trim(), logo: !!document.querySelector('header img') })); ok('el turnero muestra los datos que cargó la administración', /Bienvenido a Sensa/.test(s0) && /299 4123456/.test(s0) && /San Martín 100/.test(s0) && /Lunes a viernes/.test(s0) && c0.teal === '#aa3322' && c0.logo, s0.slice(0, 200) + JSON.stringify(c0)); }
   let s = await t(); ok('abre con el nombre del centro y las dos ramas', /Centro de prueba/.test(s) && /Soy paciente nuevo/.test(s) && /Ya me atendí en el centro/.test(s));
   /* paciente nuevo */
+  await pg.click('[data-go="newMot"]'); await pg.click('[data-k="control"]'); await pg.waitForTimeout(300); ok('si esa práctica la hace uno solo, no le pregunta con quién', /Elegí el día/.test(await t()), await t()); await pg.click('[data-go="newMot"]'); await pg.click('[data-go="home"]');
   await pg.click('[data-go="newMot"]'); s = await t(); ok('paciente nuevo: primero el motivo', /¿Para qué querés el turno\?/.test(s) && /Control/.test(s) && /Endodoncia/.test(s));
-  await pg.click('[data-k="endo"]'); await pg.waitForTimeout(300); s = await t(); ok('después, los próximos días con lugar para ese motivo', /Elegí el día/.test(s) && /2 horarios/.test(s));
+  await pg.click('[data-k="endo"]'); s = await t(); ok('paciente nuevo: puede elegir con quién atenderse (o le da igual)', /¿Con quién querés atenderte\?/.test(s) && /Me da igual/.test(s) && /Dra\. Pérez/.test(s) && /Dr\. Ruiz/.test(s), s);
+  await pg.click('[data-who="h1"]'); await pg.waitForTimeout(300); { const sl = calls.filter(c => /ov_cbook_slots/.test(c)).pop() || ''; ok('si elige uno, se piden solo sus horarios', /"p_h":"h1"/.test(sl), sl); }
+  await pg.click('[data-day]'); await pg.click('[data-t="600"]'); s = await t(); ok('y de la hora va directo a los datos, con ese odontólogo', /Tus datos/.test(s) && /Dra\. Pérez/.test(s), s.slice(0, 160));
+  await pg.click('[data-go="hour"]'); await pg.click('[data-go="day"]'); await pg.click('[data-go="pickWho"]'); s = await t(); ok('«atrás» vuelve a elegir con quién', /¿Con quién querés atenderte\?/.test(s), s.slice(0, 160));
+  await pg.click('[data-who=""]'); await pg.waitForTimeout(300); s = await t(); ok('después, un calendario con los días con lugar para ese motivo', /Elegí el día/.test(s) && /Lu Ma Mi Ju Vi Sá Do/i.test(s) && (await pg.$$('.cal .dia')).length === 1, s);
+  { const d = await pg.$eval('.cal .dia', e => [e.getAttribute('data-day'), e.textContent, e.getAttribute('aria-label')]), col = await pg.evaluate(() => { const c = Array.from(document.querySelector('.cal').children).slice(7); return c.findIndex(x => x.classList.contains('dia')) % 7; });
+    ok('el día cae en su columna de la semana', d[0] === DIA && +d[1] === dt.getDate() && col === (dt.getDay() + 6) % 7 && d[2].includes('/'), JSON.stringify([d, col])); }
   await pg.click('[data-day]'); s = await t(); ok('después, los horarios de ese día', /10:00/.test(s) && /11:00/.test(s));
   await pg.click('[data-t="600"]'); s = await t(); ok('después, los odontólogos que atienden a esa hora, con su consultorio', /Dra\. Pérez/.test(s) && /Dr\. Ruiz/.test(s) && /Consultorio 7/.test(s) && /Endodoncia/.test(s));
   await pg.click('[data-s="1"]'); await pg.click('#fGo'); s = await t(); ok('no deja confirmar sin aceptar el uso de los datos', /tenés que aceptar/.test(s));
@@ -47,6 +55,10 @@ const srv = (fn, b) => {
   await pg.fill('#fL', 'Pérez'); await pg.fill('#fP', '299 555 1234'); await pg.check('#fA'); await pg.click('#fGo'); await pg.waitForTimeout(400);
   const q2 = calls.filter(c => /ov_cbook_request/.test(c)).pop() || '';
   ok('ya atendido: el pedido va al mismo odontólogo y se marca como paciente ya atendido', /"p_h":"h1"/.test(q2) && /"type":"control"/.test(q2) && /ya atendido/.test(q2), q2.slice(0, 200));
+  /* ya atendido con varios: primero los suyos, pero puede elegir otro */
+  mineAll = true; await pg.click('[data-go="home"]'); await pg.click('[data-go="oldDni"]'); await pg.fill('#oD', '30111222'); await pg.fill('#oT', '1234'); await pg.click('#oGo'); await pg.waitForTimeout(300); s = await t();
+  ok('ya atendido: arriba con quién se atendió y abajo los demás', /Te atendiste con.*Dr\. Ruiz.*Otros odontólogos del centro.*Dra\. Pérez/i.test(s), s);
+  await pg.click('[data-md="1"]'); ok('puede elegir a otro', /Dra\. Pérez/.test(await t())); mineAll = false;
   /* link personal de un odontólogo: sin elegir odontólogo, solo sus horarios */
   await pg.goto('file://' + path.join(ROOT, 'sitio', 'centro.html') + '?c=C7K2M9QX&d=H2'); await pg.waitForTimeout(500); s = await t();
   ok('link personal: abre directo con ese odontólogo y sus motivos, sin las dos ramas', /Turno con Dr\. Ruiz/.test(s) && /Consultorio 7/.test(s) && /Endodoncia/.test(s) && !/Control/.test(s) && !/Soy paciente nuevo/.test(s), s.slice(0, 200));

@@ -95,7 +95,7 @@ const dt = new Date(Date.now() + 3 * 864e5), DIA = dt.getFullYear() + '-' + Stri
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(res) });
   });
   const tx = () => pt.evaluate(() => document.querySelector('#app').innerText.replace(/\s+/g, ' '));
-  const go = async os => { await pt.goto('file://' + path.join(ROOT, 'sitio', 'centro.html') + '?c=C1234567'); await pt.waitForSelector('[data-go="newMot"]'); await pt.click('[data-go="newMot"]'); await pt.click('[data-os="' + os + '"]'); await pt.click('[data-k="control"]'); await pt.click('[data-day="' + DIA + '"]'); return tx(); };
+  const go = async os => { await pt.goto('file://' + path.join(ROOT, 'sitio', 'centro.html') + '?c=C1234567'); await pt.waitForSelector('[data-go="newMot"]'); await pt.click('[data-go="newMot"]'); await pt.click('[data-os="' + os + '"]'); await pt.click('[data-k="control"]'); if (await pt.$('[data-who=""]')) await pt.click('[data-who=""]'); await pt.click('[data-day="' + DIA + '"]'); return tx(); };
   await pt.goto('file://' + path.join(ROOT, 'sitio', 'centro.html') + '?c=C1234567'); await pt.waitForSelector('[data-go="newMot"]'); await pt.click('[data-go="newMot"]');
   t = await tx(); ok(/¿Tenés obra social\?/.test(t) && /MEDIFE/.test(t) && /particular/.test(t), 'al paciente nuevo le pregunta la obra social', t);
   t = await go('MEDIFE'); ok(/10:00/.test(t) && !/11:00/.test(t), 'con Medifé ve solo los horarios de quien la atiende', t);

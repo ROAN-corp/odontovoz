@@ -276,7 +276,7 @@
   const slug = () => { const o = O(); if (!o.slug) { const al = 'abcdefghjkmnpqrstuvwxyz23456789'; o.slug = Array.from({ length: 8 }, () => al[Math.floor(Math.random() * al.length)]).join(''); A.save(); } return o.slug; };
   const link = pro => PUBLIC + 'turnos.html?c=' + slug() + (pro ? '&p=' + encodeURIComponent(pro) : '');
   const TS = { state: 'idle', msg: '', at: null, count: 0, lastJ: null, busy: false };
-  const proList = () => A.PROS.filter(p => O().pros && O().pros[p.id] === false ? false : p.sched && Object.keys(p.sched).length);
+  const proList = () => (A.ownPros ? A.ownPros(A.PROS) : A.PROS).filter(p => O().pros && O().pros[p.id] === false ? false : p.sched && Object.keys(p.sched).length);
   const DEF_TYPES = ['primera', 'control', 'limpieza', 'composite', 'endodoncia', 'extraccion', 'urgencia', 'corona', 'ortodoncia', 'implante', 'blanq'];
   const PUB_LABEL = { primera: 'Primera consulta', control: 'Control', limpieza: 'Limpieza y control', composite: 'Arreglo de caries / restauración', endodoncia: 'Tratamiento de conducto (endodoncia)', extraccion: 'Extracción', urgencia: 'Urgencia · dolor', corona: 'Corona (prueba o cementado)', ortodoncia: 'Control de ortodoncia', implante: 'Control de implante', blanq: 'Blanqueamiento' };
   A.PUB_TYPES = DEF_TYPES; A.PUB_LABEL = PUB_LABEL;
