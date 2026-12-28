@@ -3,7 +3,7 @@
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
 Última actualización: 28/12/2026 · versión **1.166.1** (compilación 1.281.0).
 
-- **1.166.1 (en la rama, falta publicar):** la ficha del tótem salía de costado con Firefox sin preguntar; ahora se arma vertical y girada (probado con Firefox 162 real, imprimiendo a PDF). **Falta:** que la prueben en el cartón.
+- **1.166.1 (publicada el 28/12):** la ficha del tótem salía de costado con Firefox sin preguntar; ahora se arma vertical y girada (probado con Firefox 162 real, imprimiendo a PDF). **Falta:** que la prueben en el cartón.
 - **1.166.0 (publicada el 28/12; el usuario ya corrió el SQL):** Centro en red: obra social de una lista + número de afiliado (turnero del centro, turno nuevo, Pacientes, Datos del centro); recuadros con más contraste; aclaración del «Imprimir» del tótem (solo se saca abriéndolo en Windows con el archivo de «Imprimir sin preguntar»). **Falta:** probarlo en el centro y saber qué equipo es el tótem.
 - **1.165.0 (publicada el 28/12):** cuentas nuevas sin horarios armados (con aviso para cargarlos); se saca solo el consultorio propio automático sin usar en cuentas de un centro; Centro en red › Pacientes: «Historia clínica» y «Dar turno». No lleva SQL.
 - **1.164.0 (publicada el 28/12):** arreglado «Todavía no está listo tu consultorio»; cuentas de centro odontológico en Centro en red publican solo al dueño; Ajustes separado (datos / horarios / consultorio opcional). No lleva SQL.
