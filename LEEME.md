@@ -1,6 +1,10 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.166.3 (compilación 1.283.0)
+
+- **Centro en red, duración del turno:** selector al dar el turno (también eligiendo un horario de la lista) y en la ventana del turno ya dado («Mover o cambiar la duración»). Sin SQL: viaja en el pedido «mover» como `what: 'du:60'`; la aplica la app del odontólogo (tiene que estar en 1.166.3). Con otra duración se guarda por `ov_cag_book` y se controla que no pise (o se tilda Sobreturno).
+
 ## 1.166.2 (compilación 1.282.0)
 
 - **Tótem, paciente ya marcado como llegado** (por recepción): la ficha sale sola (una vez por tótem; después queda el botón «No tengo mi ficha»). Y el tótem ya no vuelve al inicio mientras avisa la llegada.

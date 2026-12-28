@@ -8432,10 +8432,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.166.2';
+  A.VERSION = '1.166.3';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.282.0';
+  A.VBUILD = '1.283.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -19288,6 +19288,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.166.3', b: '1.283.0', d: '2026-12-28', items: [
+      ['Centro en red: elegir cuánto dura el turno', 'Al dar un turno, y también al abrir uno ya dado, se puede elegir la duración (hasta 3 horas). La agenda del odontólogo la aplica en un minuto.']
+    ] },
     { v: '1.166.2', b: '1.282.0', d: '2026-12-28', items: [
       ['La ficha sale aunque ya te hayan marcado en recepción', 'Si secretaría marca la llegada antes, al poner el documento en el tótem la ficha ahora sale sola.'],
       ['El televisor dice el nombre en cualquier aparato', 'Si el televisor no tiene voz propia en español, antes decía solo el consultorio. Ahora dice el nombre, la inicial y a qué consultorio pasar, con voz grabada.']
@@ -36854,6 +36857,11 @@ const OVMenu = (function () {
   const G = { day: today(), data: null, err: '', busy: false, q: '', only: '', book: null, tab: 'inicio', inv: null, msg: '', sel: '', acts: [] };
   const stCls = s => (s === 'atendido' ? 'ok' : s === 'confirmado' ? 'ok' : s === 'ausente' || s === 'cancelado' ? 'bad' : s === 'pedido' ? 'warn' : '');
   const stTxt = s => s === 'pedido' ? 'Pedido nuevo' : (A.STATUS_LABEL && A.STATUS_LABEL[s]) || s;
+  /* 1.167: duración elegible al dar un turno y al abrirlo. El cambio viaja en el pedido «mover» (what = «du:60»): no hace falta SQL nuevo */
+  const DURS = [15, 20, 30, 40, 45, 60, 75, 90, 120, 150, 180];
+  const durSel = (id, v, extra) => '<div class="field"><label for="' + id + '">Duración</label><select id="' + id + '"' + (extra || '') + '>' + (v && DURS.indexOf(+v) < 0 ? [+v].concat(DURS).sort((a, b) => a - b) : DURS).map(n => '<option value="' + n + '"' + (n === (+v || 30) ? ' selected' : '') + '>' + n + ' min</option>').join('') + '</select></div>';
+  const duOf = w => { const m = /^du:(\d+)$/.exec(w || ''); return m ? Math.min(240, Math.max(10, +m[1])) : 0; };
+  A.cagDuOf = duOf;
   /* lo que acabás de marcar se ve al instante; vale hasta que el odontólogo conteste (o 3 minutos) */
   G.ovr = G.ovr || {};
   function applyOvr(D) {
@@ -36874,8 +36882,8 @@ const OVMenu = (function () {
     const pend = {}; (acts || G.acts || []).forEach(x => { const k = x.m + '|' + x.appt; if (x.act === 'mover' && x.status === 'pendiente' && x.data && !pend[k]) pend[k] = x.data; });   /* el más nuevo viene primero */
     Object.keys(D.days).forEach(day => (D.days[day] || []).forEach(r => {
       const k = r.m + '|' + r.i, o = G.mv[k], q = pend[k];
-      if (o && o.day === day) { if (now - o.at > 180000 || (r.t !== o.from && r.t !== o.to)) delete G.mv[k]; else r.t = o.to; }
-      if (q && q.date === day && !(o && o.day === day && now - o.at < 15000)) r.t = +q.start;
+      if (o && o.day === day) { if (now - o.at > 180000 || (r.t !== o.from && r.t !== o.to)) delete G.mv[k]; else { r.t = o.to; if (o.du) r.d = o.du; } }
+      if (q && q.date === day && !(o && o.day === day && now - o.at < 15000)) { r.t = +q.start; if (duOf(q.what)) r.d = duOf(q.what); }
     }));
     return D;
   }
@@ -36885,9 +36893,9 @@ const OVMenu = (function () {
       if (x && x.status === 'rechazado') { delete G.mv[k]; A.toast('No se pudo mover: ' + (x.note || 'el odontólogo no pudo hacerlo') + '.', null, 5000); }
     });
   }
-  const noteMv = (h, i, day, to) => {
+  const noteMv = (h, i, day, to, du) => {
     const r = (((G.data || {}).days || {})[day] || []).filter(x => x.m === h && String(x.i) === String(i))[0];
-    if (r) { const o = G.mv[h + '|' + r.i]; G.mv[h + '|' + r.i] = { day, from: o && o.day === day ? o.from : r.t, to, at: Date.now() }; r.t = to; }
+    if (r) { const o = G.mv[h + '|' + r.i]; G.mv[h + '|' + r.i] = { day, from: o && o.day === day ? o.from : r.t, to, du, at: Date.now() }; r.t = to; if (du) r.d = du; }
   };
   /* la agenda se actualiza sola mientras la mirás (sin parpadeos: solo se redibuja si algo cambió) */
   let polling = false;
@@ -37243,17 +37251,25 @@ const OVMenu = (function () {
       '<div class="row-btns">' + waB({ h: m.h, i: m.i, s: r.t, n: r.n || '', st: r.s, p: r.p || telMemo[telKey(m.h, m.d, r.t, r.n || '')] || '' }, m.d, true) + '<button class="btn" data-act="cagSobre">+ Sobreturno a las ' + A.mm(r.t) + '</button>' + (A.cagHCBtn ? A.cagHCBtn({ h: m.h, i: m.i, day: m.d }) : '') + '</div>' +
       '<h3 class="sl-h">Estado del turno</h3><div class="row-btns"><button class="btn primary" data-act="cagApptAct" data-a="estado" data-st="llego">✔ Llegó el paciente</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="confirmado">Confirmado</button><button class="btn" data-act="cagApptAct" data-a="estado" data-st="ausente">No vino</button></div><p class="small-note">«Llegó» le avisa al odontólogo y el paciente aparece en la sala de espera y en los televisores.</p>' +
       '<h3 class="sl-h">Cambiar el motivo</h3><div class="row2"><div class="field"><input id="caW" type="text" value="' + esc(r.w || '') + '" aria-label="Motivo"></div><button class="btn" data-act="cagApptAct" data-a="motivo">Cambiar</button></div>' +
-      '<h3 class="sl-h">Mover</h3><div class="row2"><div class="field"><input id="caD" type="date" value="' + esc(m.d) + '" aria-label="Día"></div><div class="field"><input id="caT" type="time" value="' + esc(A.mm(r.t)) + '" aria-label="Hora"></div><button class="btn" data-act="cagApptAct" data-a="mover">Mover</button></div>' +
+      '<h3 class="sl-h">Mover o cambiar la duración</h3><div class="row3"><div class="field"><label for="caD">Día</label><input id="caD" type="date" value="' + esc(m.d) + '"></div><div class="field"><label for="caT">Hora</label><input id="caT" type="time" value="' + esc(A.mm(r.t)) + '"></div>' + durSel('caDu', r.d || 30) + '</div><div class="row-btns"><button class="btn" data-act="cagApptAct" data-a="mover">Guardar cambio</button></div>' +
       (m.r.s === 'pedido' ? '<p class="small-note">Este turno recién se dio: la agenda del odontólogo todavía no lo recibió. Podés marcar igual que llegó; se le aplica apenas lo reciba.</p>' : '') + '<p class="small-note">Los cambios los aplica la agenda del odontólogo en un minuto. Si el horario nuevo está ocupado, no se mueve y te lo avisa acá.</p>' + (m.msg ? '<p class="m-msg">' + esc(m.msg) + '</p>' : '') + (A.cagRegHTML ? A.cagRegHTML(m) : ''),
       '<button class="btn" data-act="closeModal">Cerrar</button><button class="btn danger" data-act="cagApptAct" data-a="cancelar">Cancelar el turno</button>', true);
   };
   A.acts.cagApptAct = async el => {
     const m = S.modal; if (!m || m.type !== 'cagAppt') return; const a = el.getAttribute('data-a'), v = id => (($('#' + id) || {}).value || '').trim();
     const data = {}; if (a === 'estado') data.st = el.getAttribute('data-st') || 'llego'; if (a === 'motivo') { data.what = v('caW'); if (!data.what) { m.msg = 'Escribí el motivo.'; A.renderModal(); return; } }
-    if (a === 'mover') { const t = toMin(v('caT')); if (!/^\d{4}-\d\d-\d\d$/.test(v('caD')) || t == null) { m.msg = 'Elegí día y hora.'; A.renderModal(); return; } data.date = v('caD'); data.start = String(t); }
+    if (a === 'mover') { const t = toMin(v('caT')); if (!/^\d{4}-\d\d-\d\d$/.test(v('caD')) || t == null) { m.msg = 'Elegí día y hora.'; A.renderModal(); return; } data.date = v('caD'); data.start = String(t);
+      const du = +v('caDu') || 0, old = m.r.d || 30;
+      if (du && du !== old) {
+        data.what = 'du:' + du;
+        /* alargarlo no puede pisar un turno que antes no pisaba (la agenda del odontólogo lo rechazaría) */
+        const hit = (((G.data || {}).days || {})[data.date] || []).filter(x => x.m === m.h && String(x.i) !== String(m.i) && x.s !== 'cancelado' && x.t < t + du && t < x.t + (x.d || 30) && !(data.date === m.d && x.t < m.r.t + old && m.r.t < x.t + (x.d || 30)))[0];
+        if (du > old && hit) { m.msg = 'Con ' + du + ' minutos se pisa con el turno de las ' + A.mm(hit.t) + '. Mové primero ese turno o elegí menos tiempo.'; A.renderModal(); return; }
+      }
+    }
     if (a === 'cancelar' && !confirm('¿Cancelar este turno? Le llega el pedido al odontólogo.')) return;
     const was = Object.assign({}, m.r);
-    try { await api('ov_cag_act', { p_h: m.h, p_appt: String(m.i), p_act: a, p_data: data }); if (a === 'mover' && data.date === m.d) noteMv(m.h, m.i, m.d, +data.start); if (a === 'mover') offerMv(m.h, was, m.d, data.date, +data.start, m.dn); if (a === 'estado' || a === 'cancelar') G.ovr[m.h + '|' + m.i] = { from: m.r.s, to: a === 'cancelar' ? 'cancelado' : ({ llego: 'llego', confirmado: 'confirmado', ausente: 'ausente', pendiente: 'pendiente' }[data.st] || m.r.s), at: Date.now() }; S.modal = null; A.renderModal(); A.toast(a === 'estado' && data.st === 'llego' ? 'Avisamos al odontólogo: llegó el paciente.' : 'Pedido enviado al odontólogo.'); load(); } catch (e) { m.msg = 'No se pudo enviar el pedido. Revisá la conexión.'; A.renderModal(); }
+    try { await api('ov_cag_act', { p_h: m.h, p_appt: String(m.i), p_act: a, p_data: data }); if (a === 'mover' && data.date === m.d) noteMv(m.h, m.i, m.d, +data.start, duOf(data.what)); if (a === 'mover') offerMv(m.h, was, m.d, data.date, +data.start, m.dn); if (a === 'estado' || a === 'cancelar') G.ovr[m.h + '|' + m.i] = { from: m.r.s, to: a === 'cancelar' ? 'cancelado' : ({ llego: 'llego', confirmado: 'confirmado', ausente: 'ausente', pendiente: 'pendiente' }[data.st] || m.r.s), at: Date.now() }; S.modal = null; A.renderModal(); A.toast(a === 'estado' && data.st === 'llego' ? 'Avisamos al odontólogo: llegó el paciente.' : 'Pedido enviado al odontólogo.'); load(); } catch (e) { m.msg = 'No se pudo enviar el pedido. Revisá la conexión.'; A.renderModal(); }
   };
   /* el odontólogo vinculado aplica los pedidos del centro en su agenda */
   let claiming = false;
@@ -37282,12 +37298,12 @@ const OVMenu = (function () {
         else if (r.act === 'cancelar') A.setStatus(a.id, 'cancelado');
         else if (r.act === 'motivo') A.mutate([a.date], () => { a.what = String(d.what || '').slice(0, 120); });
         else if (r.act === 'mover') {
-          const n = { pro: a.pro, date: d.date, start: +d.start, dur: a.dur || 30, sobre: a.sobre };
+          const du = duOf(d.what) || a.dur || 30, n = { pro: a.pro, date: d.date, start: +d.start, dur: du, sobre: a.sobre };
           if (A.conflicts && A.conflicts(n, a.id).length) { st = 'rechazado'; note = 'Ese horario está ocupado'; }
-          else { const od = ak; A.mutate([od, d.date], () => { const L = A.day(od), x = L.indexOf(a); if (x >= 0) L.splice(x, 1); a.date = d.date; a.start = +d.start; A.day(d.date).push(a); }); }
+          else { const od = ak; A.mutate([od, d.date], () => { const L = A.day(od), x = L.indexOf(a); if (x >= 0) L.splice(x, 1); a.date = d.date; a.start = +d.start; a.dur = du; A.day(d.date).push(a); }); }
         }
         A.regAs = '';
-        const what = r.act === 'estado' ? (d.st === 'llego' ? 'marcaron que llegó' : 'cambiaron el estado del turno') : r.act === 'cancelar' ? 'cancelaron el turno' : r.act === 'motivo' ? 'cambiaron el motivo' : 'movieron el turno', pn = (A.PAT && a && A.PAT(a.pid) && A.PAT(a.pid).name) || 'un paciente';
+        const what = r.act === 'estado' ? (d.st === 'llego' ? 'marcaron que llegó' : 'cambiaron el estado del turno') : r.act === 'cancelar' ? 'cancelaron el turno' : r.act === 'motivo' ? 'cambiaron el motivo' : duOf(d.what) ? 'cambiaron la duración o el horario del turno' : 'movieron el turno', pn = (A.PAT && a && A.PAT(a.pid) && A.PAT(a.pid).name) || 'un paciente';
         if (A.nfAdd) A.nfAdd({ id: 'cagact:' + r.id, k: 'info', t: st === 'aplicado' ? 'El centro cambió un turno' : 'El centro pidió un cambio que no se pudo hacer', b: st === 'aplicado' ? 'La secretaría del centro ' + what + ' de ' + pn + '.' : 'No se pudo: ' + note + '.', act: '' });
         A.toast(st === 'aplicado' ? 'El centro ' + what + ' de ' + pn + '.' : 'Pedido del centro no aplicado: ' + note + '.');
         try { await api('ov_cag_act_done', { p_id: r.id, p_status: st, p_note: note }); } catch (e) { /* se reintenta */ }
@@ -37334,7 +37350,7 @@ const OVMenu = (function () {
     catch (e) { bk.msg = 'No se pudieron traer los horarios.'; }
     A.renderModal();
   };
-  A.acts.cagPick = el => { const bk = G.book; bk.pick = { date: el.getAttribute('data-d'), t: +el.getAttribute('data-t'), du: +el.getAttribute('data-du'), h: el.getAttribute('data-h'), pro: el.getAttribute('data-pro') }; bk.step = 'form'; bk.msg = ''; A.renderModal(); };
+  A.acts.cagPick = el => { const bk = G.book; bk.pick = { date: el.getAttribute('data-d'), t: +el.getAttribute('data-t'), du: +el.getAttribute('data-du'), h: el.getAttribute('data-h'), pro: el.getAttribute('data-pro') }; bk.f.du = bk.pick.du; bk.f.over = undefined; bk.busy = false; bk.step = 'form'; bk.msg = ''; A.renderModal(); };
   A.acts.cagEdit = () => { G.book.step = 'k'; A.renderModal(); };
   A.cagCode = () => (G.data && G.data.code) || '';
   const roomOf = h => { const x = ((G.data && G.data.dentists) || []).filter(d => d.m === h)[0]; return x && x.room ? 'Consultorio ' + x.room : 'Consultorio sin número'; };
@@ -37348,10 +37364,11 @@ const OVMenu = (function () {
         h += '<div class="row2"><div class="field"><label for="cg_h">Odontólogo</label><select id="cg_h" data-chg="cagFreeChg">' + dl.map(x => '<option value="' + esc(x.m) + '"' + (x.m === p.h ? ' selected' : '') + '>' + esc((x.name || 'Odontólogo') + (x.room ? ' · consultorio ' + x.room : '')) + '</option>').join('') + '</select></div>' +
           '<div class="field"><label for="cg_k">Motivo</label><select id="cg_k"><option value="">Elegí…</option>' + ms.map(m => '<option value="' + esc(m.k) + '"' + (m.k === (f.k || bk.k) ? ' selected' : '') + '>' + esc(m.label) + '</option>').join('') + '</select></div></div>' +
           '<div class="row3"><div class="field"><label for="cg_dt">Día</label><input type="date" id="cg_dt" data-chg="cagFreeChg" value="' + esc(p.date) + '"></div><div class="field"><label for="cg_tm">Hora</label><input type="time" id="cg_tm" step="300" data-chg="cagFreeChg" value="' + A.mm(p.t) + '"></div>' +
-          '<div class="field"><label for="cg_du">Duración</label><select id="cg_du">' + [15, 20, 30, 40, 45, 60, 90].concat([15, 20, 30, 40, 45, 60, 90].indexOf(+f.du) < 0 && f.du ? [+f.du] : []).map(n => '<option value="' + n + '"' + (n === (+f.du || 30) ? ' selected' : '') + '>' + n + ' min</option>').join('') + '</select></div></div>' +
+          durSel('cg_du', f.du) + '</div>' +
           '<label class="chk"><input type="checkbox" id="cg_over"' + (f.over ? ' checked' : '') + '> Sobreturno (se suma a un horario que ya tiene turno)</label>' + (bk.busy ? '<p class="small-note" style="color:var(--warn)">⚠ A esa hora este odontólogo ya tiene un turno. Si seguís, tildá «Sobreturno».</p>' : '');
         h += '<p class="small-note"><button class="link" data-act="cagNew" data-keep="1">Ver los próximos horarios libres por motivo</button></p>';
-      } else h += '<p class="m-lead"><b>' + esc(nm[p.h] || 'Odontólogo') + '</b> · ' + esc(A.fmtLong(p.date)) + ' · ' + A.mm(p.t) + ' <button class="btn small" data-act="cagEdit">Cambiar horario</button></p>';
+      } else h += '<p class="m-lead"><b>' + esc(nm[p.h] || 'Odontólogo') + '</b> · ' + esc(A.fmtLong(p.date)) + ' · ' + A.mm(p.t) + ' <button class="btn small" data-act="cagEdit">Cambiar horario</button></p>' + durSel('cg_du', f.du || p.du, ' data-chg="cagFreeChg"') +
+        (bk.busy ? '<p class="small-note" style="color:var(--warn)">⚠ Con esa duración se pisa con otro turno.</p><label class="chk"><input type="checkbox" id="cg_over"' + (f.over ? ' checked' : '') + '> Sobreturno (darlo igual)</label>' : '');
       h += '<div class="field"><label for="cg_q">Paciente</label>' + (pt ? '<div class="block" style="flex-direction:row;justify-content:space-between;align-items:center"><div><b>' + esc(pt.name) + '</b><div class="hint">DNI ' + esc(pt.dni || '—') + ' · ' + esc(pt.cov || 'Particular') + '</div></div><button class="btn small" data-act="cagPatClear">Cambiar</button></div>'
         : '<input id="cg_q" data-in="cagPatQ" autocomplete="off" placeholder="Buscar por nombre, apellido o DNI" value="' + esc(bk.q || '') + '"><div id="cgRes"></div><p class="small-note">¿No está? Cargalo abajo como paciente nuevo.</p>') + '</div>';
       if (!pt) h += '<div class="block"><h3>Paciente nuevo</h3><div class="row2">' + F('first', 'Nombre', '', 'autocomplete="off"') + F('last', 'Apellido', '', 'autocomplete="off"') + '</div><div class="row2">' + F('dni', 'DNI', 'Sin puntos', 'inputmode="numeric"') + F('phone', 'Celular', 'Con característica', 'inputmode="tel"') + '</div>' + '<div class="row2">' + (A.covPickHTML ? A.covPickHTML('cg_', f.cov, f.afil) : F('cov', 'Obra social (opcional)', '')) + '</div></div>';
@@ -37383,14 +37400,16 @@ const OVMenu = (function () {
     const bk = G.book; if (!bk || bk.step !== 'form') return; const g = id => { const e = $('#cg_' + id); return e ? (e.value || '').trim() : undefined; };
     ['first', 'last', 'dni', 'phone', 'note'].forEach(k => { const v = g(k); if (v !== undefined) bk.f[k] = v; });
     const os = A.covPickRead ? A.covPickRead('cg_') : null; if (os) { bk.f.cov = os.cov; bk.f.afil = os.afil || ''; } else { const v = g('cov'); if (v !== undefined) bk.f.cov = v; }
+    { const du = g('du'), ov = $('#cg_over'); if (du !== undefined) bk.f.du = du; if (ov) bk.f.over = !!ov.checked; }
     if (bk.free) {
-      const k = g('k'), du = g('du'), h = g('h'), dt = g('dt'), tm = g('tm'), ov = $('#cg_over');
-      if (k !== undefined) bk.f.k = k; if (du !== undefined) bk.f.du = du; if (ov) bk.f.over = !!ov.checked;
+      const k = g('k'), h = g('h'), dt = g('dt'), tm = g('tm');
+      if (k !== undefined) bk.f.k = k;
       if (h) bk.pick.h = h; if (/^\d{4}-\d\d-\d\d$/.test(dt || '')) bk.pick.date = dt; const t = toMin(tm); if (t != null) bk.pick.t = t;
     }
   };
-  const busyAt = bk => { const p = bk.pick; return (((((G.data || {}).days || {})[p.date]) || []).some(r => r.m === p.h && r.s !== 'cancelado' && r.t < p.t + (+bk.f.du || 30) && p.t < r.t + (r.d || 30))); };
-  A.chg.cagFreeChg = () => { const bk = G.book; if (!bk) return; readForm(); bk.busy = busyAt(bk); if (bk.busy && bk.f.over === undefined) bk.f.over = true; A.renderModal(); };
+  const hitsAt = (rows, bk) => { const p = bk.pick; return (rows || []).some(r => r.m === p.h && r.s !== 'cancelado' && r.s !== 'horario' && r.t < p.t + (+bk.f.du || 30) && p.t < r.t + (r.d || 30)); };
+  const busyAt = bk => hitsAt(((G.data || {}).days || {})[bk.pick.date], bk);
+  A.chg.cagFreeChg = () => { const bk = G.book; if (!bk) return; readForm(); bk.busy = busyAt(bk); if (bk.busy && bk.f.over === undefined && bk.free) bk.f.over = true; A.renderModal(); };
   A.ins.cagPatQ = el => {
     const bk = G.book; bk.q = el.value; const host = $('#cgRes'); if (!host) return; const q = A.norm(el.value);
     if (q.length < 2) { host.innerHTML = ''; return; }
@@ -37453,18 +37472,25 @@ const OVMenu = (function () {
   A.acts.cagSave = async () => {
     readForm(); const bk = G.book, p = bk.pick;
     if (bk.free && !bk.f.k) { bk.msg = 'Elegí el motivo del turno.'; A.renderModal(); return; }
-    if (bk.free && bk.busy && !bk.f.over) { bk.msg = 'A esa hora ya hay un turno: tildá «Sobreturno» para darlo igual, o cambiá la hora.'; A.renderModal(); return; }
+    const own = !!(bk.free || (+bk.f.du && +bk.f.du !== +p.du));
+    if (own) {
+      bk.busy = busyAt(bk);
+      if (!((G.data || {}).days || {})[p.date]) {   /* un día fuera de lo que se ve en pantalla: se pregunta por ese día */
+        try { const L = await api('ov_cag_list', { p_from: p.date, p_to: p.date }); bk.busy = hitsAt(((L || {}).days || {})[p.date], bk); } catch (e) { /* sin conexión: se sigue */ }
+      }
+    }
+    if (own && bk.busy && !bk.f.over) { bk.msg = 'A esa hora ya hay un turno: tildá «Sobreturno» para darlo igual, o cambiá la hora.'; A.renderModal(); return; }
     const dg = x => String(x || '').replace(/\D/g, '').length, miss = [];
     if (bk.f.first.length < 2) miss.push('el nombre'); if (bk.f.last.length < 2) miss.push('el apellido');
     if (miss.length) { bk.msg = 'Falta ' + miss.join(' y ') + ' del paciente.'; A.renderModal(); return; }
     if (dg(bk.f.dni) < 6 && dg(bk.f.phone) < 8) { bk.msg = 'Poné el DNI o el celular del paciente (alguno de los dos, para encontrarlo después).'; A.renderModal(); return; }
     if (bk.f.dni && dg(bk.f.dni) < 6) { bk.msg = 'Ese DNI parece incompleto: revisalo o dejalo vacío.'; A.renderModal(); return; }
-    const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: bk.free ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, afil: bk.f.afil || '', note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
+    const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: own ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, afil: bk.f.afil || '', note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
     try {
-      const r = bk.free ? await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over }) : await api('ov_cbook_request', { p_code: G.data.code, p_h: p.h, p_req: req });
+      const r = own ? await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over }) : await api('ov_cbook_request', { p_code: G.data.code, p_h: p.h, p_req: req });
       if (!r || !r.ok) { bk.msg = (r && r.msg) || 'No se pudo dar el turno.'; if (r && r.taken) { bk.step = 'k'; A.chg.cagK({ value: bk.k }); return; } A.renderModal(); return; }
       A.toast((bk.f.over ? 'Sobreturno dado.' : 'Turno dado.') + ' Le llega al odontólogo en un minuto.'); if (bk.f.phone) telMemo[telKey(p.h, p.date, p.t, (bk.f.first + ' ' + bk.f.last).trim())] = bk.f.phone; G.nb = { h: p.h, t: p.t, d: p.date }; (G.opt = (G.opt || []).filter(o => Date.now() - o.at < 240000)).push({ h: p.h, day: p.date, s: p.t, d: req.dur, p: bk.f.phone || '', n: (bk.f.first + ' ' + bk.f.last).trim(), w: bk.free ? (((bk.motives || []).filter(m => m.k === bk.f.k)[0] || {}).label || '') : (((bk.motives || []).filter(m => m.k === bk.k)[0] || {}).label || ''), at: Date.now() }); G.slide = p.date > G.day ? 'l' : 'r'; G.day = p.date; G.book = null; S.modal = null; A.renderModal(); await load();
-    } catch (e) { bk.msg = bk.free && (e.status === 404 || /could not find the function|schema cache/i.test(String(e.message))) ? 'Falta correr el SQL nuevo en Supabase (centro-turno.sql).' : 'No se pudo dar el turno. Revisá la conexión.'; A.renderModal(); }
+    } catch (e) { bk.msg = own && (e.status === 404 || /could not find the function|schema cache/i.test(String(e.message))) ? 'Falta correr el SQL nuevo en Supabase (centro-turno.sql).' : 'No se pudo dar el turno. Revisá la conexión.'; A.renderModal(); }
   };
 
   const css = document.createElement('style'); css.id = 'ovApp188';
@@ -39346,7 +39372,7 @@ const OVMenu = (function () {
     if (m.regErr === 'sql') return wrap('<div class="ap-reg"><p>El registro de quién dio y movió cada turno se activa al correr el SQL nuevo (centro-registro) en Supabase.</p></div>');
     if (m.regErr) return wrap('<div class="ap-reg"><p>No se pudo traer el registro. Revisá la conexión.</p></div>');
     if (!m.reg) return wrap('<div class="ap-reg"><p>Buscando el registro…</p></div>');
-    let list = m.reg.map(e => { const d = e.data || {}; return { at: e.at, who: e.who, act: e.act, to: e.act === 'mover' && d.date ? dm(d.date) + ' ' + A.mm(+d.start) : '', st: d.st, note: d.note }; });
+    let list = m.reg.map(e => { const d = e.data || {}; return { at: e.at, who: e.who, act: e.act, to: e.act === 'mover' && d.date ? dm(d.date) + ' ' + A.mm(+d.start) + (A.cagDuOf && A.cagDuOf(d.what) ? ' · ' + A.cagDuOf(d.what) + ' min' : '') : '', st: d.st, note: d.note }; });
     if (!list.some(e => e.act === 'dado')) {
       const g = m.r.g;
       list = [g && g.w ? { at: g.a, who: g.w + ' (en su consultorio)', act: 'dado' } : { act: 'nada' }].concat(list);

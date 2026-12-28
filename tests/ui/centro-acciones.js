@@ -36,6 +36,12 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     q('[data-act="cagApptOpen"]').click(); await w(200); q('#caD').value = A.add(A.today(), 1); q('#caT').value = '11:00'; q('[data-act="cagApptAct"][data-a="mover"]').click(); await w(400);
     q('[data-act="cagApptOpen"]').click(); await w(200); q('[data-act="cagApptAct"][data-a="cancelar"]').click(); await w(400);
     q('[data-act="cagApptOpen"]').click(); await w(200); q('[data-act="cagApptAct"][data-a="estado"][data-st="llego"]').click(); await w(400);
+    /* 1.167: cambiar la duración al abrir el turno (y no pisar al siguiente) */
+    A.acts.cagTab({ getAttribute: () => 'agenda' }); await w(400);
+    q('[data-act="cagApptOpen"]').click(); await w(200); o.durSel = !!q('#caDu') && q('#caDu').value === '30';
+    q('#caDu').value = '60'; q('[data-act="cagApptAct"][data-a="mover"]').click(); await w(400);
+    q('[data-act="cagApptOpen"]').click(); await w(200); q('#caDu').value = '180'; q('#caT').value = '13:00'; q('[data-act="cagApptAct"][data-a="mover"]').click(); await w(300);
+    o.pisa = /se pisa con el turno de las 14:00/.test(t()) && !!q('#caDu'); A.S.modal = null; A.renderModal();
     A.acts.cagTab({ getAttribute: () => 'odon' }); await w(200); A.centroInfo = () => ({ center: { code: 'CT', name: 'Centro T', links: [] } }); A.render.ctrpan(); q('[data-act="cagDiag"]').click(); await w(400);
     o.diag = /Dr Beto/.test(t()) && /Centro en red. habilitado/.test(t()) && /Que cargue|Cargar mis horarios/.test(t()) && /Mandó su agenda/.test(t());
     /* lado del odontólogo vinculado */
@@ -47,15 +53,21 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     await window.__set([{ id: 'a1', appt: 'zzA', act: 'motivo', data: { what: 'Limpieza' } }, { id: 'a2', appt: 'zzA', act: 'mover', data: { date: d2, start: '1200' } }, { id: 'a3', appt: 'zzA', act: 'mover', data: { date: d2, start: '780' } }, { id: 'a4', appt: 'zzB', act: 'cancelar', data: {} }, { id: 'a5', appt: 'nada', act: 'cancelar', data: {} }, { id: 'a6', appt: 'zzC', act: 'estado', data: { st: 'llego' } }, { id: 'a7', appt: 'zzD', act: 'estado', data: { st: 'llego' } }]);
     await A.cagClaimActs(); await w(300);
     const a = A.apptById('zzA'), bb = A.apptById('zzB');
+    A.day(d).push({ id: 'zzE', pid, pro, date: d, start: 300, dur: 30, what: 'Largo', status: 'confirmado' });
+    await window.__set([{ id: 'b1', appt: 'zzE', act: 'mover', data: { date: d, start: '300', what: 'du:90' } }]); await A.cagClaimActs(); await w(300);
+    const e = A.apptById('zzE'); o.dura = e.dur === 90 && e.start === 300 && e.date === d;
     const cc = A.apptById('zzC'); o.llego = cc.status === 'llego' && /^\d\d:\d\d$/.test(cc.arr || '') && A.apptById('zzD').status === 'atendido'; o.aplica = a.what === 'Limpieza' && a.date === d2 && a.start === 1200 && bb.status === 'cancelado';
     return o; });
   const acts = calls.filter(c => c[0] === 'ov_cag_act').map(c => c[1].p_act + ':' + c[1].p_h), done = calls.filter(c => c[0] === 'ov_cag_act_done').map(c => c[1].p_id + ':' + c[1].p_status);
+  const du = calls.filter(c => c[0] === 'ov_cag_act' && c[1].p_data && c[1].p_data.what === 'du:60');
+  ok('al abrir un turno se puede cambiar la duración, y avisa si pisaría al siguiente', r.durSel && r.pisa && du.length === 1 && du[0][1].p_act === 'mover' && du[0][1].p_data.start === '600', JSON.stringify(du.map(c => c[1])) + JSON.stringify(r));
+  ok('el odontólogo vinculado aplica la duración nueva', r.dura, JSON.stringify(r));
   ok('hay botones por odontólogo y filtran la grilla', r.chips && r.filtro, JSON.stringify(r));
   ok('la vista Semana muestra 7 días', r.semana, JSON.stringify(r));
   ok('tocar un turno de un vinculado abre las opciones', r.modal && r.cerro, JSON.stringify(r));
   ok('un turno recién dado (pedido) también se puede tocar para marcar que llegó', r.pedidoClick);
-  ok('motivo, mover y cancelar mandan el pedido al odontólogo', acts.join() === 'motivo:h1,mover:h1,cancelar:h1,estado:h1' && calls.filter(c => c[0] === 'ov_cag_act').pop()[1].p_data.st === 'llego', acts.join());
-  ok('el odontólogo aplica el pedido, rechaza el que choca y el que no existe', r.aplica && done.join() === 'a1:aplicado,a2:aplicado,a3:rechazado,a4:aplicado,a5:rechazado,a6:aplicado,a7:rechazado' && r.llego, done.join() + JSON.stringify(r));
+  ok('motivo, mover y cancelar mandan el pedido al odontólogo', acts.join() === 'motivo:h1,mover:h1,cancelar:h1,estado:h1,mover:h1' && calls.filter(c => c[0] === 'ov_cag_act')[3][1].p_data.st === 'llego', acts.join());
+  ok('el odontólogo aplica el pedido, rechaza el que choca y el que no existe', r.aplica && done.join() === 'a1:aplicado,a2:aplicado,a3:rechazado,a4:aplicado,a5:rechazado,a6:aplicado,a7:rechazado,b1:aplicado' && r.llego, done.join() + JSON.stringify(r));
   ok('el revisor muestra qué le falta a cada odontólogo', r.diag, JSON.stringify(r));
   await b.close();
   let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });

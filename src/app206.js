@@ -108,7 +108,7 @@
     if (m.regErr === 'sql') return wrap('<div class="ap-reg"><p>El registro de quién dio y movió cada turno se activa al correr el SQL nuevo (centro-registro) en Supabase.</p></div>');
     if (m.regErr) return wrap('<div class="ap-reg"><p>No se pudo traer el registro. Revisá la conexión.</p></div>');
     if (!m.reg) return wrap('<div class="ap-reg"><p>Buscando el registro…</p></div>');
-    let list = m.reg.map(e => { const d = e.data || {}; return { at: e.at, who: e.who, act: e.act, to: e.act === 'mover' && d.date ? dm(d.date) + ' ' + A.mm(+d.start) : '', st: d.st, note: d.note }; });
+    let list = m.reg.map(e => { const d = e.data || {}; return { at: e.at, who: e.who, act: e.act, to: e.act === 'mover' && d.date ? dm(d.date) + ' ' + A.mm(+d.start) + (A.cagDuOf && A.cagDuOf(d.what) ? ' · ' + A.cagDuOf(d.what) + ' min' : '') : '', st: d.st, note: d.note }; });
     if (!list.some(e => e.act === 'dado')) {
       const g = m.r.g;
       list = [g && g.w ? { at: g.a, who: g.w + ' (en su consultorio)', act: 'dado' } : { act: 'nada' }].concat(list);
