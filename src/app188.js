@@ -597,10 +597,29 @@
   const names = () => { const m = {}; ((G.data && G.data.dentists) || []).forEach(x => { m[x.m] = x.name || 'Odontólogo'; }); return m; };
   A.acts.cagNew = async el => {
     const h = el && el.getAttribute && el.getAttribute('data-h') || '';
-    G.book = { step: 'k', h, k: '', motives: null, days: null, pick: null, msg: '', f: {} }; S.modal = { type: 'cag' }; A.renderModal();
+    const keep = el && el.getAttribute && el.getAttribute('data-keep') && G.book ? G.book.f : {};        /* no perder el paciente ya elegido */
+    G.book = { step: 'k', h, k: '', motives: null, days: null, pick: null, msg: '', f: keep }; S.modal = { type: 'cag' }; A.renderModal();
     try { const r = await api('ov_cbook_get', { p_code: G.data.code }); G.book.motives = (r && r.motives) || []; if (!r || !r.ok) G.book.msg = (r && r.msg) || 'El turnero del centro no está disponible.'; }
     catch (e) { G.book.msg = 'No se pudo traer los motivos.'; }
     A.renderModal();
+  };
+  /* 1.165: «Dar turno» desde «Pacientes»: el mismo camino, con el paciente ya puesto */
+  A.cagNewFor = async p => {
+    if (!G.data) await load();
+    if (!G.data || !G.data.code) { A.toast('No se pudo traer la agenda del centro. Revisá la conexión.'); return; }
+    const dni = String(p.dni || '').replace(/\D/g, ''), loc = (A.PATS || []).filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0];
+    G.book = { step: 'k', h: '', k: '', motives: null, days: null, pick: null, msg: '', f: { pid: null, dir: true, first: p.first || (loc && loc.first) || '', last: p.last || (loc && loc.last) || '', dni, phone: p.phone || (loc && loc.phone) || '', cov: p.cov && p.cov !== 'Particular' ? p.cov : '' } };
+    const bk = G.book; S.modal = { type: 'cag' }; A.renderModal();
+    try { const r = await api('ov_cbook_get', { p_code: G.data.code }); bk.motives = (r && r.motives) || []; if (!r || !r.ok) bk.msg = (r && r.msg) || 'El turnero del centro no está disponible.'; }
+    catch (e) { bk.msg = 'No se pudo traer los motivos.'; }
+    if (G.book === bk) A.renderModal();
+  };
+  /* sin horarios libres (o fuera de hora): elegir odontólogo, día y hora a mano, sin perder el paciente */
+  A.acts.cagByHand = () => {
+    const bk = G.book, first = ((G.data && G.data.dentists) || [])[0]; if (!bk) return;
+    const h = bk.h || (first && first.m); if (!h) { A.toast('Todavía no hay odontólogos para dar turnos.'); return; }
+    const d = today(); bk.free = true; bk.step = 'form'; bk.pick = { date: d, t: freeAt('l:' + h, d), du: stepOfH(h), h, pro: '' };
+    bk.f.du = stepOfH(h); bk.f.k = bk.k || bk.f.k; bk.busy = busyAt(bk); if (bk.busy) bk.f.over = true; bk.msg = ''; A.renderModal();
   };
   A.acts.cagBack = () => { G.book = null; S.modal = null; A.renderModal(); load(); };
   A.chg.cagK = async el => {
@@ -625,7 +644,7 @@
           '<div class="row3"><div class="field"><label for="cg_dt">Día</label><input type="date" id="cg_dt" data-chg="cagFreeChg" value="' + esc(p.date) + '"></div><div class="field"><label for="cg_tm">Hora</label><input type="time" id="cg_tm" step="300" data-chg="cagFreeChg" value="' + A.mm(p.t) + '"></div>' +
           '<div class="field"><label for="cg_du">Duración</label><select id="cg_du">' + [15, 20, 30, 40, 45, 60, 90].concat([15, 20, 30, 40, 45, 60, 90].indexOf(+f.du) < 0 && f.du ? [+f.du] : []).map(n => '<option value="' + n + '"' + (n === (+f.du || 30) ? ' selected' : '') + '>' + n + ' min</option>').join('') + '</select></div></div>' +
           '<label class="chk"><input type="checkbox" id="cg_over"' + (f.over ? ' checked' : '') + '> Sobreturno (se suma a un horario que ya tiene turno)</label>' + (bk.busy ? '<p class="small-note" style="color:var(--warn)">⚠ A esa hora este odontólogo ya tiene un turno. Si seguís, tildá «Sobreturno».</p>' : '');
-        h += '<p class="small-note"><button class="link" data-act="cagNew">Ver los próximos horarios libres por motivo</button></p>';
+        h += '<p class="small-note"><button class="link" data-act="cagNew" data-keep="1">Ver los próximos horarios libres por motivo</button></p>';
       } else h += '<p class="m-lead"><b>' + esc(nm[p.h] || 'Odontólogo') + '</b> · ' + esc(A.fmtLong(p.date)) + ' · ' + A.mm(p.t) + ' <button class="btn small" data-act="cagEdit">Cambiar horario</button></p>';
       h += '<div class="field"><label for="cg_q">Paciente</label>' + (pt ? '<div class="block" style="flex-direction:row;justify-content:space-between;align-items:center"><div><b>' + esc(pt.name) + '</b><div class="hint">DNI ' + esc(pt.dni || '—') + ' · ' + esc(pt.cov || 'Particular') + '</div></div><button class="btn small" data-act="cagPatClear">Cambiar</button></div>'
         : '<input id="cg_q" data-in="cagPatQ" autocomplete="off" placeholder="Buscar por nombre, apellido o DNI" value="' + esc(bk.q || '') + '"><div id="cgRes"></div><p class="small-note">¿No está? Cargalo abajo como paciente nuevo.</p>') + '</div>';
@@ -633,8 +652,9 @@
       h += F('note', 'Nota (opcional)', '');
       return h + (bk.msg ? '<p class="m-msg">' + esc(bk.msg) + '</p>' : '');
     }
-    const ms = bk.motives || [];
-    let b = '<div class="field"><label for="cgK">1 · Motivo de la consulta</label><select id="cgK" data-chg="cagK"><option value="">Elegí…</option>' + ms.map(m => '<option value="' + esc(m.k) + '"' + (m.k === bk.k ? ' selected' : '') + '>' + esc(m.label) + '</option>').join('') + '</select></div>';
+    const ms = bk.motives || [], quien = bk.f.dir || bk.f.pid ? ((bk.f.first || '') + ' ' + (bk.f.last || '')).trim() : '';
+    let b = (quien ? '<p class="m-lead">Turno para <b>' + esc(quien) + '</b></p><p class="small-note"><button class="link" data-act="cagByHand">Elegir odontólogo, día y hora a mano</button></p>' : '') +
+      '<div class="field"><label for="cgK">1 · Motivo de la consulta</label><select id="cgK" data-chg="cagK"><option value="">Elegí…</option>' + ms.map(m => '<option value="' + esc(m.k) + '"' + (m.k === bk.k ? ' selected' : '') + '>' + esc(m.label) + '</option>').join('') + '</select></div>';
     if (bk.motives === null && !bk.msg) b += '<p class="small-note">Trayendo motivos…</p>';
     if (bk.k) {
       const dl = ((G.data && G.data.dentists) || []).filter(x => !bk.h || x.m === bk.h), per = {};

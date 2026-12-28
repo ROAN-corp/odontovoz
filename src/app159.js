@@ -84,9 +84,10 @@
 
   /* ---------- «Pacientes del centro»: buscar y traer a mi consultorio ---------- */
   let found = [], qT = null;
-  A.ctrExtra.push(() => '<h3 class="sl-h">Pacientes del centro</h3><div class="field"><label for="ctrQ">Buscá por nombre o DNI y traelo a tu consultorio</label><input id="ctrQ" data-in="ctrFind" autocomplete="off" placeholder="Ej.: Pérez o 30111222"></div><div id="ctrRes">' + resHTML() + '</div>' +
-    '<p class="small-note">Son solo datos generales (nombre, DNI, teléfono, obra social). Al traerlo, se crea su ficha en TU cuenta: tus notas y tus cobros son solo tuyos.</p>');
-  const resHTML = () => (found.length ? '<ul class="sl-ul">' + found.map((p, i) => '<li class="sl-row"><div class="sl-who"><b>' + esc(((p.first || '') + ' ' + (p.last || '')).trim() || 'Paciente') + '</b><span>DNI ' + esc(p.dni) + (p.cov ? ' · ' + esc(p.cov) : '') + (p.cons ? ' · aceptó compartir su historia' : '') + '</span></div><div class="sl-b"><button class="btn small primary" data-act="ctrBring" data-i="' + i + '">Traer a mi consultorio</button></div></li>').join('') + '</ul>' : '');
+  const soloAdmin = () => !!(A.centroInfo && A.centroInfo() && A.centroInfo().center && A.ownPros && !A.ownPros(A.PROS).length);
+  A.ctrExtra.push(() => soloAdmin() ? '' : '<h3 class="sl-h">Pacientes del centro</h3><div class="field"><label for="ctrQ">Buscá por nombre o DNI</label><input id="ctrQ" data-in="ctrFind" autocomplete="off" placeholder="Ej.: Pérez o 30111222"></div><div id="ctrRes">' + resHTML() + '</div>' +
+    '<p class="small-note">Del centro llegan solo datos generales (nombre, DNI, teléfono, obra social). Al abrirlo se crea su ficha en TU cuenta: tus notas y tus cobros son solo tuyos.</p>');
+  const resHTML = () => (found.length ? '<ul class="sl-ul">' + found.map((p, i) => '<li class="sl-row"><div class="sl-who"><b>' + esc(((p.first || '') + ' ' + (p.last || '')).trim() || 'Paciente') + '</b><span>DNI ' + esc(p.dni) + (p.cov ? ' · ' + esc(p.cov) : '') + (p.cons ? ' · aceptó compartir su historia' : '') + '</span></div><div class="sl-b"><button class="btn small primary" data-act="ctrBring" data-i="' + i + '">📋 Historia clínica</button><button class="btn small primary" data-act="ctrTurno" data-i="' + i + '">📅 Dar turno</button></div></li>').join('') + '</ul>' : '');
   A.ins.ctrFind = el => {
     clearTimeout(qT); const q = el.value.trim();
     qT = setTimeout(async () => { if (q.length < 2) { found = []; } else { try { found = (await api('ov_cpat_search', { p_q: q })) || []; } catch (e) { found = []; } } const h = $('#ctrRes'); if (h) h.innerHTML = resHTML(); }, 300);
@@ -101,6 +102,11 @@
   A.acts.ctrBring = el => {
     const p = found[+el.getAttribute('data-i')]; if (!p) return; const r = bring(p);
     A.toast(r.nuevo ? 'Paciente traído a tu consultorio.' : 'Ya lo tenías: abro su ficha.'); S.modal = null; A.renderModal(); A.openFicha(r.loc.id);
+  };
+
+  A.acts.ctrTurno = el => {
+    const p = found[+el.getAttribute('data-i')]; if (!p) return; const r = bring(p);
+    S.modal = null; A.renderModal(); if (A.openNewAppt) A.openNewAppt({ pid: r.loc.id });
   };
 
   /* ---------- el centro dentro de las búsquedas de siempre: sin pasos de más ---------- */

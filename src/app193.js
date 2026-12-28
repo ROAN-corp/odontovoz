@@ -8,10 +8,10 @@
   const boss = () => !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
   let list = [], q = '', qT = null, msg = '';
   const nm = p => ((p.first || '') + ' ' + (p.last || '')).trim() || 'Paciente';
-  const resHTML = () => list.length ? '<ul class="sl-ul">' + list.map((p, i) => '<li class="sl-row"><div class="sl-who"><b>' + esc(nm(p)) + '</b><span>DNI ' + esc(p.dni) + (p.cov ? ' · ' + esc(p.cov) : '') + (p.phone ? ' · ' + esc(p.phone) : '') + '</span></div><div class="sl-b"><button class="btn small" data-act="cpAdm" data-i="' + i + '">Editar</button><button class="btn small ghost" data-act="cpBaja" data-i="' + i + '">Dar de baja</button></div></li>').join('') + '</ul>' : (q.length >= 2 ? '<p class="small-note">No hay pacientes con ese nombre o DNI.</p>' : '');
-  A.ctrExtra.unshift(() => !boss() ? '' : '<div class="cag-sec"><h3 class="sl-h">Administrar pacientes del centro</h3><p class="small-note">Los odontólogos del centro buscan a estos pacientes y los traen a su consultorio. Acá los das de alta, corregís sus datos o los das de baja del directorio.</p>' +
+  const resHTML = () => list.length ? '<ul class="sl-ul">' + list.map((p, i) => '<li class="sl-row"><div class="sl-who"><b>' + esc(nm(p)) + '</b><span>DNI ' + esc(p.dni) + (p.cov ? ' · ' + esc(p.cov) : '') + (p.phone ? ' · ' + esc(p.phone) : '') + '</span></div><div class="sl-b">' + ((A.canHC && A.canHC()) ? '<button class="btn small primary" data-act="cpHc" data-i="' + i + '">📋 Historia clínica</button>' : '') + (A.cagNewFor ? '<button class="btn small primary" data-act="cpTurno" data-i="' + i + '">📅 Dar turno</button>' : '') + '<button class="btn small" data-act="cpAdm" data-i="' + i + '">Editar</button><button class="btn small ghost" data-act="cpBaja" data-i="' + i + '">Dar de baja</button></div></li>').join('') + '</ul>' : (q.length >= 2 ? '<p class="small-note">No hay pacientes con ese nombre o DNI.</p>' : '');
+  A.ctrExtra.unshift(() => !boss() ? '' : '<div class="cag-sec"><h3 class="sl-h">Administrar pacientes del centro</h3><p class="small-note">Buscá un paciente para ver su historia clínica o darle un turno. También podés darlo de alta, corregir sus datos o darlo de baja del directorio.</p>' +
     '<div class="row-btns"><button class="btn primary" data-act="cpAdm" data-i="-1">+ Alta de paciente</button><button class="btn" data-act="cpPubAll">Pasar todos los pacientes de esta cuenta al centro</button></div><p class="small-note">Con «Pasar todos…» los pacientes que ya tenés cargados (por ejemplo, los de la mudanza) quedan en el directorio y les llegan solos a todos los odontólogos del centro.</p>' +
-    '<div class="field"><label for="cpQ">Buscar para corregir o dar de baja</label><input id="cpQ" data-in="cpFind" autocomplete="off" value="' + esc(q) + '" placeholder="Nombre o DNI"></div><div id="cpRes">' + resHTML() + '</div>' + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : '') + '</div>');
+    '<div class="field"><label for="cpQ">Buscar paciente</label><input id="cpQ" data-in="cpFind" autocomplete="off" value="' + esc(q) + '" placeholder="Nombre o DNI"></div><div id="cpRes">' + resHTML() + '</div>' + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : '') + '</div>');
   const refind = async () => { if (q.length < 2) { list = []; } else { try { list = (await api('ov_cpat_search', { p_q: q })) || []; } catch (e) { list = []; } } const h = $('#cpRes'); if (h) h.innerHTML = resHTML(); };
   A.ins.cpFind = el => { clearTimeout(qT); q = el.value.trim(); qT = setTimeout(refind, 300); };
   A.acts.cpAdm = el => { const i = +el.getAttribute('data-i'), p = i >= 0 ? list[i] : {}; S.modal = { type: 'cpAdm', p: Object.assign({}, p), edit: i >= 0, err: '' }; A.renderModal(); };
@@ -38,6 +38,12 @@
     catch (e) { A.toast('Se cortó la conexión: pasé ' + n + ' de ' + L.length + '. Probá de nuevo, no se duplican.'); return; }
     A.toast('Listo: ' + n + ' pacientes pasados al directorio del centro.');
   };
+  A.acts.cpHc = el => {
+    const p = list[+el.getAttribute('data-i')]; if (!p || !A.acts.cagHC) return;
+    const at = { 'data-dni': digits(p.dni), 'data-name': nm(p), 'data-phone': p.phone || '', 'data-cov': p.cov || '' };
+    A.acts.cagHC({ getAttribute: k => at[k] || '', classList: { contains: () => false } });
+  };
+  A.acts.cpTurno = el => { const p = list[+el.getAttribute('data-i')]; if (p && A.cagNewFor) A.cagNewFor(p); };
   A.acts.cpBaja = async el => {
     const p = list[+el.getAttribute('data-i')]; if (!p) return;
     if (!window.confirm('¿Dar de baja a ' + nm(p) + ' del directorio del centro? Su historia clínica compartida no se borra.')) return;

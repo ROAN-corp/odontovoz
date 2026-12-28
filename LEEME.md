@@ -1,6 +1,13 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.165.0 (compilación 1.279.0)
+
+- Cuentas nuevas **sin agenda armada** (`src/app218.js`): al terminar la bienvenida no quedan horarios de fábrica (`A.CFG.sinFab`); inicio y agenda muestran un aviso con «Cargar mis horarios» (`hrsGo`). Las cuentas existentes no se tocan.
+- Centro en red: cuentas que habían quedado con dos consultorios se limpian una sola vez (`A.centroLimpiar`, `app158`): solo si el propio es el que armó la app (horarios de fábrica o ninguno, sin dirección, sin turnos propios). Con la agenda vacía, unirse a un centro deja un solo consultorio aunque se haya puesto nombre.
+- Centro en red › Pacientes: cada resultado tiene «Historia clínica» y «Dar turno» (administración: `app193`, `A.cagNewFor`, con «elegir odontólogo, día y hora a mano»; odontólogo vinculado: `app159`). La cuenta que solo administra ve un solo buscador.
+- Pruebas: `tests/ui/agenda-vacia.js` (nueva) y `centro-pac.js`.
+
 ## 1.164.0 (compilación 1.278.0)
 
 - Centro en red: el consultorio del centro se crea en cualquier cuenta de odontólogo (antes solo en las de tipo «profesional»; las demás veían «Todavía no está listo tu consultorio» para siempre). También se crea al abrir y guardar los horarios.

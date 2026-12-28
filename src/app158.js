@@ -21,14 +21,32 @@
   /* el centro es un consultorio más de la cuenta del odontólogo (usa los varios consultorios de siempre): horarios propios, color en la agenda y filtro */
   A.centroLocId = () => (A.CFG.centroLoc && A.locById && A.locById(A.CFG.centroLoc)) ? A.CFG.centroLoc : null;
   const isCentroLoc = l => !!l && l.kind === 'institucion' && l.notes === 'Centro odontológico';
-  /* ¿la cuenta nunca usó un consultorio propio? Sin nombre ni dirección cargados, sin turnos y con los horarios de fábrica (o ninguno) */
+  /* ¿la cuenta nunca usó un consultorio propio? Sin dirección, sin turnos propios y sin horarios (o con los que la app ponía de fábrica).
+     El nombre solo no alcanza: muchos ponen el suyo al crear la cuenta. Desde 1.165 las cuentas nuevas no traen horarios (A.CFG.sinFab) */
   const FABRICA = JSON.stringify([[540, 780], [900, 1140]]);
   const sinConsultorio = () => {
     if (!CL.pulled) return false;                 /* un equipo que todavía no bajó los datos no decide nada */
     const p = A.PROS[0] || {}, sc = p.sched || {}, days = Object.keys(sc).filter(k => (sc[k] || []).length);
-    if (['', 'Mi consultorio', 'Consultorio Odontológico', 'Centro Odontológico'].indexOf(A.CLINIC || '') < 0 || A.CFG.addr) return false;   /* los nombres genéricos que pone la app no cuentan */
+    if (A.CFG.addr) return false;
     if (Object.keys(S.days || {}).some(d => (S.days[d] || []).some(a => a && a.type !== 'block' && !a.centro))) return false;
-    return !days.length || (!!p.blank && days.join() === '1,2,3,4,5' && days.every(k => JSON.stringify(sc[k].map(r => [r[0], r[1]])) === FABRICA));
+    return !days.length || (!A.CFG.sinFab && !!p.blank && days.join() === '1,2,3,4,5' && days.every(k => JSON.stringify(sc[k].map(r => [r[0], r[1]])) === FABRICA));
+  };
+  /* 1.165: cuentas que ya estaban en un centro con dos consultorios: si el propio es el que armó la app y nunca se usó, se saca.
+     Se mira una sola vez por cuenta (después, lo que haya lo cargó la persona) */
+  A.centroLimpiar = () => {
+    const cl = A.centroLocId(), p = A.PROS[0];
+    if (!cl || !p || !CL.pulled || A.centroOn() || A.ctrMulti() || A.CFG.sinFab || (S.setup && S.setup.type === 'empresa')) return false;
+    const L = A.locs(), own = L.filter(l => l.id !== cl), o = own[0];
+    A.CFG.sinFab = 1; (A.saveNow || A.save)();
+    if (own.length !== 1 || isCentroLoc(o) || (o.kind && o.kind !== 'propio') || o.addr || A.CFG.addr || !p.blank) return false;
+    if (Object.keys(S.days || {}).some(d => (S.days[d] || []).some(a => a && a.type !== 'block' && !a.centro && A.locOf(a) !== cl))) return false;
+    if ((p.extra || []).some(x => (x.r || []).some(r => r[2] !== cl))) return false;
+    const sc = p.sched || {}, mias = {}; Object.keys(sc).forEach(d => { const r = (sc[d] || []).filter(x => x[2] !== cl); if (r.length) mias[d] = r; });
+    const days = Object.keys(mias);
+    if (days.length && !(days.join() === '1,2,3,4,5' && days.every(d => JSON.stringify(mias[d].map(r => [r[0], r[1]])) === FABRICA))) return false;
+    Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).filter(x => x[2] === cl); if (!sc[d].length) delete sc[d]; });
+    A.CFG.locs = L.filter(l => l.id === cl); A.CFG.sinCons = true; delete S.locSel;
+    if (A.dropDayCache) A.dropDayCache(); (A.saveNow || A.save)(); return true;
   };
   /* 1.114: une los consultorios del centro repetidos (dos equipos lo crearon a la vez): los turnos y horarios pasan al que queda */
   A.centroDedupe = () => {
@@ -77,6 +95,7 @@
     /* 1.114: si ya hay un consultorio del centro (por ejemplo, creado desde otro equipo) se usa ese y no se crea otro */
     const ya = L.filter(isCentroLoc)[0]; if (ya) { A.CFG.centroLoc = ya.id; (A.saveNow || A.save)(); return ya.id; }
     if (!L.length && !A.ctrMulti() && sinConsultorio()) { A.PROS[0].sched = {}; A.CFG.sinCons = true; }      /* 1.164: nunca configuró un consultorio: no se le inventa uno */
+    if (CL.pulled) A.CFG.sinFab = 1;
     if (!L.length && !A.ctrMulti() && !A.CFG.sinCons) {                        /* la primera vez: el consultorio de siempre pasa a ser el consultorio 1 con sus horarios */
       const id0 = 'c' + Date.now().toString(36); L.push({ id: id0, name: A.CLINIC || 'Mi consultorio', addr: A.CFG.addr || '', color: '#0b6b6f', kind: 'propio', pct: 100, notes: '' });
       const pr = A.PROS[0], sc = pr.sched || (pr.sched = {}); Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).map(r => [r[0], r[1], r[2] || id0]); });
@@ -101,6 +120,7 @@
       else if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios en «Centro en red»: son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
       if (lk && lk.status === 'activo') {
         const n = A.centroDedupe(); if (n) A.toast('Se unieron los consultorios repetidos del centro.');
+        if (A.centroLimpiar()) { A.toast('Sacamos el consultorio propio que la app había armado sola y no usabas. Si tenés uno, activalo en Ajustes › Consultorio propio.', null, 12000); if (A.tnPublish) A.tnPublish(true); if (A.cagPublish) A.cagPublish(true); A.refresh(); }
         const cl = A.centroLocId && A.centroLocId() && A.locById(A.centroLocId()); if (cl && lk.name && /^Centro · odontológico$/.test(cl.name || '')) { cl.name = ('Centro · ' + lk.name).slice(0, 40); (A.saveNow || A.save)(); }
       }
       if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; delete A.CFG.sinCons; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */

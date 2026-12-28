@@ -226,7 +226,7 @@
   /* devuelve false si no se puede armar acá (queda la ventana simple de antes) */
   A.hcViewer = async o => {
     const c = overlay(o.name, o.from), still = () => cur === c;
-    let pid = o.pid || '', sources = [], shared = [], dni = digits(pid && (A.PAT(pid) || {}).dni);
+    let pid = o.pid || '', sources = [], shared = [], dni = digits(o.dni || (pid && (A.PAT(pid) || {}).dni));
     try {
       if (remote() && (o.i || dni.length >= 6)) {      /* sin documento ni turno no hay con qué buscarlo: se muestra la ficha del centro */
         const r = await api('ov_chc_full', { p_h: o.h || '', p_i: o.i ? String(o.i) : '', p_dni: dni });

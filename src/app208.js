@@ -78,15 +78,17 @@
   A.acts.cagHC = async el => {
     if (!A.canHC()) return;
     const prev = S.modal, id = el.getAttribute('data-id'), h = el.getAttribute('data-h'), i = el.getAttribute('data-i'), d = el.getAttribute('data-d');
-    let pid = el.getAttribute('data-pid') || '', from = null, name = '';
-    if (id) { const a = A.apptById(id); if (!a) return; pid = a.pid; from = { id }; }
+    let pid = el.getAttribute('data-pid') || '', from = null, name = '', info = null;
+    const doc = digits(el.getAttribute('data-dni'));                /* desde «Pacientes»: se busca por documento, nunca por nombre */
+    if (doc) { name = el.getAttribute('data-name') || ''; info = { dni: doc, name, phone: el.getAttribute('data-phone') || '', cov: el.getAttribute('data-cov') || '' }; pid = byDni(doc); }
+    else if (id) { const a = A.apptById(id); if (!a) return; pid = a.pid; from = { id }; }
     else if (h && i) {
       from = d ? { h, i, d } : (prev && prev.type === 'cagAppt' ? { h: prev.h, i: prev.i, d: prev.d } : null);
       name = (prev && prev.type === 'cagAppt' && prev.r && prev.r.n) || (el.classList.contains('cag-hcl') ? el.textContent : '');
     }
     /* 1.154: el equipo del centro ve la ficha completa, como el odontólogo (app209); la ventana simple queda para los demás */
-    if (A.hcViewer && A.centroOn && A.centroOn() && await A.hcViewer({ pid, h, i, from: prev && prev.type === 'cagAppt' ? null : from, name: name || (A.PAT(pid) || {}).name })) return;
-    const m = S.modal = { type: 'cagHC', pid, from, name, notes: localNotes(pid), n: STEP, q: '', loading: true, msg: '' };
+    if (A.hcViewer && A.centroOn && A.centroOn() && await A.hcViewer({ pid, h, i, dni: doc, from: prev && prev.type === 'cagAppt' ? null : from, name: name || (A.PAT(pid) || {}).name })) return;
+    const m = S.modal = { type: 'cagHC', pid, from, name, info, notes: localNotes(pid), n: STEP, q: '', loading: true, msg: '' };
     A.renderModal();
     const still = () => S.modal === m;
     const remote = !!(CL && CL.conf && CL.conf() && CL.session && !A.DEMO && !(A.CFG && A.CFG.demo));

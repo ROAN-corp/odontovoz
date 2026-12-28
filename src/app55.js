@@ -6,6 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.165.0', b: '1.279.0', d: '2026-12-28', items: [
+      ['La agenda arranca vacía', 'Las cuentas nuevas ya no traen horarios armados: cargás los tuyos con «Cargar mis horarios». Las cuentas que ya usás no cambian.'],
+      ['Un solo consultorio en el centro', 'Si la app te había armado un consultorio propio que nunca usaste, se saca solo y queda el del centro.'],
+      ['Pacientes del Centro en red', 'Al buscar un paciente ahora podés abrir su historia clínica y darle un turno.']
+    ] },
     { v: '1.164.0', b: '1.278.0', d: '2026-12-28', items: [
       ['Horarios en el centro', 'Arreglado: algunos odontólogos veían «todavía no está listo tu consultorio» y no podían cargar sus horarios.'],
       ['Cuentas de centro odontológico', 'Pueden sumarse a un Centro en red: ahí aparece solo el dueño (sus horarios, turnos y pacientes). Los otros profesionales de la cuenta no se publican.'],
