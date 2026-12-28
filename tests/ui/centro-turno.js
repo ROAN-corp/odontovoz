@@ -7,7 +7,9 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   const pg = await (await b.newContext({ viewport: { width: 1000, height: 900 } })).newPage(); pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept().catch(() => {}));
   await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
   await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForTimeout(1800);
-  const calls = []; await pg.exposeFunction('__srv', (fn, body) => {
+  const calls = []; let tomado = false; await pg.exposeFunction('__srv', (fn, body) => {
+    if (fn === '__tomar') { tomado = true; return true; }
+    if (fn === 'ov_cbook_slots' && tomado) return { ok: true, days: {} };
     calls.push([fn, body]); const day = body && body.p_from;
     if (fn === 'ov_cag_who') return 'c1';
     if (fn === 'ov_cag_list') return { ok: true, code: 'CT', name: 'Centro T', dentists: [{ m: 'h1', name: 'Dra Ana', room: '1' }, { m: 'h2', name: 'Dr Beto', room: '' }, { m: 'h3', name: 'Dr Sin', room: '3' }], days: { [day]: [{ m: 'h1', i: 'a', t: 600, d: 30, n: 'Paciente Uno', w: '', s: 'confirmado' }] } };
@@ -52,6 +54,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     await lista(); o.durL = q('#cg_du') && q('#cg_du').value === '30';
     q('#cg_du').value = '60'; A.chg.cagFreeChg(q('#cg_du')); await w(100); await A.acts.cagSave(); await w(400);
     await lista(); await A.acts.cagSave(); await w(400);
+    await lista(); await window.__srv('__tomar'); await A.acts.cagSave(); await w(400); o.tomado = /ya no está libre/.test(t());
     return o;
   });
   /* toque real sobre la grilla */
@@ -63,12 +66,13 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   ok('un toque real en la grilla abre el turno', tap.modal && tap.txt, JSON.stringify(tap) + JSON.stringify(box));
   const book = calls.filter(c => c[0] === 'ov_cag_book'), pub = calls.filter(c => c[0] === 'ov_cbook_request');
   ok('dar un turno a mano deja elegir la duración (hasta 3 horas)', r.durF, JSON.stringify(r));
-  ok('eligiendo un horario de la lista: con otra duración se guarda con esa; sin tocarla va como siempre', r.durL && book.length === 2 && book[1][1].p_req.dur === 60 && book[1][1].p_req.start === 540 && pub.length === 1 && pub[0][1].p_req.dur === 30, JSON.stringify(book.map(c => c[1].p_req)) + JSON.stringify(pub.map(c => c[1].p_req)));
+  ok('eligiendo un horario de la lista: con otra duración se guarda con esa; sin tocarla, con la del horario', r.durL && book.length === 3 && book[1][1].p_req.dur === 60 && book[1][1].p_req.start === 540 && book[2][1].p_req.dur === 30 && pub.length === 0, JSON.stringify(book.map(c => c[1].p_req)) + JSON.stringify(pub.map(c => c[1].p_req)));
   ok('la agenda de todos tiene columnas tocables y dice si falta el consultorio', r.cols, JSON.stringify(r));
   ok('dar un turno: motivo, después cada odontólogo en un desplegable con cuántos horarios tiene', r.docs && r.cerrado && r.abre, JSON.stringify(r));
   ok('tocar un espacio libre abre el turno con ese odontólogo y manda el pedido', r.form && book.length >= 1 && book[0][1].p_over === false && book[0][1].p_h === 'h2' && book[0][1].p_req.start === 720, JSON.stringify(r) + JSON.stringify(book));
   ok('si ya hay un turno a esa hora se ofrece como sobreturno', r.busy, JSON.stringify(r));
   ok('el paciente se busca y se elige (como en la agenda de siempre)', r.search && r.picked, JSON.stringify(r));
+  ok('la secretaría no pasa por el tope del turnero público, y un horario que se ocupó no se pisa', pub.length === 0 && r.tomado && book.length === 3, JSON.stringify(r) + book.length);
   ok('sin errores de página', !errs.length, errs.join('|'));
   await b.close(); R.forEach(x => console.log((x[1] ? 'OK  ' : 'FALLA ') + x[0] + (x[1] ? '' : '  → ' + x[2]))); process.exit(R.every(x => x[1]) ? 0 : 1);
 })();

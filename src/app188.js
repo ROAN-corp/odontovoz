@@ -149,7 +149,7 @@
   const G = { day: today(), data: null, err: '', busy: false, q: '', only: '', book: null, tab: 'inicio', inv: null, msg: '', sel: '', acts: [] };
   const stCls = s => (s === 'atendido' ? 'ok' : s === 'confirmado' ? 'ok' : s === 'ausente' || s === 'cancelado' ? 'bad' : s === 'pedido' ? 'warn' : '');
   const stTxt = s => s === 'pedido' ? 'Pedido nuevo' : (A.STATUS_LABEL && A.STATUS_LABEL[s]) || s;
-  /* 1.167: duración elegible al dar un turno y al abrirlo. El cambio viaja en el pedido «mover» (what = «du:60»): no hace falta SQL nuevo */
+  /* 1.166.3: duración elegible al dar un turno y al abrirlo. El cambio viaja en el pedido «mover» (what = «du:60»): no hace falta SQL nuevo */
   const DURS = [15, 20, 30, 40, 45, 60, 75, 90, 120, 150, 180];
   const durSel = (id, v, extra) => '<div class="field"><label for="' + id + '">Duración</label><select id="' + id + '"' + (extra || '') + '>' + (v && DURS.indexOf(+v) < 0 ? [+v].concat(DURS).sort((a, b) => a - b) : DURS).map(n => '<option value="' + n + '"' + (n === (+v || 30) ? ' selected' : '') + '>' + n + ' min</option>').join('') + '</select></div>';
   const duOf = w => { const m = /^du:(\d+)$/.exec(w || ''); return m ? Math.min(240, Math.max(10, +m[1])) : 0; };
@@ -779,10 +779,15 @@
     if (bk.f.dni && dg(bk.f.dni) < 6) { bk.msg = 'Ese DNI parece incompleto: revisalo o dejalo vacío.'; A.renderModal(); return; }
     const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: own ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, afil: bk.f.afil || '', note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
     try {
-      const r = own ? await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over }) : await api('ov_cbook_request', { p_code: G.data.code, p_h: p.h, p_req: req });
-      if (!r || !r.ok) { bk.msg = (r && r.msg) || 'No se pudo dar el turno.'; if (r && r.taken) { bk.step = 'k'; A.chg.cagK({ value: bk.k }); return; } A.renderModal(); return; }
+      /* 1.166.4: la secretaría no usa el pedido del turnero público (tiene un tope contra abusos: 30 por hora por odontólogo y 3 por día por paciente) */
+      if (!own) {   /* elegido de la lista: que siga libre */
+        const s = await api('ov_cbook_slots', { p_code: G.data.code, p_k: bk.k, p_h: p.h });
+        if (s && s.ok && !((s.days || {})[p.date] || []).some(x => x.t === p.t && x.h === p.h && (x.pro || '') === (p.pro || ''))) { A.toast('Ese horario ya no está libre. Elegí otro.'); bk.step = 'k'; A.chg.cagK({ value: bk.k }); return; }
+      }
+      const r = await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over });
+      if (!r || !r.ok) { bk.msg = (r && r.msg) || 'No se pudo dar el turno.'; A.renderModal(); return; }
       A.toast((bk.f.over ? 'Sobreturno dado.' : 'Turno dado.') + ' Le llega al odontólogo en un minuto.'); if (bk.f.phone) telMemo[telKey(p.h, p.date, p.t, (bk.f.first + ' ' + bk.f.last).trim())] = bk.f.phone; G.nb = { h: p.h, t: p.t, d: p.date }; (G.opt = (G.opt || []).filter(o => Date.now() - o.at < 240000)).push({ h: p.h, day: p.date, s: p.t, d: req.dur, p: bk.f.phone || '', n: (bk.f.first + ' ' + bk.f.last).trim(), w: bk.free ? (((bk.motives || []).filter(m => m.k === bk.f.k)[0] || {}).label || '') : (((bk.motives || []).filter(m => m.k === bk.k)[0] || {}).label || ''), at: Date.now() }); G.slide = p.date > G.day ? 'l' : 'r'; G.day = p.date; G.book = null; S.modal = null; A.renderModal(); await load();
-    } catch (e) { bk.msg = own && (e.status === 404 || /could not find the function|schema cache/i.test(String(e.message))) ? 'Falta correr el SQL nuevo en Supabase (centro-turno.sql).' : 'No se pudo dar el turno. Revisá la conexión.'; A.renderModal(); }
+    } catch (e) { bk.msg = (e.status === 404 || /could not find the function|schema cache/i.test(String(e.message))) ? 'Falta correr el SQL nuevo en Supabase (centro-turno.sql).' : 'No se pudo dar el turno. Revisá la conexión.'; A.renderModal(); }
   };
 
   const css = document.createElement('style'); css.id = 'ovApp188';

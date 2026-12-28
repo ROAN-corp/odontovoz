@@ -14,7 +14,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     if (fn === 'ov_cag_list') return { ok: true, code: 'CTEST', name: 'Centro T', dentists: [{ m: 'h1', name: 'Dra Ana', room: '1' }, { m: 'h2', name: 'Dr Beto', room: '2' }], days: { [day]: [{ m: 'h1', i: 'a', t: 600, d: 30, n: 'Paciente Uno', w: 'Control', s: 'confirmado' }, { m: 'h2', i: 'b', t: 660, d: 30, n: 'Paciente Dos', w: '', s: 'pedido' }] } };
     if (fn === 'ov_cbook_get') return { ok: true, motives: [{ k: 'control', label: 'Control' }] };
     if (fn === 'ov_cbook_slots') return { ok: true, days: { '2099-01-05': [{ t: 540, d: 30, h: 'h1', pro: 'pr1' }] } };
-    if (fn === 'ov_cbook_request') return { ok: true, code: 'OV-ABCD' };
+    if (fn === 'ov_cag_book') return { ok: true, code: 'OV-ABCD' };
     return null; });
   const r = await pg.evaluate(async () => {
     document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App, o = {}, w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s);
@@ -38,7 +38,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     return o; });
   const put = calls.filter(c => c[0] === 'ov_cag_put')[0];
   ok('el odontólogo vinculado publica sus turnos sin cobros', put && JSON.stringify(put[1]).indexOf('zz1') > 0 && !/price|pay|cargo/i.test(JSON.stringify(put[1])), JSON.stringify(put));
-  const req = calls.filter(c => c[0] === 'ov_cbook_request')[0];
+  const req = calls.filter(c => c[0] === 'ov_cag_book')[0];
   ok('el centro es una pantalla entera con solapas Agenda y Odontólogos', r.vista && r.odon, JSON.stringify(r));
   ok('la agenda del centro también muestra a los profesionales de la propia cuenta', r.own, JSON.stringify(r));
   ok('la agenda del centro muestra a todos los odontólogos con sus turnos', r.grid, JSON.stringify(r));

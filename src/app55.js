@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.166.4', b: '1.284.0', d: '2026-12-28', items: [
+      ['Centro en red: la secretaría puede dar todos los turnos que necesite', 'Al elegir un horario de la lista ya no frena el tope pensado para el turnero online.']
+    ] },
     { v: '1.166.3', b: '1.283.0', d: '2026-12-28', items: [
       ['Centro en red: elegir cuánto dura el turno', 'Al dar un turno, y también al abrir uno ya dado, se puede elegir la duración (hasta 3 horas). La agenda del odontólogo la aplica en un minuto.']
     ] },

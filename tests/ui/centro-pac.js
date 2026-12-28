@@ -64,8 +64,8 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
   ok('alta de paciente', r.alta); ok('corrección', r.edit); ok('baja', r.baja);
   ok('obra social de una lista, con número de afiliado', r.lista && r.afilVisible && r.edit, JSON.stringify(r));
   ok('historia clínica desde «Pacientes»', r.hc && r.full, JSON.stringify(r));
-  const req = calls.filter(c => c.fn === 'ov_cbook_request').map(c => c.body.p_req), man = calls.filter(c => c.fn === 'ov_cag_book').map(c => c.body.p_req);
-  ok('dar turno desde «Pacientes», con el paciente puesto', r.turno && r.puesto && req.length === 1 && req[0].dni === '30111222' && req[0].first === 'Ana', JSON.stringify([r, req]));
+  const req = calls.filter(c => c.fn === 'ov_cag_book').map(c => c.body.p_req), man = req.slice(1);
+  ok('dar turno desde «Pacientes», con el paciente puesto', r.turno && r.puesto && req.length === 2 && req[0].dni === '30111222' && req[0].first === 'Ana', JSON.stringify([r, req]));
   ok('turno a mano (odontólogo, día y hora) sin perder el paciente', r.mano && man.length === 1 && man[0].dni === '30111222', JSON.stringify([r, man]));
   ok('el turno lleva la obra social y el número de afiliado', req[0] && req[0].cov === 'OSDE' && req[0].afil === '123456/07' && man[0] && man[0].afil === '123456/07', JSON.stringify([req, man])); ok('sin errores de pantalla', !errs.length, errs.join('|'));
   let bad = 0; R.forEach(x => { console.log(x[1] ? '  ok  ' : ' MAL  ', x[0], x[1] ? '' : ' → ' + x[2]); if (!x[1]) bad++; }); console.log(bad ? 'HAY ERRORES' : 'todo bien (' + R.length + ' controles)'); await b.close(); process.exit(bad ? 1 : 0);
