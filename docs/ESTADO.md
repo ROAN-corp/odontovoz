@@ -1,9 +1,9 @@
 # ESTADO · lo más importante de todo lo hecho (leer primero al empezar un tema nuevo)
 
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
-Última actualización: 28/12/2026 · versión **1.163.1** (compilación 1.277.0).
+Última actualización: 28/12/2026 · versión **1.164.0** (compilación 1.278.0).
 
-- **1.163.1 (publicada el 28/12):** arreglado «Todavía no está listo tu consultorio» al cargar horarios en el centro (cuentas que no eran de tipo «profesional»).
+- **1.164.0 (lista en la rama, falta OK para publicar):** arreglado «Todavía no está listo tu consultorio»; cuentas de centro odontológico en Centro en red publican solo al dueño; Ajustes separado (datos / horarios / consultorio opcional). No lleva SQL.
 - **1.163.0 (publicada el 28/12):** turnero del centro con calendario; el centro elige quién aparece y qué hace cada uno; paciente nuevo elige odontólogo; el ya atendido nunca queda sin opciones; sin «Profesional» de relleno en cuentas de centro; casilleros y matrícula de la ficha FORN impresa; el link del tótem en celular va al turnero. `supabase/centro-web.sql` ya corrido. Falta probar la ficha impresa en el cartón.
 - **1.162.0 (publicada, web):** duración de turnos en «Mis horarios en el centro».
 - **1.161.0 (publicada el 26/12, web y APK, pruebas bien):** agenda del centro a lo ancho; «Ver y pasar» al odontograma con la historia del centro.

@@ -1,9 +1,12 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
-## 1.163.1 (compilación 1.277.0)
+## 1.164.0 (compilación 1.278.0)
 
-- Centro en red: el consultorio del centro se crea en cualquier cuenta de odontólogo (antes solo en las de tipo «profesional»; las de tipo «centro» o sin configurar veían «Todavía no está listo tu consultorio» para siempre). También se crea al abrir y al guardar los horarios. Prueba en `tests/ui/centro-loc.js`.
+- Centro en red: el consultorio del centro se crea en cualquier cuenta de odontólogo (antes solo en las de tipo «profesional»; las demás veían «Todavía no está listo tu consultorio» para siempre). También se crea al abrir y guardar los horarios.
+- Cuentas con varios profesionales (tipo «centro» o sin configurar) vinculadas a un centro: se publica **solo el dueño** (`A.ctrRep`: el elegido en «¿cuál sos vos?», si no «Atendo como…», si no el primer profesional). Aplica a agenda del centro, turnero del centro, pacientes e historia compartida y SalaVoz. Antes iban los turnos de todos. Si el dueño tiene otros horarios aparte del centro, va solo lo que cae en sus horarios del centro (`A.ctrMine`).
+- Odontólogo con cuenta individual en un centro (`src/app217.js`): Ajustes separa «Mis datos profesionales», «Mis horarios» y «Consultorio propio» (opcional). «No tengo consultorio propio» (`A.CFG.sinCons`) saca el consultorio y sus horarios (no deja si tiene turnos cargados ahí). A quien nunca configuró uno no se le inventa.
+- Pruebas: `tests/ui/centro-dueno.js` (nueva) y `centro-loc.js`.
 
 ## 1.163.0 (compilación 1.276.0)
 

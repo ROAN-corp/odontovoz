@@ -6,8 +6,11 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
-    { v: '1.163.1', b: '1.277.0', d: '2026-12-28', items: [
-      ['Horarios en el centro', 'Arreglado: algunos odontólogos veían «todavía no está listo tu consultorio» y no podían cargar sus horarios.']
+    { v: '1.164.0', b: '1.278.0', d: '2026-12-28', items: [
+      ['Horarios en el centro', 'Arreglado: algunos odontólogos veían «todavía no está listo tu consultorio» y no podían cargar sus horarios.'],
+      ['Cuentas de centro odontológico', 'Pueden sumarse a un Centro en red: ahí aparece solo el dueño (sus horarios, turnos y pacientes). Los otros profesionales de la cuenta no se publican.'],
+      ['Ajustes más claro en un centro', 'Van separados «Mis datos profesionales», «Mis horarios» y «Consultorio propio».'],
+      ['Sin consultorio propio', 'Si atendés solo en el centro, marcá «No tengo consultorio propio» y no hace falta configurar ninguno.']
     ] },
     { v: '1.163.0', b: '1.276.0', d: '2026-12-28', items: [
       ['Turnero del centro: calendario', 'El paciente ahora elige el día en un calendario y las horas separadas en mañana y tarde.'],

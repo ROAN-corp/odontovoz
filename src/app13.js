@@ -151,7 +151,7 @@
     if (!multi() && !(A.centroLocId && A.centroLocId() && solo())) return;
     const hi = $('#view-inicio .home-hi'); if (!hi || $('#locToday')) return;
     const rs = A.hoursFor(me(), A.today()).filter(r => r[2]);
-    const h = '<div class="loc-today" id="locToday">' + (rs.length ? '<span class="lt-l">Hoy trabajás en</span>' + rs.map(r => '<span class="lt-c" style="--lc:' + locColor(r[2]) + '"><i></i><b>' + esc(locName(r[2])) + '</b> ' + A.mm(r[0]) + '–' + A.mm(r[1]) + '</span>').join('') : '<span class="lt-l">Hoy no tenés horario cargado en tus consultorios.</span>') + '<button class="btn small ghost" data-act="locsOpen">Mis consultorios</button></div>';
+    const h = '<div class="loc-today" id="locToday">' + (rs.length ? '<span class="lt-l">Hoy trabajás en</span>' + rs.map(r => '<span class="lt-c" style="--lc:' + locColor(r[2]) + '"><i></i><b>' + esc(locName(r[2])) + '</b> ' + A.mm(r[0]) + '–' + A.mm(r[1]) + '</span>').join('') : '<span class="lt-l">Hoy no tenés horario cargado en tus consultorios.</span>') + '<button class="btn small ghost" data-act="' + (A.CFG.sinCons && A.ctrEnCentro && A.ctrEnCentro() ? 'misHrs">Mis horarios' : 'locsOpen">Mis consultorios') + '</button></div>';
     hi.insertAdjacentHTML('afterend', h);
   };
 

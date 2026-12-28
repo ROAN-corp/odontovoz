@@ -8,7 +8,7 @@
   /* ---------- grupos de la pantalla de Ajustes ---------- */
   const GROUPS = [
     /* 2026-11-20: Consultorio en orden de primeros pasos (ver app93) */
-    { t: 'Consultorio', c: 'cons', k: ['cfgOpen:centro', 'locsOpen', 'tmOpen', 'catalogOpen', 'osOpen', 'stkOpen', 'importOpen', 'tnOpen', 'payRatesOpen', 'hcpOpen'] },
+    { t: 'Consultorio', c: 'cons', k: ['cfgOpen:pros', 'misHrs', 'cfgOpen:centro', 'locsOpen', 'tmOpen', 'catalogOpen', 'osOpen', 'stkOpen', 'importOpen', 'tnOpen', 'payRatesOpen', 'hcpOpen'] },
     { t: 'La app en este equipo', c: 'app', k: ['appearOpen', 'assistOpen', 'notifOpen', 'waCfg', 'pwaInstall'] },
     { t: 'Cuenta y datos', c: 'cta', k: ['planOpen', 'changeAccount', 'empOn', 'empOff', 'plOpen', 'cfgOpen:datos', 'hcxOpen', 'archOpen', 'testWipeOpen', 'modeOpen', 'acctOpen'] },
     { t: 'Ayuda', c: 'ayu', k: ['newsOpen', 'fbOpen', 'tutVid', 'tutorialOpen', 'voiceHelp', 'supportOpen'] }

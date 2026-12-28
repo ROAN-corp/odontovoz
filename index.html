@@ -8432,10 +8432,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.163.1';
+  A.VERSION = '1.164.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.277.0';
+  A.VBUILD = '1.278.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -9430,7 +9430,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (!multi() && !(A.centroLocId && A.centroLocId() && solo())) return;
     const hi = $('#view-inicio .home-hi'); if (!hi || $('#locToday')) return;
     const rs = A.hoursFor(me(), A.today()).filter(r => r[2]);
-    const h = '<div class="loc-today" id="locToday">' + (rs.length ? '<span class="lt-l">Hoy trabajás en</span>' + rs.map(r => '<span class="lt-c" style="--lc:' + locColor(r[2]) + '"><i></i><b>' + esc(locName(r[2])) + '</b> ' + A.mm(r[0]) + '–' + A.mm(r[1]) + '</span>').join('') : '<span class="lt-l">Hoy no tenés horario cargado en tus consultorios.</span>') + '<button class="btn small ghost" data-act="locsOpen">Mis consultorios</button></div>';
+    const h = '<div class="loc-today" id="locToday">' + (rs.length ? '<span class="lt-l">Hoy trabajás en</span>' + rs.map(r => '<span class="lt-c" style="--lc:' + locColor(r[2]) + '"><i></i><b>' + esc(locName(r[2])) + '</b> ' + A.mm(r[0]) + '–' + A.mm(r[1]) + '</span>').join('') : '<span class="lt-l">Hoy no tenés horario cargado en tus consultorios.</span>') + '<button class="btn small ghost" data-act="' + (A.CFG.sinCons && A.ctrEnCentro && A.ctrEnCentro() ? 'misHrs">Mis horarios' : 'locsOpen">Mis consultorios') + '</button></div>';
     hi.insertAdjacentHTML('afterend', h);
   };
 
@@ -11130,20 +11130,23 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (o.other !== false) types = types.concat(['otro']);
     let n = 0;
     const CLOC = (A.centroLocId && A.centroLocId()) || null, cslots = {};     /* consultorio del centro: sus horarios van aparte (turnero del centro) y no se ofrecen en el turnero propio */
+    /* 1.164: cuenta con varios profesionales en el centro: ahí va solo el dueño (y siempre se manda «cslots», aunque vacío, para que el centro no tome los horarios comunes) */
+    const rep = A.ctrMulti && A.ctrMulti() && (CLOC || (A.centroLink && A.centroLink())) ? A.ctrRep() || { id: null } : null;
+    const list = rep ? pros.slice().sort((a, b) => (b.id === rep.id) - (a.id === rep.id)) : pros;
     types.forEach(k => {
       const byD = {}, byC = {};
       for (let i = 0; i <= Math.min(60, o.maxDays || 30); i++) {
         const d = A.add(today, i);
         if (A.closedOn && A.closedOn(d)) continue;
         const l = [], lc = [];
-        pros.forEach(p => { const dur = k === 'otro' ? (MO && o.otherDur ? Math.min(240, Math.ceil(o.otherDur / A.slotOf(p)) * A.slotOf(p)) : capDur(Math.max(A.slotOf(p), 30), A.slotOf(p))) : typeDur(k, p); A.freeSlots(p, d, dur, { minMin: (o.minHours || 0) * 60, notLoc: CLOC }).forEach(t => l.push([p.id, t, dur])); if (CLOC) A.freeSlots(p, d, dur, { minMin: (o.minHours || 0) * 60, onlyLoc: CLOC }).forEach(t => lc.push([p.id, t, dur])); });
+        pros.forEach(p => { const dur = k === 'otro' ? (MO && o.otherDur ? Math.min(240, Math.ceil(o.otherDur / A.slotOf(p)) * A.slotOf(p)) : capDur(Math.max(A.slotOf(p), 30), A.slotOf(p))) : typeDur(k, p); A.freeSlots(p, d, dur, { minMin: (o.minHours || 0) * 60, notLoc: CLOC }).forEach(t => l.push([p.id, t, dur])); if (CLOC && (!rep || p.id === rep.id)) A.freeSlots(p, d, dur, { minMin: (o.minHours || 0) * 60, onlyLoc: CLOC }).forEach(t => lc.push([p.id, t, dur])); });
         if (l.length) { byD[d] = l.sort((a, b) => a[1] - b[1]); n += l.length; }
         if (lc.length) byC[d] = lc.sort((a, b) => a[1] - b[1]);
       }
-      slots[k] = byD; if (CLOC) cslots[k] = byC;
+      slots[k] = byD; if (CLOC || rep) cslots[k] = byC;
     });
     return { n, data: Object.assign({ red: !!A.CFG.tnRed, os: Array.isArray(A.CFG.tnOs) ? A.CFG.tnOs : undefined, clinic: A.CLINIC, addr: A.CFG.addr || '', phone: A.CFG.phone || '', wa: A.waNumber ? A.waNumber(A.CFG.phone || '') || '' : '', sena: o.sena || 0, senaInfo: o.senaInfo || '', cancelHours: o.cancelHours || 24, msg: o.msg || '',
-      types: types.map(k => { const mo = A.tnMotive && A.tnMotive(k); return { k, label: k === 'otro' ? 'Otro motivo (lo escribo yo)' : (mo && mo.label) || PUB_LABEL[k] || (A.TYPES[k] || [k])[0], dur: k === 'otro' ? (MO ? (o.otherDur || 30) : 0) : (MO ? (mo ? mo.dur : 0) : 0), price: mo && mo.price > 0 && mo.showPrice !== false ? mo.price : 0 }; }), otherHint: MO ? (o.otherHint || '') : '', pros: pros.map(p => ({ id: p.id, name: p.name, spec: p.spec || '' })), slots, solo: A.isSolo() }, CLOC ? { cslots } : {}) };
+      types: types.map(k => { const mo = A.tnMotive && A.tnMotive(k); return { k, label: k === 'otro' ? 'Otro motivo (lo escribo yo)' : (mo && mo.label) || PUB_LABEL[k] || (A.TYPES[k] || [k])[0], dur: k === 'otro' ? (MO ? (o.otherDur || 30) : 0) : (MO ? (mo ? mo.dur : 0) : 0), price: mo && mo.price > 0 && mo.showPrice !== false ? mo.price : 0 }; }), otherHint: MO ? (o.otherHint || '') : '', pros: list.map(p => ({ id: p.id, name: p.name, spec: p.spec || '' })), slots, solo: A.isSolo() }, CLOC || rep ? { cslots } : {}) };
   }
   async function publish(force) {
     if (!real() || TS.busy || CL.devOk === false) return; const o = O();   /* un equipo desconectado tiene la agenda vieja: no publica horarios libres */
@@ -17449,7 +17452,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
   /* ---------- grupos de la pantalla de Ajustes ---------- */
   const GROUPS = [
     /* 2026-11-20: Consultorio en orden de primeros pasos (ver app93) */
-    { t: 'Consultorio', c: 'cons', k: ['cfgOpen:centro', 'locsOpen', 'tmOpen', 'catalogOpen', 'osOpen', 'stkOpen', 'importOpen', 'tnOpen', 'payRatesOpen', 'hcpOpen'] },
+    { t: 'Consultorio', c: 'cons', k: ['cfgOpen:pros', 'misHrs', 'cfgOpen:centro', 'locsOpen', 'tmOpen', 'catalogOpen', 'osOpen', 'stkOpen', 'importOpen', 'tnOpen', 'payRatesOpen', 'hcpOpen'] },
     { t: 'La app en este equipo', c: 'app', k: ['appearOpen', 'assistOpen', 'notifOpen', 'waCfg', 'pwaInstall'] },
     { t: 'Cuenta y datos', c: 'cta', k: ['planOpen', 'changeAccount', 'empOn', 'empOff', 'plOpen', 'cfgOpen:datos', 'hcxOpen', 'archOpen', 'testWipeOpen', 'modeOpen', 'acctOpen'] },
     { t: 'Ayuda', c: 'ayu', k: ['newsOpen', 'fbOpen', 'tutVid', 'tutorialOpen', 'voiceHelp', 'supportOpen'] }
@@ -19284,8 +19287,11 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
-    { v: '1.163.1', b: '1.277.0', d: '2026-12-28', items: [
-      ['Horarios en el centro', 'Arreglado: algunos odontólogos veían «todavía no está listo tu consultorio» y no podían cargar sus horarios.']
+    { v: '1.164.0', b: '1.278.0', d: '2026-12-28', items: [
+      ['Horarios en el centro', 'Arreglado: algunos odontólogos veían «todavía no está listo tu consultorio» y no podían cargar sus horarios.'],
+      ['Cuentas de centro odontológico', 'Pueden sumarse a un Centro en red: ahí aparece solo el dueño (sus horarios, turnos y pacientes). Los otros profesionales de la cuenta no se publican.'],
+      ['Ajustes más claro en un centro', 'Van separados «Mis datos profesionales», «Mis horarios» y «Consultorio propio».'],
+      ['Sin consultorio propio', 'Si atendés solo en el centro, marcá «No tengo consultorio propio» y no hace falta configurar ninguno.']
     ] },
     { v: '1.163.0', b: '1.276.0', d: '2026-12-28', items: [
       ['Turnero del centro: calendario', 'El paciente ahora elige el día en un calendario y las horas separadas en mañana y tarde.'],
@@ -26719,7 +26725,10 @@ const OVMenu = (function () {
 
   /* pasos en orden (las claves son las de las filas de Ajustes, ver GROUPS de app48) */
   const STEPS = [
-    { k: 'cfgOpen:centro', n: 'Centro, profesionales y horarios', act: 'cfgOpen', t: 'centro' },
+    { k: 'cfgOpen:centro', n: 'Centro, profesionales y horarios', act: 'cfgOpen', t: 'centro', need: () => !enCentro() },
+    /* 1.164: en un centro en red van separados los datos del profesional y los horarios; el consultorio propio es opcional */
+    { k: 'cfgOpen:pros', n: 'Mis datos profesionales', act: 'cfgOpen', t: 'pros', need: () => enCentro(), done: () => !!marks()['cfgOpen:centro'] },
+    { k: 'misHrs', n: 'Mis horarios', act: 'misHrs', need: () => enCentro() },
     { k: 'tmOpen', n: 'Equipo e invitaciones', act: 'teamOpen', need: () => !!(A.cloud && A.cloud.session) },
     { k: 'catalogOpen', n: 'Prácticas y aranceles', act: 'catalogOpen' },
     { k: 'osOpen', n: 'Obras sociales y aranceles', act: 'osOpen' },
@@ -26729,6 +26738,7 @@ const OVMenu = (function () {
   ];
   const OPT = { importOpen: 1, hcpOpen: 1 };   /* solo si vienen de otro sistema o de papel */
 
+  const enCentro = () => !!(A.ctrEnCentro && A.ctrEnCentro());
   const boss = () => { try { return !A.isBoss || A.isBoss(); } catch (e) { return true; } };
   const lite = () => { try { return !!(A.liteOn && A.liteOn()); } catch (e) { return false; } };
   const marks = () => { A.CFG = A.CFG || {}; const m = A.CFG.steps; return (m && typeof m === 'object') ? m : (A.CFG.steps = {}); };
@@ -26746,7 +26756,7 @@ const OVMenu = (function () {
     on: () => on() && state().next !== null,
     badge(k) {
       if (!on()) return '';
-      if (OPT[k]) return '<span class="aj-n aj-opt" title="Opcional">opc.</span>';
+      if (OPT[k] || (k === 'cfgOpen:centro' && enCentro())) return '<span class="aj-n aj-opt" title="Opcional">opc.</span>';
       const L = list(), i = L.findIndex(s => s.k === k); if (i < 0) return '';
       return isDone(L[i]) ? '<span class="aj-n aj-ok" title="Listo">✓</span>' : '<span class="aj-n" title="Paso ' + (i + 1) + '">' + (i + 1) + '</span>';
     },
@@ -33071,11 +33081,12 @@ const OVMenu = (function () {
   const centroRoomTxt = r => (/^\d+[a-zA-Z]?$/.test(String(r).trim()) ? 'Consultorio ' + String(r).trim() : String(r).trim());
   const cLoc = () => (A.centroLocId && A.centroLocId()) || null;
   /* 1.149: sin SalaVoz propia, los turnos sin consultorio anotado también van (son los mismos que se publican en la agenda del centro) */
-  const isC = a => { const c = cLoc(); if (!c) return false; if (!a.loc && !(lic() && lic().sala === true)) return true; return !!(A.locOf && A.locOf(a) === c); };      /* ¿el turno es del consultorio del centro? */
+  const isC = a => { const c = cLoc(); if (!c) return false; if (A.ctrMulti && A.ctrMulti()) return A.ctrMine(a); if (!a.loc && !(lic() && lic().sala === true)) return true; return !!(A.locOf && A.locOf(a) === c); };      /* ¿el turno es del consultorio del centro? */
   const roomFor = a => { if (isC(a)) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); } return A.salaRoom(a.pro); };
   A.salaRoom = proId => {
     const r = (CF().rooms || {})[proId]; if (r) return r;
-    if (!(A.locMulti && A.locMulti())) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); }   /* cuentas sin varios consultorios: el consultorio fijo que le asignó el centro */
+    const ajeno = A.ctrMulti && A.ctrMulti() && A.ctrRep() && A.ctrRep().id !== proId;
+    if (!ajeno && !(A.locMulti && A.locMulti())) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); }   /* cuentas sin varios consultorios: el consultorio fijo que le asignó el centro */
     const i = pros().findIndex(p => p.id === proId); return 'Consultorio ' + (i < 0 ? 1 : i + 1);
   };
   const priv = () => CF().priv || 'ini';
@@ -33587,10 +33598,20 @@ const OVMenu = (function () {
   const canSee = () => isOwner() || !!(A.isSocio && A.isSocio()) || isStaff();
   const linked = () => ls.get('odontovoz.centroLink', '') === '1';
   const shown = () => real() && canSee() && (A.centroOn() || linked() || !!(info && (info.center || info.link)));
+  let waited = false;
   let info = null, msg = '', pre = '', tok = '', draft = {}, invs = null;
   /* el centro es un consultorio más de la cuenta del odontólogo (usa los varios consultorios de siempre): horarios propios, color en la agenda y filtro */
   A.centroLocId = () => (A.CFG.centroLoc && A.locById && A.locById(A.CFG.centroLoc)) ? A.CFG.centroLoc : null;
   const isCentroLoc = l => !!l && l.kind === 'institucion' && l.notes === 'Centro odontológico';
+  /* ¿la cuenta nunca usó un consultorio propio? Sin nombre ni dirección cargados, sin turnos y con los horarios de fábrica (o ninguno) */
+  const FABRICA = JSON.stringify([[540, 780], [900, 1140]]);
+  const sinConsultorio = () => {
+    if (!CL.pulled) return false;                 /* un equipo que todavía no bajó los datos no decide nada */
+    const p = A.PROS[0] || {}, sc = p.sched || {}, days = Object.keys(sc).filter(k => (sc[k] || []).length);
+    if ((A.CLINIC && A.CLINIC !== 'Mi consultorio') || A.CFG.addr) return false;
+    if (Object.keys(S.days || {}).some(d => (S.days[d] || []).some(a => a && a.type !== 'block' && !a.centro))) return false;
+    return !days.length || (!!p.blank && days.join() === '1,2,3,4,5' && days.every(k => JSON.stringify(sc[k].map(r => [r[0], r[1]])) === FABRICA));
+  };
   /* 1.114: une los consultorios del centro repetidos (dos equipos lo crearon a la vez): los turnos y horarios pasan al que queda */
   A.centroDedupe = () => {
     const L = A.locs ? A.locs() : []; const all = L.filter(isCentroLoc); if (all.length < 2) return 0;
@@ -33599,6 +33620,37 @@ const OVMenu = (function () {
     (A.PROS || []).forEach(p => { const sc = p.sched; if (!sc) return; Object.keys(sc).forEach(d => { const seen = {}, out = []; (sc[d] || []).forEach(r => { const rr = ids[r[2]] ? [r[0], r[1], keep.id] : r, k = rr[0] + '-' + rr[1] + '-' + rr[2]; if (!seen[k]) { seen[k] = 1; out.push(rr); } }); sc[d] = out; }); });
     A.CFG.locs = L.filter(l => !ids[l.id]); A.CFG.centroLoc = keep.id; (A.saveNow || A.save)(); return dups.length;
   };
+  /* 1.164: cuenta de odontólogo con varios profesionales (tipo «Centro odontológico» o sin configurar): al Centro en red va SOLO el dueño */
+  A.ctrMulti = () => !A.centroOn() && !(A.isSolo && A.isSolo()) && (A.PROS || []).length > 1;
+  A.ctrRep = () => {
+    const L = A.PROS || [];
+    if (!A.ctrMulti()) return (A.myProId && A.PRO && A.PRO(A.myProId())) || L[0] || null;
+    /* el que eligió; si no, «Atendo como…»; si no, el primer profesional cargado (el dueño que se anotó al crear la cuenta) */
+    const id = A.CFG.ctrPro || A.CFG.ownerPro || '';
+    return L.filter(p => p.id === id)[0] || L.filter(p => !(p.blank && !p.custom && p.name === 'Profesional'))[0] || L[0] || null;
+  };
+  /* ¿este turno se muestra en el centro? Con un solo profesional, como siempre (todo menos lo de otro consultorio propio) */
+  A.ctrMine = a => {
+    const cl = A.centroLocId();
+    if (!A.ctrMulti()) return !(cl && a.loc && a.loc !== cl);
+    const rep = A.ctrRep(); if (!rep || !cl || a.pro !== rep.id) return false;
+    if (a.centro) return true;                                   /* lo que dio el centro */
+    /* si tiene otros horarios (los de su propia clínica), va solo lo que cae en sus horarios del centro: sus otros pacientes no se ven */
+    const sc = rep.sched || {}; if (!Object.keys(sc).some(k => (sc[k] || []).some(r => r[2] !== cl))) return !a.loc || a.loc === cl;
+    return (A.hoursFor(rep, a.date) || []).some(r => r[2] === cl && r[0] <= a.start && a.start < r[1]);
+  };
+  A.ctrWhoHTML = () => {
+    if (!A.ctrMulti()) return '';
+    const rep = A.ctrRep();
+    return '<div class="field ctr-who"><label>En el centro, ¿cuál sos vos?</label><select data-chg="ctrWho" aria-label="En el centro, cuál sos vos">' + A.PROS.map(p => '<option value="' + esc(p.id) + '"' + (rep && rep.id === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select><p class="small-note">Tu cuenta tiene varios profesionales: en Centro en red aparecés <b>solo vos</b> (tus horarios, turnos y pacientes). Lo de los demás no se publica.</p></div>';
+  };
+  A.chg.ctrWho = el => {
+    if (el.value) A.CFG.ctrPro = el.value; else delete A.CFG.ctrPro;
+    (A.saveNow || A.save)(); if (A.dropDayCache) A.dropDayCache();
+    if ($('#ctrCode')) draft = { code: $('#ctrCode').value, name: '', room: ($('#ctrRoom') || {}).value || '' };
+    if (S.modal && S.modal.type === 'cagHrs' && A.acts.cagHrs) A.acts.cagHrs(); else if (S.modal) A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan();
+    try { if (A.tnPublish) A.tnPublish(true); if (A.cagPublish) A.cagPublish(true); } catch (e) { /* nada */ }
+  };
   A.centroEnsureLoc = name => {
     /* 1.163.1: en cualquier cuenta de odontólogo, también si quedó como «Centro odontológico» o sin configurar (antes solo «profesional», y no podían cargar horarios) */
     if (!A.locs || !A.PROS[0] || A.centroOn() || (S.setup && S.setup.type === 'empresa')) return null;
@@ -33606,7 +33658,8 @@ const OVMenu = (function () {
     const L = A.locs();
     /* 1.114: si ya hay un consultorio del centro (por ejemplo, creado desde otro equipo) se usa ese y no se crea otro */
     const ya = L.filter(isCentroLoc)[0]; if (ya) { A.CFG.centroLoc = ya.id; (A.saveNow || A.save)(); return ya.id; }
-    if (!L.length) {                                                          /* la primera vez: el consultorio de siempre pasa a ser el consultorio 1 con sus horarios */
+    if (!L.length && !A.ctrMulti() && sinConsultorio()) { A.PROS[0].sched = {}; A.CFG.sinCons = true; }      /* 1.164: nunca configuró un consultorio: no se le inventa uno */
+    if (!L.length && !A.ctrMulti() && !A.CFG.sinCons) {                        /* la primera vez: el consultorio de siempre pasa a ser el consultorio 1 con sus horarios */
       const id0 = 'c' + Date.now().toString(36); L.push({ id: id0, name: A.CLINIC || 'Mi consultorio', addr: A.CFG.addr || '', color: '#0b6b6f', kind: 'propio', pct: 100, notes: '' });
       const pr = A.PROS[0], sc = pr.sched || (pr.sched = {}); Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).map(r => [r[0], r[1], r[2] || id0]); });
     }
@@ -33619,19 +33672,20 @@ const OVMenu = (function () {
   A.ctrExtra = A.ctrExtra || [];                       /* otros módulos suman secciones a la ventana del centro */
   const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
   /* el nombre de relleno («Dr/a.», «Profesional») no se manda: pisaba el que el centro puso en la invitación */
-  const myName = () => { try { const p = A.PRO && A.myProId && A.PRO(A.myProId()), n = String((p && p.name) || '').trim(); return /^(dr\/a|dra?|od|profesional)\.?$/i.test(n) ? '' : n; } catch (e) { return ''; } };
+  const myName = () => { try { const p = A.ctrRep(), n = String((p && p.name) || '').trim(); return /^(dr\/a|dra?|od|profesional)\.?$/i.test(n) ? '' : n; } catch (e) { return ''; } };
   async function load() {
     if (!(real() && canSee())) { info = null; menu(); return null; }      /* una sola consulta al abrir: así el vínculo se ve también desde otro equipo */
     try { info = await api('ov_center_me'); if (info && info.link) ls.set('odontovoz.centroLink', '1'); else if (!A.centroOn()) ls.set('odontovoz.centroLink', ''); }
     catch (e) { info = null; if (S.modal && S.modal.type === 'ctr') msg = 'No se pudo traer la información del centro.'; }
     try {
       const lk = info && info.link;
-      if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios ahí (Agenda › Horarios): son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
+      if (lk && lk.status === 'activo' && !A.centroLocId() && CL.sync && !CL.pulled && !waited) { waited = true; setTimeout(load, 8000); }      /* primero, que baje la agenda */
+      else if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios en «Centro en red»: son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
       if (lk && lk.status === 'activo') {
         const n = A.centroDedupe(); if (n) A.toast('Se unieron los consultorios repetidos del centro.');
         const cl = A.centroLocId && A.centroLocId() && A.locById(A.centroLocId()); if (cl && lk.name && /^Centro · odontológico$/.test(cl.name || '')) { cl.name = ('Centro · ' + lk.name).slice(0, 40); (A.saveNow || A.save)(); }
       }
-      if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
+      if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; delete A.CFG.sinCons; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
     } catch (e) { /* nada */ }
     /* 1.163: matrícula de cada odontólogo (sale en la ficha que se imprime en el centro); sin el SQL nuevo no se muestra */
     mats = null; if (info && info.center) { try { const r = await api('ov_center_mats'); mats = r && typeof r === 'object' && !Array.isArray(r) ? r : null; } catch (e) { /* falta centro-web */ } }
@@ -33659,7 +33713,7 @@ const OVMenu = (function () {
         '<div class="field"><label for="ctrCode">Código del centro</label><input id="ctrCode" value="' + esc(draft.code || pre) + '" maxlength="12" autocapitalize="characters" placeholder="Ej.: C7K2M9QX"></div>' +
         '<div class="field"><label for="ctrName">Tu nombre (como te ve el centro)</label><input id="ctrName" value="' + esc(draft.name || (tok ? '' : myName())) + '" maxlength="60"></div>' +
         '<div class="field"><label for="ctrRoom">Tu número de consultorio</label><input id="ctrRoom" value="' + esc(draft.room || '') + '" maxlength="30" placeholder="Ej.: 5"></div>' +
-        (tok ? '<p class="small-note">Tenés una invitación personal del centro: si dejás nombre y consultorio vacíos, se usan los que el centro puso.</p>' : '') +
+        A.ctrWhoHTML() + (tok ? '<p class="small-note">Tenés una invitación personal del centro: si dejás nombre y consultorio vacíos, se usan los que el centro puso.</p>' : '') +
         '<div class="row-btns"><button class="btn primary" data-act="ctrJoin">' + (tok ? 'Unirme al centro' : 'Enviar solicitud') + '</button></div>';
   A.ctrLinkedHTML = () => (info && info.link ? linkedHTML(info.link) : '');
   A.ctrJoinHTML = joinHTML;
@@ -33735,7 +33789,7 @@ const OVMenu = (function () {
   };
   A.acts.ctrLeave = async () => {
     if (!window.confirm('¿Salir del centro? Tu cuenta y tus datos siguen siendo tuyos.')) return;
-    try { await api('ov_center_leave'); ls.set('odontovoz.centroLink', ''); info = null; msg = ''; delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); } catch (e) { msg = 'No se pudo salir.'; }
+    try { await api('ov_center_leave'); ls.set('odontovoz.centroLink', ''); info = null; msg = ''; delete A.CFG.centroLoc; delete A.CFG.sinCons; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); } catch (e) { msg = 'No se pudo salir.'; }
     S.modal = null; A.renderModal(); A.toast('Saliste del centro.'); menu();
   };
   A.acts.ctrWa = el => { const u = el.getAttribute('data-t'); const t = 'Podés pedir turno conmigo en el centro desde acá: ' + u; try { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); } catch (e) { A.toast('No se pudo abrir WhatsApp.'); } };
@@ -33794,7 +33848,7 @@ const OVMenu = (function () {
 
   /* los pacientes que se cargan mientras la cuenta está vinculada son pacientes del centro (el odontólogo puede además compartir otros a mano) */
   const addPrev = A.addPatient;
-  A.addPatient = function () { const p = addPrev.apply(this, arguments); try { if (p && active()) { const pd = A.pd(p.id); pd.ctr = 1; A.touchPd(p.id); } } catch (e) { /* nada */ } return p; };
+  A.addPatient = function () { const p = addPrev.apply(this, arguments); try { if (p && active() && (!A.ctrMulti() || (A.ctrRep() && p.pro === A.ctrRep().id))) { const pd = A.pd(p.id); pd.ctr = 1; A.touchPd(p.id); } } catch (e) { /* nada */ } return p; };
 
   /* ---------- publicar: datos generales y asientos de evolución ---------- */
   const sig = p => [p.first, p.last, p.phone, p.email, p.cov, p.age].join('|');
@@ -33818,14 +33872,17 @@ const OVMenu = (function () {
     if (busy || !canPub() || navigator.onLine === false) return false; busy = true;
     try {
       const today = A.today(), pats = [], jobs = []; let added = 0, noDni = 0, own = 0;
+      /* 1.164: en cuentas con varios profesionales se publica solo lo del dueño */
+      const multi = A.ctrMulti(), rep = multi ? A.ctrRep() : null;
       A.PATS.forEach(p => {
         const dni = digits(p.dni), pd = A.S.pd && A.S.pd[p.id]; if (!pd) return;
+        if (multi && (!rep || (p.pro !== rep.id && !(pd.notes || []).some(n => n && n.pro === rep.id)))) return;
         if (again && (pd.notes || []).length) { if (dni.length < 6) noDni++; else if (!pd.ctr) own++; }
         if (dni.length < 6 || !pd.ctr) return;
         const sg = sig(p); if (force || pd.ctrSig !== sg) pats.push({ p, pd, sg, row: { dni, first: p.first, last: p.last, phone: digits(p.phone), email: p.email || '', cov: p.cov || '', age: p.age || null } });
         const ent = [], mark = [];
         (pd.notes || []).forEach(n => {
-          if (!n || !n.id || !n.text || !n.date || n.ext) return;
+          if (!n || !n.id || !n.text || !n.date || n.ext || (multi && n.pro !== rep.id)) return;
           const ready = !n.auto || n.date < today;
           if ((again ? n.ctrPub !== 2 : !n.ctrPub) && ready) { ent.push(entryOf(n, p.id, 'note')); mark.push([n, 'ctrPub']); }
           if (n.void && (again ? n.ctrVoid !== 2 : !n.ctrVoid) && (n.ctrPub || ready)) { ent.push(entryOf(n, p.id, 'void')); mark.push([n, 'ctrVoid']); }
@@ -33874,7 +33931,7 @@ const OVMenu = (function () {
   /* trae al paciente: si ya está en mi cuenta lo abre; si no, crea su ficha (en MI cuenta) con los datos generales */
   const bring = p => {
     const dni = digits(p.dni); let loc = A.PATS.filter(x => digits(x.dni) === dni)[0], nuevo = false;
-    if (!loc) { loc = A.addPatient({ first: p.first || 'Paciente', last: p.last || '', age: p.age || 30, cov: p.cov || 'Particular', dni, phone: p.phone || '', email: p.email || '', pro: (A.myProId && A.myProId()) || undefined }); nuevo = true; if (!p.age) A.setProfile(loc.id, { age: 0 }); }
+    if (!loc) { loc = A.addPatient({ first: p.first || 'Paciente', last: p.last || '', age: p.age || 30, cov: p.cov || 'Particular', dni, phone: p.phone || '', email: p.email || '', pro: (A.ctrMulti() ? (A.ctrRep() || {}).id : A.myProId && A.myProId()) || undefined }); nuevo = true; if (!p.age) A.setProfile(loc.id, { age: 0 }); }
     const pd = A.pd(loc.id); if (!pd.ctr) { pd.ctr = 1; A.touchPd(loc.id); }
     return { loc, nuevo };
   };
@@ -36627,7 +36684,7 @@ const OVMenu = (function () {
   const inCenter = () => !!(A.centroLink && A.centroLink()) && !A.centroOn();
   /* horarios del odontólogo en el consultorio del centro para un día: lista de [desde, hasta]; [] = no atiende; null = no se sabe (no publica nada) */
   const hrsOn = d => {
-    const pr = (A.myProId && A.PRO && A.PRO(A.myProId())) || (A.PROS && A.PROS[0]), sc = pr && pr.sched; if (!sc) return null;
+    const pr = A.ctrRep(), sc = pr && pr.sched; if (!sc) return null;
     const id = A.centroLocId ? A.centroLocId() : null, dw = String(A.dow(d)), out = [];
     const ex = (pr.extra || []).filter(x => x.d === d)[0];   /* 1.137: apertura excepcional de ese día */
     if (ex) ex.r.forEach(r => { if (!id || !r[2] || r[2] === id) out.push([r[0], r[1]]); });
@@ -36636,12 +36693,12 @@ const OVMenu = (function () {
     return out.sort((a, b) => a[0] - b[0]);
   };
   const collect = () => {
-    const from = today(), cl = A.centroLocId ? A.centroLocId() : null, days = {}, me = (A.myProId && A.PRO && A.PRO(A.myProId())) || (A.PROS && A.PROS[0]), slot = String((me && me.slot) || 30);   /* 1.162: cada cuánto da turnos */
+    const from = today(), cl = A.centroLocId ? A.centroLocId() : null, days = {}, me = A.ctrRep(), slot = String((me && me.slot) || 30);   /* 1.162: cada cuánto da turnos */
     for (let i = 0; i < 31; i++) {
       const d = A.add(from, i), rows = [];
       (A.day(d) || []).forEach(a => {
         if (!a || a.type === 'block' || a.status === 'cancelado') return;
-        if (cl && a.loc && a.loc !== cl) return;                       /* lo de otro consultorio propio no se publica */
+        if (!A.ctrMine(a)) return;                                     /* lo de otro consultorio propio (u otro profesional de la cuenta) no se publica */
         const p = A.PAT && A.PAT(a.pid);
         const g = a.reg && a.reg[0] && a.reg[0].act === 'dado' && !a.code ? { w: a.reg[0].who, a: a.reg[0].at } : undefined;
         rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || ''), p: String((p && p.phone) || '').slice(0, 24), k: a.code || undefined, g });
@@ -36690,14 +36747,14 @@ const OVMenu = (function () {
 
   /* ---------- 1.102.11: el odontólogo vinculado arma sus días y horarios en el centro (de ahí salen los turnos que da la secretaría y el turnero del centro) ---------- */
   const DAYN = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']];
-  const myPro = () => (A.myProId && A.PRO && A.PRO(A.myProId())) || A.PROS[0];
+  const myPro = () => A.ctrRep();
   const cLoc = () => (A.centroLocId && A.centroLocId()) || null;
   const myHrs = () => { const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; if (!id) return o; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] === id) (o[d] = o[d] || []).push([r[0], r[1]]); })); return o; };
   const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const toMin = v => { const m = /^(\d{1,2}):(\d\d)$/.exec(v || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
   const hrsTxt = () => { const h = myHrs(); return DAYN.filter(d => h[d[0]]).map(d => d[1] + ' ' + h[d[0]].map(r => A.mm(r[0]) + '–' + A.mm(r[1])).join(' y ')).join(' · '); };
   /* los horarios del consultorio propio (fuera del centro), para traspasarlos */
-  const otherHrs = () => { const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] !== id) (o[d] = o[d] || []).push([r[0], r[1]]); })); return o; };
+  const otherHrs = () => { if (A.ctrMulti()) return {}; const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] !== id) (o[d] = o[d] || []).push([r[0], r[1]]); })); return o; };
   /* el consultorio del centro tiene que existir antes de cargar horarios: si falta, se crea en el momento */
   const readyLoc = () => { const lk = A.centroLink && A.centroLink(); if (!cLoc() && lk && A.centroEnsureLoc) A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); return cLoc(); };
   A.acts.cagHrs = () => { readyLoc(); S.modal = { type: 'cagHrs', rows: JSON.parse(JSON.stringify(myHrs())), slot: (myPro() && myPro().slot) || 30, msg: '' }; A.renderModal(); };
@@ -36710,7 +36767,7 @@ const OVMenu = (function () {
     });
     m.rows = rows;
   };
-  MF.cagHrs = m => A.modalShell('Mis horarios en el centro',
+  MF.cagHrs = m => A.modalShell('Mis horarios en el centro', A.ctrWhoHTML() +
     '<p class="m-lead">Elegí los días que atendés en el centro y, para cada uno, su horario. Podés poner más de un tramo por día (mañana y tarde) y un horario distinto cada día. Con esto la secretaría y el turnero del centro pueden darte turnos.</p>' +
     '<div class="field"><label for="cgSlot">Cada cuánto son tus turnos</label><select id="cgSlot">' + [15, 20, 30, 40, 45, 60, 90].concat([15, 20, 30, 40, 45, 60, 90].indexOf(+m.slot) < 0 && m.slot ? [+m.slot] : []).map(n => '<option value="' + n + '"' + (n === +m.slot ? ' selected' : '') + '>' + n + ' minutos</option>').join('') + '</select></div>' +
     '<div class="cgh">' + DAYN.map(d => {
@@ -36728,6 +36785,7 @@ const OVMenu = (function () {
   A.acts.cagHrsCopy = () => { hrsRead(); const m = S.modal, o = otherHrs(); Object.keys(o).forEach(d => { m.rows[d] = JSON.parse(JSON.stringify(o[d])); }); m.msg = 'Traje los horarios de tu consultorio. Revisalos y tocá Guardar.'; A.renderModal(); };
   A.acts.cagHrsSave = () => {
     const m = S.modal; if (!m || m.type !== 'cagHrs') return; hrsRead(); const id = readyLoc(), pr = myPro(), msg = t => { const e = $('#cgMsg'); if (e) e.textContent = t; };
+    if (!pr && A.ctrMulti()) { msg('Arriba elegí cuál sos vos.'); return; }
     if (!pr || !id) { msg('No se pudo preparar tu consultorio del centro. Cerrá la app, abrila de nuevo y probá; si sigue, avisanos.'); return; }
     const sc = pr.sched || (pr.sched = {}), days = Object.keys(m.rows).map(Number), nm = d => DAYN.filter(x => x[0] === d)[0][1];
     for (let i = 0; i < days.length; i++) {
@@ -36821,7 +36879,7 @@ const OVMenu = (function () {
   };
   /* 1.102.13: los profesionales de la propia cuenta del centro (por ejemplo, los socios) también salen acá, con su agenda y su cuenta */
   function ownCols() {
-    if (!A.PROS || (A.isSolo && A.isSolo()) || (A.CFG && A.CFG.ctrSoloAdm)) return [];
+    if (!A.PROS || (A.isSolo && A.isSolo()) || (A.CFG && A.CFG.ctrSoloAdm) || inCenter()) return [];      /* en la cuenta vinculada, sus otros profesionales no son del centro */
     const q = G.q.trim().toLowerCase(), day = (A.day && A.day(G.day)) || [], out = [];
     (A.visPros ? A.visPros() : A.PROS).forEach(p => {
       if (!p || (p.blank && p.name === 'Profesional')) return;
@@ -36840,7 +36898,7 @@ const OVMenu = (function () {
   const monthRange = d => { const x = A.parse(d); return [A.key(new Date(x.getFullYear(), x.getMonth(), 1)), A.key(new Date(x.getFullYear(), x.getMonth() + 1, 0))]; };
   function colsOf(day) {
     const q = G.q.trim().toLowerCase(), out = [], D = G.data;
-    if (A.PROS && !(A.isSolo && A.isSolo()) && !(A.CFG && A.CFG.ctrSoloAdm)) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
+    if (A.PROS && !(A.isSolo && A.isSolo()) && !(A.CFG && A.CFG.ctrSoloAdm) && !inCenter()) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
       if (!p || (p.blank && p.name === 'Profesional')) return;
       if (q && (p.name || '').toLowerCase().indexOf(q) < 0 && 'cuenta del centro'.indexOf(q) < 0) return;
       const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id, arr: a.arr || '', p: (pt && pt.phone) || '' }; });
@@ -37056,7 +37114,7 @@ const OVMenu = (function () {
       else b += ban('warn', '⏳ Pediste entrar a ' + esc(lk.name || 'un centro') + ': esperando aprobación', 'Cuando el centro te apruebe, acá te va a aparecer «Ya estás dentro».');
       if (lk.status === 'activo') {
         const ht = hrsTxt();
-        b += '<div class="cag-sec"><h2>Tu agenda en el centro</h2>' +
+        b += '<div class="cag-sec"><h2>Tu agenda en el centro</h2>' + A.ctrWhoHTML() +
           (ht ? '<p class="small-note">Atendés en el centro: <b>' + esc(ht) + '</b>.</p>' : '<div class="cag-ban warn"><b>Todavía no cargaste tus días y horarios en el centro</b><span>Sin eso, la secretaría y los pacientes no pueden darte turnos.</span></div>') +
           '<div class="row-btns"><button class="btn primary" data-act="cagHrs">' + (ht ? 'Cambiar mis horarios en el centro' : 'Cargar mis horarios en el centro') + '</button><button class="btn" data-act="goAgenda">Ver mi agenda</button></div>' +
           '<p class="small-note">Los turnos del centro aparecen en tu agenda de siempre, con el color del centro. Los administradores del centro ven tus turnos (hora, paciente y motivo; nunca tus cobros) en «Agenda de todos».</p></div>';
@@ -40475,6 +40533,96 @@ const OVMenu = (function () {
   const css = document.createElement('style');
   css.textContent = '.pw-eye{display:block;margin:4px 0 0 auto;padding:6px 10px;border:0;background:none;color:inherit;opacity:.8;font:inherit;font-size:13px;cursor:pointer}';
   document.head.appendChild(css);
+})();
+/* ===== 1.164: en un Centro en red, la configuración del profesional va separada de la del consultorio propio (que es opcional) ===== */
+(function () {
+  'use strict';
+  const A = window.App, S = A.S, MF = A.modalFns, $ = q => document.querySelector(q);
+  if (!A.centroLocId) return;
+  /* odontólogo con su cuenta individual que además atiende en un centro (el consultorio del centro solo existe mientras está vinculado) */
+  const enCentro = () => !!(A.isSolo && A.isSolo() && !(A.centroOn && A.centroOn()) && A.centroLocId());
+  A.ctrEnCentro = enCentro;
+  const propios = () => A.locs().filter(l => l.id !== A.centroLocId());
+
+  /* «Mis horarios»: una sola entrada. Sin consultorio propio, va directo a los horarios del centro */
+  A.acts.misHrs = el => {
+    if (A.hideDrawer) A.hideDrawer();
+    if (!A.CFG.sinCons && propios().length) A.acts.locsOpen(el); else A.acts.cagHrs();
+  };
+
+  /* ---------- las entradas de Ajustes ---------- */
+  const HOUSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg>';
+  const texto = (b, t, sub) => {
+    const s = b.querySelector('.t') || b.querySelector('span'); if (!s) return;
+    const now = s.textContent; if (now === t + (sub || '')) return;
+    s.textContent = t; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; s.appendChild(sm); }
+  };
+  function menus() {
+    const cfg = $('#cfgBtn'), nav = $('#gearMenu .loc-nav'), on = enCentro();
+    let cons = $('#drCons');
+    if (!on) {
+      if (cons) cons.remove();
+      if (cfg && cfg.getAttribute('data-t') === 'pros') { cfg.setAttribute('data-t', 'centro'); texto(cfg, A.isSolo && A.isSolo() ? 'Mi consultorio y horarios' : 'Centro, profesionales y horarios'); }
+      if (nav && nav.getAttribute('data-act') === 'misHrs') { nav.setAttribute('data-act', 'locsOpen'); texto(nav, 'Mis consultorios y horarios'); }
+      return;
+    }
+    if (cfg) { cfg.setAttribute('data-t', 'pros'); texto(cfg, 'Mis datos profesionales', 'Nombre, matrícula y firma'); }
+    if (nav) { nav.setAttribute('data-act', 'misHrs'); texto(nav, 'Mis horarios', A.CFG.sinCons || !propios().length ? 'Los días que atendés en el centro' : 'En el centro y en tu consultorio'); }
+    if (cfg) {
+      if (!cons) { cfg.insertAdjacentHTML('afterend', '<button class="dnav" id="drCons" data-act="cfgOpen" data-t="centro">' + HOUSE + '<span class="t"></span></button>'); cons = $('#drCons'); }
+      texto(cons, 'Consultorio propio', A.CFG.sinCons ? 'No tenés: no hace falta cargar nada' : 'Opcional: datos para tus PDF');
+    }
+  }
+  const arPrev = A.afterRefresh; A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { menus(); } catch (e) { /* nada */ } };
+  const ajPrev = MF.ajustes; if (ajPrev) MF.ajustes = function () { try { menus(); } catch (e) { /* nada */ } return ajPrev.apply(this, arguments); };
+
+  /* ---------- la ventana de configuración ---------- */
+  const MSG = '<div id="cfgMsg" class="hint bad" role="status"></div>';
+  const cfgPrev = MF.cfg;
+  MF.cfg = function (m) {
+    let h = cfgPrev.apply(this, arguments);
+    if (!enCentro()) return h;
+    h = h.replace('>Consultorio</button>', '>Consultorio propio</button>').replace('>Mis datos y horarios</button>', '>Mis datos</button>')
+      .replace('>Mi consultorio<', '>' + (m.tab === 'pros' ? 'Mis datos profesionales' : 'Mi configuración') + '<').replace(/>Editar datos y horarios</g, '>Editar datos<');
+    if (m.tab === 'centro') h = h.replace(MSG, MSG + '<div class="block"><label class="chk"><input type="checkbox" data-chg="sinCons"' + (A.CFG.sinCons ? ' checked' : '') + '> <b>No tengo consultorio propio</b>: atiendo solo en el centro</label><div class="hint">' +
+      (A.CFG.sinCons ? 'No hace falta completar nada de esta pestaña. Si querés, el nombre, el teléfono y el logo salen en tus PDF y mensajes.' : 'Acá van solo los datos de tu consultorio. Tus horarios se cargan en «Mis horarios».') + '</div></div>');
+    return h;
+  };
+  /* en la ficha del profesional, los horarios no se cargan sueltos (no llegarían al centro): se cargan en «Mis horarios» */
+  const rmPrev = A.renderModal;
+  A.renderModal = function () {
+    const r = rmPrev.apply(this, arguments);
+    const m = S.modal; if (!m || m.type !== 'cfg' || !m.sel || m.wiz || !enCentro()) return r;
+    const blk = Array.prototype.slice.call(document.querySelectorAll('.modal .block')).filter(b => /Días y horarios de atención/.test((b.querySelector('h3') || {}).textContent || ''))[0];
+    if (blk) blk.innerHTML = '<h3>Días y horarios de atención</h3><div class="hint">Atendés en un centro: tus días y horarios se cargan en un solo lugar.</div><div class="row-btns"><button class="btn small primary" data-act="misHrs">Cargar mis horarios</button></div>';
+    return r;
+  };
+
+  /* ---------- «No tengo consultorio propio» ---------- */
+  A.chg.sinCons = el => {
+    const cl = A.centroLocId(), me = A.PROS[0]; if (!cl || !me) return;
+    if (el.checked) {
+      const own = {}; propios().forEach(l => { own[l.id] = 1; });
+      const today = A.today(); let prox = 0, antes = false;
+      Object.keys(S.days || {}).forEach(d => (S.days[d] || []).forEach(a => {
+        if (!a || a.type === 'block' || !own[A.locOf(a)]) return; antes = true; if (d >= today && a.status !== 'cancelado') prox++;
+      }));
+      if (prox) { el.checked = false; A.toast('Tenés ' + prox + (prox === 1 ? ' turno cargado' : ' turnos cargados') + ' en tu consultorio propio. Pasalos al centro o cancelalos primero.', null, 8000); return; }
+      const sc = me.sched || (me.sched = {});
+      if (Object.keys(sc).some(k => (sc[k] || []).some(r => r[2] !== cl)) && !window.confirm('Se van a borrar los horarios de tu consultorio propio. Los del centro no se tocan. ¿Seguir?')) { el.checked = false; return; }
+      Object.keys(sc).forEach(k => { sc[k] = (sc[k] || []).filter(r => r[2] === cl); if (!sc[k].length) delete sc[k]; });
+      if (Array.isArray(me.extra)) me.extra = me.extra.map(x => Object.assign({}, x, { r: (x.r || []).filter(r => !r[2] || r[2] === cl) })).filter(x => x.r.length);
+      if (!antes) A.CFG.locs = A.locs().filter(l => l.id === cl);          /* con turnos viejos se conserva, para no cambiar el historial */
+      const ks = Object.keys(sc).map(Number).sort(); if (ks.length) A.CFG.days = ks;
+      A.CFG.sinCons = true; delete S.locSel;
+    } else {
+      delete A.CFG.sinCons;
+      if (!propios().length) A.locs().unshift({ id: 'c' + Date.now().toString(36), name: A.CLINIC || 'Mi consultorio', addr: A.CFG.addr || '', color: '#0b6b6f', kind: 'propio', pct: 100, notes: '' });
+    }
+    if (A.dropDayCache) A.dropDayCache(); (A.saveNow || A.save)(); A.refresh(); A.renderModal();
+    try { if (A.tnPublish) A.tnPublish(true); if (A.cagPublish) A.cagPublish(true); } catch (e) { /* nada */ }
+    A.toast(el.checked ? 'Listo: no hace falta configurar un consultorio.' : 'Listo: cargá los horarios de tu consultorio en «Mis horarios».');
+  };
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

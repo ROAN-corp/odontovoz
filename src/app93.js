@@ -5,7 +5,10 @@
 
   /* pasos en orden (las claves son las de las filas de Ajustes, ver GROUPS de app48) */
   const STEPS = [
-    { k: 'cfgOpen:centro', n: 'Centro, profesionales y horarios', act: 'cfgOpen', t: 'centro' },
+    { k: 'cfgOpen:centro', n: 'Centro, profesionales y horarios', act: 'cfgOpen', t: 'centro', need: () => !enCentro() },
+    /* 1.164: en un centro en red van separados los datos del profesional y los horarios; el consultorio propio es opcional */
+    { k: 'cfgOpen:pros', n: 'Mis datos profesionales', act: 'cfgOpen', t: 'pros', need: () => enCentro(), done: () => !!marks()['cfgOpen:centro'] },
+    { k: 'misHrs', n: 'Mis horarios', act: 'misHrs', need: () => enCentro() },
     { k: 'tmOpen', n: 'Equipo e invitaciones', act: 'teamOpen', need: () => !!(A.cloud && A.cloud.session) },
     { k: 'catalogOpen', n: 'Prácticas y aranceles', act: 'catalogOpen' },
     { k: 'osOpen', n: 'Obras sociales y aranceles', act: 'osOpen' },
@@ -15,6 +18,7 @@
   ];
   const OPT = { importOpen: 1, hcpOpen: 1 };   /* solo si vienen de otro sistema o de papel */
 
+  const enCentro = () => !!(A.ctrEnCentro && A.ctrEnCentro());
   const boss = () => { try { return !A.isBoss || A.isBoss(); } catch (e) { return true; } };
   const lite = () => { try { return !!(A.liteOn && A.liteOn()); } catch (e) { return false; } };
   const marks = () => { A.CFG = A.CFG || {}; const m = A.CFG.steps; return (m && typeof m === 'object') ? m : (A.CFG.steps = {}); };
@@ -32,7 +36,7 @@
     on: () => on() && state().next !== null,
     badge(k) {
       if (!on()) return '';
-      if (OPT[k]) return '<span class="aj-n aj-opt" title="Opcional">opc.</span>';
+      if (OPT[k] || (k === 'cfgOpen:centro' && enCentro())) return '<span class="aj-n aj-opt" title="Opcional">opc.</span>';
       const L = list(), i = L.findIndex(s => s.k === k); if (i < 0) return '';
       return isDone(L[i]) ? '<span class="aj-n aj-ok" title="Listo">✓</span>' : '<span class="aj-n" title="Paso ' + (i + 1) + '">' + (i + 1) + '</span>';
     },

@@ -33,7 +33,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     await A.acts.cagSave(); await w(400); o.done = !A.S.modal || A.S.modal.type === 'cag';
     /* el odontólogo vinculado publica sus turnos */
     A.centroLink = () => ({ status: 'activo' }); A.centroOn = () => false;
-    const pid = A.PATS[0].id, d = A.today(); A.day(d).push({ id: 'zz1', pid, pro: A.PROS[0].id, date: d, start: 600, dur: 30, what: 'Control', status: 'confirmado' });
+    A.isSolo = () => true; const pid = A.PATS[0].id, d = A.today();   /* cuenta de un odontólogo (los de centro con varios, en centro-dueno.js) */ A.day(d).push({ id: 'zz1', pid, pro: A.PROS[0].id, date: d, start: 600, dur: 30, what: 'Control', status: 'confirmado' });
     await A.cagPublish(true); await w(200);
     return o; });
   const put = calls.filter(c => c[0] === 'ov_cag_put')[0];

@@ -23,7 +23,7 @@
   const inCenter = () => !!(A.centroLink && A.centroLink()) && !A.centroOn();
   /* horarios del odontólogo en el consultorio del centro para un día: lista de [desde, hasta]; [] = no atiende; null = no se sabe (no publica nada) */
   const hrsOn = d => {
-    const pr = (A.myProId && A.PRO && A.PRO(A.myProId())) || (A.PROS && A.PROS[0]), sc = pr && pr.sched; if (!sc) return null;
+    const pr = A.ctrRep(), sc = pr && pr.sched; if (!sc) return null;
     const id = A.centroLocId ? A.centroLocId() : null, dw = String(A.dow(d)), out = [];
     const ex = (pr.extra || []).filter(x => x.d === d)[0];   /* 1.137: apertura excepcional de ese día */
     if (ex) ex.r.forEach(r => { if (!id || !r[2] || r[2] === id) out.push([r[0], r[1]]); });
@@ -32,12 +32,12 @@
     return out.sort((a, b) => a[0] - b[0]);
   };
   const collect = () => {
-    const from = today(), cl = A.centroLocId ? A.centroLocId() : null, days = {}, me = (A.myProId && A.PRO && A.PRO(A.myProId())) || (A.PROS && A.PROS[0]), slot = String((me && me.slot) || 30);   /* 1.162: cada cuánto da turnos */
+    const from = today(), cl = A.centroLocId ? A.centroLocId() : null, days = {}, me = A.ctrRep(), slot = String((me && me.slot) || 30);   /* 1.162: cada cuánto da turnos */
     for (let i = 0; i < 31; i++) {
       const d = A.add(from, i), rows = [];
       (A.day(d) || []).forEach(a => {
         if (!a || a.type === 'block' || a.status === 'cancelado') return;
-        if (cl && a.loc && a.loc !== cl) return;                       /* lo de otro consultorio propio no se publica */
+        if (!A.ctrMine(a)) return;                                     /* lo de otro consultorio propio (u otro profesional de la cuenta) no se publica */
         const p = A.PAT && A.PAT(a.pid);
         const g = a.reg && a.reg[0] && a.reg[0].act === 'dado' && !a.code ? { w: a.reg[0].who, a: a.reg[0].at } : undefined;
         rows.push({ i: String(a.id || ''), t: +a.start || 0, d: +a.dur || 30, n: (p && p.name) || 'Paciente', w: String(a.what || ''), s: String(a.status || 'pendiente'), a: String(a.arr || ''), p: String((p && p.phone) || '').slice(0, 24), k: a.code || undefined, g });
@@ -86,14 +86,14 @@
 
   /* ---------- 1.102.11: el odontólogo vinculado arma sus días y horarios en el centro (de ahí salen los turnos que da la secretaría y el turnero del centro) ---------- */
   const DAYN = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']];
-  const myPro = () => (A.myProId && A.PRO && A.PRO(A.myProId())) || A.PROS[0];
+  const myPro = () => A.ctrRep();
   const cLoc = () => (A.centroLocId && A.centroLocId()) || null;
   const myHrs = () => { const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; if (!id) return o; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] === id) (o[d] = o[d] || []).push([r[0], r[1]]); })); return o; };
   const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const toMin = v => { const m = /^(\d{1,2}):(\d\d)$/.exec(v || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
   const hrsTxt = () => { const h = myHrs(); return DAYN.filter(d => h[d[0]]).map(d => d[1] + ' ' + h[d[0]].map(r => A.mm(r[0]) + '–' + A.mm(r[1])).join(' y ')).join(' · '); };
   /* los horarios del consultorio propio (fuera del centro), para traspasarlos */
-  const otherHrs = () => { const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] !== id) (o[d] = o[d] || []).push([r[0], r[1]]); })); return o; };
+  const otherHrs = () => { if (A.ctrMulti()) return {}; const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] !== id) (o[d] = o[d] || []).push([r[0], r[1]]); })); return o; };
   /* el consultorio del centro tiene que existir antes de cargar horarios: si falta, se crea en el momento */
   const readyLoc = () => { const lk = A.centroLink && A.centroLink(); if (!cLoc() && lk && A.centroEnsureLoc) A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); return cLoc(); };
   A.acts.cagHrs = () => { readyLoc(); S.modal = { type: 'cagHrs', rows: JSON.parse(JSON.stringify(myHrs())), slot: (myPro() && myPro().slot) || 30, msg: '' }; A.renderModal(); };
@@ -106,7 +106,7 @@
     });
     m.rows = rows;
   };
-  MF.cagHrs = m => A.modalShell('Mis horarios en el centro',
+  MF.cagHrs = m => A.modalShell('Mis horarios en el centro', A.ctrWhoHTML() +
     '<p class="m-lead">Elegí los días que atendés en el centro y, para cada uno, su horario. Podés poner más de un tramo por día (mañana y tarde) y un horario distinto cada día. Con esto la secretaría y el turnero del centro pueden darte turnos.</p>' +
     '<div class="field"><label for="cgSlot">Cada cuánto son tus turnos</label><select id="cgSlot">' + [15, 20, 30, 40, 45, 60, 90].concat([15, 20, 30, 40, 45, 60, 90].indexOf(+m.slot) < 0 && m.slot ? [+m.slot] : []).map(n => '<option value="' + n + '"' + (n === +m.slot ? ' selected' : '') + '>' + n + ' minutos</option>').join('') + '</select></div>' +
     '<div class="cgh">' + DAYN.map(d => {
@@ -124,6 +124,7 @@
   A.acts.cagHrsCopy = () => { hrsRead(); const m = S.modal, o = otherHrs(); Object.keys(o).forEach(d => { m.rows[d] = JSON.parse(JSON.stringify(o[d])); }); m.msg = 'Traje los horarios de tu consultorio. Revisalos y tocá Guardar.'; A.renderModal(); };
   A.acts.cagHrsSave = () => {
     const m = S.modal; if (!m || m.type !== 'cagHrs') return; hrsRead(); const id = readyLoc(), pr = myPro(), msg = t => { const e = $('#cgMsg'); if (e) e.textContent = t; };
+    if (!pr && A.ctrMulti()) { msg('Arriba elegí cuál sos vos.'); return; }
     if (!pr || !id) { msg('No se pudo preparar tu consultorio del centro. Cerrá la app, abrila de nuevo y probá; si sigue, avisanos.'); return; }
     const sc = pr.sched || (pr.sched = {}), days = Object.keys(m.rows).map(Number), nm = d => DAYN.filter(x => x[0] === d)[0][1];
     for (let i = 0; i < days.length; i++) {
@@ -217,7 +218,7 @@
   };
   /* 1.102.13: los profesionales de la propia cuenta del centro (por ejemplo, los socios) también salen acá, con su agenda y su cuenta */
   function ownCols() {
-    if (!A.PROS || (A.isSolo && A.isSolo()) || (A.CFG && A.CFG.ctrSoloAdm)) return [];
+    if (!A.PROS || (A.isSolo && A.isSolo()) || (A.CFG && A.CFG.ctrSoloAdm) || inCenter()) return [];      /* en la cuenta vinculada, sus otros profesionales no son del centro */
     const q = G.q.trim().toLowerCase(), day = (A.day && A.day(G.day)) || [], out = [];
     (A.visPros ? A.visPros() : A.PROS).forEach(p => {
       if (!p || (p.blank && p.name === 'Profesional')) return;
@@ -236,7 +237,7 @@
   const monthRange = d => { const x = A.parse(d); return [A.key(new Date(x.getFullYear(), x.getMonth(), 1)), A.key(new Date(x.getFullYear(), x.getMonth() + 1, 0))]; };
   function colsOf(day) {
     const q = G.q.trim().toLowerCase(), out = [], D = G.data;
-    if (A.PROS && !(A.isSolo && A.isSolo()) && !(A.CFG && A.CFG.ctrSoloAdm)) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
+    if (A.PROS && !(A.isSolo && A.isSolo()) && !(A.CFG && A.CFG.ctrSoloAdm) && !inCenter()) (A.visPros ? A.visPros() : A.PROS).forEach(p => {
       if (!p || (p.blank && p.name === 'Profesional')) return;
       if (q && (p.name || '').toLowerCase().indexOf(q) < 0 && 'cuenta del centro'.indexOf(q) < 0) return;
       const t = ((A.day && A.day(day)) || []).filter(a => a && a.pro === p.id && a.type !== 'block' && a.status !== 'cancelado').map(a => { const pt = A.PAT && A.PAT(a.pid); return { s: a.start, d: a.dur || 30, n: (pt && pt.name) || 'Paciente', w: a.what || '', st: a.status, id: a.id, arr: a.arr || '', p: (pt && pt.phone) || '' }; });
@@ -452,7 +453,7 @@
       else b += ban('warn', '⏳ Pediste entrar a ' + esc(lk.name || 'un centro') + ': esperando aprobación', 'Cuando el centro te apruebe, acá te va a aparecer «Ya estás dentro».');
       if (lk.status === 'activo') {
         const ht = hrsTxt();
-        b += '<div class="cag-sec"><h2>Tu agenda en el centro</h2>' +
+        b += '<div class="cag-sec"><h2>Tu agenda en el centro</h2>' + A.ctrWhoHTML() +
           (ht ? '<p class="small-note">Atendés en el centro: <b>' + esc(ht) + '</b>.</p>' : '<div class="cag-ban warn"><b>Todavía no cargaste tus días y horarios en el centro</b><span>Sin eso, la secretaría y los pacientes no pueden darte turnos.</span></div>') +
           '<div class="row-btns"><button class="btn primary" data-act="cagHrs">' + (ht ? 'Cambiar mis horarios en el centro' : 'Cargar mis horarios en el centro') + '</button><button class="btn" data-act="goAgenda">Ver mi agenda</button></div>' +
           '<p class="small-note">Los turnos del centro aparecen en tu agenda de siempre, con el color del centro. Los administradores del centro ven tus turnos (hora, paciente y motivo; nunca tus cobros) en «Agenda de todos».</p></div>';

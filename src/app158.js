@@ -16,10 +16,20 @@
   const canSee = () => isOwner() || !!(A.isSocio && A.isSocio()) || isStaff();
   const linked = () => ls.get('odontovoz.centroLink', '') === '1';
   const shown = () => real() && canSee() && (A.centroOn() || linked() || !!(info && (info.center || info.link)));
+  let waited = false;
   let info = null, msg = '', pre = '', tok = '', draft = {}, invs = null;
   /* el centro es un consultorio más de la cuenta del odontólogo (usa los varios consultorios de siempre): horarios propios, color en la agenda y filtro */
   A.centroLocId = () => (A.CFG.centroLoc && A.locById && A.locById(A.CFG.centroLoc)) ? A.CFG.centroLoc : null;
   const isCentroLoc = l => !!l && l.kind === 'institucion' && l.notes === 'Centro odontológico';
+  /* ¿la cuenta nunca usó un consultorio propio? Sin nombre ni dirección cargados, sin turnos y con los horarios de fábrica (o ninguno) */
+  const FABRICA = JSON.stringify([[540, 780], [900, 1140]]);
+  const sinConsultorio = () => {
+    if (!CL.pulled) return false;                 /* un equipo que todavía no bajó los datos no decide nada */
+    const p = A.PROS[0] || {}, sc = p.sched || {}, days = Object.keys(sc).filter(k => (sc[k] || []).length);
+    if ((A.CLINIC && A.CLINIC !== 'Mi consultorio') || A.CFG.addr) return false;
+    if (Object.keys(S.days || {}).some(d => (S.days[d] || []).some(a => a && a.type !== 'block' && !a.centro))) return false;
+    return !days.length || (!!p.blank && days.join() === '1,2,3,4,5' && days.every(k => JSON.stringify(sc[k].map(r => [r[0], r[1]])) === FABRICA));
+  };
   /* 1.114: une los consultorios del centro repetidos (dos equipos lo crearon a la vez): los turnos y horarios pasan al que queda */
   A.centroDedupe = () => {
     const L = A.locs ? A.locs() : []; const all = L.filter(isCentroLoc); if (all.length < 2) return 0;
@@ -28,6 +38,37 @@
     (A.PROS || []).forEach(p => { const sc = p.sched; if (!sc) return; Object.keys(sc).forEach(d => { const seen = {}, out = []; (sc[d] || []).forEach(r => { const rr = ids[r[2]] ? [r[0], r[1], keep.id] : r, k = rr[0] + '-' + rr[1] + '-' + rr[2]; if (!seen[k]) { seen[k] = 1; out.push(rr); } }); sc[d] = out; }); });
     A.CFG.locs = L.filter(l => !ids[l.id]); A.CFG.centroLoc = keep.id; (A.saveNow || A.save)(); return dups.length;
   };
+  /* 1.164: cuenta de odontólogo con varios profesionales (tipo «Centro odontológico» o sin configurar): al Centro en red va SOLO el dueño */
+  A.ctrMulti = () => !A.centroOn() && !(A.isSolo && A.isSolo()) && (A.PROS || []).length > 1;
+  A.ctrRep = () => {
+    const L = A.PROS || [];
+    if (!A.ctrMulti()) return (A.myProId && A.PRO && A.PRO(A.myProId())) || L[0] || null;
+    /* el que eligió; si no, «Atendo como…»; si no, el primer profesional cargado (el dueño que se anotó al crear la cuenta) */
+    const id = A.CFG.ctrPro || A.CFG.ownerPro || '';
+    return L.filter(p => p.id === id)[0] || L.filter(p => !(p.blank && !p.custom && p.name === 'Profesional'))[0] || L[0] || null;
+  };
+  /* ¿este turno se muestra en el centro? Con un solo profesional, como siempre (todo menos lo de otro consultorio propio) */
+  A.ctrMine = a => {
+    const cl = A.centroLocId();
+    if (!A.ctrMulti()) return !(cl && a.loc && a.loc !== cl);
+    const rep = A.ctrRep(); if (!rep || !cl || a.pro !== rep.id) return false;
+    if (a.centro) return true;                                   /* lo que dio el centro */
+    /* si tiene otros horarios (los de su propia clínica), va solo lo que cae en sus horarios del centro: sus otros pacientes no se ven */
+    const sc = rep.sched || {}; if (!Object.keys(sc).some(k => (sc[k] || []).some(r => r[2] !== cl))) return !a.loc || a.loc === cl;
+    return (A.hoursFor(rep, a.date) || []).some(r => r[2] === cl && r[0] <= a.start && a.start < r[1]);
+  };
+  A.ctrWhoHTML = () => {
+    if (!A.ctrMulti()) return '';
+    const rep = A.ctrRep();
+    return '<div class="field ctr-who"><label>En el centro, ¿cuál sos vos?</label><select data-chg="ctrWho" aria-label="En el centro, cuál sos vos">' + A.PROS.map(p => '<option value="' + esc(p.id) + '"' + (rep && rep.id === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select><p class="small-note">Tu cuenta tiene varios profesionales: en Centro en red aparecés <b>solo vos</b> (tus horarios, turnos y pacientes). Lo de los demás no se publica.</p></div>';
+  };
+  A.chg.ctrWho = el => {
+    if (el.value) A.CFG.ctrPro = el.value; else delete A.CFG.ctrPro;
+    (A.saveNow || A.save)(); if (A.dropDayCache) A.dropDayCache();
+    if ($('#ctrCode')) draft = { code: $('#ctrCode').value, name: '', room: ($('#ctrRoom') || {}).value || '' };
+    if (S.modal && S.modal.type === 'cagHrs' && A.acts.cagHrs) A.acts.cagHrs(); else if (S.modal) A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan();
+    try { if (A.tnPublish) A.tnPublish(true); if (A.cagPublish) A.cagPublish(true); } catch (e) { /* nada */ }
+  };
   A.centroEnsureLoc = name => {
     /* 1.163.1: en cualquier cuenta de odontólogo, también si quedó como «Centro odontológico» o sin configurar (antes solo «profesional», y no podían cargar horarios) */
     if (!A.locs || !A.PROS[0] || A.centroOn() || (S.setup && S.setup.type === 'empresa')) return null;
@@ -35,7 +76,8 @@
     const L = A.locs();
     /* 1.114: si ya hay un consultorio del centro (por ejemplo, creado desde otro equipo) se usa ese y no se crea otro */
     const ya = L.filter(isCentroLoc)[0]; if (ya) { A.CFG.centroLoc = ya.id; (A.saveNow || A.save)(); return ya.id; }
-    if (!L.length) {                                                          /* la primera vez: el consultorio de siempre pasa a ser el consultorio 1 con sus horarios */
+    if (!L.length && !A.ctrMulti() && sinConsultorio()) { A.PROS[0].sched = {}; A.CFG.sinCons = true; }      /* 1.164: nunca configuró un consultorio: no se le inventa uno */
+    if (!L.length && !A.ctrMulti() && !A.CFG.sinCons) {                        /* la primera vez: el consultorio de siempre pasa a ser el consultorio 1 con sus horarios */
       const id0 = 'c' + Date.now().toString(36); L.push({ id: id0, name: A.CLINIC || 'Mi consultorio', addr: A.CFG.addr || '', color: '#0b6b6f', kind: 'propio', pct: 100, notes: '' });
       const pr = A.PROS[0], sc = pr.sched || (pr.sched = {}); Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).map(r => [r[0], r[1], r[2] || id0]); });
     }
@@ -48,19 +90,20 @@
   A.ctrExtra = A.ctrExtra || [];                       /* otros módulos suman secciones a la ventana del centro */
   const api = (fn, body) => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} });
   /* el nombre de relleno («Dr/a.», «Profesional») no se manda: pisaba el que el centro puso en la invitación */
-  const myName = () => { try { const p = A.PRO && A.myProId && A.PRO(A.myProId()), n = String((p && p.name) || '').trim(); return /^(dr\/a|dra?|od|profesional)\.?$/i.test(n) ? '' : n; } catch (e) { return ''; } };
+  const myName = () => { try { const p = A.ctrRep(), n = String((p && p.name) || '').trim(); return /^(dr\/a|dra?|od|profesional)\.?$/i.test(n) ? '' : n; } catch (e) { return ''; } };
   async function load() {
     if (!(real() && canSee())) { info = null; menu(); return null; }      /* una sola consulta al abrir: así el vínculo se ve también desde otro equipo */
     try { info = await api('ov_center_me'); if (info && info.link) ls.set('odontovoz.centroLink', '1'); else if (!A.centroOn()) ls.set('odontovoz.centroLink', ''); }
     catch (e) { info = null; if (S.modal && S.modal.type === 'ctr') msg = 'No se pudo traer la información del centro.'; }
     try {
       const lk = info && info.link;
-      if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios ahí (Agenda › Horarios): son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
+      if (lk && lk.status === 'activo' && !A.centroLocId() && CL.sync && !CL.pulled && !waited) { waited = true; setTimeout(load, 8000); }      /* primero, que baje la agenda */
+      else if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios en «Centro en red»: son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
       if (lk && lk.status === 'activo') {
         const n = A.centroDedupe(); if (n) A.toast('Se unieron los consultorios repetidos del centro.');
         const cl = A.centroLocId && A.centroLocId() && A.locById(A.centroLocId()); if (cl && lk.name && /^Centro · odontológico$/.test(cl.name || '')) { cl.name = ('Centro · ' + lk.name).slice(0, 40); (A.saveNow || A.save)(); }
       }
-      if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
+      if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; delete A.CFG.sinCons; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
     } catch (e) { /* nada */ }
     /* 1.163: matrícula de cada odontólogo (sale en la ficha que se imprime en el centro); sin el SQL nuevo no se muestra */
     mats = null; if (info && info.center) { try { const r = await api('ov_center_mats'); mats = r && typeof r === 'object' && !Array.isArray(r) ? r : null; } catch (e) { /* falta centro-web */ } }
@@ -88,7 +131,7 @@
         '<div class="field"><label for="ctrCode">Código del centro</label><input id="ctrCode" value="' + esc(draft.code || pre) + '" maxlength="12" autocapitalize="characters" placeholder="Ej.: C7K2M9QX"></div>' +
         '<div class="field"><label for="ctrName">Tu nombre (como te ve el centro)</label><input id="ctrName" value="' + esc(draft.name || (tok ? '' : myName())) + '" maxlength="60"></div>' +
         '<div class="field"><label for="ctrRoom">Tu número de consultorio</label><input id="ctrRoom" value="' + esc(draft.room || '') + '" maxlength="30" placeholder="Ej.: 5"></div>' +
-        (tok ? '<p class="small-note">Tenés una invitación personal del centro: si dejás nombre y consultorio vacíos, se usan los que el centro puso.</p>' : '') +
+        A.ctrWhoHTML() + (tok ? '<p class="small-note">Tenés una invitación personal del centro: si dejás nombre y consultorio vacíos, se usan los que el centro puso.</p>' : '') +
         '<div class="row-btns"><button class="btn primary" data-act="ctrJoin">' + (tok ? 'Unirme al centro' : 'Enviar solicitud') + '</button></div>';
   A.ctrLinkedHTML = () => (info && info.link ? linkedHTML(info.link) : '');
   A.ctrJoinHTML = joinHTML;
@@ -164,7 +207,7 @@
   };
   A.acts.ctrLeave = async () => {
     if (!window.confirm('¿Salir del centro? Tu cuenta y tus datos siguen siendo tuyos.')) return;
-    try { await api('ov_center_leave'); ls.set('odontovoz.centroLink', ''); info = null; msg = ''; delete A.CFG.centroLoc; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); } catch (e) { msg = 'No se pudo salir.'; }
+    try { await api('ov_center_leave'); ls.set('odontovoz.centroLink', ''); info = null; msg = ''; delete A.CFG.centroLoc; delete A.CFG.sinCons; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); } catch (e) { msg = 'No se pudo salir.'; }
     S.modal = null; A.renderModal(); A.toast('Saliste del centro.'); menu();
   };
   A.acts.ctrWa = el => { const u = el.getAttribute('data-t'); const t = 'Podés pedir turno conmigo en el centro desde acá: ' + u; try { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); } catch (e) { A.toast('No se pudo abrir WhatsApp.'); } };

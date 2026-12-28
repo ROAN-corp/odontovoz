@@ -11,7 +11,7 @@
 
   /* los pacientes que se cargan mientras la cuenta está vinculada son pacientes del centro (el odontólogo puede además compartir otros a mano) */
   const addPrev = A.addPatient;
-  A.addPatient = function () { const p = addPrev.apply(this, arguments); try { if (p && active()) { const pd = A.pd(p.id); pd.ctr = 1; A.touchPd(p.id); } } catch (e) { /* nada */ } return p; };
+  A.addPatient = function () { const p = addPrev.apply(this, arguments); try { if (p && active() && (!A.ctrMulti() || (A.ctrRep() && p.pro === A.ctrRep().id))) { const pd = A.pd(p.id); pd.ctr = 1; A.touchPd(p.id); } } catch (e) { /* nada */ } return p; };
 
   /* ---------- publicar: datos generales y asientos de evolución ---------- */
   const sig = p => [p.first, p.last, p.phone, p.email, p.cov, p.age].join('|');
@@ -35,14 +35,17 @@
     if (busy || !canPub() || navigator.onLine === false) return false; busy = true;
     try {
       const today = A.today(), pats = [], jobs = []; let added = 0, noDni = 0, own = 0;
+      /* 1.164: en cuentas con varios profesionales se publica solo lo del dueño */
+      const multi = A.ctrMulti(), rep = multi ? A.ctrRep() : null;
       A.PATS.forEach(p => {
         const dni = digits(p.dni), pd = A.S.pd && A.S.pd[p.id]; if (!pd) return;
+        if (multi && (!rep || (p.pro !== rep.id && !(pd.notes || []).some(n => n && n.pro === rep.id)))) return;
         if (again && (pd.notes || []).length) { if (dni.length < 6) noDni++; else if (!pd.ctr) own++; }
         if (dni.length < 6 || !pd.ctr) return;
         const sg = sig(p); if (force || pd.ctrSig !== sg) pats.push({ p, pd, sg, row: { dni, first: p.first, last: p.last, phone: digits(p.phone), email: p.email || '', cov: p.cov || '', age: p.age || null } });
         const ent = [], mark = [];
         (pd.notes || []).forEach(n => {
-          if (!n || !n.id || !n.text || !n.date || n.ext) return;
+          if (!n || !n.id || !n.text || !n.date || n.ext || (multi && n.pro !== rep.id)) return;
           const ready = !n.auto || n.date < today;
           if ((again ? n.ctrPub !== 2 : !n.ctrPub) && ready) { ent.push(entryOf(n, p.id, 'note')); mark.push([n, 'ctrPub']); }
           if (n.void && (again ? n.ctrVoid !== 2 : !n.ctrVoid) && (n.ctrPub || ready)) { ent.push(entryOf(n, p.id, 'void')); mark.push([n, 'ctrVoid']); }
@@ -91,7 +94,7 @@
   /* trae al paciente: si ya está en mi cuenta lo abre; si no, crea su ficha (en MI cuenta) con los datos generales */
   const bring = p => {
     const dni = digits(p.dni); let loc = A.PATS.filter(x => digits(x.dni) === dni)[0], nuevo = false;
-    if (!loc) { loc = A.addPatient({ first: p.first || 'Paciente', last: p.last || '', age: p.age || 30, cov: p.cov || 'Particular', dni, phone: p.phone || '', email: p.email || '', pro: (A.myProId && A.myProId()) || undefined }); nuevo = true; if (!p.age) A.setProfile(loc.id, { age: 0 }); }
+    if (!loc) { loc = A.addPatient({ first: p.first || 'Paciente', last: p.last || '', age: p.age || 30, cov: p.cov || 'Particular', dni, phone: p.phone || '', email: p.email || '', pro: (A.ctrMulti() ? (A.ctrRep() || {}).id : A.myProId && A.myProId()) || undefined }); nuevo = true; if (!p.age) A.setProfile(loc.id, { age: 0 }); }
     const pd = A.pd(loc.id); if (!pd.ctr) { pd.ctr = 1; A.touchPd(loc.id); }
     return { loc, nuevo };
   };
