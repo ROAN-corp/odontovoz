@@ -3,7 +3,7 @@
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
 Última actualización: 28/12/2026 · versión **1.163.0** (compilación 1.276.0).
 
-- **1.163.0 (en la rama, sin publicar):** turnero del centro con calendario; el centro elige quién aparece y qué hace cada uno; paciente nuevo elige odontólogo; el ya atendido nunca queda sin opciones; sin «Profesional» de relleno en cuentas de centro; casilleros y matrícula de la ficha FORN impresa; el link del tótem en celular va al turnero. `supabase/centro-web.sql`, **falta correrlo**. Falta probar la ficha impresa en el cartón.
+- **1.163.0 (publicada el 28/12):** turnero del centro con calendario; el centro elige quién aparece y qué hace cada uno; paciente nuevo elige odontólogo; el ya atendido nunca queda sin opciones; sin «Profesional» de relleno en cuentas de centro; casilleros y matrícula de la ficha FORN impresa; el link del tótem en celular va al turnero. `supabase/centro-web.sql`: lo está corriendo el usuario (confirmar). Falta probar la ficha impresa en el cartón.
 - **1.162.0 (publicada, web):** duración de turnos en «Mis horarios en el centro».
 - **1.161.0 (publicada el 26/12, web y APK, pruebas bien):** agenda del centro a lo ancho; «Ver y pasar» al odontograma con la historia del centro.
 - **1.160.0 (publicada el 26/12, web y APK, pruebas bien; incluye botón «Mostrar» en contraseñas):** nombre del odontólogo editable por el centro (`centro-nombre.sql`, falta correrlo). Próximo: rehacer la mudanza de Darchivio con los odontólogos nuevos.
