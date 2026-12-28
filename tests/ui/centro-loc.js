@@ -45,6 +45,21 @@ const srv = { calls: [], me: { center: null, link: { center: 'c1', name: 'Archiv
   /* se va del centro: sus horas vuelven a ser comunes */
   const r3 = await pg.evaluate(async () => { const A = window.App; await A.acts.ctrLeave(); const data = A.tnPubData(); return { cen: !!A.CFG.centroLoc, hasC: !!data.cslots, all: Object.keys(data.slots.control || {}).some(d => (data.slots.control[d] || []).some(s => s[1] >= 840)) }; });
   ok('al salir del centro, el consultorio queda como uno más y sus horarios vuelven al turnero propio', !r3.cen && !r3.hasC && r3.all, JSON.stringify(r3));
+  /* 1.163.1: odontólogo cuya cuenta quedó como «Centro odontológico» (o sin configurar): también puede cargar sus horarios en el centro */
+  for (const tipo of ['centro', null]) {
+    srv.me = { center: null, link: { center: 'c1', name: 'Archivio', room: '5', status: 'activo' } };
+    const r4 = await pg.evaluate(async t => {
+      const A = window.App, w = ms => new Promise(r => setTimeout(r, ms)); A.S.setup = t ? { type: t } : null; A.CFG.locs = []; delete A.CFG.centroLoc; A.cloud.lic = { contact_phone: '2984000000' };
+      const pr = A.PROS[0]; pr.sched = {}; A.S.modal = null; A.renderModal();
+      await A.centroLoad(); const creado = !!A.centroLocId();
+      A.CFG.locs = []; delete A.CFG.centroLoc;   /* si por algo no estaba, se crea al abrir los horarios */
+      A.acts.cagHrs(); const cb = document.querySelector('.cgh-day[data-d="1"] .cgD'); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); await w(200);
+      A.acts.cagHrsSave(); await w(200);
+      const data = A.tnPubData(), msg = (document.querySelector('#cgMsg') || {}).textContent || '';
+      return { creado, msg, cen: !!A.centroLocId(), tramo: (pr.sched[1] || []).some(x => x[2] === A.CFG.centroLoc), cslots: !!data.cslots && Object.keys(data.cslots.control || {}).length > 0 };
+    }, tipo);
+    ok('cuenta ' + (tipo ? 'de tipo «centro»' : 'sin configurar') + ': se crea el consultorio del centro y guarda los horarios', r4.creado && r4.cen && r4.tramo && r4.cslots && !r4.msg, JSON.stringify(r4));
+  }
   await b.close();
   let mal = 0; R.forEach(([n, c, d]) => { if (!c) mal++; console.log((c ? '  ok  ' : ' MAL  ') + n + (c ? '' : '  → ' + d)); });
   if (errs.length) console.log('errores de JavaScript:', errs.slice(0, 5));

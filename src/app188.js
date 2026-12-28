@@ -94,7 +94,9 @@
   const hrsTxt = () => { const h = myHrs(); return DAYN.filter(d => h[d[0]]).map(d => d[1] + ' ' + h[d[0]].map(r => A.mm(r[0]) + '–' + A.mm(r[1])).join(' y ')).join(' · '); };
   /* los horarios del consultorio propio (fuera del centro), para traspasarlos */
   const otherHrs = () => { const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] !== id) (o[d] = o[d] || []).push([r[0], r[1]]); })); return o; };
-  A.acts.cagHrs = () => { S.modal = { type: 'cagHrs', rows: JSON.parse(JSON.stringify(myHrs())), slot: (myPro() && myPro().slot) || 30, msg: '' }; A.renderModal(); };
+  /* el consultorio del centro tiene que existir antes de cargar horarios: si falta, se crea en el momento */
+  const readyLoc = () => { const lk = A.centroLink && A.centroLink(); if (!cLoc() && lk && A.centroEnsureLoc) A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); return cLoc(); };
+  A.acts.cagHrs = () => { readyLoc(); S.modal = { type: 'cagHrs', rows: JSON.parse(JSON.stringify(myHrs())), slot: (myPro() && myPro().slot) || 30, msg: '' }; A.renderModal(); };
   /* lo escrito en pantalla pasa al estado antes de redibujar */
   const hrsRead = () => {
     const m = S.modal; if (!m || m.type !== 'cagHrs') return; const rows = {}, sl = $('#cgSlot'); if (sl) m.slot = +sl.value || 30;
@@ -121,8 +123,8 @@
   A.acts.cagHrsAll = () => { hrsRead(); const m = S.modal, ks = DAYN.map(d => String(d[0])).filter(k => m.rows[k]); if (ks.length < 2) { m.msg = 'Marcá al menos dos días: el horario del primero se copia a los otros.'; A.renderModal(); return; } const f = m.rows[ks[0]]; ks.forEach(k => { m.rows[k] = JSON.parse(JSON.stringify(f)); }); m.msg = ''; A.renderModal(); };
   A.acts.cagHrsCopy = () => { hrsRead(); const m = S.modal, o = otherHrs(); Object.keys(o).forEach(d => { m.rows[d] = JSON.parse(JSON.stringify(o[d])); }); m.msg = 'Traje los horarios de tu consultorio. Revisalos y tocá Guardar.'; A.renderModal(); };
   A.acts.cagHrsSave = () => {
-    const m = S.modal; if (!m || m.type !== 'cagHrs') return; hrsRead(); const pr = myPro(), id = cLoc(), msg = t => { const e = $('#cgMsg'); if (e) e.textContent = t; };
-    if (!pr || !id) { msg('Todavía no está listo tu consultorio del centro. Probá en un minuto.'); return; }
+    const m = S.modal; if (!m || m.type !== 'cagHrs') return; hrsRead(); const id = readyLoc(), pr = myPro(), msg = t => { const e = $('#cgMsg'); if (e) e.textContent = t; };
+    if (!pr || !id) { msg('No se pudo preparar tu consultorio del centro. Cerrá la app, abrila de nuevo y probá; si sigue, avisanos.'); return; }
     const sc = pr.sched || (pr.sched = {}), days = Object.keys(m.rows).map(Number), nm = d => DAYN.filter(x => x[0] === d)[0][1];
     for (let i = 0; i < days.length; i++) {
       const d = days[i], rs = m.rows[d].slice().sort((x, y) => (x[0] || 0) - (y[0] || 0));

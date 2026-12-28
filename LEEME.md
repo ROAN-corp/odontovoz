@@ -1,6 +1,10 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.163.1 (compilación 1.277.0)
+
+- Centro en red: el consultorio del centro se crea en cualquier cuenta de odontólogo (antes solo en las de tipo «profesional»; las de tipo «centro» o sin configurar veían «Todavía no está listo tu consultorio» para siempre). También se crea al abrir y al guardar los horarios. Prueba en `tests/ui/centro-loc.js`.
+
 ## 1.163.0 (compilación 1.276.0)
 
 - Turnero del centro (`sitio/centro.html`): el día se elige en un calendario por mes (antes, botones con «N horarios») y las horas van separadas en mañana y tarde.

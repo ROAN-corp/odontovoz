@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.163.1', b: '1.277.0', d: '2026-12-28', items: [
+      ['Horarios en el centro', 'Arreglado: algunos odontólogos veían «todavía no está listo tu consultorio» y no podían cargar sus horarios.']
+    ] },
     { v: '1.163.0', b: '1.276.0', d: '2026-12-28', items: [
       ['Turnero del centro: calendario', 'El paciente ahora elige el día en un calendario y las horas separadas en mañana y tarde.'],
       ['Quién aparece y qué hace cada uno', 'En Centro en red › Configuración › Turnero se elige quién aparece y qué prácticas se ofrecen con cada odontólogo.'],

@@ -34,7 +34,7 @@
   const roomFor = a => { if (isC(a)) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); } return A.salaRoom(a.pro); };
   A.salaRoom = proId => {
     const r = (CF().rooms || {})[proId]; if (r) return r;
-    if (!(A.centroLocId && A.centroLocId())) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); }   /* cuentas sin varios consultorios: el consultorio fijo que le asignó el centro */
+    if (!(A.locMulti && A.locMulti())) { const l = A.centroLink && A.centroLink(); if (l && l.room) return centroRoomTxt(l.room); }   /* cuentas sin varios consultorios: el consultorio fijo que le asignó el centro */
     const i = pros().findIndex(p => p.id === proId); return 'Consultorio ' + (i < 0 ? 1 : i + 1);
   };
   const priv = () => CF().priv || 'ini';

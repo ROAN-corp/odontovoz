@@ -29,7 +29,8 @@
     A.CFG.locs = L.filter(l => !ids[l.id]); A.CFG.centroLoc = keep.id; (A.saveNow || A.save)(); return dups.length;
   };
   A.centroEnsureLoc = name => {
-    if (!A.isSolo || !A.isSolo() || !A.locs) return null;                    /* solo en cuentas de profesional (no de empresa) */
+    /* 1.163.1: en cualquier cuenta de odontólogo, también si quedó como «Centro odontológico» o sin configurar (antes solo «profesional», y no podían cargar horarios) */
+    if (!A.locs || !A.PROS[0] || A.centroOn() || (S.setup && S.setup.type === 'empresa')) return null;
     if (A.centroLocId()) return A.CFG.centroLoc;
     const L = A.locs();
     /* 1.114: si ya hay un consultorio del centro (por ejemplo, creado desde otro equipo) se usa ese y no se crea otro */
