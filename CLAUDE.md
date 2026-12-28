@@ -1,6 +1,6 @@
 # OdontoVoz · nota de traspaso para Claude
 
-Leé esto antes de tocar nada. Versión actual: **1.166.0** (compilación 1.280.0), diciembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
+Leé esto antes de tocar nada. Versión actual: **1.166.1** (compilación 1.281.0), diciembre 2026. Esta nota es corta a propósito (cada mensaje la lee entera): el historial completo por versión está en `docs/HISTORIA.md` y el detalle en `LEEME.md`; buscalos con grep solo cuando haga falta.
 
 **Al empezar un tema nuevo, leé también `docs/ESTADO.md`** (resumen vivo de lo hecho, lo pendiente y los errores a no repetir). **Actualizalo cada vez que terminés un cambio** (versión, qué se hizo, pendientes), en pocas líneas.
 
@@ -66,6 +66,7 @@ Leé esto antes de tocar nada. Versión actual: **1.166.0** (compilación 1.280.
 - **OdontoLAB** (1.100): laboratorios conectados. `src/app182.js` (lado odontólogo), `sitio/lab.html` (página del laboratorio), `supabase/lab.sql`, sección «Laboratorios» de `admin.html`. Diseño en `docs/ODONTOLAB.md`. Pantalla «Laboratorios» del odontólogo: `src/app183.js` (pestaña `labos`, prueba `tests/ui/lab-pantalla.js`). Lado laboratorio: aplicación `sitio/lab/*` (`core/demo/vistas/app.js`, datos propios en `ov_lab_data`). Pruebas `tests/ui/lab.js`, `lab-pagina.js` y `lab-app.js`.
 
 ## Ojo (errores que ya pasaron)
+- **Ficha FORN desde el tótem** (1.166.1): la hoja se arma **vertical** y los datos ya girados (`sitio/sala.html`, `fichaSvg`). Con `@page` apaisado, Firefox imprimiendo sin preguntar (`print.always_print_silent`) la sacaba de costado. El tótem del primer cliente usa Firefox: probar la impresión también ahí.
 - **La app no inventa agendas** (1.165): las cuentas nuevas nacen sin horarios (`app218`). No volver a poner horarios o consultorios por defecto en nada que el usuario no haya elegido.
 - Una cuenta puede no tener odontólogos (centro o administración): `A.PROS` igual trae el «Profesional» de relleno. Para publicar u ofrecer usar `A.ownPros(A.PROS)` (1.163, `app196`), nunca la lista cruda.
 - Las vistas quedan en la página aunque no se vean: un formulario que está en una vista y en una ventana repite ids; leer los campos desde el botón tocado (`el.closest(...)`), no con `$('#id')` (1.146.1, excepciones de porcentaje).

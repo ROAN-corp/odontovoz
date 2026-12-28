@@ -6,6 +6,9 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.166.1', b: '1.281.0', d: '2026-12-28', items: [
+      ['La ficha del tótem salía de costado', 'Si el tótem imprimía sin preguntar (por ejemplo, con Firefox), los datos quedaban girados sobre la ficha. Ahora salen derechos.']
+    ] },
     { v: '1.166.0', b: '1.280.0', d: '2026-12-28', items: [
       ['Obra social de una lista, con número de afiliado', 'En Centro en red, al cargar un paciente (turnero, turno nuevo o «Pacientes») se elige la obra social de una lista y se anota el número de afiliado, que sale solo en la ficha impresa. La lista del centro se marca en «Datos del centro».'],
       ['Recuadros más visibles', 'Los lugares donde se escribe ahora tienen el borde marcado, en la app y en el turnero.'],

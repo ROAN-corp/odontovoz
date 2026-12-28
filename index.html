@@ -8432,10 +8432,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.166.0';
+  A.VERSION = '1.166.1';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.280.0';
+  A.VBUILD = '1.281.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -19288,6 +19288,9 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.166.1', b: '1.281.0', d: '2026-12-28', items: [
+      ['La ficha del tótem salía de costado', 'Si el tótem imprimía sin preguntar (por ejemplo, con Firefox), los datos quedaban girados sobre la ficha. Ahora salen derechos.']
+    ] },
     { v: '1.166.0', b: '1.280.0', d: '2026-12-28', items: [
       ['Obra social de una lista, con número de afiliado', 'En Centro en red, al cargar un paciente (turnero, turno nuevo o «Pacientes») se elige la obra social de una lista y se anota el número de afiliado, que sale solo en la ficha impresa. La lista del centro se marca en «Datos del centro».'],
       ['Recuadros más visibles', 'Los lugares donde se escribe ahora tienen el borde marcado, en la app y en el turnero.'],

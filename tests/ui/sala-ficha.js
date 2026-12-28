@@ -47,7 +47,9 @@ const FICHA = { last: 'Inventado', first: 'Uno', addr: 'Calle Falsa 123', loc: '
   await t.pg.click('[data-again]'); await t.pg.waitForTimeout(200);
   ok(await printed(t.pg) === 2 && t.calls.filter(c => c === 'ov_sala_ficha').length === antes, '«¿No salió?» vuelve a mandar la misma hoja');
   const pdf = (await t.pg.pdf({ preferCSSPageSize: true })).toString('latin1');
-  ok((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length === 1 && /\/MediaBox\s*\[\s*0 0 84[12]/.test(pdf), 'sale en una sola hoja A4', pdf.match(/\/MediaBox[^\]]*\]/));
+  ok((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length === 1 && /\/MediaBox\s*\[\s*0 0 59[45]/.test(pdf), 'sale en una sola hoja A4 vertical', pdf.match(/\/MediaBox[^\]]*\]/));
+  /* 1.166.1: Firefox sin preguntar no respeta «horizontal»: la hoja va vertical y el dibujo ya girado (lo que va a la derecha de la ficha, hacia arriba de la hoja) */
+  ok(await t.pg.$eval('#ficha svg > g', g => { const s = g.ownerSVGElement; const m = g.transform.baseVal.consolidate().matrix, p = (x, y) => [Math.round(m.a * x + m.c * y + m.e), Math.round(m.b * x + m.d * y + m.f)]; return s.getAttribute('viewBox') === '0 0 210 200' && String(p(128, 77)) === '77,169'; }).catch(() => false), 'los datos van girados sobre la hoja vertical');
   await t.pg.click('[data-x="home"]'); await t.pg.waitForTimeout(300);
   ok(await t.pg.$eval('#ficha', e => e.innerHTML === ''), 'al volver al inicio no queda nada del paciente');
 

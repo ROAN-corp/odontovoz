@@ -107,11 +107,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .klock .kerr { color: #b3261e; font-weight: 700; min-height: 1.2em; }
 #ficha { display: none; }
 @media print {
-  @page { size: A4 landscape; margin: 0; }
+  @page { size: A4 portrait; margin: 0; }
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0 !important; height: auto !important; }
   body > * { display: none !important; }
-  body > #ficha { display: block !important; width: 297mm; height: 209mm; overflow: hidden; }
-  #ficha svg { display: block; width: 297mm; height: 210mm; }
+  body > #ficha { display: block !important; width: 210mm; height: 200mm; overflow: hidden; }
+  #ficha svg { display: block; width: 210mm; height: 200mm; }
 }
 </style>
 </head>
@@ -215,7 +215,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   /* el tamaño de la hoja al imprimir depende de cómo entra el cartón en la impresora */
   function pageCss(P) {
     let st = document.getElementById('pgSize'); if (!st) { st = document.createElement('style'); st.id = 'pgSize'; document.head.appendChild(st); }
-    st.textContent = '@media print { @page { size: ' + (P.W === 297 ? 'A4 landscape' : P.W + 'mm ' + P.H + 'mm') + '; margin: 0; } body > #ficha { width: ' + P.W + 'mm; height: ' + (P.H - 1) + 'mm; } #ficha svg { width: ' + P.W + 'mm; height: ' + P.H + 'mm; } }';
+    const a4 = P.W === 297, w = a4 ? 210 : P.W, h = a4 ? 200 : P.H;
+    st.textContent = '@media print { @page { size: ' + (a4 ? 'A4 portrait' : P.W + 'mm ' + P.H + 'mm') + '; margin: 0; } body > #ficha { width: ' + w + 'mm; height: ' + (a4 ? h : h - 1) + 'mm; } #ficha svg { width: ' + w + 'mm; height: ' + h + 'mm; } }';
   }
   function fichaSvg(d, ox, oy, pz) {
     const P = FRN_PAGE[pz === 'card' ? 'card' : 'a4'], X = x => P.x + x * P.k + ox, Y = y => P.y + y * P.k + oy;
@@ -236,7 +237,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     Object.keys(FRN_F).forEach(k => { const f = FRN_F[k], t = clean(v[k]); if (!t) return; let pt = 10; if (f.w) while (pt > 6 && width(t, pt) > f.w * P.k) pt -= .5; out += text(t, f.x, f.y, pt, f.a === 'c'); });
     const af = String(d.afil || '').replace(/\s+/g, '').slice(-FRN_BOX.n), a0 = FRN_BOX.n - af.length;      /* se llenan desde la derecha */
     af.split('').forEach((c, i) => { out += text(c, FRN_BOX.x + (a0 + i) * FRN_BOX.w + FRN_BOX.w / 2, FRN_BOX.y, 10, true); });
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + P.W + ' ' + P.H + '" width="' + P.W + 'mm" height="' + P.H + 'mm" fill="#000" font-family="Helvetica, Arial, sans-serif">' + out + '</svg>';
+    /* A4: la hoja va VERTICAL y los datos ya girados. Las posiciones se piensan apaisadas (como la ficha) y se giran acá, porque
+       Firefox al imprimir sin preguntar no respeta «horizontal» y salían de costado. El cartón va arriba: con 200 mm de alto alcanza. */
+    const a4 = P.W === 297, w = a4 ? 210 : P.W, h = a4 ? 200 : P.H;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + 'mm" height="' + h + 'mm" fill="#000" font-family="Helvetica, Arial, sans-serif">' + (a4 ? '<g transform="translate(0 ' + P.W + ') rotate(-90)">' + out + '</g>' : out) + '</svg>';
   }
 
   /* =================== TÓTEM =================== */
