@@ -3,7 +3,7 @@
 **Cómo se usa:** esta nota se lee entera al empezar una conversación nueva. **Claude la actualiza cada vez que termina un cambio** (versión, qué se hizo, qué queda pendiente). Si algo cambia, se edita acá y no se agrega historia larga: el detalle por versión va en `LEEME.md`.
 Última actualización: 28/12/2026 · versión **1.166.3** (compilación 1.283.0).
 
-- **1.166.3 (en la rama, falta publicar):** centro en red, duración elegible al dar y al abrir un turno (la mudanza con la extensión dejaba todo en 30 min; corregir los ya cargados abriendo cada turno, con la app del odontólogo abierta).
+- **1.166.3 (publicada el 28/12):** centro en red, duración elegible al dar y al abrir un turno (la mudanza con la extensión dejaba todo en 30 min; corregir los ya cargados abriendo cada turno, con la app del odontólogo abierta).
 - **1.166.2 (publicada el 28/12):** el televisor dice el nombre aunque el aparato no tenga voz (nombres grabados). Sin escuchar en el equipo real. Incluye: si recepción ya marcó la llegada, la ficha igual sale sola (posible causa de la que no salió el 28/12; sin confirmar).
 - **1.166.1 (publicada el 28/12):** la ficha del tótem salía de costado con Firefox sin preguntar; ahora se arma vertical y girada (probado con Firefox 162 real, imprimiendo a PDF). **Falta:** que la prueben en el cartón.
 - **1.166.0 (publicada el 28/12; el usuario ya corrió el SQL):** Centro en red: obra social de una lista + número de afiliado (turnero del centro, turno nuevo, Pacientes, Datos del centro); recuadros con más contraste; aclaración del «Imprimir» del tótem (solo se saca abriéndolo en Windows con el archivo de «Imprimir sin preguntar»). **Falta:** probarlo en el centro y saber qué equipo es el tótem.
