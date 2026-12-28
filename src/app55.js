@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.166.2', b: '1.282.0', d: '2026-12-28', items: [
+      ['La ficha sale aunque ya te hayan marcado en recepción', 'Si secretaría marca la llegada antes, al poner el documento en el tótem la ficha ahora sale sola.'],
+      ['El televisor dice el nombre en cualquier aparato', 'Si el televisor no tiene voz propia en español, antes decía solo el consultorio. Ahora dice el nombre, la inicial y a qué consultorio pasar, con voz grabada.']
+    ] },
     { v: '1.166.1', b: '1.281.0', d: '2026-12-28', items: [
       ['La ficha del tótem salía de costado', 'Si el tótem imprimía sin preguntar (por ejemplo, con Firefox), los datos quedaban girados sobre la ficha. Ahora salen derechos.']
     ] },

@@ -1,0 +1,3 @@
+Audios de nombres para el televisor de SalaVoz, generados con la voz Piper es_AR «daniela».
+Datos de entrenamiento: OpenSLR 61 (habla argentina), licencia CC BY-SA 4.0: https://www.openslr.org/61/
+Se generan con scripts/voz/grabar.py.

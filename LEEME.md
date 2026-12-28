@@ -1,6 +1,11 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.166.2 (compilación 1.282.0)
+
+- **Tótem, paciente ya marcado como llegado** (por recepción): la ficha sale sola (una vez por tótem; después queda el botón «No tengo mi ficha»). Y el tótem ya no vuelve al inicio mientras avisa la llegada.
+- **El televisor de SalaVoz dice el nombre sin voz propia:** nombres grabados en `sitio/voz/n/` (voz Piper es_AR «daniela», datos OpenSLR 61 CC BY-SA 4.0, ver `sitio/voz/n/LICENCIA.txt`), índice en `sitio/voz/nombres.js`. Suena nombre + inicial + «pasar al consultorio N»; si el nombre no está grabado, el aviso de siempre. Se suman nombres en `scripts/voz/nombres.txt` y `python3 scripts/voz/grabar.py`. Sin SQL.
+
 ## 1.166.1 (compilación 1.281.0)
 
 - **Ficha FORN del tótem de costado** (Firefox imprimiendo sin preguntar): `sitio/sala.html` arma la hoja A4 vertical con los datos ya girados; las posiciones sobre el cartón no cambian. Sin SQL. La impresión desde la app no se tocó.

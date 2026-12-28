@@ -68,12 +68,14 @@ const FICHA = { last: 'Inventado', first: 'Uno', addr: 'Calle Falsa 123', loc: '
   const pdf2 = (await t.pg.pdf({ preferCSSPageSize: true })).toString('latin1');
   ok((pdf2.match(/\/Type\s*\/Page[^s]/g) || []).length === 1 && /\/MediaBox\s*\[\s*0 0 56[67]/.test(pdf2), 'la hoja mide 20 × 14', pdf2.match(/\/MediaBox[^\]]*\]/));
 
-  /* ya figuraba en la sala (lo marcaron en recepción): puede pedir su ficha, pero no sale sola */
+  /* 1.166.2: ya figuraba en la sala (lo marcaron en recepción): la ficha sale sola, y una sola vez por tótem */
   t = await totem({ t: 'Consultorio Prueba' }, item('llego'));
-  await dni(t.pg);
-  ok(/Ya estás en sala de espera/.test(await screen(t.pg)) && await printed(t.pg) === 0 && !!(await t.pg.$('[data-prn="a1"]')), 'ya en sala: se lo dice y ofrece «No tengo mi ficha»');
+  await dni(t.pg); await t.pg.waitForTimeout(600);
+  ok(await printed(t.pg) === 1 && t.calls.indexOf('ov_sala_arrive') < 0 && /Retirá tu ficha/.test(await screen(t.pg)), 'ya marcada en recepción: la imprime sola, sin volver a avisar', await screen(t.pg));
+  await t.pg.click('[data-x="home"]'); await t.pg.waitForTimeout(300); await dni(t.pg);
+  ok(/Ya estás en sala de espera/.test(await screen(t.pg)) && await printed(t.pg) === 1 && !!(await t.pg.$('[data-prn="a1"]')), 'si vuelve a poner el documento no gasta otro cartón: ofrece «No tengo mi ficha»', await screen(t.pg));
   await t.pg.click('[data-prn="a1"]'); await t.pg.waitForTimeout(900);
-  ok(await printed(t.pg) === 1 && t.calls.indexOf('ov_sala_arrive') < 0, 'la imprime sin volver a avisar');
+  ok(await printed(t.pg) === 2, 'y si la pide, la imprime');
 
   /* si la ficha no se puede armar, la llegada igual queda */
   t = await totem({ t: 'Consultorio Prueba' }, item('pendiente'), undefined, { ok: false, msg: 'Todavía no están tus datos. Pedí la ficha en recepción.' });

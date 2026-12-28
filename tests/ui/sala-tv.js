@@ -43,9 +43,15 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
     for (const voice of ['none', 'en', 'muda']) {
       const what = voice === 'none' ? 'sin voz propia' : voice === 'en' ? 'solo con voz en inglés' : 'con voz que no suena';
       const t = await tv(page, { cs: 8, rp: 2 }, voice); t.call('Consultorio 3'); await wait(t.pg, voice === 'muda' ? 9500 : 6500);
-      const c = await t.pg.evaluate(() => window.__clips.filter(x => /consultorio-3\.mp3$/.test(x)).length);
-      ok(c === 2, who + ' ' + what + ': anuncia el consultorio con la voz grabada', await t.pg.evaluate(() => window.__clips));
+      const c = await t.pg.evaluate(() => window.__clips.filter(x => !/timbre/.test(x)).map(x => x.replace(/^\.\.\//, '')).join(' '));
+      ok(c === 'voz/n/maria.mp3 voz/n/_p.mp3 voz/n/pasa-3.mp3 voz/n/maria.mp3 voz/n/_p.mp3 voz/n/pasa-3.mp3', who + ' ' + what + ': con la voz grabada dice el nombre, la inicial y el consultorio (2 veces)', c);
       await t.pg.close();
+    }
+    /* 1.166.2: un nombre que no está grabado: queda el aviso de siempre, sin nombre; con tildes y mayúsculas se encuentra igual */
+    for (const [first, esperado] of [['Zzyzx', 'voz/consultorio-3.mp3'], ['MARTÍN', 'voz/n/martin.mp3 voz/n/_p.mp3 voz/n/pasa-3.mp3']]) {
+      const t = await tv(page, { cs: 8, rp: 1 }, 'none'); t.call('Consultorio 3', first); await wait(t.pg, 4500);
+      const c = await t.pg.evaluate(() => window.__clips.filter(x => !/timbre/.test(x)).map(x => x.replace(/^\.\.\//, '')).join(' '));
+      ok(c === esperado, who + ': «' + first + '» suena así', c); await t.pg.close();
     }
   }
   const t = await tv(['sala.html'], { cs: 120, rp: 1 }, 'es'); t.call('Consultorio 1'); await wait(t.pg, 4000); t.call('Consultorio 2', 'Juan');
@@ -53,6 +59,9 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' 
   t.srv.calls.length = 0; await t.pg.waitForFunction(() => /Esperá a que te llamemos/.test(document.getElementById('call').textContent), null, { timeout: 16000 }); ok(true, 'televisor: si ya pasó, se saca antes de tiempo');
   await t.pg.close();
   const falta = []; for (let n = 1; n <= 20; n++) if (!fs.existsSync(path.join(ROOT, 'sitio', 'voz', 'consultorio-' + n + '.mp3'))) falta.push(n);
+  const nombres = fs.readFileSync(path.join(ROOT, 'sitio', 'voz', 'nombres.js'), 'utf8').match(/' (.*) '/)[1].split(' ');
+  const sin = nombres.concat([...'abcdefghijklmnopqrstuvwxyz'].map(l => '_' + l), ['pasa', 'pasa-recepcion'], Array.from({ length: 20 }, (_, i) => 'pasa-' + (i + 1))).filter(n => !fs.existsSync(path.join(ROOT, 'sitio', 'voz', 'n', n + '.mp3')));
+  ok(nombres.length > 1500 && !sin.length, 'están grabados todos los nombres del índice, las iniciales y los «pasá al consultorio»', sin.slice(0, 8));
   ok(!falta.length && fs.existsSync(path.join(ROOT, 'sitio', 'voz', 'recepcion.mp3')) && fs.existsSync(path.join(ROOT, 'sitio', 'voz', 'llamado.mp3')), 'están grabados los consultorios 1 a 20, recepción y el aviso general', falta);
 
   /* los tiempos se eligen en la app y le llegan al televisor */
