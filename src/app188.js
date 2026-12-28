@@ -608,7 +608,7 @@
     if (!G.data) await load();
     if (!G.data || !G.data.code) { A.toast('No se pudo traer la agenda del centro. Revisá la conexión.'); return; }
     const dni = String(p.dni || '').replace(/\D/g, ''), loc = (A.PATS || []).filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0];
-    G.book = { step: 'k', h: '', k: '', motives: null, days: null, pick: null, msg: '', f: { pid: null, dir: true, first: p.first || (loc && loc.first) || '', last: p.last || (loc && loc.last) || '', dni, phone: p.phone || (loc && loc.phone) || '', cov: p.cov && p.cov !== 'Particular' ? p.cov : '' } };
+    G.book = { step: 'k', h: '', k: '', motives: null, days: null, pick: null, msg: '', f: { pid: null, dir: true, first: p.first || (loc && loc.first) || '', last: p.last || (loc && loc.last) || '', dni, phone: p.phone || (loc && loc.phone) || '', cov: p.cov && p.cov !== 'Particular' ? p.cov : '', afil: p.afil || (loc && loc.afil) || '' } };
     const bk = G.book; S.modal = { type: 'cag' }; A.renderModal();
     try { const r = await api('ov_cbook_get', { p_code: G.data.code }); bk.motives = (r && r.motives) || []; if (!r || !r.ok) bk.msg = (r && r.msg) || 'El turnero del centro no está disponible.'; }
     catch (e) { bk.msg = 'No se pudo traer los motivos.'; }
@@ -631,6 +631,7 @@
   };
   A.acts.cagPick = el => { const bk = G.book; bk.pick = { date: el.getAttribute('data-d'), t: +el.getAttribute('data-t'), du: +el.getAttribute('data-du'), h: el.getAttribute('data-h'), pro: el.getAttribute('data-pro') }; bk.step = 'form'; bk.msg = ''; A.renderModal(); };
   A.acts.cagEdit = () => { G.book.step = 'k'; A.renderModal(); };
+  A.cagCode = () => (G.data && G.data.code) || '';
   const roomOf = h => { const x = ((G.data && G.data.dentists) || []).filter(d => d.m === h)[0]; return x && x.room ? 'Consultorio ' + x.room : 'Consultorio sin número'; };
   function bookHTML() {
     const bk = G.book, nm = names();
@@ -648,7 +649,7 @@
       } else h += '<p class="m-lead"><b>' + esc(nm[p.h] || 'Odontólogo') + '</b> · ' + esc(A.fmtLong(p.date)) + ' · ' + A.mm(p.t) + ' <button class="btn small" data-act="cagEdit">Cambiar horario</button></p>';
       h += '<div class="field"><label for="cg_q">Paciente</label>' + (pt ? '<div class="block" style="flex-direction:row;justify-content:space-between;align-items:center"><div><b>' + esc(pt.name) + '</b><div class="hint">DNI ' + esc(pt.dni || '—') + ' · ' + esc(pt.cov || 'Particular') + '</div></div><button class="btn small" data-act="cagPatClear">Cambiar</button></div>'
         : '<input id="cg_q" data-in="cagPatQ" autocomplete="off" placeholder="Buscar por nombre, apellido o DNI" value="' + esc(bk.q || '') + '"><div id="cgRes"></div><p class="small-note">¿No está? Cargalo abajo como paciente nuevo.</p>') + '</div>';
-      if (!pt) h += '<div class="block"><h3>Paciente nuevo</h3><div class="row2">' + F('first', 'Nombre', '', 'autocomplete="off"') + F('last', 'Apellido', '', 'autocomplete="off"') + '</div><div class="row2">' + F('dni', 'DNI', 'Sin puntos', 'inputmode="numeric"') + F('phone', 'Celular', 'Con característica', 'inputmode="tel"') + '</div>' + F('cov', 'Obra social (opcional)', '') + '</div>';
+      if (!pt) h += '<div class="block"><h3>Paciente nuevo</h3><div class="row2">' + F('first', 'Nombre', '', 'autocomplete="off"') + F('last', 'Apellido', '', 'autocomplete="off"') + '</div><div class="row2">' + F('dni', 'DNI', 'Sin puntos', 'inputmode="numeric"') + F('phone', 'Celular', 'Con característica', 'inputmode="tel"') + '</div>' + '<div class="row2">' + (A.covPickHTML ? A.covPickHTML('cg_', f.cov, f.afil) : F('cov', 'Obra social (opcional)', '')) + '</div></div>';
       h += F('note', 'Nota (opcional)', '');
       return h + (bk.msg ? '<p class="m-msg">' + esc(bk.msg) + '</p>' : '');
     }
@@ -675,7 +676,8 @@
   /* buscar al paciente entre los que ya están en la cuenta (incluye los del directorio del centro) */
   const readForm = () => {
     const bk = G.book; if (!bk || bk.step !== 'form') return; const g = id => { const e = $('#cg_' + id); return e ? (e.value || '').trim() : undefined; };
-    ['first', 'last', 'dni', 'phone', 'cov', 'note'].forEach(k => { const v = g(k); if (v !== undefined) bk.f[k] = v; });
+    ['first', 'last', 'dni', 'phone', 'note'].forEach(k => { const v = g(k); if (v !== undefined) bk.f[k] = v; });
+    const os = A.covPickRead ? A.covPickRead('cg_') : null; if (os) { bk.f.cov = os.cov; bk.f.afil = os.afil || ''; } else { const v = g('cov'); if (v !== undefined) bk.f.cov = v; }
     if (bk.free) {
       const k = g('k'), du = g('du'), h = g('h'), dt = g('dt'), tm = g('tm'), ov = $('#cg_over');
       if (k !== undefined) bk.f.k = k; if (du !== undefined) bk.f.du = du; if (ov) bk.f.over = !!ov.checked;
@@ -697,13 +699,13 @@
   };
   A.acts.cagDirPick = el => {
     readForm(); const bk = G.book, x = (bk.dir || [])[+el.getAttribute('data-i')]; if (!x) return;
-    bk.f.pid = null; bk.f.dir = true; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
+    bk.f.pid = null; bk.f.dir = true; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; bk.f.afil = x.afil || ''; A.renderModal();
   };
   A.acts.cagPatPick = el => {
     readForm(); const bk = G.book, x = A.PAT && A.PAT(el.getAttribute('data-pid')); if (!x) return;
-    bk.f.pid = x.id; bk.f.dir = false; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
+    bk.f.pid = x.id; bk.f.dir = false; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; bk.f.afil = x.afil || ''; A.renderModal();
   };
-  A.acts.cagPatClear = () => { readForm(); const bk = G.book; bk.f.pid = null; bk.f.dir = false; bk.f.first = bk.f.last = bk.f.dni = bk.f.phone = bk.f.cov = ''; A.renderModal(); };
+  A.acts.cagPatClear = () => { readForm(); const bk = G.book; bk.f.pid = null; bk.f.dir = false; bk.f.first = bk.f.last = bk.f.dni = bk.f.phone = bk.f.cov = bk.f.afil = ''; A.renderModal(); };
   A.acts.cagDoc = el => { const bk = G.book, h = el.getAttribute('data-h'); bk.open = bk.open === h ? '' : h; A.renderModal(); };
   A.acts.cagAny = () => { G.book.h = ''; if (G.book.k) A.chg.cagK({ value: G.book.k }); else A.renderModal(); };
   /* tocar un espacio libre de la agenda de todos: dar un turno o un sobreturno ahí mismo */
@@ -752,7 +754,7 @@
     if (miss.length) { bk.msg = 'Falta ' + miss.join(' y ') + ' del paciente.'; A.renderModal(); return; }
     if (dg(bk.f.dni) < 6 && dg(bk.f.phone) < 8) { bk.msg = 'Poné el DNI o el celular del paciente (alguno de los dos, para encontrarlo después).'; A.renderModal(); return; }
     if (bk.f.dni && dg(bk.f.dni) < 6) { bk.msg = 'Ese DNI parece incompleto: revisalo o dejalo vacío.'; A.renderModal(); return; }
-    const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: bk.free ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
+    const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: bk.free ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, afil: bk.f.afil || '', note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
     try {
       const r = bk.free ? await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over }) : await api('ov_cbook_request', { p_code: G.data.code, p_h: p.h, p_req: req });
       if (!r || !r.ok) { bk.msg = (r && r.msg) || 'No se pudo dar el turno.'; if (r && r.taken) { bk.step = 'k'; A.chg.cagK({ value: bk.k }); return; } A.renderModal(); return; }

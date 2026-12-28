@@ -6,6 +6,10 @@
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.166.0', b: '1.280.0', d: '2026-12-28', items: [
+      ['Obra social de una lista, con número de afiliado', 'En Centro en red, al cargar un paciente (turnero, turno nuevo o «Pacientes») se elige la obra social de una lista y se anota el número de afiliado, que sale solo en la ficha impresa. La lista del centro se marca en «Datos del centro».'],
+      ['Recuadros más visibles', 'Los lugares donde se escribe ahora tienen el borde marcado, en la app y en el turnero.'],
+      ['Imprimir sin preguntar en el tótem', 'Si el tótem muestra la ventana con «Imprimir», abrilo con el archivo de «Imprimir sin preguntar» de SalaVoz (computadora con Windows).']] },
     { v: '1.165.0', b: '1.279.0', d: '2026-12-28', items: [
       ['La agenda arranca vacía', 'Las cuentas nuevas ya no traen horarios armados: cargás los tuyos con «Cargar mis horarios». Las cuentas que ya usás no cambian.'],
       ['Un solo consultorio en el centro', 'Si la app te había armado un consultorio propio que nunca usaste, se saca solo y queda el del centro.'],

@@ -14,6 +14,8 @@ end $$;
 revoke all on function public.ov_center_profile_get() from public, anon;
 grant execute on function public.ov_center_profile_get() to authenticated;
 
+/* ov_center_profile_set solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_center_profile_set') then execute $fn$
 create or replace function public.ov_center_profile_set(p_name text, p_profile jsonb) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare cb uuid := public.ov_center_boss(); p jsonb := '{}'::jsonb; k text; v text; lg text;
@@ -30,6 +32,7 @@ begin
   update public.ov_center set name = coalesce(nullif(left(trim(coalesce(p_name, '')), 80), ''), name), profile = p where owner = cb;
   return found;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_center_profile_set(text, jsonb) from public, anon;
 grant execute on function public.ov_center_profile_set(text, jsonb) to authenticated;
 

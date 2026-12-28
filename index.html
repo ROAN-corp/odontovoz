@@ -8432,10 +8432,10 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
 (function () {
   'use strict';
   const A = window.App, $ = A.$, S = A.S, esc = A.esc, MF = A.modalFns, C = window.OVCmd;
-  A.VERSION = '1.165.0';
+  A.VERSION = '1.166.0';
   /* 16/11/2026: la versión que ve la gente volvió a 1.0 (primera versión oficial, la registrada en la DNDA).
      Por dentro sigue subiendo este número, que es el que comparan los avisos de actualización y Novedades. */
-  A.VBUILD = '1.279.0';
+  A.VBUILD = '1.280.0';
   const UC = s => { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   /* el motivo vive en la historia del paciente; los anteriores quedan como historial */
@@ -11227,6 +11227,7 @@ window.OV_CONFIG = window.OV_CONFIG || { supabaseUrl: 'https://hcppfvioiaaejayzz
     if (!pat && !dni && nn) pat = A.PATS.filter(x => A.norm(x.name || '') === nn || A.norm(((x.first || '') + ' ' + (x.last || '')).trim()) === nn || A.norm(((x.last || '') + ' ' + (x.first || '')).trim()) === nn)[0] || null;
     if (!pat) { pat = A.addPatient({ first: d.first, last: d.last, dni: d.dni, phone: d.phone, email: d.email, cov: d.cov || 'Particular', pro: d.pro }); A.setProfile(pat.id, { age: 0 }); }
     else if (!pat.phone && d.phone) A.setProfile(pat.id, { phone: d.phone });
+    if (d.afil && !pat.afil && (!pat.cov || pat.cov === 'Particular' || String(pat.cov).toUpperCase() === String(d.cov || '').toUpperCase())) A.setProfile(pat.id, d.cov ? { afil: d.afil, cov: d.cov } : { afil: d.afil });
     const a = { id: aid, regId: aid, reg: [{ at: r.created_at || new Date().toISOString(), who: d.byName || (d.src === 'centro' ? 'Secretaría del centro' : 'El paciente (turnero online)'), act: 'dado' }], pid: pat.id, pro: pickPro(d), date: d.date, start: +d.start, dur: +d.dur || 30, sobre: d.over ? true : undefined, what: d.type === 'otro' ? ((m => m ? m.charAt(0).toUpperCase() + m.slice(1) : 'Otro motivo')(String(d.note || '').replace(/^Motivo:\s*/, '').split('. ')[0].trim())) : ((A.tnMotive && A.tnMotive(d.type)) ? A.tnMotive(d.type).label : (A.TYPES[d.type] || [d.type || 'Turno'])[0]), status: 'pendiente', rem: 'porenviar', online: true, centro: d.src === 'centro' ? true : undefined, code: r.code, onlineAt: r.created_at, note: d.note || '' };
     { const cl = d.src === 'centro' && A.centroLocId && A.centroLocId(), l = cl || (A.locAt && A.locAt(a.date, a.start, a.pro)); if (l) a.loc = l; }   /* 1.149: lo que dio el centro va a su consultorio aunque sea fuera de horario */
     if (extra) Object.assign(a, extra);
@@ -19287,6 +19288,10 @@ const OVMenu = (function () {
 
   /* Lo nuevo, de lo más nuevo a lo más viejo. «top» = lo que va en la tarjeta (máx. 3 en total). Escribir corto y en lo que le sirve al usuario. */
   const NEWS = [
+    { v: '1.166.0', b: '1.280.0', d: '2026-12-28', items: [
+      ['Obra social de una lista, con número de afiliado', 'En Centro en red, al cargar un paciente (turnero, turno nuevo o «Pacientes») se elige la obra social de una lista y se anota el número de afiliado, que sale solo en la ficha impresa. La lista del centro se marca en «Datos del centro».'],
+      ['Recuadros más visibles', 'Los lugares donde se escribe ahora tienen el borde marcado, en la app y en el turnero.'],
+      ['Imprimir sin preguntar en el tótem', 'Si el tótem muestra la ventana con «Imprimir», abrilo con el archivo de «Imprimir sin preguntar» de SalaVoz (computadora con Windows).']] },
     { v: '1.165.0', b: '1.279.0', d: '2026-12-28', items: [
       ['La agenda arranca vacía', 'Las cuentas nuevas ya no traen horarios armados: cargás los tuyos con «Cargar mis horarios». Las cuentas que ya usás no cambian.'],
       ['Un solo consultorio en el centro', 'Si la app te había armado un consultorio propio que nunca usaste, se saca solo y queda el del centro.'],
@@ -33876,7 +33881,7 @@ const OVMenu = (function () {
   A.addPatient = function () { const p = addPrev.apply(this, arguments); try { if (p && active() && (!A.ctrMulti() || (A.ctrRep() && p.pro === A.ctrRep().id))) { const pd = A.pd(p.id); pd.ctr = 1; A.touchPd(p.id); } } catch (e) { /* nada */ } return p; };
 
   /* ---------- publicar: datos generales y asientos de evolución ---------- */
-  const sig = p => [p.first, p.last, p.phone, p.email, p.cov, p.age].join('|');
+  const sig = p => [p.first, p.last, p.phone, p.email, p.cov, p.age].concat(p.afil ? [p.afil] : []).join('|');
   /* quién la escribió: el nombre que traía el archivo de la mudanza; una importada sin nombre no se le atribuye a nadie */
   const authorOf = n => {
     const pr = A.PRO(n.pro) || {};
@@ -33904,7 +33909,7 @@ const OVMenu = (function () {
         if (multi && (!rep || (p.pro !== rep.id && !(pd.notes || []).some(n => n && n.pro === rep.id)))) return;
         if (again && (pd.notes || []).length) { if (dni.length < 6) noDni++; else if (!pd.ctr) own++; }
         if (dni.length < 6 || !pd.ctr) return;
-        const sg = sig(p); if (force || pd.ctrSig !== sg) pats.push({ p, pd, sg, row: { dni, first: p.first, last: p.last, phone: digits(p.phone), email: p.email || '', cov: p.cov || '', age: p.age || null } });
+        const sg = sig(p); if (force || pd.ctrSig !== sg) pats.push({ p, pd, sg, row: { dni, first: p.first, last: p.last, phone: digits(p.phone), email: p.email || '', cov: p.cov || '', afil: p.afil || undefined, age: p.age || null } });
         const ent = [], mark = [];
         (pd.notes || []).forEach(n => {
           if (!n || !n.id || !n.text || !n.date || n.ext || (multi && n.pro !== rep.id)) return;
@@ -33958,6 +33963,7 @@ const OVMenu = (function () {
   const bring = p => {
     const dni = digits(p.dni); let loc = A.PATS.filter(x => digits(x.dni) === dni)[0], nuevo = false;
     if (!loc) { loc = A.addPatient({ first: p.first || 'Paciente', last: p.last || '', age: p.age || 30, cov: p.cov || 'Particular', dni, phone: p.phone || '', email: p.email || '', pro: (A.ctrMulti() ? (A.ctrRep() || {}).id : A.myProId && A.myProId()) || undefined }); nuevo = true; if (!p.age) A.setProfile(loc.id, { age: 0 }); }
+    if (p.afil && !loc.afil && (nuevo || String(loc.cov || '').toUpperCase() === String(p.cov || '').toUpperCase())) A.setProfile(loc.id, { afil: p.afil });
     const pd = A.pd(loc.id); if (!pd.ctr) { pd.ctr = 1; A.touchPd(loc.id); }
     return { loc, nuevo };
   };
@@ -37300,7 +37306,7 @@ const OVMenu = (function () {
     if (!G.data) await load();
     if (!G.data || !G.data.code) { A.toast('No se pudo traer la agenda del centro. Revisá la conexión.'); return; }
     const dni = String(p.dni || '').replace(/\D/g, ''), loc = (A.PATS || []).filter(x => String(x.dni || '').replace(/\D/g, '') === dni)[0];
-    G.book = { step: 'k', h: '', k: '', motives: null, days: null, pick: null, msg: '', f: { pid: null, dir: true, first: p.first || (loc && loc.first) || '', last: p.last || (loc && loc.last) || '', dni, phone: p.phone || (loc && loc.phone) || '', cov: p.cov && p.cov !== 'Particular' ? p.cov : '' } };
+    G.book = { step: 'k', h: '', k: '', motives: null, days: null, pick: null, msg: '', f: { pid: null, dir: true, first: p.first || (loc && loc.first) || '', last: p.last || (loc && loc.last) || '', dni, phone: p.phone || (loc && loc.phone) || '', cov: p.cov && p.cov !== 'Particular' ? p.cov : '', afil: p.afil || (loc && loc.afil) || '' } };
     const bk = G.book; S.modal = { type: 'cag' }; A.renderModal();
     try { const r = await api('ov_cbook_get', { p_code: G.data.code }); bk.motives = (r && r.motives) || []; if (!r || !r.ok) bk.msg = (r && r.msg) || 'El turnero del centro no está disponible.'; }
     catch (e) { bk.msg = 'No se pudo traer los motivos.'; }
@@ -37323,6 +37329,7 @@ const OVMenu = (function () {
   };
   A.acts.cagPick = el => { const bk = G.book; bk.pick = { date: el.getAttribute('data-d'), t: +el.getAttribute('data-t'), du: +el.getAttribute('data-du'), h: el.getAttribute('data-h'), pro: el.getAttribute('data-pro') }; bk.step = 'form'; bk.msg = ''; A.renderModal(); };
   A.acts.cagEdit = () => { G.book.step = 'k'; A.renderModal(); };
+  A.cagCode = () => (G.data && G.data.code) || '';
   const roomOf = h => { const x = ((G.data && G.data.dentists) || []).filter(d => d.m === h)[0]; return x && x.room ? 'Consultorio ' + x.room : 'Consultorio sin número'; };
   function bookHTML() {
     const bk = G.book, nm = names();
@@ -37340,7 +37347,7 @@ const OVMenu = (function () {
       } else h += '<p class="m-lead"><b>' + esc(nm[p.h] || 'Odontólogo') + '</b> · ' + esc(A.fmtLong(p.date)) + ' · ' + A.mm(p.t) + ' <button class="btn small" data-act="cagEdit">Cambiar horario</button></p>';
       h += '<div class="field"><label for="cg_q">Paciente</label>' + (pt ? '<div class="block" style="flex-direction:row;justify-content:space-between;align-items:center"><div><b>' + esc(pt.name) + '</b><div class="hint">DNI ' + esc(pt.dni || '—') + ' · ' + esc(pt.cov || 'Particular') + '</div></div><button class="btn small" data-act="cagPatClear">Cambiar</button></div>'
         : '<input id="cg_q" data-in="cagPatQ" autocomplete="off" placeholder="Buscar por nombre, apellido o DNI" value="' + esc(bk.q || '') + '"><div id="cgRes"></div><p class="small-note">¿No está? Cargalo abajo como paciente nuevo.</p>') + '</div>';
-      if (!pt) h += '<div class="block"><h3>Paciente nuevo</h3><div class="row2">' + F('first', 'Nombre', '', 'autocomplete="off"') + F('last', 'Apellido', '', 'autocomplete="off"') + '</div><div class="row2">' + F('dni', 'DNI', 'Sin puntos', 'inputmode="numeric"') + F('phone', 'Celular', 'Con característica', 'inputmode="tel"') + '</div>' + F('cov', 'Obra social (opcional)', '') + '</div>';
+      if (!pt) h += '<div class="block"><h3>Paciente nuevo</h3><div class="row2">' + F('first', 'Nombre', '', 'autocomplete="off"') + F('last', 'Apellido', '', 'autocomplete="off"') + '</div><div class="row2">' + F('dni', 'DNI', 'Sin puntos', 'inputmode="numeric"') + F('phone', 'Celular', 'Con característica', 'inputmode="tel"') + '</div>' + '<div class="row2">' + (A.covPickHTML ? A.covPickHTML('cg_', f.cov, f.afil) : F('cov', 'Obra social (opcional)', '')) + '</div></div>';
       h += F('note', 'Nota (opcional)', '');
       return h + (bk.msg ? '<p class="m-msg">' + esc(bk.msg) + '</p>' : '');
     }
@@ -37367,7 +37374,8 @@ const OVMenu = (function () {
   /* buscar al paciente entre los que ya están en la cuenta (incluye los del directorio del centro) */
   const readForm = () => {
     const bk = G.book; if (!bk || bk.step !== 'form') return; const g = id => { const e = $('#cg_' + id); return e ? (e.value || '').trim() : undefined; };
-    ['first', 'last', 'dni', 'phone', 'cov', 'note'].forEach(k => { const v = g(k); if (v !== undefined) bk.f[k] = v; });
+    ['first', 'last', 'dni', 'phone', 'note'].forEach(k => { const v = g(k); if (v !== undefined) bk.f[k] = v; });
+    const os = A.covPickRead ? A.covPickRead('cg_') : null; if (os) { bk.f.cov = os.cov; bk.f.afil = os.afil || ''; } else { const v = g('cov'); if (v !== undefined) bk.f.cov = v; }
     if (bk.free) {
       const k = g('k'), du = g('du'), h = g('h'), dt = g('dt'), tm = g('tm'), ov = $('#cg_over');
       if (k !== undefined) bk.f.k = k; if (du !== undefined) bk.f.du = du; if (ov) bk.f.over = !!ov.checked;
@@ -37389,13 +37397,13 @@ const OVMenu = (function () {
   };
   A.acts.cagDirPick = el => {
     readForm(); const bk = G.book, x = (bk.dir || [])[+el.getAttribute('data-i')]; if (!x) return;
-    bk.f.pid = null; bk.f.dir = true; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
+    bk.f.pid = null; bk.f.dir = true; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; bk.f.afil = x.afil || ''; A.renderModal();
   };
   A.acts.cagPatPick = el => {
     readForm(); const bk = G.book, x = A.PAT && A.PAT(el.getAttribute('data-pid')); if (!x) return;
-    bk.f.pid = x.id; bk.f.dir = false; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; A.renderModal();
+    bk.f.pid = x.id; bk.f.dir = false; bk.f.first = x.first || ''; bk.f.last = x.last || ''; bk.f.dni = String(x.dni || ''); bk.f.phone = String(x.phone || ''); bk.f.cov = x.cov && x.cov !== 'Particular' ? x.cov : ''; bk.f.afil = x.afil || ''; A.renderModal();
   };
-  A.acts.cagPatClear = () => { readForm(); const bk = G.book; bk.f.pid = null; bk.f.dir = false; bk.f.first = bk.f.last = bk.f.dni = bk.f.phone = bk.f.cov = ''; A.renderModal(); };
+  A.acts.cagPatClear = () => { readForm(); const bk = G.book; bk.f.pid = null; bk.f.dir = false; bk.f.first = bk.f.last = bk.f.dni = bk.f.phone = bk.f.cov = bk.f.afil = ''; A.renderModal(); };
   A.acts.cagDoc = el => { const bk = G.book, h = el.getAttribute('data-h'); bk.open = bk.open === h ? '' : h; A.renderModal(); };
   A.acts.cagAny = () => { G.book.h = ''; if (G.book.k) A.chg.cagK({ value: G.book.k }); else A.renderModal(); };
   /* tocar un espacio libre de la agenda de todos: dar un turno o un sobreturno ahí mismo */
@@ -37444,7 +37452,7 @@ const OVMenu = (function () {
     if (miss.length) { bk.msg = 'Falta ' + miss.join(' y ') + ' del paciente.'; A.renderModal(); return; }
     if (dg(bk.f.dni) < 6 && dg(bk.f.phone) < 8) { bk.msg = 'Poné el DNI o el celular del paciente (alguno de los dos, para encontrarlo después).'; A.renderModal(); return; }
     if (bk.f.dni && dg(bk.f.dni) < 6) { bk.msg = 'Ese DNI parece incompleto: revisalo o dejalo vacío.'; A.renderModal(); return; }
-    const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: bk.free ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
+    const req = { type: bk.free ? bk.f.k : bk.k, date: p.date, start: p.t, pro: p.pro, dur: bk.free ? (+bk.f.du || 30) : p.du, first: bk.f.first, last: bk.f.last, dni: bk.f.dni, phone: bk.f.phone, cov: bk.f.cov, afil: bk.f.afil || '', note: bk.f.note || (bk.f.over ? 'Sobreturno dado por la secretaría del centro' : 'Dado por la secretaría del centro') };
     try {
       const r = bk.free ? await api('ov_cag_book', { p_h: p.h, p_req: req, p_over: !!bk.f.over }) : await api('ov_cbook_request', { p_code: G.data.code, p_h: p.h, p_req: req });
       if (!r || !r.ok) { bk.msg = (r && r.msg) || 'No se pudo dar el turno.'; if (r && r.taken) { bk.step = 'k'; A.chg.cagK({ value: bk.k }); return; } A.renderModal(); return; }
@@ -37760,7 +37768,7 @@ const OVMenu = (function () {
         '<label for="frnMode">Qué se imprime al llegar el paciente</label><select id="frnMode" data-chg="frnOver" data-k="mode"><option value=""' + (c.frnMode === 'datos' ? '' : ' selected') + '>Ficha de atención completa</option><option value="datos"' + (c.frnMode === 'datos' ? ' selected' : '') + '>Solo los datos sobre la ficha FORN de papel (poné la ficha en la impresora)</option></select>' +
         '<p class="small-note">Ajuste fino (mm): ' + n('x', '→ derecha') + ' ' + n('y', '↓ abajo') + ' <button type="button" class="btn small" data-act="frnOverTest">Imprimir prueba</button></p>' +
         '<label class="chk"><input type="checkbox" style="width:18px;height:18px;min-height:0;padding:0" data-chg="frnOver" data-k="totem"' + (c.frnTotem !== false ? ' checked' : '') + '> El tótem imprime la ficha FORN cuando el paciente confirma que llegó</label>' +
-        '<p class="small-note">Salen solo los datos, sobre la ficha de papel que esté en la impresora del tótem. Para que no pida confirmar cada vez, abrí el tótem en Chrome con la opción «--kiosk-printing».</p>';
+        '<p class="small-note">Salen solo los datos, sobre la ficha de papel que esté en la impresora del tótem. ¿Aparece la ventana con el botón «Imprimir»? Es del navegador: para que salga sola, en la PC del tótem abrilo con el archivo de «🖨 Imprimir sin preguntar» (arriba, al lado del tótem; los pasos están más abajo). En una tablet no se puede.</p>';
       const ap = m.querySelector('[data-k="autoPrint"]'); const l = ap && ap.closest('label'); if (l) l.after(h); else m.appendChild(h);
     }
     document.querySelectorAll('#salaList button[data-act="salaFicha"]').forEach(b => { if (b.nextElementSibling && b.nextElementSibling.getAttribute('data-act') === 'salaFichaForn') return; const x = document.createElement('button'); x.className = 'btn small'; x.setAttribute('data-act', 'salaFichaForn'); x.setAttribute('data-id', b.getAttribute('data-id')); x.textContent = 'Datos en ficha FORN'; b.after(x); });
@@ -37777,24 +37785,25 @@ const OVMenu = (function () {
   const boss = () => !!(A.centroInfo && A.centroInfo() && A.centroInfo().center);
   let list = [], q = '', qT = null, msg = '';
   const nm = p => ((p.first || '') + ' ' + (p.last || '')).trim() || 'Paciente';
-  const resHTML = () => list.length ? '<ul class="sl-ul">' + list.map((p, i) => '<li class="sl-row"><div class="sl-who"><b>' + esc(nm(p)) + '</b><span>DNI ' + esc(p.dni) + (p.cov ? ' · ' + esc(p.cov) : '') + (p.phone ? ' · ' + esc(p.phone) : '') + '</span></div><div class="sl-b">' + ((A.canHC && A.canHC()) ? '<button class="btn small primary" data-act="cpHc" data-i="' + i + '">📋 Historia clínica</button>' : '') + (A.cagNewFor ? '<button class="btn small primary" data-act="cpTurno" data-i="' + i + '">📅 Dar turno</button>' : '') + '<button class="btn small" data-act="cpAdm" data-i="' + i + '">Editar</button><button class="btn small ghost" data-act="cpBaja" data-i="' + i + '">Dar de baja</button></div></li>').join('') + '</ul>' : (q.length >= 2 ? '<p class="small-note">No hay pacientes con ese nombre o DNI.</p>' : '');
+  const resHTML = () => list.length ? '<ul class="sl-ul">' + list.map((p, i) => '<li class="sl-row"><div class="sl-who"><b>' + esc(nm(p)) + '</b><span>DNI ' + esc(p.dni) + (p.cov ? ' · ' + esc(p.cov) : '') + (p.afil ? ' · Afiliado ' + esc(p.afil) : '') + (p.phone ? ' · ' + esc(p.phone) : '') + '</span></div><div class="sl-b">' + ((A.canHC && A.canHC()) ? '<button class="btn small primary" data-act="cpHc" data-i="' + i + '">📋 Historia clínica</button>' : '') + (A.cagNewFor ? '<button class="btn small primary" data-act="cpTurno" data-i="' + i + '">📅 Dar turno</button>' : '') + '<button class="btn small" data-act="cpAdm" data-i="' + i + '">Editar</button><button class="btn small ghost" data-act="cpBaja" data-i="' + i + '">Dar de baja</button></div></li>').join('') + '</ul>' : (q.length >= 2 ? '<p class="small-note">No hay pacientes con ese nombre o DNI.</p>' : '');
   A.ctrExtra.unshift(() => !boss() ? '' : '<div class="cag-sec"><h3 class="sl-h">Administrar pacientes del centro</h3><p class="small-note">Buscá un paciente para ver su historia clínica o darle un turno. También podés darlo de alta, corregir sus datos o darlo de baja del directorio.</p>' +
     '<div class="row-btns"><button class="btn primary" data-act="cpAdm" data-i="-1">+ Alta de paciente</button><button class="btn" data-act="cpPubAll">Pasar todos los pacientes de esta cuenta al centro</button></div><p class="small-note">Con «Pasar todos…» los pacientes que ya tenés cargados (por ejemplo, los de la mudanza) quedan en el directorio y les llegan solos a todos los odontólogos del centro.</p>' +
     '<div class="field"><label for="cpQ">Buscar paciente</label><input id="cpQ" data-in="cpFind" autocomplete="off" value="' + esc(q) + '" placeholder="Nombre o DNI"></div><div id="cpRes">' + resHTML() + '</div>' + (msg ? '<p class="m-msg">' + esc(msg) + '</p>' : '') + '</div>');
   const refind = async () => { if (q.length < 2) { list = []; } else { try { list = (await api('ov_cpat_search', { p_q: q })) || []; } catch (e) { list = []; } } const h = $('#cpRes'); if (h) h.innerHTML = resHTML(); };
   A.ins.cpFind = el => { clearTimeout(qT); q = el.value.trim(); qT = setTimeout(refind, 300); };
   A.acts.cpAdm = el => { const i = +el.getAttribute('data-i'), p = i >= 0 ? list[i] : {}; S.modal = { type: 'cpAdm', p: Object.assign({}, p), edit: i >= 0, err: '' }; A.renderModal(); };
-  const F = [['first', 'Nombre', 'text'], ['last', 'Apellido', 'text'], ['dni', 'DNI', 'tel'], ['phone', 'Celular', 'tel'], ['email', 'Correo (opcional)', 'email'], ['cov', 'Obra social (opcional)', 'text']];
+  const F = [['first', 'Nombre', 'text'], ['last', 'Apellido', 'text'], ['dni', 'DNI', 'tel'], ['phone', 'Celular', 'tel'], ['email', 'Correo (opcional)', 'email']];
   MF.cpAdm = m => A.modalShell(m.edit ? 'Corregir paciente' : 'Alta de paciente del centro',
-    '<div class="cpf">' + F.map(f => '<div class="field"><label for="cp_' + f[0] + '">' + f[1] + '</label><input id="cp_' + f[0] + '" type="' + f[2] + '" value="' + esc(m.p[f[0]] || '') + '"' + (f[0] === 'dni' && m.edit ? ' readonly' : '') + ' autocomplete="off"></div>').join('') + '</div><p class="m-msg" id="cpErr">' + esc(m.err || '') + '</p>',
+    '<div class="cpf">' + F.map(f => '<div class="field"><label for="cp_' + f[0] + '">' + f[1] + '</label><input id="cp_' + f[0] + '" type="' + f[2] + '" value="' + esc(m.p[f[0]] || '') + '"' + (f[0] === 'dni' && m.edit ? ' readonly' : '') + ' autocomplete="off"></div>').join('') + (A.covPickHTML ? A.covPickHTML('cp_', m.p.cov, m.p.afil) : '') + '</div><p class="m-msg" id="cpErr">' + esc(m.err || '') + '</p>',
     '<button class="btn" data-act="closeModal">Cancelar</button><button class="btn primary" data-act="cpSave">Guardar</button>');
   A.acts.cpSave = async () => {
     const m = S.modal; if (!m || m.type !== 'cpAdm') return; const v = {}; F.forEach(f => { v[f[0]] = (($('#cp_' + f[0]) || {}).value || '').trim(); });
+    const os = A.covPickRead ? A.covPickRead('cp_') : null; v.cov = os ? os.cov : ''; v.afil = os ? os.afil : undefined;
     const err = t => { const e = $('#cpErr'); if (e) e.textContent = t; };
     if (v.first.length < 2 || v.last.length < 2) { err('Poné nombre y apellido.'); return; }
     if (digits(v.dni).length < 6 || digits(v.dni).length > 9) { err('El DNI tiene que tener entre 6 y 9 números.'); return; }
     if (v.phone && digits(v.phone).length < 8) { err('Revisá el celular.'); return; }
-    try { const n = await api('ov_cpat_put', { p_list: [{ dni: digits(v.dni), first: v.first, last: v.last, phone: digits(v.phone), email: v.email, cov: v.cov }] }); if (!n) { err('No se pudo guardar. Revisá que el centro esté activo.'); return; } }
+    try { const n = await api('ov_cpat_put', { p_list: [{ dni: digits(v.dni), first: v.first, last: v.last, phone: digits(v.phone), email: v.email, cov: v.cov, afil: v.afil }] }); if (!n) { err('No se pudo guardar. Revisá que el centro esté activo.'); return; } }
     catch (e) { err('No se pudo guardar. Revisá la conexión.'); return; }
     S.modal = null; A.renderModal(); A.toast(m.edit ? 'Datos corregidos.' : 'Paciente dado de alta en el centro.'); q = digits(v.dni); const i = $('#cpQ'); if (i) i.value = q; await refind();
   };
@@ -37803,7 +37812,7 @@ const OVMenu = (function () {
     if (!L.length) { A.toast('No hay pacientes con DNI cargado para pasar.'); return; }
     if (!window.confirm('¿Pasar ' + L.length + ' pacientes (nombre, DNI, teléfono, correo y obra social) al directorio del centro? Les van a llegar a todos los odontólogos del centro. No se pasa la historia clínica.')) return;
     let n = 0; A.toast('Pasando pacientes…');
-    try { for (let i = 0; i < L.length; i += 200) { n += +(await api('ov_cpat_put', { p_list: L.slice(i, i + 200).map(p => ({ dni: digits(p.dni), first: p.first, last: p.last, phone: digits(p.phone), email: p.email || '', cov: p.cov || '', age: p.age || null })) })) || 0; } }
+    try { for (let i = 0; i < L.length; i += 200) { n += +(await api('ov_cpat_put', { p_list: L.slice(i, i + 200).map(p => ({ dni: digits(p.dni), first: p.first, last: p.last, phone: digits(p.phone), email: p.email || '', cov: p.cov || '', afil: p.afil || undefined, age: p.age || null })) })) || 0; } }
     catch (e) { A.toast('Se cortó la conexión: pasé ' + n + ' de ' + L.length + '. Probá de nuevo, no se duplican.'); return; }
     A.toast('Listo: ' + n + ' pacientes pasados al directorio del centro.');
   };
@@ -37887,6 +37896,8 @@ const OVMenu = (function () {
     catch (e) { P.err = 'No se pudieron traer los datos. ¿Corriste el SQL nuevo en Supabase?'; }
     P.busy = false; if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan();
   };
+  /* obras sociales con las que trabaja el centro: se marcan de las de esta cuenta y se pueden agregar otras */
+  const osBox = sel => '<div class="field"><span class="lbl">Obras sociales con las que trabaja el centro</span><div class="cpf-os">' + Array.from(new Set((A.osList ? A.osList() : []).filter(o => o.on && o.kind !== 'particular').map(o => o.sigla).concat(sel))).sort((a, b) => a.localeCompare(b, 'es')).map(s => '<label class="chk"><input type="checkbox" class="cpfOs" value="' + esc(s) + '"' + (sel.indexOf(s) >= 0 ? ' checked' : '') + '> ' + esc(s) + '</label>').join('') + '</div><input id="cpf_osx" maxlength="200" placeholder="¿Falta alguna? Escribila (separá con comas)" aria-label="Agregar otras obras sociales"><p class="small-note">Aparecen para elegir al cargar un paciente y en el turnero del centro, junto con las que marcó cada odontólogo.</p></div>';
   A.ctrPerfilHTML = () => {
     const c = A.centroInfo && A.centroInfo() && A.centroInfo().center, p = P.prof || {};
     if (!P.loaded) return '<p class="small-note">' + (P.busy ? 'Trayendo los datos del centro…' : esc(P.err || '')) + '</p>' + (P.busy ? '' : '<div class="row-btns"><button class="btn" data-act="ctrPerfilReload">Reintentar</button></div>');
@@ -37896,16 +37907,17 @@ const OVMenu = (function () {
       KEYS.map(k => '<div class="field"><label for="cpf_' + k[0] + '">' + k[1] + '</label><input id="cpf_' + k[0] + '" type="' + k[2] + '" value="' + esc(p[k[0]] || '') + '" placeholder="' + esc(k[3]) + '" maxlength="120"></div>').join('') +
       '<div class="field"><label for="cpf_hours">Días y horarios de atención del centro</label><textarea id="cpf_hours" rows="2" maxlength="400" placeholder="Ej.: Lunes a viernes de 8 a 20 h">' + esc(p.hours || '') + '</textarea></div>' +
       '<div class="field"><label for="cpf_welcome">Mensaje de bienvenida en el turnero</label><textarea id="cpf_welcome" rows="2" maxlength="400" placeholder="Ej.: Elegí cómo querés atenderte. Es rápido.">' + esc(p.welcome || '') + '</textarea></div>' +
+      osBox(Array.isArray(p.os) ? p.os : []) +
       '<div class="field"><label for="cpf_color">Color del turnero</label><input id="cpf_color" type="color" value="' + esc(p.color || '#0b6b6f') + '"></div>' +
       '<div class="row-btns"><button class="btn primary" data-act="ctrPerfilSave">Guardar datos del centro</button>' + (c && c.code ? '<a class="btn" target="_blank" rel="noopener" href="https://odontovoz.com.ar/centro.html?c=' + esc(c.code) + '">Ver el turnero</a>' : '') + '</div>' +
       (P.msg ? '<p class="m-msg">' + esc(P.msg) + '</p>' : '') + '</div>';
   };
   A.acts.ctrPerfilReload = () => A.ctrPerfilLoad();
-  const read = () => { const o = { logo: P.prof.logo || '' }; KEYS.forEach(k => { o[k[0]] = (($('#cpf_' + k[0]) || {}).value || '').trim(); }); o.hours = (($('#cpf_hours') || {}).value || '').trim(); o.welcome = (($('#cpf_welcome') || {}).value || '').trim(); o.color = (($('#cpf_color') || {}).value || '').trim(); const n = $('#cpfName'); if (n) P.name = n.value.trim(); return o; };
+  const read = () => { const o = { logo: P.prof.logo || '' }; KEYS.forEach(k => { o[k[0]] = (($('#cpf_' + k[0]) || {}).value || '').trim(); }); o.hours = (($('#cpf_hours') || {}).value || '').trim(); o.welcome = (($('#cpf_welcome') || {}).value || '').trim(); o.color = (($('#cpf_color') || {}).value || '').trim(); const n = $('#cpfName'); if (n) P.name = n.value.trim(); const x = $('#cpf_osx'); if (x) o.os = Array.from(document.querySelectorAll('.cpfOs:checked')).map(c => c.value).concat(x.value.split(',').map(s => s.trim()).filter(Boolean)); else if (P.prof.os) o.os = P.prof.os; return o; };
   A.acts.ctrPerfilSave = async () => {
     const o = read(); if (P.name.length < 2) { P.msg = 'Poné el nombre del centro.'; A.render.ctrpan(); return; }
     if (o.color === '#0b6b6f') delete o.color;
-    try { const ok = await api('ov_center_profile_set', { p_name: P.name, p_profile: o }); if (ok === false) { P.msg = 'No se pudo guardar.'; } else { P.prof = o; P.msg = ''; A.toast('Datos del centro guardados.'); if (A.centroLoad) A.centroLoad(); } }
+    try { const ok = await api('ov_center_profile_set', { p_name: P.name, p_profile: o }); if (ok === false) { P.msg = 'No se pudo guardar.'; } else { P.prof = o; P.msg = ''; if (A.osCentroReset) A.osCentroReset(); A.toast('Datos del centro guardados.'); if (A.centroLoad) A.centroLoad(); } }
     catch (e) { P.msg = 'No se pudo guardar. Revisá la conexión y que hayas corrido el SQL nuevo.'; }
     if (S.tab === 'ctrpan') A.render.ctrpan();
   };
@@ -37923,7 +37935,7 @@ const OVMenu = (function () {
     rd.readAsDataURL(f);
   };
   const css = document.createElement('style'); css.id = 'ovApp195';
-  css.textContent = '.cpf-logo{display:flex;gap:12px;align-items:center;margin:10px 0;padding:10px;border:1px dashed var(--line);border-radius:12px;flex-wrap:wrap}.cpf-logo img{max-width:110px;max-height:70px;object-fit:contain;border-radius:8px;background:var(--surface-2);padding:4px}.cpf-nologo{width:110px;height:60px;display:grid;place-items:center;border-radius:8px;background:var(--surface-2);font-size:12px;color:var(--ink-2)}';
+  css.textContent = '.cpf-logo{display:flex;gap:12px;align-items:center;margin:10px 0;padding:10px;border:1px dashed var(--line);border-radius:12px;flex-wrap:wrap}.cpf-logo img{max-width:110px;max-height:70px;object-fit:contain;border-radius:8px;background:var(--surface-2);padding:4px}.cpf-os{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 10px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.cpf-os .chk{margin:0;min-height:30px;align-items:center;font-size:13.5px;color:var(--ink)}.cpf-os .chk input{width:18px;height:18px;min-height:0;padding:0;flex:none}.cpf-nologo{width:110px;height:60px;display:grid;place-items:center;border-radius:8px;background:var(--surface-2);font-size:12px;color:var(--ink-2)}';
   document.head.appendChild(css);
 })();
 /* ===== 1.115: Centro en red · cuenta solo de administración (sin odontólogo ni agenda propia) y aviso claro si la cuenta no figura como centro ===== */
@@ -40741,6 +40753,65 @@ const OVMenu = (function () {
   const arPrev = A.afterRefresh; A.afterRefresh = function () { if (arPrev) arPrev.apply(this, arguments); try { paint(); } catch (e) { /* nada */ } };
   /* el inicio y la agenda también se redibujan solos (cada minuto, al sincronizar): el aviso se repone */
   if (window.MutationObserver) ['#view-inicio', '#view-agenda'].forEach(id => { const v = $(id); if (v) new MutationObserver(() => { try { paint(); } catch (e) { /* nada */ } }).observe(v, { childList: true }); });
+})();
+/* ===== 1.166: centro en red: obra social elegida de una lista (la del centro y sus odontólogos) con número de afiliado, y recuadros de escritura con más contraste ===== */
+(function () {
+  'use strict';
+  const A = window.App; if (!A || !A.chg) return;
+  const esc = A.esc, $ = q => document.querySelector(q);
+  const key = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const isPart = s => /^PARTICULAR/.test(key(s));
+  const uniq = L => { const seen = {}; return L.map(x => String(x || '').trim()).filter(x => { const k = key(x); if (!k || isPart(x) || seen[k]) return false; seen[k] = 1; return true; }).sort((a, b) => a.localeCompare(b, 'es')); };
+  let central = [], at = 0, from = '';
+  const code = () => (A.cagCode && A.cagCode()) || (((A.centroInfo && A.centroInfo()) || {}).center || {}).code || '';
+  /* sin lista del centro ni de sus odontólogos se ofrecen las de esta cuenta */
+  A.osCentroList = () => uniq(central.length ? central : (A.osList ? A.osList() : []).filter(o => o.on && o.kind !== 'particular').map(o => o.sigla));
+  A.osCentroReset = () => { at = 0; };
+  A.osCentroLoad = async c => {
+    const CL = A.cloud; c = c || code(); if (!CL || !CL.api || !c || (c === from && Date.now() - at < 60000)) return;
+    from = c; at = Date.now();
+    const rpc = fn => CL.api('/rest/v1/rpc/' + fn, { method: 'POST', body: { p_code: c } }).catch(() => null);
+    const r = await Promise.all([rpc('ov_cbook_os'), rpc('ov_cbook_profile')]); if (c !== from) return;
+    let L = [];
+    if (r[0] && typeof r[0] === 'object') Object.keys(r[0]).forEach(h => { if (Array.isArray(r[0][h])) L = L.concat(r[0][h]); });
+    if (r[1] && Array.isArray(r[1].os)) L = L.concat(r[1].os);
+    central = L; refill();
+  };
+  const pickOf = cov => { const c = String(cov || '').trim(); if (!c) return ''; if (isPart(c)) return 'Particular'; return A.osCentroList().filter(x => key(x) === key(c))[0] || '*'; };
+  const options = v => [['', 'Sin cargar'], ['Particular', 'Particular (sin obra social)']].concat(A.osCentroList().map(s => [s, s]), [['*', 'Otra (escribirla)']]).map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
+  const hide = on => (on ? '' : ' style="display:none"');
+  /* dos campos: la obra social y, si tiene, el número de afiliado. «pre» es el comienzo de los ids (cg_, cp_) */
+  A.covPickHTML = (pre, cov, afil) => {
+    const v = pickOf(cov);
+    setTimeout(() => A.osCentroLoad(), 0);
+    return '<div class="field"><label for="' + pre + 'cov">Obra social (opcional)</label><select id="' + pre + 'cov" data-chg="covPick" data-pre="' + pre + '">' + options(v) + '</select>' +
+      '<input id="' + pre + 'covx" maxlength="60" autocomplete="off" placeholder="Nombre de la obra social" aria-label="Nombre de la obra social" value="' + esc(v === '*' ? cov : '') + '"' + hide(v === '*') + '></div>' +
+      '<div class="field" id="' + pre + 'afilBox"' + hide(v && v !== 'Particular') + '><label for="' + pre + 'afil">N.º de afiliado (opcional)</label><input id="' + pre + 'afil" maxlength="40" autocomplete="off" value="' + esc(afil || '') + '"></div>';
+  };
+  /* afil: undefined = no se tocó (no hay obra social elegida); '' = sin número */
+  A.covPickRead = pre => {
+    const sel = $('#' + pre + 'cov'); if (!sel) return null;
+    const cov = sel.value === '*' ? (($('#' + pre + 'covx') || {}).value || '').trim() : sel.value;
+    return { cov, afil: !cov ? undefined : isPart(cov) ? '' : (($('#' + pre + 'afil') || {}).value || '').trim() };
+  };
+  A.chg.covPick = el => {
+    const pre = el.getAttribute('data-pre'), v = el.value, x = $('#' + pre + 'covx'), box = $('#' + pre + 'afilBox');
+    if (x) { x.style.display = v === '*' ? '' : 'none'; if (v === '*') x.focus(); }
+    if (box) box.style.display = v && v !== 'Particular' ? '' : 'none';
+  };
+  /* llegó la lista del centro con la ventana abierta: se cambian las opciones sin redibujar (no se pierde lo escrito) */
+  function refill() {
+    document.querySelectorAll('select[data-chg="covPick"]').forEach(s => {
+      const x = $('#' + s.getAttribute('data-pre') + 'covx'), cur = s.value === '*' ? ((x || {}).value || '') : s.value, v = pickOf(cur) || (s.value === '*' ? '*' : '');
+      s.innerHTML = options(v); if (x) { x.style.display = v === '*' ? '' : 'none'; if (v === '*' && !x.value) x.value = cur; }
+    });
+  }
+  /* los recuadros para escribir se veían casi iguales al fondo: borde bien marcado, en claro y en oscuro */
+  const T = ':not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file])';
+  const SEL = ['.field input' + T, '.field select', '.field textarea', '.modal .field input' + T, '.modal .field select', '.modal .field textarea', '.modal input' + T, '.modal select', '.modal textarea', '.inp', 'input[type=search]', '.cag-f input', '.ps-w .ps-btn'];
+  const css = document.createElement('style'); css.id = 'ovApp219';
+  css.textContent = ':root{--field-line:color-mix(in srgb,var(--ink-2) 68%,var(--surface))}' + SEL.join(',') + '{border-color:var(--field-line)}' + SEL.map(s => s + ':focus').join(',') + ',.ps-w.ps-open>.ps-btn{border-color:var(--accent)}';
+  document.body.appendChild(css);
 })();
 /* ===== arranque, navegación y eventos ===== */
 (function () {

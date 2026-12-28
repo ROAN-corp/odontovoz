@@ -14,7 +14,7 @@
   A.addPatient = function () { const p = addPrev.apply(this, arguments); try { if (p && active() && (!A.ctrMulti() || (A.ctrRep() && p.pro === A.ctrRep().id))) { const pd = A.pd(p.id); pd.ctr = 1; A.touchPd(p.id); } } catch (e) { /* nada */ } return p; };
 
   /* ---------- publicar: datos generales y asientos de evolución ---------- */
-  const sig = p => [p.first, p.last, p.phone, p.email, p.cov, p.age].join('|');
+  const sig = p => [p.first, p.last, p.phone, p.email, p.cov, p.age].concat(p.afil ? [p.afil] : []).join('|');
   /* quién la escribió: el nombre que traía el archivo de la mudanza; una importada sin nombre no se le atribuye a nadie */
   const authorOf = n => {
     const pr = A.PRO(n.pro) || {};
@@ -42,7 +42,7 @@
         if (multi && (!rep || (p.pro !== rep.id && !(pd.notes || []).some(n => n && n.pro === rep.id)))) return;
         if (again && (pd.notes || []).length) { if (dni.length < 6) noDni++; else if (!pd.ctr) own++; }
         if (dni.length < 6 || !pd.ctr) return;
-        const sg = sig(p); if (force || pd.ctrSig !== sg) pats.push({ p, pd, sg, row: { dni, first: p.first, last: p.last, phone: digits(p.phone), email: p.email || '', cov: p.cov || '', age: p.age || null } });
+        const sg = sig(p); if (force || pd.ctrSig !== sg) pats.push({ p, pd, sg, row: { dni, first: p.first, last: p.last, phone: digits(p.phone), email: p.email || '', cov: p.cov || '', afil: p.afil || undefined, age: p.age || null } });
         const ent = [], mark = [];
         (pd.notes || []).forEach(n => {
           if (!n || !n.id || !n.text || !n.date || n.ext || (multi && n.pro !== rep.id)) return;
@@ -96,6 +96,7 @@
   const bring = p => {
     const dni = digits(p.dni); let loc = A.PATS.filter(x => digits(x.dni) === dni)[0], nuevo = false;
     if (!loc) { loc = A.addPatient({ first: p.first || 'Paciente', last: p.last || '', age: p.age || 30, cov: p.cov || 'Particular', dni, phone: p.phone || '', email: p.email || '', pro: (A.ctrMulti() ? (A.ctrRep() || {}).id : A.myProId && A.myProId()) || undefined }); nuevo = true; if (!p.age) A.setProfile(loc.id, { age: 0 }); }
+    if (p.afil && !loc.afil && (nuevo || String(loc.cov || '').toUpperCase() === String(p.cov || '').toUpperCase())) A.setProfile(loc.id, { afil: p.afil });
     const pd = A.pd(loc.id); if (!pd.ctr) { pd.ctr = 1; A.touchPd(loc.id); }
     return { loc, nuevo };
   };

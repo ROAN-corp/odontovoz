@@ -1,6 +1,13 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.166.0 (compilación 1.280.0)
+
+- Centro en red: la **obra social se elige de una lista** y se anota el **número de afiliado** (`src/app219.js`): turnero del centro (`sitio/centro.html`), turno nuevo de la secretaría y «Pacientes». La lista junta las que marcó el centro («Datos del centro») y las de cada odontólogo; sin ninguna, las de la cuenta (en el turnero, las más comunes). «Otra» deja escribirla. El número llega a la ficha del paciente y a la ficha FORN impresa. Lo ya cargado no se pisa desde un turno.
+- Recuadros para escribir con borde bien marcado (app, `sitio/turnos.html` y turnero del centro).
+- Tótem: se explica en SalaVoz por qué puede aparecer «Imprimir» (ventana del navegador) y cómo abrirlo para que salga sola.
+- **SQL: correr `supabase/centro-obras.sql`.**
+
 ## 1.165.0 (compilación 1.279.0)
 
 - Cuentas nuevas **sin agenda armada** (`src/app218.js`): al terminar la bienvenida no quedan horarios de fábrica (`A.CFG.sinFab`); inicio y agenda muestran un aviso con «Cargar mis horarios» (`hrsGo`). Las cuentas existentes no se tocan.

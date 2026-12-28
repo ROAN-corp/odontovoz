@@ -12,6 +12,8 @@
     catch (e) { P.err = 'No se pudieron traer los datos. ¿Corriste el SQL nuevo en Supabase?'; }
     P.busy = false; if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan();
   };
+  /* obras sociales con las que trabaja el centro: se marcan de las de esta cuenta y se pueden agregar otras */
+  const osBox = sel => '<div class="field"><span class="lbl">Obras sociales con las que trabaja el centro</span><div class="cpf-os">' + Array.from(new Set((A.osList ? A.osList() : []).filter(o => o.on && o.kind !== 'particular').map(o => o.sigla).concat(sel))).sort((a, b) => a.localeCompare(b, 'es')).map(s => '<label class="chk"><input type="checkbox" class="cpfOs" value="' + esc(s) + '"' + (sel.indexOf(s) >= 0 ? ' checked' : '') + '> ' + esc(s) + '</label>').join('') + '</div><input id="cpf_osx" maxlength="200" placeholder="¿Falta alguna? Escribila (separá con comas)" aria-label="Agregar otras obras sociales"><p class="small-note">Aparecen para elegir al cargar un paciente y en el turnero del centro, junto con las que marcó cada odontólogo.</p></div>';
   A.ctrPerfilHTML = () => {
     const c = A.centroInfo && A.centroInfo() && A.centroInfo().center, p = P.prof || {};
     if (!P.loaded) return '<p class="small-note">' + (P.busy ? 'Trayendo los datos del centro…' : esc(P.err || '')) + '</p>' + (P.busy ? '' : '<div class="row-btns"><button class="btn" data-act="ctrPerfilReload">Reintentar</button></div>');
@@ -21,16 +23,17 @@
       KEYS.map(k => '<div class="field"><label for="cpf_' + k[0] + '">' + k[1] + '</label><input id="cpf_' + k[0] + '" type="' + k[2] + '" value="' + esc(p[k[0]] || '') + '" placeholder="' + esc(k[3]) + '" maxlength="120"></div>').join('') +
       '<div class="field"><label for="cpf_hours">Días y horarios de atención del centro</label><textarea id="cpf_hours" rows="2" maxlength="400" placeholder="Ej.: Lunes a viernes de 8 a 20 h">' + esc(p.hours || '') + '</textarea></div>' +
       '<div class="field"><label for="cpf_welcome">Mensaje de bienvenida en el turnero</label><textarea id="cpf_welcome" rows="2" maxlength="400" placeholder="Ej.: Elegí cómo querés atenderte. Es rápido.">' + esc(p.welcome || '') + '</textarea></div>' +
+      osBox(Array.isArray(p.os) ? p.os : []) +
       '<div class="field"><label for="cpf_color">Color del turnero</label><input id="cpf_color" type="color" value="' + esc(p.color || '#0b6b6f') + '"></div>' +
       '<div class="row-btns"><button class="btn primary" data-act="ctrPerfilSave">Guardar datos del centro</button>' + (c && c.code ? '<a class="btn" target="_blank" rel="noopener" href="https://odontovoz.com.ar/centro.html?c=' + esc(c.code) + '">Ver el turnero</a>' : '') + '</div>' +
       (P.msg ? '<p class="m-msg">' + esc(P.msg) + '</p>' : '') + '</div>';
   };
   A.acts.ctrPerfilReload = () => A.ctrPerfilLoad();
-  const read = () => { const o = { logo: P.prof.logo || '' }; KEYS.forEach(k => { o[k[0]] = (($('#cpf_' + k[0]) || {}).value || '').trim(); }); o.hours = (($('#cpf_hours') || {}).value || '').trim(); o.welcome = (($('#cpf_welcome') || {}).value || '').trim(); o.color = (($('#cpf_color') || {}).value || '').trim(); const n = $('#cpfName'); if (n) P.name = n.value.trim(); return o; };
+  const read = () => { const o = { logo: P.prof.logo || '' }; KEYS.forEach(k => { o[k[0]] = (($('#cpf_' + k[0]) || {}).value || '').trim(); }); o.hours = (($('#cpf_hours') || {}).value || '').trim(); o.welcome = (($('#cpf_welcome') || {}).value || '').trim(); o.color = (($('#cpf_color') || {}).value || '').trim(); const n = $('#cpfName'); if (n) P.name = n.value.trim(); const x = $('#cpf_osx'); if (x) o.os = Array.from(document.querySelectorAll('.cpfOs:checked')).map(c => c.value).concat(x.value.split(',').map(s => s.trim()).filter(Boolean)); else if (P.prof.os) o.os = P.prof.os; return o; };
   A.acts.ctrPerfilSave = async () => {
     const o = read(); if (P.name.length < 2) { P.msg = 'Poné el nombre del centro.'; A.render.ctrpan(); return; }
     if (o.color === '#0b6b6f') delete o.color;
-    try { const ok = await api('ov_center_profile_set', { p_name: P.name, p_profile: o }); if (ok === false) { P.msg = 'No se pudo guardar.'; } else { P.prof = o; P.msg = ''; A.toast('Datos del centro guardados.'); if (A.centroLoad) A.centroLoad(); } }
+    try { const ok = await api('ov_center_profile_set', { p_name: P.name, p_profile: o }); if (ok === false) { P.msg = 'No se pudo guardar.'; } else { P.prof = o; P.msg = ''; if (A.osCentroReset) A.osCentroReset(); A.toast('Datos del centro guardados.'); if (A.centroLoad) A.centroLoad(); } }
     catch (e) { P.msg = 'No se pudo guardar. Revisá la conexión y que hayas corrido el SQL nuevo.'; }
     if (S.tab === 'ctrpan') A.render.ctrpan();
   };
@@ -48,6 +51,6 @@
     rd.readAsDataURL(f);
   };
   const css = document.createElement('style'); css.id = 'ovApp195';
-  css.textContent = '.cpf-logo{display:flex;gap:12px;align-items:center;margin:10px 0;padding:10px;border:1px dashed var(--line);border-radius:12px;flex-wrap:wrap}.cpf-logo img{max-width:110px;max-height:70px;object-fit:contain;border-radius:8px;background:var(--surface-2);padding:4px}.cpf-nologo{width:110px;height:60px;display:grid;place-items:center;border-radius:8px;background:var(--surface-2);font-size:12px;color:var(--ink-2)}';
+  css.textContent = '.cpf-logo{display:flex;gap:12px;align-items:center;margin:10px 0;padding:10px;border:1px dashed var(--line);border-radius:12px;flex-wrap:wrap}.cpf-logo img{max-width:110px;max-height:70px;object-fit:contain;border-radius:8px;background:var(--surface-2);padding:4px}.cpf-os{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 10px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.cpf-os .chk{margin:0;min-height:30px;align-items:center;font-size:13.5px;color:var(--ink)}.cpf-os .chk input{width:18px;height:18px;min-height:0;padding:0;flex:none}.cpf-nologo{width:110px;height:60px;display:grid;place-items:center;border-radius:8px;background:var(--surface-2);font-size:12px;color:var(--ink-2)}';
   document.head.appendChild(css);
 })();

@@ -36,7 +36,7 @@ h2 { font-size: 24px; margin: 6px 0 14px; color: var(--deep); }
 .horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .back { background: none; border: 0; color: var(--teal); font: inherit; font-weight: 700; padding: 8px 0; cursor: pointer; margin-bottom: 8px; }
 label { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 17px; }
-input, select { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; background: var(--white); color: var(--ink); }
+input, select { width: 100%; font: inherit; border: 2px solid #718b89; border-radius: 12px; padding: 13px 14px; background: var(--white); color: var(--ink); }
 input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn { display: block; width: 100%; border: 0; border-radius: 14px; padding: 16px; font: inherit; font-weight: 800; color: #fff; background: linear-gradient(180deg, var(--lite), var(--deep)); cursor: pointer; margin-top: 16px; font-size: 20px; }
@@ -90,11 +90,17 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
 
   const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const osList = () => Array.from(new Set([].concat(...Object.keys(OS).map(h => OS[h] || [])))).sort((a, b) => a.localeCompare(b, 'es'));
+  /* obras sociales para elegir: las que marcó el centro y las de sus odontólogos (sin ninguna, las más comunes) */
+  let PF = {};
+  const COMUNES = ['IPROSS', 'ISSN', 'PAMI', 'OSDE', 'Swiss Medical', 'Galeno', 'Medifé', 'Sancor Salud', 'Jerárquicos', 'OSPe', 'OSECAC', 'OSPRERA', 'Unión Personal', 'IOSFA'];
+  const uniq = L => { const seen = {}; return L.map(x => String(x || '').trim()).filter(x => { const k = norm(x); if (!k || /^PARTICULAR/.test(k) || seen[k]) return false; seen[k] = 1; return true; }).sort((a, b) => a.localeCompare(b, 'es')); };
+  const delCentro = () => uniq(osList().concat(Array.isArray(PF.os) ? PF.os : []));
+  const covPick = v => { const L = delCentro(), c = v == null ? '' : String(v); return { L: L.length ? L : uniq(COMUNES), v: !c ? '' : /^particular/i.test(c) ? 'Particular' : (L.length ? L : COMUNES).filter(x => norm(x) === norm(c))[0] || '*', c }; };
   /* F.os: '' particular · sigla · '*' otra */
   const takes = h => { const l = OS[h]; if (!l || F.mode === 'old' || F.os === '' || F.os == null) return true; return l.some(x => norm(x) === norm(F.os)); };
   const freeDays = days => { const out = {}; Object.keys(days || {}).forEach(d => { const L = days[d].filter(s => takes(s.h)); if (L.length) out[d] = L; }); return out; };
   function askOs() {
-    F.mode = 'new'; const L = osList();
+    F.mode = 'new'; const L = delCentro();
     app.innerHTML = (PRE && dent(PRE).h ? '' : back('home')) + '<h2>¿Tenés obra social?</h2><button class="big main" data-os=""><b>No, soy particular</b></button>' +
       L.map(s => '<button class="big" data-os="' + esc(s) + '"><b>' + esc(s) + '</b></button>').join('') + '<button class="big" data-os="*"><b>Otra obra social</b></button>';
   }
@@ -187,16 +193,22 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
   /* --- datos y confirmación --- */
   function form(err) {
     const s = F.slot, d = dent(s.h), m = F.mine || {}, v = F.form || {};
+    const pre = v.cov !== undefined ? v.cov : F.mode === 'new' ? (F.os === '' ? 'Particular' : F.os || '') : '';   /* lo que ya eligió o escribió */
+    const P = covPick(pre === '*' ? '' : pre); if (pre === '*') P.v = '*';
+    const sel = '<select id="fC">' + [['', 'Elegí tu obra social'], ['Particular', 'No tengo (particular)']].concat(P.L.map(x => [x, x]), [['*', 'Otra (escribirla)']]).map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === P.v ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
     app.innerHTML = back('hour') + '<h2>Tus datos</h2><div class="big" style="cursor:default"><b>' + esc(mot(F.k)) + '</b><small>' + esc(dayTxt(F.day)) + ' · ' + mm(s.t) + ' · ' + esc(d.name || '') + (d.room ? ' · Consultorio ' + esc(d.room) : '') + '</small></div>' +
       '<div class="two"><div><label for="fF">Nombre</label><input id="fF" value="' + esc(v.first || m.first || '') + '" autocomplete="given-name"></div><div><label for="fL">Apellido</label><input id="fL" value="' + esc(v.last || '') + '" autocomplete="family-name"></div></div>' +
       '<label for="fD">DNI</label><input id="fD" inputmode="numeric" value="' + esc(v.dni || m.dni || '') + '" maxlength="12"><label for="fP">Celular</label><input id="fP" inputmode="tel" value="' + esc(v.phone || '') + '" placeholder="Ej.: 299 555 1234" autocomplete="tel">' +
-      '<label for="fE">Correo (opcional)</label><input id="fE" type="email" value="' + esc(v.email || '') + '"><label for="fC">Obra social (opcional)</label><input id="fC" value="' + esc(v.cov || (F.mode === 'new' && F.os && F.os !== '*' ? F.os : F.mode === 'new' && F.os === '' ? 'Particular' : '')) + '">' +
+      '<label for="fE">Correo (opcional)</label><input id="fE" type="email" value="' + esc(v.email || '') + '"><label for="fC">Obra social (opcional)</label>' + sel +
+      '<div id="fCxW"' + (P.v === '*' ? '' : ' style="display:none"') + '><label for="fCx">¿Cuál es tu obra social?</label><input id="fCx" maxlength="60" value="' + esc(P.v === '*' ? P.c : '') + '"></div>' +
+      '<div id="fAfW"' + (P.v && P.v !== 'Particular' ? '' : ' style="display:none"') + '><label for="fAf">Número de afiliado (opcional)</label><input id="fAf" maxlength="40" autocomplete="off" value="' + esc(v.afil || '') + '"></div>' +
       '<label class="chk" style="margin-top:14px"><input type="checkbox" id="fA"> Acepto que el centro use mis datos para darme este turno y avisarme (Ley 25.326).</label>' +
       '<div class="err" id="fErr">' + esc(err || '') + '</div><button class="btn" id="fGo">Confirmar el turno</button>';
   }
   async function send() {
     const g = id => document.getElementById(id).value.trim(), s = F.slot;
-    F.form = { first: g('fF'), last: g('fL'), dni: g('fD'), phone: g('fP'), email: g('fE'), cov: g('fC') };
+    const cov = g('fC') === '*' ? g('fCx') : g('fC');
+    F.form = { first: g('fF'), last: g('fL'), dni: g('fD'), phone: g('fP'), email: g('fE'), cov, afil: cov && cov !== 'Particular' ? g('fAf') : '' };
     if (!document.getElementById('fA').checked) { form('Para pedir el turno tenés que aceptar el uso de tus datos.'); return; }
     const b = document.getElementById('fGo'); b.disabled = true; b.textContent = 'Enviando…';
     let r; try { r = await rpc('ov_cbook_request', { p_code: CODE, p_h: s.h, p_req: Object.assign({ type: F.k, date: F.day, start: s.t, dur: s.d, pro: s.pro }, F.form, { note: 'Turno pedido desde el turnero del centro' + (F.mode === 'old' ? ' (paciente ya atendido)' : '') }) }); } catch (e) { r = { ok: false, msg: 'No hay conexión. Probá de nuevo.' }; }
@@ -205,6 +217,10 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
     app.innerHTML = '<div class="ok"><div class="tick">✓</div><h2>¡Listo! Pediste tu turno</h2><p>' + esc(mot(F.k)) + '<br><b>' + esc(dayTxt(F.day)) + ' · ' + mm(s.t) + '</b><br>' + esc(d.name || '') + (d.room ? ' · Consultorio ' + esc(d.room) : '') + '</p><div class="code">' + esc(r.code || '') + '</div><p class="note">Guardá este código. El odontólogo confirma tu turno y te avisa. Vení unos minutos antes y avisá que llegaste en la pantalla de la entrada.</p><button class="big" data-go="' + (KIOSK ? 'end' : 'home') + '" style="text-align:center"><b>' + (KIOSK ? 'Terminar' : 'Pedir otro turno') + '</b></button></div>';
     if (KIOSK) tell('turnoDone');
   }
+  app.addEventListener('change', e => {
+    if (e.target.id !== 'fC') return; const v = e.target.value, w = document.getElementById('fCxW'), a = document.getElementById('fAfW');
+    w.style.display = v === '*' ? '' : 'none'; a.style.display = v && v !== 'Particular' ? '' : 'none'; if (v === '*') document.getElementById('fCx').focus();
+  });
   /* --- clicks --- */
   app.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -244,7 +260,7 @@ input:focus { outline: 2px solid rgba(11,107,111,.35); border-color: var(--teal)
       let idle = null; const arm = () => { clearTimeout(idle); idle = setTimeout(() => tell('turnoIdle'), 120000); };
       ['click', 'keydown', 'input', 'touchstart'].forEach(ev => document.addEventListener(ev, arm)); arm();
     }
-    rpc('ov_cbook_profile', { p_code: CODE }).then(pf => { try { brand(pf || {}); } catch (e) { /* nada */ } }).catch(() => {});
+    rpc('ov_cbook_profile', { p_code: CODE }).then(pf => { PF = pf || {}; try { brand(PF); } catch (e) { /* nada */ } }).catch(() => {});
   }).catch(() => { app.innerHTML = '<p>No hay conexión. Revisá internet y recargá la página.</p>'; });
 })();
 </script>

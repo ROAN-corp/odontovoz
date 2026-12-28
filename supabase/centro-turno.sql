@@ -1,6 +1,8 @@
 -- Centro en red · la secretaría o la administración da un turno o un sobreturno tocando un espacio libre de la agenda de todos.
 -- A diferencia del turnero público (ov_cbook_request), acá no hace falta que el horario esté publicado como libre:
 -- lo pide quien administra el centro (ov_cag_who). El turno le llega al odontólogo como un pedido más; si es sobreturno queda marcado.
+/* ov_cag_book solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_cag_book') then execute $fn$
 create or replace function public.ov_cag_book(p_h text, p_req jsonb, p_over boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -44,5 +46,6 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'code', ocode);
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_cag_book(text, jsonb, boolean) from public, anon;
 grant execute on function public.ov_cag_book(text, jsonb, boolean) to authenticated;

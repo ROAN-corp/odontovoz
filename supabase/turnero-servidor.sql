@@ -73,6 +73,8 @@ begin
 end $$;
 
 -- anota un pedido en la agenda: ficha del paciente, turno y, si es del centro, la agenda del centro
+/* ov_srv_book solo se crea si todavía no existe: hay una versión más nueva en un archivo posterior y volver a correr este no tiene que pisarla (scripts/guardar-sql.py) */
+do $guard$ begin if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ov_srv_book') then execute $fn$
 create or replace function public.ov_srv_book(p_id uuid) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare
@@ -166,6 +168,7 @@ exception when others then
   raise warning 'ov_srv_book %: %', p_id, sqlerrm;       -- el pedido queda «nuevo»: lo anota la app
   return false;
 end $$;
+$fn$; end if; end $guard$;
 revoke all on function public.ov_srv_book(uuid) from public, anon, authenticated;
 
 create or replace function public.ov_srv_book_trg() returns trigger

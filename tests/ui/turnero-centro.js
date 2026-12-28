@@ -6,7 +6,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), CHROME = process.env.CHROME ||
 const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)]);
 const dt = new Date(Date.now() + 3 * 864e5), DIA = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
 const calls = [];
-let mineAll = false;
+let mineAll = false, conOs = false;
 const srv = (fn, b) => {
   calls.push(fn + ' ' + JSON.stringify(b));
   if (fn === 'ov_cbook_get') return { ok: true, name: 'Centro de prueba', motives: [{ k: 'control', label: 'Control' }, { k: 'endo', label: 'Endodoncia' }], dentists: [{ h: 'h1', name: 'Dra. Pérez', room: '5', spec: 'Odontología general', motives: ['control', 'endo'] }, { h: 'h2', name: 'Dr. Ruiz', room: '7', spec: 'Endodoncia', motives: ['endo'] }] };
@@ -15,7 +15,8 @@ const srv = (fn, b) => {
     const L = all.filter(s => !b.p_h || s.h === b.p_h); const days = {}; if (L.length) days[DIA] = L; return { ok: true, days };
   }
   if (fn === 'ov_cbook_mine') { if (String(b.p_tel).replace(/\D/g, '').slice(-4) !== '1234') return { ok: false, msg: 'No encontramos tus datos con ese DNI y celular. Probá como paciente nuevo.' }; return { ok: true, first: 'María', dentists: mineAll ? [{ h: 'h2', name: 'Dr. Ruiz', room: '7', mine: true }, { h: 'h1', name: 'Dra. Pérez', room: '5', mine: false }] : [{ h: 'h1', name: 'Dra. Pérez', room: '5' }] }; }
-  if (fn === 'ov_cbook_profile') return { phone: '299 4123456', address: 'San Martín 100, Cipolletti', color: '#aa3322', welcome: 'Bienvenido a Sensa', hours: 'Lunes a viernes de 8 a 20', logo: 'data:image/png;base64,iVBORw0KGgo=' };
+  if (fn === 'ov_cbook_os') return conOs ? { h1: ['IPROSS', 'OSDE'] } : {};
+  if (fn === 'ov_cbook_profile') return { os: conOs ? ['PAMI', 'osde'] : undefined, phone: '299 4123456', address: 'San Martín 100, Cipolletti', color: '#aa3322', welcome: 'Bienvenido a Sensa', hours: 'Lunes a viernes de 8 a 20', logo: 'data:image/png;base64,iVBORw0KGgo=' };
   if (fn === 'ov_cbook_request') return { ok: true, code: 'OV-ABCD' };
   return null;
 };
@@ -59,6 +60,17 @@ const srv = (fn, b) => {
   mineAll = true; await pg.click('[data-go="home"]'); await pg.click('[data-go="oldDni"]'); await pg.fill('#oD', '30111222'); await pg.fill('#oT', '1234'); await pg.click('#oGo'); await pg.waitForTimeout(300); s = await t();
   ok('ya atendido: arriba con quién se atendió y abajo los demás', /Te atendiste con.*Dr\. Ruiz.*Otros odontólogos del centro.*Dra\. Pérez/i.test(s), s);
   await pg.click('[data-md="1"]'); ok('puede elegir a otro', /Dra\. Pérez/.test(await t())); mineAll = false;
+  /* obra social de una lista (la del centro y sus odontólogos) y número de afiliado */
+  conOs = true; await pg.goto('file://' + path.join(ROOT, 'sitio', 'centro.html') + '?c=c7k2m9qx'); await pg.waitForTimeout(500);
+  await pg.click('[data-go="newMot"]'); { const bs = await pg.$$eval('[data-os]', L => L.map(x => x.textContent)); ok('pregunta la obra social con las del centro y las de sus odontólogos, sin repetir', bs.join('|') === 'No, soy particular|IPROSS|OSDE|PAMI|Otra obra social', bs.join('|')); }
+  await pg.click('[data-os="PAMI"]'); await pg.click('[data-k="endo"]'); await pg.waitForTimeout(300); await pg.click('[data-day]'); await pg.click('[data-t="600"]');
+  await pg.waitForTimeout(300); if (await pg.$('[data-s]')) await pg.click('[data-s="0"]');
+  { const o = await pg.$$eval('#fC option', L => L.map(x => x.value)); ok('en los datos, la obra social se elige de una lista y ya viene la que dijo', o.join('|') === '|Particular|IPROSS|OSDE|PAMI|*' && (await pg.inputValue('#fC')) === 'PAMI' && await pg.isVisible('#fAf'), o.join('|')); }
+  await pg.selectOption('#fC', 'Particular'); ok('particular: no pide número de afiliado', !(await pg.isVisible('#fAf')));
+  await pg.selectOption('#fC', '*'); ok('«Otra» deja escribirla', await pg.isVisible('#fCx') && await pg.isVisible('#fAf'));
+  await pg.fill('#fCx', 'Mutual del Valle'); await pg.fill('#fAf', '12-345/6'); await pg.fill('#fF', 'Lia'); await pg.fill('#fL', 'Nueva'); await pg.fill('#fD', '33222111'); await pg.fill('#fP', '299 555 9999'); await pg.check('#fA'); await pg.click('#fGo'); await pg.waitForTimeout(400);
+  { const q = calls.filter(c => /ov_cbook_request/.test(c)).pop() || ''; ok('la obra social y el número de afiliado viajan con el pedido', /"cov":"Mutual del Valle"/.test(q) && /"afil":"12-345\/6"/.test(q), q.slice(0, 260)); }
+  conOs = false;
   /* link personal de un odontólogo: sin elegir odontólogo, solo sus horarios */
   await pg.goto('file://' + path.join(ROOT, 'sitio', 'centro.html') + '?c=C7K2M9QX&d=H2'); await pg.waitForTimeout(500); s = await t();
   ok('link personal: abre directo con ese odontólogo y sus motivos, sin las dos ramas', /Turno con Dr\. Ruiz/.test(s) && /Consultorio 7/.test(s) && /Endodoncia/.test(s) && !/Control/.test(s) && !/Soy paciente nuevo/.test(s), s.slice(0, 200));

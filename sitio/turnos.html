@@ -12,15 +12,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Schibsted+Grotesk:wght@700;800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --paper: #f2f6f5; --white: #ffffff; --ink: #0f2a2b; --ink-2: #4a6264; --line: #d3e0de;
+  --paper: #f2f6f5; --white: #ffffff; --ink: #0f2a2b; --ink-2: #4a6264; --line: #d3e0de; --field: #718b89;
   --teal: #0b6b6f; --deep: #08484b; --mint: #bfe8df; --sun: #f6c453; --red: #b3261e;
   --display: 'Schibsted Grotesk', system-ui, sans-serif; --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --paper: #0d1b1c; --white: #132627; --ink: #e5efee; --ink-2: #9db4b3; --line: #24403f; --mint: #1d4a45; --teal: #3fb3ad; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --paper: #0d1b1c; --white: #132627; --ink: #e5efee; --ink-2: #9db4b3; --line: #24403f; --field: #5c8886; --mint: #1d4a45; --teal: #3fb3ad; color-scheme: dark; }
 }
-:root[data-theme="dark"] { --paper: #0d1b1c; --white: #132627; --ink: #e5efee; --ink-2: #9db4b3; --line: #24403f; --mint: #1d4a45; --teal: #3fb3ad; color-scheme: dark; }
+:root[data-theme="dark"] { --paper: #0d1b1c; --white: #132627; --ink: #e5efee; --ink-2: #9db4b3; --line: #24403f; --field: #5c8886; --mint: #1d4a45; --teal: #3fb3ad; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.5 var(--body); }
 .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 48px; }
@@ -50,7 +50,7 @@ h2 { font: 800 21px/1.2 var(--display); margin: 22px 0 10px; }
 .time[aria-pressed="true"] { background: var(--teal); color: #fff; border-color: var(--teal); }
 .pro-h { font-size: 14px; color: var(--ink-2); margin: 14px 0 6px; font-weight: 700; }
 label.f { display: block; font-size: 14px; font-weight: 700; margin: 12px 0 4px; }
-input.i, select.i, textarea.i { width: 100%; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--white); color: inherit; font: inherit; }
+input.i, select.i, textarea.i { width: 100%; min-height: 48px; padding: 10px 12px; border: 2px solid var(--field); border-radius: 10px; background: var(--white); color: inherit; font: inherit; }
 input.i:focus, select.i:focus, textarea.i:focus { border-color: var(--teal); outline: none; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 999px; border: 0; font: 700 17px var(--display); cursor: pointer; text-decoration: none; }
