@@ -18,7 +18,7 @@ const R = [], ok = (n, c, d) => R.push([n, !!c, d === undefined ? '' : String(d)
     return null; });
   const r = await pg.evaluate(async () => {
     document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App, o = {}, w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s);
-    A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.lic = {};
+    A.DEMO = false; A.CFG.demo = false; A.cloud.readonly = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.lic = {}; A.cloud.pulled = Date.now();      /* con la cuenta ya bajada, como en la app */
     A.cloud.api = (p, opt) => window.__srv(p.indexOf('/rpc/') >= 0 ? p.split('/rpc/')[1] : 'rest', opt && opt.body);
     A.refresh(); await w(300);
     A.acts.cagOpen(); await w(800); const t = () => document.body.innerText; A.acts.cagTab({ getAttribute: () => 'agenda' }); await w(300); o.vista = A.S.tab === 'ctrpan' && !q('#view-ctrpan').hidden;
