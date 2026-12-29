@@ -28,7 +28,7 @@ const sinEm = c => JSON.stringify(c.DB.cfg.v.locs.map(l => l.id));
       if (!/supabase\.co$/.test(u.hostname)) return r.abort();
       const json = (body, status) => r.fulfill({ status: status || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(body) }).catch(() => {});
       if (q.method() === 'OPTIONS') return json({});
-      if (/rpc\/ov_whoami/.test(u.pathname)) return json({ account: { owner: 'u1', plan: 'pro', status: 'activa', paid_until: '2099-01-01' }, owner: 'u1', me: 'u1', places: [], member: null });
+      if (/rpc\/ov_whoami/.test(u.pathname)) return json({ account: { owner: 'u1', plan: 'basico', max_locs: op.max || 2, status: 'activa', paid_until: '2099-01-01' },      /* plan de un consultorio, más el del centro */ owner: 'u1', me: 'u1', places: [], member: null });
       if (/rpc\/ov_center_me/.test(u.pathname)) return op.sinCentro ? json({ message: 'falló' }, 500) : json({ center: null, link: { status: 'activo', name: 'Centro Prueba' } });
       if (/rpc\/ov_device_register/.test(u.pathname)) return json({ ok: true });
       if (/ov_booking$/.test(u.pathname) && q.method() === 'POST') { pub.push(q.postDataJSON()); return json([]); }
@@ -53,7 +53,7 @@ const sinEm = c => JSON.stringify(c.DB.cfg.v.locs.map(l => l.id));
     const ver = () => pg.evaluate(() => { const A = window.App; return { pulled: !!A.cloud.pulled, locs: (A.CFG.locs || []).map(l => l.id), sinCons: !!A.CFG.sinCons, centroLoc: A.CFG.centroLoc || null, horas: JSON.stringify(A.PROS[0].sched) }; });
     let antes = null;
     if (op.tarda) { await sleep(op.tarda - 1500); antes = await ver(); await sleep(1500); }
-    await sleep(op.despues || 9000);
+    await sleep(op.despues || 14000);      /* la subida a la nube sale en la vuelta siguiente */
     const fin = await ver(); await ctx.close(); return { antes, fin, errs, pub };
   }
 
@@ -70,14 +70,19 @@ const sinEm = c => JSON.stringify(c.DB.cfg.v.locs.map(l => l.id));
 
   console.log('cuenta que ya quedó con consultorios de más');
   const d = cuenta([CENTRO, suelto('g1'), suelto('g2')], { sinCons: false });
-  await entrar(d);
+  await entrar(d, { max: 3 });
   ok('se sacan los vacíos que armó la app', sinEm(d) === '["cC"]' && d.DB.cfg.v.sinCons === true, d.DB.cfg.v);
 
+  const g = cuenta([CENTRO, suelto('g1')], { sinCons: false });
+  await entrar(g);
+  ok('también si quedó uno solo', sinEm(g) === '["cC"]', g.DB.cfg.v.locs);
+
   console.log('lo que cargó la persona no se toca');
-  const e = cuenta([CENTRO, suelto('g1'), suelto('m1', { mio: 1 }), suelto('n1', { name: 'Clínica Norte' }), suelto('h1'), suelto('t1')], { sinCons: false }, { 1: [[540, 780, 'cC']], 2: [[600, 720, 'h1']] });
+  const e = cuenta([CENTRO, suelto('g1'), suelto('m1', { mio: 1 }), suelto('n1', { name: 'Clínica Norte' }), suelto('h1'), suelto('t1'), suelto('f1')], { sinCons: false }, { 1: [[540, 780, 'cC']], 2: [[600, 720, 'h1']], 3: [[540, 780, 'f1'], [900, 1140, 'f1']] });
   e.put('day:2026-01-06', [{ id: 'a1', pid: 'p1', pro: 'pr1', date: '2026-01-06', start: 600, dur: 30, status: 'atendido', what: 'Control', loc: 't1' }]);
-  await entrar(e);
-  ok('quedan el creado a mano, el que tiene otro nombre, el que tiene horarios y el que tiene turnos', sinEm(e) === '["cC","m1","n1","h1","t1"]', e.DB.cfg.v.locs);
+  await entrar(e, { max: 10 });
+  ok('quedan el creado a mano, el que tiene otro nombre, los que tienen horarios y el que tiene turnos', sinEm(e) === '["cC","m1","n1","h1","t1","f1"]', e.DB.cfg.v.locs.map(l => l.id));
+  ok('y sus horarios', JSON.stringify(e.DB.pros.v[0].sched[2]) === '[[600,720,"h1"]]' && e.DB.pros.v[0].sched[3].length === 2, e.DB.pros.v[0].sched);
 
   console.log('falla la consulta del centro');
   const f = cuenta();

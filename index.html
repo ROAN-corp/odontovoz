@@ -33667,17 +33667,12 @@ const OVMenu = (function () {
   const alDia = () => !(CL.session && CL.sync && !A.DEMO) || !!CL.pulled;
   A.ctrAlDia = alDia;
   /* 1.166.5: cada vez que se entraba con la bajada lenta, la app armaba sola un «Mi consultorio» que quedaba sumado en la nube.
-     Se sacan esos, y solo esos: con el nombre y color automáticos, sin dirección, sin horarios y sin nada anotado. Los que creó la persona llevan «mio» */
+     Se sacan esos, y solo esos: con el nombre y color automáticos, sin dirección, sin ningún horario y sin nada anotado. Los que creó la persona llevan «mio» */
   A.centroFantasmas = () => {
     const cl = A.centroLocId(), p = A.PROS[0];
     if (!cl || !p || !CL.pulled || A.centroOn() || A.ctrMulti() || A.CFG.addr || (S.setup && S.setup.type === 'empresa')) return 0;
     const L = A.locs();
-    const horas = id => { const sc = p.sched || {}, o = {}; Object.keys(sc).forEach(d => { const r = (sc[d] || []).filter(x => x[2] === id); if (r.length) o[d] = r; }); return o; };
-    const sinHoras = id => {
-      if ((p.extra || []).some(x => (x.r || []).some(r => r[2] === id))) return false;
-      const o = horas(id), days = Object.keys(o);
-      return !days.length || (!!p.blank && days.join() === '1,2,3,4,5' && days.every(d => JSON.stringify(o[d].map(r => [r[0], r[1]])) === FABRICA));
-    };
+    const sinHoras = id => !Object.keys(p.sched || {}).some(d => (p.sched[d] || []).some(r => r[2] === id)) && !(p.extra || []).some(x => (x.r || []).some(r => r[2] === id));      /* con cualquier horario, se queda */
     let ref = null;
     const sinUso = id => {
       if (ref === null) ref = JSON.stringify([S.pd || {}, S.cash || null, S.liq || null, S.days || {}]);
@@ -33685,9 +33680,10 @@ const OVMenu = (function () {
       return !Object.keys(S.days || {}).some(d => (S.days[d] || []).some(a => a && a.type !== 'block' && !a.centro && A.locOf(a) === id));
     };
     const fant = L.filter(l => l.id !== cl && !l.mio && !isCentroLoc(l) && (!l.kind || l.kind === 'propio') && !l.addr && !l.notes && l.color === '#0b6b6f' && (l.name === 'Mi consultorio' || l.name === A.CLINIC) && sinHoras(l.id) && sinUso(l.id));
-    if (!fant.length) return 0;
+    const primera = !A.CFG.sinFant; if (primera) { A.CFG.sinFant = 1; (A.saveNow || A.save)(); }
+    /* después de la primera vez, solo si es seguro que sobran: hay varios, o la cuenta dice «no tengo consultorio propio» */
+    if (!fant.length || !(primera || A.CFG.sinCons || fant.length > 1)) return 0;
     const ids = {}; fant.forEach(l => { ids[l.id] = 1; });
-    const sc = p.sched || {}; Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).filter(r => !ids[r[2]]); if (!sc[d].length) delete sc[d]; });
     A.CFG.locs = L.filter(l => !ids[l.id]); if (!A.CFG.locs.some(l => l.id !== cl)) A.CFG.sinCons = true; delete S.locSel;
     if (A.dropDayCache) A.dropDayCache(); (A.saveNow || A.save)(); return fant.length;
   };

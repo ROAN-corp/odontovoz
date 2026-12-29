@@ -20,7 +20,7 @@ const srv = { me: { center: null, link: null }, calls: [], rpc(fn, b) { this.cal
   await pg.goto('file://' + path.join(ROOT, 'index.html') + '?centro=c7k2m9qx'); await pg.waitForTimeout(1800);
   await pg.exposeFunction('__srv', (fn, body) => srv.rpc(fn, body));
   const t = () => pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
-  await pg.evaluate(() => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App; A.DEMO = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.ownerId = 'u1'; A.cloud.lic = { contact_phone: '2984000000' }; A.cloud.api = (p, op) => window.__srv(p.split('/rpc/')[1], op && op.body); A.afterRefresh(); });
+  await pg.evaluate(() => { document.querySelectorAll('#intro,.intro').forEach(x => x.remove()); const A = window.App; A.DEMO = false; A.cloud.session = { user: { id: 'u1' }, access_token: 'x', expires_at: 9e9 }; A.cloud.conf = () => ({ url: 'x', key: 'y' }); A.cloud.ownerId = 'u1'; A.cloud.pulled = Date.now(); A.cloud.lic = { contact_phone: '2984000000' }; A.cloud.api = (p, op) => window.__srv(p.split('/rpc/')[1], op && op.body); A.afterRefresh(); });
   await pg.waitForTimeout(300);
   ok('una cuenta común no ve «Centro en red» en el menú', !(await pg.$('#drCentro')));
   await pg.waitForTimeout(2500); await pg.waitForTimeout(1600);

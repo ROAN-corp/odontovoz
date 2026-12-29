@@ -67,6 +67,7 @@ const me = { center: null, link: { center: 'c1', name: 'Centro Demo', room: '5',
   let pg = await open();
   const b1 = await pg.evaluate(async () => {
     const A = window.App, w = ms => new Promise(r => setTimeout(r, ms)); A.S.setup = { type: 'solo', proName: 'Dr/a.' }; A.openSetup(); await w(200);
+    const h = [[540, 780], [900, 1140]]; A.PROS[0].sched = { 1: h, 2: h, 3: h, 4: h, 5: h };      /* una cuenta de antes: tiene guardados los horarios de fábrica */
     const antes = JSON.stringify(A.PROS[0].sched); A.acts.setupGo(); await w(1200); A.S.modal = null; A.renderModal(); A.S.tab = 'agenda'; A.refresh(); await w(300);
     return { igual: antes === JSON.stringify(A.PROS[0].sched), dias: Object.keys(A.PROS[0].sched).length, aviso: !!document.querySelector('.ovhrs') };
   });
