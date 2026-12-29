@@ -215,7 +215,7 @@
   A.acts.leBack = () => { S.modal = S.modal.back || { type: 'locs', tab: 'cons' }; A.renderModal(); };
   A.acts.leSave = () => {
     readLe(); const f = S.modal.f; if (!f.name) { $('#leMsg').textContent = 'Poné un nombre para reconocerlo en la agenda.'; return; }
-    if (f.id) Object.assign(A.locById(f.id), f); else { f.id = 'c' + Date.now().toString(36); A.locs().push(f); }
+    if (f.id) Object.assign(A.locById(f.id), f); else { f.id = 'c' + Date.now().toString(36); f.mio = 1; A.locs().push(f); }
     A.save(); A.toast('Consultorio guardado: ' + f.name + '.');
     S.modal = Object.assign({}, S.modal.back || { type: 'locs' }, { tab: f.id && S.modal.back && S.modal.back.tab === 'sem' ? 'sem' : 'cons' }); A.renderModal(); A.refresh();
   };

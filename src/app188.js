@@ -49,7 +49,7 @@
     return { from, days };
   };
   async function publish(force) {
-    if (!real() || busy || !inCenter()) return;
+    if (!real() || busy || !inCenter() || (CL.sync && !CL.pulled)) return;      /* 1.166.5: ni antes de bajar la cuenta */
     /* 1.157: con la agenda atrasada se borraría de la agenda del centro lo que anotó el servidor: primero se baja */
     if (CL && CL.sync && CL.pulled && Date.now() - CL.pulled > 60000) { try { await CL.sync(); } catch (e) { /* sin conexión */ } }
     if (A.tnSrvFix) A.tnSrvFix();
@@ -96,7 +96,8 @@
   const otherHrs = () => { if (A.ctrMulti()) return {}; const sc = (myPro() && myPro().sched) || {}, id = cLoc(), o = {}; Object.keys(sc).forEach(d => (sc[d] || []).forEach(r => { if (r[2] !== id) (o[d] = o[d] || []).push([r[0], r[1]]); })); return o; };
   /* el consultorio del centro tiene que existir antes de cargar horarios: si falta, se crea en el momento */
   const readyLoc = () => { const lk = A.centroLink && A.centroLink(); if (!cLoc() && lk && A.centroEnsureLoc) A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); return cLoc(); };
-  A.acts.cagHrs = () => { readyLoc(); S.modal = { type: 'cagHrs', rows: JSON.parse(JSON.stringify(myHrs())), slot: (myPro() && myPro().slot) || 30, msg: '' }; A.renderModal(); };
+  const bajando = () => !!(CL && CL.session && CL.sync && !CL.pulled), BAJANDO = 'Todavía se están bajando tus datos. Probá de nuevo en unos segundos.';
+  A.acts.cagHrs = () => { if (!readyLoc() && bajando()) { A.toast(BAJANDO); return; } S.modal = { type: 'cagHrs', rows: JSON.parse(JSON.stringify(myHrs())), slot: (myPro() && myPro().slot) || 30, msg: '' }; A.renderModal(); };
   /* lo escrito en pantalla pasa al estado antes de redibujar */
   const hrsRead = () => {
     const m = S.modal; if (!m || m.type !== 'cagHrs') return; const rows = {}, sl = $('#cgSlot'); if (sl) m.slot = +sl.value || 30;
@@ -125,7 +126,7 @@
   A.acts.cagHrsSave = () => {
     const m = S.modal; if (!m || m.type !== 'cagHrs') return; hrsRead(); const id = readyLoc(), pr = myPro(), msg = t => { const e = $('#cgMsg'); if (e) e.textContent = t; };
     if (!pr && A.ctrMulti()) { msg('Arriba elegí cuál sos vos.'); return; }
-    if (!pr || !id) { msg('No se pudo preparar tu consultorio del centro. Cerrá la app, abrila de nuevo y probá; si sigue, avisanos.'); return; }
+    if (!pr || !id) { msg(bajando() ? BAJANDO : 'No se pudo preparar tu consultorio del centro. Cerrá la app, abrila de nuevo y probá; si sigue, avisanos.'); return; }
     const sc = pr.sched || (pr.sched = {}), days = Object.keys(m.rows).map(Number), nm = d => DAYN.filter(x => x[0] === d)[0][1];
     for (let i = 0; i < days.length; i++) {
       const d = days[i], rs = m.rows[d].slice().sort((x, y) => (x[0] || 0) - (y[0] || 0));

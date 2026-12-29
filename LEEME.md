@@ -1,6 +1,11 @@
 ## 1.128.0 (compilación 1.229.0)
 - `src/app197.js`: «Cierre de la obra social» (Presentaciones del mes › detalle de la obra social › «Comparar con la liquidación»). Se sube el Excel/CSV de lo que liquidó la obra social (XLSX por la misma CDN que la mudanza; CSV con UTF-8 o Windows-1252); columnas detectadas solas y editables; cruce por DNI / afiliado / nombre y por código y fecha; resultados: pagadas bien, con diferencia, sin pagar (reclamo) y que figuran sin haberlas presentado. «Copiar reclamo» y planilla CSV. También lista las prácticas del mes sin código. El archivo no se guarda. **Hecho a ciegas: ajustar con un Excel real de cada obra social** (Castelli lo va a mandar). Prueba `tests/ui/cierre-os.js`.
 
+## 1.166.5 (compilación 1.285.0)
+
+- **La agenda armada que volvía a aparecer en cuentas de un centro:** en una compu sin datos, `app158` esperaba 8 segundos la bajada y seguía igual: creaba «Mi consultorio» y otro del centro con los horarios de relleno (lunes a viernes), y al llegar la nube se sumaban. Se acumulaban dos por entrada. Ahora no se arma nada hasta `CL.pulled`; la cuenta nueva o sin datos arranca con `sched: {}`; `A.centroFantasmas` saca los ya creados (automáticos, sin horarios, turnos ni datos; los creados a mano llevan `mio`). No se publica al turnero ni al centro antes de bajar. Prueba `tests/ui/centro-entrar.js`.
+- **Si fallaba `ov_center_me`,** la cuenta se olvidaba del consultorio del centro y de «No tengo consultorio propio». Arreglado.
+
 ## 1.166.4 (compilación 1.284.0)
 
 - **Centro en red, sin tope para la secretaría:** eligiendo un horario de la lista se usaba `ov_cbook_request` (el pedido del turnero público: 30 por hora por odontólogo y 3 por día por paciente). Ahora va siempre por `ov_cag_book`, controlando antes que el horario siga libre. El tope queda solo en el turnero público. Sin SQL.

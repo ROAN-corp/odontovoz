@@ -16,7 +16,6 @@
   const canSee = () => isOwner() || !!(A.isSocio && A.isSocio()) || isStaff();
   const linked = () => ls.get('odontovoz.centroLink', '') === '1';
   const shown = () => real() && canSee() && (A.centroOn() || linked() || !!(info && (info.center || info.link)));
-  let waited = false;
   let info = null, msg = '', pre = '', tok = '', draft = {}, invs = null;
   /* el centro es un consultorio más de la cuenta del odontólogo (usa los varios consultorios de siempre): horarios propios, color en la agenda y filtro */
   A.centroLocId = () => (A.CFG.centroLoc && A.locById && A.locById(A.CFG.centroLoc)) ? A.CFG.centroLoc : null;
@@ -56,6 +55,34 @@
     (A.PROS || []).forEach(p => { const sc = p.sched; if (!sc) return; Object.keys(sc).forEach(d => { const seen = {}, out = []; (sc[d] || []).forEach(r => { const rr = ids[r[2]] ? [r[0], r[1], keep.id] : r, k = rr[0] + '-' + rr[1] + '-' + rr[2]; if (!seen[k]) { seen[k] = 1; out.push(rr); } }); sc[d] = out; }); });
     A.CFG.locs = L.filter(l => !ids[l.id]); A.CFG.centroLoc = keep.id; (A.saveNow || A.save)(); return dups.length;
   };
+  /* 1.166.5: ¿ya bajó lo que la cuenta tiene guardado en la nube? Hasta entonces no se arma ni se borra nada */
+  const alDia = () => !(CL.session && CL.sync && !A.DEMO) || !!CL.pulled;
+  A.ctrAlDia = alDia;
+  /* 1.166.5: cada vez que se entraba con la bajada lenta, la app armaba sola un «Mi consultorio» que quedaba sumado en la nube.
+     Se sacan esos, y solo esos: con el nombre y color automáticos, sin dirección, sin horarios y sin nada anotado. Los que creó la persona llevan «mio» */
+  A.centroFantasmas = () => {
+    const cl = A.centroLocId(), p = A.PROS[0];
+    if (!cl || !p || !CL.pulled || A.centroOn() || A.ctrMulti() || A.CFG.addr || (S.setup && S.setup.type === 'empresa')) return 0;
+    const L = A.locs();
+    const horas = id => { const sc = p.sched || {}, o = {}; Object.keys(sc).forEach(d => { const r = (sc[d] || []).filter(x => x[2] === id); if (r.length) o[d] = r; }); return o; };
+    const sinHoras = id => {
+      if ((p.extra || []).some(x => (x.r || []).some(r => r[2] === id))) return false;
+      const o = horas(id), days = Object.keys(o);
+      return !days.length || (!!p.blank && days.join() === '1,2,3,4,5' && days.every(d => JSON.stringify(o[d].map(r => [r[0], r[1]])) === FABRICA));
+    };
+    let ref = null;
+    const sinUso = id => {
+      if (ref === null) ref = JSON.stringify([S.pd || {}, S.cash || null, S.liq || null, S.days || {}]);
+      if (ref.indexOf('"' + id + '"') >= 0) return false;
+      return !Object.keys(S.days || {}).some(d => (S.days[d] || []).some(a => a && a.type !== 'block' && !a.centro && A.locOf(a) === id));
+    };
+    const fant = L.filter(l => l.id !== cl && !l.mio && !isCentroLoc(l) && (!l.kind || l.kind === 'propio') && !l.addr && !l.notes && l.color === '#0b6b6f' && (l.name === 'Mi consultorio' || l.name === A.CLINIC) && sinHoras(l.id) && sinUso(l.id));
+    if (!fant.length) return 0;
+    const ids = {}; fant.forEach(l => { ids[l.id] = 1; });
+    const sc = p.sched || {}; Object.keys(sc).forEach(d => { sc[d] = (sc[d] || []).filter(r => !ids[r[2]]); if (!sc[d].length) delete sc[d]; });
+    A.CFG.locs = L.filter(l => !ids[l.id]); if (!A.CFG.locs.some(l => l.id !== cl)) A.CFG.sinCons = true; delete S.locSel;
+    if (A.dropDayCache) A.dropDayCache(); (A.saveNow || A.save)(); return fant.length;
+  };
   /* 1.164: cuenta de odontólogo con varios profesionales (tipo «Centro odontológico» o sin configurar): al Centro en red va SOLO el dueño */
   A.ctrMulti = () => !A.centroOn() && !(A.isSolo && A.isSolo()) && (A.PROS || []).length > 1;
   A.ctrRep = () => {
@@ -91,6 +118,7 @@
     /* 1.163.1: en cualquier cuenta de odontólogo, también si quedó como «Centro odontológico» o sin configurar (antes solo «profesional», y no podían cargar horarios) */
     if (!A.locs || !A.PROS[0] || A.centroOn() || (S.setup && S.setup.type === 'empresa')) return null;
     if (A.centroLocId()) return A.CFG.centroLoc;
+    if (!alDia()) return null;                  /* 1.166.5: primero, que baje la cuenta */
     const L = A.locs();
     /* 1.114: si ya hay un consultorio del centro (por ejemplo, creado desde otro equipo) se usa ese y no se crea otro */
     const ya = L.filter(isCentroLoc)[0]; if (ya) { A.CFG.centroLoc = ya.id; (A.saveNow || A.save)(); return ya.id; }
@@ -114,22 +142,30 @@
     if (!(real() && canSee())) { info = null; menu(); return null; }      /* una sola consulta al abrir: así el vínculo se ve también desde otro equipo */
     try { info = await api('ov_center_me'); if (info && info.link) ls.set('odontovoz.centroLink', '1'); else if (!A.centroOn()) ls.set('odontovoz.centroLink', ''); }
     catch (e) { info = null; if (S.modal && S.modal.type === 'ctr') msg = 'No se pudo traer la información del centro.'; }
-    try {
-      const lk = info && info.link;
-      if (lk && lk.status === 'activo' && !A.centroLocId() && CL.sync && !CL.pulled && !waited) { waited = true; setTimeout(load, 8000); }      /* primero, que baje la agenda */
-      else if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios en «Centro en red»: son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
-      if (lk && lk.status === 'activo') {
-        const n = A.centroDedupe(); if (n) A.toast('Se unieron los consultorios repetidos del centro.');
-        if (A.centroLimpiar()) { A.toast('Sacamos el consultorio propio que la app había armado sola y no usabas. Si tenés uno, activalo en Ajustes › Consultorio propio.', null, 12000); if (A.tnPublish) A.tnPublish(true); if (A.cagPublish) A.cagPublish(true); A.refresh(); }
-        const cl = A.centroLocId && A.centroLocId() && A.locById(A.centroLocId()); if (cl && lk.name && /^Centro · odontológico$/.test(cl.name || '')) { cl.name = ('Centro · ' + lk.name).slice(0, 40); (A.saveNow || A.save)(); }
-      }
-      if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; delete A.CFG.sinCons; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
-    } catch (e) { /* nada */ }
+    acomodar();
     /* 1.163: matrícula de cada odontólogo (sale en la ficha que se imprime en el centro); sin el SQL nuevo no se muestra */
     mats = null; if (info && info.center) { try { const r = await api('ov_center_mats'); mats = r && typeof r === 'object' && !Array.isArray(r) ? r : null; } catch (e) { /* falta centro-web */ } }
     menu(); if (S.modal && S.modal.type === 'ctr') A.renderModal(); if (S.tab === 'ctrpan' && A.render.ctrpan) A.render.ctrpan(); return info;
   }
   A.centroLoad = load;
+  /* lo del consultorio del centro dentro de la cuenta. Si todavía no bajaron los datos, se prueba de nuevo en un rato */
+  let espera = 0;
+  function acomodar() {
+    clearTimeout(espera);
+    if (!info) return;                          /* 1.166.5: si la consulta falló no se toca nada (antes la cuenta «se iba» del centro) */
+    if (!alDia()) { espera = setTimeout(acomodar, 2000); return; }
+    try {
+      const lk = info.link;
+      if (lk && lk.status === 'activo' && !A.centroLocId()) { const id = A.centroEnsureLoc('Centro · ' + (lk.name || 'odontológico')); if (id) { A.toast('Se creó el consultorio «' + (A.locById(id) || {}).name + '» en tu agenda. Cargá tus horarios en «Centro en red»: son los que ve el turnero del centro.'); if (A.tnPublish) A.tnPublish(true); A.refresh(); } }
+      if (lk && lk.status === 'activo') {
+        const n = A.centroDedupe(); if (n) A.toast('Se unieron los consultorios repetidos del centro.');
+        const f = A.centroFantasmas(), v = A.centroLimpiar();
+        if (f || v) { A.toast('Sacamos el consultorio propio que la app había armado sola y no usabas. Si tenés uno, activalo en Ajustes › Consultorio propio.', null, 12000); if (A.tnPublish) A.tnPublish(true); if (A.cagPublish) A.cagPublish(true); A.refresh(); }
+        const cl = A.centroLocId() && A.locById(A.centroLocId()); if (cl && lk.name && /^Centro · odontológico$/.test(cl.name || '')) { cl.name = ('Centro · ' + lk.name).slice(0, 40); (A.saveNow || A.save)(); }
+      }
+      if (!lk && A.CFG.centroLoc && !A.centroOn()) { delete A.CFG.centroLoc; delete A.CFG.sinCons; (A.saveNow || A.save)(); if (A.tnPublish) A.tnPublish(true); }      /* se fue del centro: sus horas vuelven a ser comunes */
+    } catch (e) { if (A.logError) A.logError('centro', e); }
+  }
 
   /* ---------- ventana ---------- */
   const stTxt = s => (s === 'activo' ? 'Aprobado' : s === 'pendiente' ? 'Esperando aprobación' : s);

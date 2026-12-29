@@ -81,7 +81,7 @@
       A.CFG.sinCons = true; delete S.locSel;
     } else {
       delete A.CFG.sinCons; A.CFG.sinFab = 1;
-      if (!propios().length) A.locs().unshift({ id: 'c' + Date.now().toString(36), name: A.CLINIC || 'Mi consultorio', addr: A.CFG.addr || '', color: '#0b6b6f', kind: 'propio', pct: 100, notes: '' });
+      if (!propios().length) A.locs().unshift({ id: 'c' + Date.now().toString(36), name: A.CLINIC || 'Mi consultorio', addr: A.CFG.addr || '', color: '#0b6b6f', kind: 'propio', pct: 100, notes: '', mio: 1 });
     }
     if (A.dropDayCache) A.dropDayCache(); (A.saveNow || A.save)(); A.refresh(); A.renderModal();
     try { if (A.tnPublish) A.tnPublish(true); if (A.cagPublish) A.cagPublish(true); } catch (e) { /* nada */ }

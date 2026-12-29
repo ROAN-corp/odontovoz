@@ -313,7 +313,7 @@
       types: types.map(k => { const mo = A.tnMotive && A.tnMotive(k); return { k, label: k === 'otro' ? 'Otro motivo (lo escribo yo)' : (mo && mo.label) || PUB_LABEL[k] || (A.TYPES[k] || [k])[0], dur: k === 'otro' ? (MO ? (o.otherDur || 30) : 0) : (MO ? (mo ? mo.dur : 0) : 0), price: mo && mo.price > 0 && mo.showPrice !== false ? mo.price : 0 }; }), otherHint: MO ? (o.otherHint || '') : '', pros: list.map(p => ({ id: p.id, name: p.name, spec: p.spec || '' })), slots, solo: A.isSolo() }, CLOC || rep ? { cslots } : {}) };
   }
   async function publish(force) {
-    if (!real() || TS.busy || CL.devOk === false) return; const o = O();   /* un equipo desconectado tiene la agenda vieja: no publica horarios libres */
+    if (!real() || TS.busy || CL.devOk === false || (CL.sync && !CL.pulled)) return; const o = O();   /* un equipo desconectado tiene la agenda vieja: no publica horarios libres */
     if (o.on === false || o.link === false) { TS.state = 'off'; return; }
     const pd = pubData(), js = J(pd.data); TS.count = pd.n;
     if (!force && js === TS.lastJ) return;

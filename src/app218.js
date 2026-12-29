@@ -13,7 +13,7 @@
     const r = goPrev.apply(this, arguments);
     try {
       const p = A.PROS[0];
-      if (nueva && S.setup && S.setup.type && A.PROS.length === 1 && p && p.blank && deFabrica(p.sched) && !conTurnos()) {
+      if (nueva && S.setup && S.setup.type && A.PROS.length === 1 && p && p.blank && (deFabrica(p.sched) || !conHoras(p)) && !conTurnos()) {      /* 1.166.5: ya nace sin horarios */
         p.sched = {}; A.CFG.sinFab = 1;                 /* desde acá, cualquier horario lo cargó la persona */
         if (A.dropDayCache) A.dropDayCache(); (A.saveNow || A.save)(); A.refresh();
       }
